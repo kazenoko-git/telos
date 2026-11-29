@@ -983,6 +983,11 @@ class UnifiedPyTorchTrainer:
                     self.crsr_cfg.get("default_cadence", self.t_cfg.get("default_cadence", default_metric_cadence)))) or default_metric_cadence)
                 metric_due = step == 1 or step % metric_cadence == 0
 
+                xla_first_step_trace = self.is_tpu and self.is_master and (step == resume_step + 1)
+                xla_step_t0 = time.time() if xla_first_step_trace else 0.0
+                if xla_first_step_trace:
+                    print(f"  [XLA Step {step}] Tracing/compiling microbatch 1/{grad_accum}...", flush=True)
+
                 for i in range(grad_accum):
                     batch_seqs = global_targets[i * bs : (i + 1) * bs]
 
@@ -1012,6 +1017,8 @@ class UnifiedPyTorchTrainer:
                     if self.is_tpu and self.t_cfg.get("xla_mark_step_per_microbatch", False) and i < grad_accum - 1:
                         import torch_xla.core.xla_model as xm
                         xm.mark_step()
+                        if xla_first_step_trace:
+                            print(f"  [XLA Step {step}] Microbatch {i + 1}/{grad_accum} marked ({time.time() - xla_step_t0:.1f}s)", flush=True)
 
                 default_cadence = int(self.crsr_cfg.get("default_cadence", self.t_cfg.get("default_cadence", 25 if self.is_tpu else 1)))
                 cadence = int(self.crsr_cfg.get("cadence", self.t_cfg.get("cadence", default_cadence)) or default_cadence)
@@ -1063,7 +1070,11 @@ class UnifiedPyTorchTrainer:
                                     acc_t = reduced[1]
                             pre_reduced_lrh = (auc_t, acc_t)
 
+                    if xla_first_step_trace:
+                        print(f"  [XLA Step {step}] Final microbatch + optimizer queued ({time.time() - xla_step_t0:.1f}s); executing mark_step...", flush=True)
                     xm.mark_step()
+                    if xla_first_step_trace:
+                        print(f"  [XLA Step {step}] Optimizer mark_step complete ({time.time() - xla_step_t0:.1f}s)", flush=True)
 
                 else:
                     if self.grad_clip > 0:

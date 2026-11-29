@@ -10,7 +10,7 @@ model:
   n_layers: 20
   n_heads: 16
   n_kv_heads: 4
-  max_seq_len: 2048
+  max_seq_len: 1024
   dropout: 0.0
   tied_embeddings: true
   is_causal: true
@@ -26,7 +26,7 @@ model:
   gdn_n_heads: 8
   gdn_head_dim: 128
   gdn_conv_kernel: 4
-  gdn_chunk_size: 64
+  gdn_chunk_size: 128
 
   # XLA-safe Fixed-Capacity MoE (1 shared + 24 routed, top-2, ReLU^2)
   ffn_type: moe_relu2
@@ -54,9 +54,9 @@ training:
   gradient_checkpointing: true
   fused_vocab_loss: true
   fused_vocab_chunk_axis: token
-  fused_vocab_chunk_size: 512
-  # Global batch across 8 v5e chips in SPMD: 32 seqs (4/chip) x grad_accum 8 = 256 seqs (524,288 tok/step)
-  batch_size: 32
+  fused_vocab_chunk_size: 1024
+  # Global batch across 8 v5e chips in SPMD: 64 seqs (8/chip x 1024) x grad_accum 8 = 512 seqs (524,288 tok/step)
+  batch_size: 64
   gradient_accumulation: 8
   max_steps: 9000
   warmup_steps: 300
