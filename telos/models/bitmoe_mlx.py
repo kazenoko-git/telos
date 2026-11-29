@@ -823,10 +823,11 @@ class BitMoETransformerMLX(nn.Module):
                     _tlin(f"{lp}.attn.k_proj"),
                     _tlin(f"{lp}.attn.v_proj"),
                 ])
+                swa_o_key = f"{lp}.attn.out_proj" if f"{lp}.attn.out_proj.weight" in state_dict else f"{lp}.attn.o_proj"
                 mixer: nn.Module = SlidingWindowAttentionMLX(
                     d, n_heads, n_kv, window,
                     qkv_proj=qkv,
-                    o_proj=_tlin(f"{lp}.attn.o_proj"),
+                    o_proj=_tlin(swa_o_key),
                 )
             else:
                 qkvg = TernaryLinearMLX.fuse([
