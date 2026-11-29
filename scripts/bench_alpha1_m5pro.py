@@ -58,7 +58,7 @@ def main() -> None:
     if args.checkpoint:
         import torch
 
-        ckpt = torch.load(Path(args.checkpoint), map_location="cpu", weights_only=True)
+        ckpt = torch.load(Path(args.checkpoint), map_location="cpu", weights_only=False)
         sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
         model = BitMoETransformerMLX.from_pytorch_state_dict(model_cfg, sd, lm_head_bits=args.lm_head_bits)
         src_desc = f"checkpoint ({args.checkpoint})"

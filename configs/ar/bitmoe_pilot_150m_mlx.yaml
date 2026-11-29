@@ -1,0 +1,55 @@
+# Telos Alpha 1 — 150M-A50M Native MLX M5 Pro Pilot (200M Real Tokens)
+# Exact scaled-down replica of BitMoE-2.25B-A377M using the real 32,768 tokenizer
+# and Kazenowoko/telos-alpha1-shards (polyglot code + math + web).
+
+paradigm: ar
+
+model:
+  vocab_size: 32768
+  d_model: 512
+  n_layers: 8
+  n_heads: 8
+  n_kv_heads: 2
+  max_seq_len: 1024
+  tied_embeddings: true
+  use_bitlinear: true
+  use_subln: true
+
+  # 3:1 Hybrid: 6 Gated DeltaNet + 2 Sliding-Window GQA (layers 4, 8)
+  hybrid_swa_every: 4
+  sliding_window: 256
+  gdn_n_heads: 4
+  gdn_head_dim: 128
+  gdn_conv_kernel: 4
+  gdn_chunk_size: 128
+
+  # Sparse MoE: 1 shared + 8 routed ReLU^2 experts (top-2)
+  ffn_type: moe_relu2
+  moe_num_experts: 8
+  moe_top_k: 2
+  moe_d_ff: 1024
+  moe_shared_d_ff: 1024
+  moe_z_loss_coef: 0.001
+
+  # 3 sequential MTP heads (t+2, t+3, t+4)
+  mtp_num_heads: 3
+  mtp_d_ff: 1024
+  mtp_loss_weight: 0.3
+
+training:
+  batch_size: 8
+  gradient_accumulation: 4
+  # 8 * 4 * 1024 = 32,768 tok/step -> 6,104 steps = 200,015,872 tokens (~200M)
+  max_steps: 6104
+  warmup_steps: 200
+  max_lr: 2.0e-3
+  min_lr: 2.0e-4
+  weight_decay: 0.01
+  grad_clip: 1.0
+  ce_chunk_size: 1024
+  seed: 42
+  log_every: 25
+  save_every: 1000
+
+checkpoint:
+  checkpoint_dir: checkpoints/alpha1_pilot_150m_mlx
