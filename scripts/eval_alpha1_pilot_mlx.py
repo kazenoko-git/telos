@@ -96,10 +96,21 @@ def _resolve_checkpoint(args: argparse.Namespace) -> tuple[Path, dict[str, Any] 
     return ckpt_path, relay_state
 
 
-def _sample_next_token(logits_1d: mx.array, temp: float, top_p: float, rng: np.random.Generator) -> int:
+def _sample_next_token(
+    logits_1d: mx.array,
+    temp: float,
+    top_p: float,
+    rng: np.random.Generator,
+    recent_tokens: list[int] | None = None,
+    rep_penalty: float = 1.0,
+) -> int:
+    logits_np = np.asarray(logits_1d.astype(mx.float32)).copy()
+    if rep_penalty > 1.0 and recent_tokens:
+        for tid in set(recent_tokens[-64:]):
+            if 0 <= tid < logits_np.shape[0]:
+                logits_np[tid] = logits_np[tid] / rep_penalty if logits_np[tid] > 0 else logits_np[tid] * rep_penalty
     if temp <= 0.0:
-        return int(mx.argmax(logits_1d).item())
-    logits_np = np.asarray(logits_1d.astype(mx.float32))
+        return int(np.argmax(logits_np))
     logits_np = logits_np / max(temp, 1e-5)
     logits_np = logits_np - np.max(logits_np)
     probs = np.exp(logits_np)
@@ -237,6 +248,7 @@ def generate_sampled(
     max_new_tokens: int,
     temp: float,
     top_p: float,
+    rep_penalty: float = 1.15,
     seed: int = 42,
     eos_id: int | None = None,
 ) -> list[int]:
@@ -245,8 +257,10 @@ def generate_sampled(
     prompt_arr = mx.array([prompt_ids], dtype=mx.int32)
     logits, _, caches = model.forward_with_cache(prompt_arr, caches)
     mx.eval(logits, caches)
-    tok_id = _sample_next_token(logits[0, -1], temp, top_p, rng)
+    history = list(prompt_ids)
+    tok_id = _sample_next_token(logits[0, -1], temp, top_p, rng, history, rep_penalty)
     out_ids = [tok_id]
+    history.append(tok_id)
 
     for _ in range(max_new_tokens - 1):
         if eos_id is not None and tok_id == eos_id:
@@ -254,9 +268,73 @@ def generate_sampled(
         tok_arr = mx.array([[tok_id]], dtype=mx.int32)
         logits, _, caches = model.forward_with_cache(tok_arr, caches)
         mx.eval(logits, caches)
-        tok_id = _sample_next_token(logits[0, -1], temp, top_p, rng)
+        tok_id = _sample_next_token(logits[0, -1], temp, top_p, rng, history, rep_penalty)
         out_ids.append(tok_id)
+        history.append(tok_id)
     return out_ids
+
+
+def eval_heldout_shard(
+    model: BitMoETransformerMLX,
+    shard_path: Path,
+    n_seqs: int = 8,
+    seq_len: int = 256,
+) -> dict[str, Any]:
+    """Measure unbiased held-out CE, PPL, and teacher-forced MTP K=3 accuracy on shard tail."""
+    raw = np.memmap(shard_path, dtype=np.uint16, mode="r")
+    total_seqs = len(raw) // seq_len
+    start = max(0, total_seqs - n_seqs)
+    tail = np.array(raw[start * seq_len : (start + n_seqs) * seq_len], dtype=np.int32).reshape(-1, seq_len)
+
+    k = len(model.mtp_heads)
+    ce_sum = 0.0
+    tok_count = 0
+    main_hits = 0
+    mtp_hits = [0] * k
+    mtp_counts = [0] * k
+
+    for seq in tail:
+        caches = model.init_caches(batch=1, dtype=mx.float16)
+        inp = mx.array(seq[:-1][None, :], dtype=mx.int32)
+        tgt = seq[1:]
+        logits, hidden, _ = model.forward_with_cache(inp, caches)
+        logits_f32 = logits[0].astype(mx.float32)
+        log_probs = logits_f32 - mx.logsumexp(logits_f32, axis=-1, keepdims=True)
+        tgt_mx = mx.array(tgt, dtype=mx.int32)
+        nll = -mx.take_along_axis(log_probs, tgt_mx[:, None], axis=-1).squeeze(-1)
+        preds = mx.argmax(logits_f32, axis=-1)
+        mx.eval(nll, preds, hidden)
+
+        ce_sum += float(mx.sum(nll).item())
+        tok_count += len(tgt)
+        main_hits += int(mx.sum(preds == tgt_mx).item())
+
+        if k > 0:
+            h_curr = hidden[:, :-k, :]
+            for j, head in enumerate(model.mtp_heads):
+                tok_in = mx.array(seq[j + 1 : len(seq) - k + j][None, :], dtype=mx.int32)
+                tgt_j = mx.array(seq[j + 2 : len(seq) - k + j + 1], dtype=mx.int32)
+                h_curr = head(h_curr, model.embed_weight[tok_in])
+                l_j = model.project_logits(h_curr)[0]
+                p_j = mx.argmax(l_j, axis=-1)
+                mx.eval(p_j, h_curr)
+                mtp_hits[j] += int(mx.sum(p_j == tgt_j).item())
+                mtp_counts[j] += int(tgt_j.shape[0])
+
+    val_ce = ce_sum / max(1, tok_count)
+    mtp_acc = [h / max(1, c) for h, c in zip(mtp_hits, mtp_counts)]
+    exp_tok = 1.0
+    prod = 1.0
+    for a in mtp_acc:
+        prod *= a
+        exp_tok += prod
+    return {
+        "val_ce": val_ce,
+        "val_ppl": float(np.exp(min(val_ce, 20.0))),
+        "main_top1": main_hits / max(1, tok_count),
+        "mtp_acc": mtp_acc,
+        "exp_tok_per_cycle": exp_tok,
+    }
 
 
 def bench_compiled_speeds(model: BitMoETransformerMLX, steps: int = 120, mtp_steps: int = 60) -> tuple[float, float]:
@@ -316,6 +394,8 @@ def main() -> None:
     parser.add_argument("--max-new-tokens", type=int, default=96, help="Tokens to generate per prompt.")
     parser.add_argument("--temp", type=float, default=0.7, help="Sampling temperature for qualitative preview (0 = greedy only).")
     parser.add_argument("--top-p", type=float, default=0.9, help="Nucleus sampling top-p.")
+    parser.add_argument("--rep-penalty", type=float, default=1.15, help="Repetition penalty for sampled completions (1.0 = off).")
+    parser.add_argument("--val-shard", default="/tmp/alpha1_pilot_shards/shard_0000.bin", help="Optional uint16 shard for held-out PPL & teacher-forced MTP eval.")
     parser.add_argument("--skip-speed-bench", action="store_true", help="Skip compiled T=1 / MTP throughput microbenchmark.")
     args = parser.parse_args()
 
@@ -395,11 +475,21 @@ def main() -> None:
 
         if args.temp > 0.0:
             sampled_ids = generate_sampled(
-                model, prompt_ids, args.max_new_tokens, temp=args.temp, top_p=args.top_p, eos_id=eos_id
+                model, prompt_ids, args.max_new_tokens, temp=args.temp, top_p=args.top_p,
+                rep_penalty=args.rep_penalty, eos_id=eos_id,
             )
-            print(f"[Sampled T={args.temp}, p={args.top_p}]\n{tokenizer.decode(sampled_ids)}", flush=True)
+            print(f"[Sampled T={args.temp}, p={args.top_p}, rep={args.rep_penalty}]\n{tokenizer.decode(sampled_ids)}", flush=True)
 
     print("\n" + "=" * 78, flush=True)
+    if args.val_shard and Path(args.val_shard).exists():
+        val_res = eval_heldout_shard(model, Path(args.val_shard))
+        mtp_str = ", ".join(f"{a*100:.1f}%" for a in val_res["mtp_acc"])
+        print(
+            f"  [Held-Out Shard Tail]            CE: {val_res['val_ce']:.3f} | PPL: {val_res['val_ppl']:.1f} | "
+            f"Main Top-1: {val_res['main_top1']*100:.1f}% | MTP: [{mtp_str}] | "
+            f"Exp: {val_res['exp_tok_per_cycle']:.2f} tok/cycle",
+            flush=True,
+        )
     if model.mtp_heads and all_cycles > 0:
         overall_acc = [h / max(1, t) for h, t in zip(all_hits, all_trials)]
         overall_tok_per_cycle = all_emitted / all_cycles
