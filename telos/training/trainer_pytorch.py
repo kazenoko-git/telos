@@ -451,22 +451,58 @@ class UnifiedPyTorchTrainer:
         from .checkpoint import atomic_write, host_rng_state, tokenizer_signature, FORMAT_VERSION
         import copy
 
-        def cpu_copy(value):
+        def cpu_copy(value, *, cast_bf16: bool = False):
             if isinstance(value, torch.Tensor):
-                return value.detach().cpu().clone()
+                t = value.detach()
+                if cast_bf16 and t.is_floating_point() and t.dtype != torch.bfloat16:
+                    t = t.to(dtype=torch.bfloat16)
+                # .cpu() on non-CPU tensors already allocates a fresh host buffer; avoid doubling peak RAM via .clone()
+                return t.cpu() if t.device.type != "cpu" else t.clone()
             if isinstance(value, dict):
-                return {k: cpu_copy(v) for k, v in value.items()}
+                return {k: cpu_copy(v, cast_bf16=cast_bf16) for k, v in value.items()}
             if isinstance(value, (list, tuple)):
-                return type(value)(cpu_copy(v) for v in value)
+                return type(value)(cpu_copy(v, cast_bf16=cast_bf16) for v in value)
             return copy.deepcopy(value)
 
-        if self.is_tpu:
-            import torch_xla.core.xla_model as xm
-            xm.mark_step()
         raw_model = getattr(self.model, "_orig_mod", self.model)
         raw_model = getattr(raw_model, "module", raw_model)
         opt_state_dict = self.optimizer.state_dict()
         opt_save_dtype = str(self.c_cfg.get("optimizer_state_dtype", "fp32")).lower()
+        cast_opt_bf16 = opt_save_dtype in ("bf16", "bfloat16")
+
+        if self.is_tpu:
+            import torch_xla.core.xla_model as xm
+            if cast_opt_bf16:
+                # Batch on-device BF16 downcast into a single XLA mark_step before D2H copy
+                opt_state_dict = {
+                    "param_groups": copy.deepcopy(opt_state_dict.get("param_groups", [])),
+                    "state": {
+                        pid: {
+                            k: (v.detach().to(dtype=torch.bfloat16) if (k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and v.dtype != torch.bfloat16) else v)
+                            for k, v in p_state.items()
+                        }
+                        if isinstance(p_state, dict) else p_state
+                        for pid, p_state in opt_state_dict.get("state", {}).items()
+                    },
+                }
+            xm.mark_step()
+            cpu_opt_state_dict = cpu_copy(opt_state_dict)
+        elif cast_opt_bf16:
+            # On CUDA/CPU, downcast each optimizer tensor on-device immediately before moving to host RAM
+            cpu_opt_state_dict = {
+                "param_groups": copy.deepcopy(opt_state_dict.get("param_groups", [])),
+                "state": {
+                    pid: {
+                        k: cpu_copy(v, cast_bf16=(k != "step"))
+                        for k, v in p_state.items()
+                    }
+                    if isinstance(p_state, dict) else copy.deepcopy(p_state)
+                    for pid, p_state in opt_state_dict.get("state", {}).items()
+                },
+            }
+        else:
+            cpu_opt_state_dict = cpu_copy(opt_state_dict)
+
         state = {
             "resume_format": FORMAT_VERSION,
             "backend": f"pytorch:{self.device.type}",
@@ -474,40 +510,33 @@ class UnifiedPyTorchTrainer:
             "cuda_devices": getattr(self, "n_gpus", 0) if self.device.type == "cuda" else 0,
             "precision": self.precision,
             "global_step": self.global_step,
-            "model_state_dict": raw_model.state_dict(),
-            "optimizer_state_dict": opt_state_dict,
+            "model_state_dict": cpu_copy(raw_model.state_dict()),
+            "optimizer_state_dict": cpu_opt_state_dict,
             "optimizer_state_dtype": opt_save_dtype,
-            "scheduler_state_dict": self.scheduler.state_dict(),
-            "master_params": [mp for _, mp in self.param_to_master] if self.use_master_weights else None,
-            "scaler": self.scaler.state_dict() if self.scaler is not None else None,
-            "config": self.cfg,
-            "dataset": getattr(self, "_dataset_signature", None),
+            "scheduler_state_dict": cpu_copy(self.scheduler.state_dict()),
+            "master_params": cpu_copy([mp for _, mp in self.param_to_master]) if self.use_master_weights else None,
+            "scaler": cpu_copy(self.scaler.state_dict()) if self.scaler is not None else None,
+            "config": copy.deepcopy(self.cfg),
+            "dataset": copy.deepcopy(getattr(self, "_dataset_signature", None)),
             "tokenizer": tokenizer_signature(self.cfg),
             "next_row": getattr(self, "_next_row", None),
-            "shard_cursor": getattr(self, "_shard_cursor", None),
+            "shard_cursor": copy.deepcopy(getattr(self, "_shard_cursor", None)),
             "host_rng": host_rng_state(),
-            "torch_rng": torch.get_rng_state(),
-            "cuda_rng": torch.cuda.get_rng_state_all() if self.device.type == "cuda" else None,
+            "torch_rng": torch.get_rng_state().clone(),
+            "cuda_rng": [t.clone() for t in torch.cuda.get_rng_state_all()] if self.device.type == "cuda" else None,
             "beta_idx": getattr(self, "beta_idx", None),
-            "beta_buffer": getattr(self, "beta_buffer", None),
-            "beta_counter": getattr(self, "beta_counter", None),
-            "metric_tracker": vars(self.metric_tracker) if hasattr(self, "metric_tracker") else None,
-            "routing_masks": list(self.routing_cache.cached_masks) if hasattr(self, "routing_cache") else None,
+            "beta_buffer": cpu_copy(getattr(self, "beta_buffer", None)),
+            "beta_counter": cpu_copy(getattr(self, "beta_counter", None)),
+            "metric_tracker": copy.deepcopy(vars(self.metric_tracker)) if hasattr(self, "metric_tracker") else None,
+            "routing_masks": cpu_copy(list(self.routing_cache.cached_masks)) if hasattr(self, "routing_cache") else None,
             "routing_refresh": self.routing_cache.last_refresh_step if hasattr(self, "routing_cache") else None,
             "head_ready": self.schedule.head_ready_override if hasattr(self, "schedule") else None,
-            "monitor_history": self.dual_monitor.history if getattr(self, "dual_monitor", None) is not None else None,
+            "monitor_history": copy.deepcopy(self.dual_monitor.history) if getattr(self, "dual_monitor", None) is not None else None,
         }
         if self.is_tpu:
             state["xla_rng"] = xm.get_rng_state(self.device)
         state["rank"] = self.rank
         state["step_rng"] = self.is_tpu
-        state = cpu_copy(state)
-        if opt_save_dtype in ("bf16", "bfloat16"):
-            for p_state in state["optimizer_state_dict"].get("state", {}).values():
-                if isinstance(p_state, dict):
-                    for k, v in p_state.items():
-                        if k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point():
-                            p_state[k] = v.to(dtype=torch.bfloat16)
         # Checkpoint errors propagate to the caller; atomic replacement preserves
         # the last good checkpoint even if serialization or disk writes fail.
         from telos.posttrain.resume import rank_path
@@ -938,12 +967,23 @@ class UnifiedPyTorchTrainer:
         if self.use_master_weights:
             self.model.zero_grad()
 
+        # Eagerly materialize & FSDP-shard XLAAdamW state before step 1 so step 2 doesn't trigger a full recompile
+        if self.is_tpu and hasattr(self.optimizer, "initialize_state"):
+            if self.optimizer.initialize_state() > 0:
+                import torch_xla.core.xla_model as xm
+                xm.mark_step()
+
         # Dedicated copy stream with bounded reusable pinned host staging (single-file CUDA).
         prefetcher = None
         if sharded_dataset is None and self.device.type == "cuda" and self.t_cfg.get("prefetch", True):
             from .prefetch import CUDAPrefetcher
             prefetcher = CUDAPrefetcher(dataset_matrix, idx_ptr, local_step_seqs, self.seq_len,
                                        cluster_step_seqs, self.device, self.max_steps - resume_step)
+
+        # When marking XLA steps per microbatch, keep global_targets on CPU and transfer each
+        # microbatch individually so constant slice offsets (i * bs) don't compile grad_accum distinct HLO graphs.
+        xla_per_mb_transfer = bool(self.is_tpu and self.t_cfg.get("xla_mark_step_per_microbatch", False) and grad_accum > 1)
+        batch_fetch_device = torch.device("cpu") if xla_per_mb_transfer else self.device
 
         try:
             for step in range(resume_step + 1, self.max_steps + 1):
@@ -956,7 +996,7 @@ class UnifiedPyTorchTrainer:
 
                 if sharded_dataset is not None:
                     global_targets, _, _ = sharded_dataset.get_batch_pytorch(
-                        shard_idx, row_idx, local_step_seqs, self.seq_len, self.device, non_blocking=False
+                        shard_idx, row_idx, local_step_seqs, self.seq_len, batch_fetch_device, non_blocking=False
                     )
                     shard_idx, row_idx = sharded_dataset.advance_cursor(shard_idx, row_idx, cluster_step_seqs)
                     idx_ptr = sharded_dataset.global_row_from_cursor(shard_idx, row_idx)
@@ -967,7 +1007,7 @@ class UnifiedPyTorchTrainer:
                     self._next_row = (self._next_row + cluster_step_seqs) % n_rows
                 else:
                     global_targets, _ = get_global_targets_contiguous_pytorch(
-                        dataset_matrix, idx_ptr, local_step_seqs, self.seq_len, self.device, non_blocking=False
+                        dataset_matrix, idx_ptr, local_step_seqs, self.seq_len, batch_fetch_device, non_blocking=False
                     )
                     idx_ptr = (idx_ptr + cluster_step_seqs) % n_rows
                     self._next_row = (self._next_row + cluster_step_seqs) % n_rows
@@ -978,7 +1018,7 @@ class UnifiedPyTorchTrainer:
                     if sched_w_check.get("mask_blend", 0.0) > 0.0:
                         self.routing_cache.refresh(
                             self.model,
-                            upcoming_seqs=global_targets,
+                            upcoming_seqs=global_targets.to(self.device) if xla_per_mb_transfer else global_targets,
                             current_step=step,
                             mask_prob=float(self.crsr_cfg.get("mask_prob", 0.15)),
                         )
@@ -1003,6 +1043,8 @@ class UnifiedPyTorchTrainer:
 
                 for i in range(grad_accum):
                     batch_seqs = global_targets[i * bs : (i + 1) * bs]
+                    if xla_per_mb_transfer:
+                        batch_seqs = batch_seqs.contiguous().to(self.device)
 
                     # In PyTorch-XLA SPMD mode, shard batch dimension across TPU chips so PJRT
                     # produces valid PjRtShardedData buffers and avoids ExecuteReplicated NULL pointer SIGSEGV.
@@ -1197,17 +1239,27 @@ class UnifiedPyTorchTrainer:
                 save_interval = self.c_cfg.get("save_every_steps", 1000)
                 now_wall = time.time()
                 step_save_due = (not benchmark and save_interval > 0 and step % save_interval == 0)
-                time_save_due = (
-                    not benchmark
-                    and save_every_seconds is not None
-                    and save_every_seconds > 0
-                    and (now_wall - last_save_wall) >= save_every_seconds
-                )
                 wall_exit_due = (
                     not benchmark
                     and max_wall_seconds is not None
                     and max_wall_seconds > 0
                     and (now_wall - start_time) >= max_wall_seconds
+                )
+                # Suppress a periodic time save if wall_limit exit is imminent (<35% of one save interval away)
+                near_wall_exit = (
+                    max_wall_seconds is not None
+                    and max_wall_seconds > 0
+                    and save_every_seconds is not None
+                    and save_every_seconds > 0
+                    and (max_wall_seconds - (now_wall - start_time)) < 0.35 * save_every_seconds
+                )
+                time_save_due = (
+                    not benchmark
+                    and not wall_exit_due
+                    and not near_wall_exit
+                    and save_every_seconds is not None
+                    and save_every_seconds > 0
+                    and (now_wall - last_save_wall) >= save_every_seconds
                 )
                 if step_save_due or time_save_due or wall_exit_due:
                     ckpt_file = ckpt_dir / f"checkpoint_step_{step}.pt"

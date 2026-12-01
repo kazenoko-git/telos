@@ -52,7 +52,7 @@ training:
   gradient_checkpointing: false
   fused_vocab_loss: true
   fused_vocab_chunk_axis: token
-  fused_vocab_chunk_size: 2048
+  fused_vocab_chunk_size: 8192
   # Exact same 262,144 tok/step global batch as Kaggle v5e-8 for smooth cross-backend resume:
   # 32 seqs x 1024 = 32,768 tok/microbatch x grad_accum 8 = 262,144 tok/step
   batch_size: 32

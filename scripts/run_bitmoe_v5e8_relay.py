@@ -39,6 +39,7 @@ import json
 import os
 import shutil
 import sys
+import tarfile
 import time
 from pathlib import Path
 from typing import Any
@@ -203,12 +204,32 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
     c_cfg["checkpoint_dir"] = str(stage_dir / "checkpoints")
     if args.save_every_steps is not None:
         c_cfg["save_every_steps"] = int(args.save_every_steps)
+    elif args.save_every_minutes > 0:
+        # Disable step-based saves when time-based relay saves are active to prevent overlapping saves
+        c_cfg["save_every_steps"] = 0
 
     hub = RelayHubBackend(
         hf_repo=args.hf_repo,
         local_hub_dir=Path(args.local_hub_dir) if args.local_hub_dir else None,
     )
     baton_remote_path = f"{args.run_id}/relay_state.json"
+    xla_cache_remote_path = f"{args.run_id}/xla_cache.tar.gz"
+    xla_cache_dir = Path(t_cfg.get("xla_cache_dir") or "") if (args.device in ("xla", "tpu") and t_cfg.get("xla_cache_dir")) else None
+    xla_cache_restored = False
+    xla_cache_uploaded = False
+
+    if xla_cache_dir is not None and args.sync_xla_cache:
+        try:
+            t0 = time.time()
+            archive_local = hub.download_file(xla_cache_remote_path, stage_dir / "xla_cache_dl")
+            xla_cache_dir.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(archive_local, "r:gz") as tf:
+                tf.extractall(path=xla_cache_dir)
+            archive_local.unlink(missing_ok=True)
+            xla_cache_restored = True
+            print(f"  [XLA Cache] Restored persistent XLA cache to {xla_cache_dir} in {time.time() - t0:.1f}s", flush=True)
+        except Exception as e:
+            print(f"  [XLA Cache] No remote cache restored ({e}); will compile fresh and upload after first save.", flush=True)
 
     relay_state: dict[str, Any] = {
         "run_id": args.run_id,
@@ -246,6 +267,11 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
         )
         resume_ckpt_local = hub.download_file(latest_remote, stage_dir / "resume")
 
+    if args.pilot:
+        if args.max_steps is None:
+            t_cfg["max_steps"] = resume_step + int(args.pilot_steps)
+        c_cfg["save_every_steps"] = 0
+
     model = TelosTransformer(**cfg["model"])
     trainer = UnifiedPyTorchTrainer(cfg.get("paradigm", "ar"), model, cfg, device_type=args.device)
 
@@ -256,45 +282,77 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
             print(f"  [Disk] Deleted downloaded resume checkpoint {resume_ckpt_local.name} after load.", flush=True)
 
     def _on_checkpoint_saved(ckpt_file: Path, step: int, meta: dict[str, Any]) -> None:
-        remote_ckpt = f"{args.run_id}/checkpoints/{ckpt_file.name}"
-        hub.upload_file(ckpt_file, remote_ckpt)
+        if args.pilot:
+            size_mb = ckpt_file.stat().st_size / (1024 ** 2)
+            print(
+                f"  [Pilot] Verified local checkpoint {ckpt_file.name} ({size_mb:.1f} MiB) at step {step}; "
+                f"skipping HF Hub checkpoint/baton update so '{args.run_id}' stays untouched.",
+                flush=True,
+            )
+            if args.delete_local_after_upload:
+                ckpt_file.unlink(missing_ok=True)
+                print(f"  [Disk] Deleted local pilot checkpoint {ckpt_file.name}.", flush=True)
+        else:
+            remote_ckpt = f"{args.run_id}/checkpoints/{ckpt_file.name}"
+            hub.upload_file(ckpt_file, remote_ckpt)
 
-        history = list(relay_state.get("history", []))
-        if remote_ckpt not in history:
-            history.append(remote_ckpt)
+            history = list(relay_state.get("history", []))
+            if remote_ckpt not in history:
+                history.append(remote_ckpt)
 
-        relay_state.update({
-            "global_step": int(step),
-            "max_steps": int(t_cfg["max_steps"]),
-            "latest_checkpoint": remote_ckpt,
-            "shard_cursor": meta.get("shard_cursor"),
-            "next_row": meta.get("next_row"),
-            "last_loss": meta.get("last_loss"),
-            "last_save_reason": meta.get("reason"),
-            "status": "completed" if meta.get("reason") == "final" else "in_progress",
-            "history": history,
-            "updated_utc": _utc_now_iso(),
-        })
-        hub.upload_json(relay_state, baton_remote_path, stage_dir)
-        print(
-            f"  [Relay] Baton updated: step={step}/{t_cfg['max_steps']}, "
-            f"cursor={meta.get('shard_cursor')}, status={relay_state['status']}",
-            flush=True,
-        )
-
-        if args.delete_local_after_upload:
-            ckpt_file.unlink(missing_ok=True)
-            print(f"  [Disk] Deleted local checkpoint {ckpt_file.name} after confirmed upload.", flush=True)
-
-        if args.keep_remote_checkpoints > 0 and len(history) > args.keep_remote_checkpoints:
-            to_prune = history[: -args.keep_remote_checkpoints]
-            for old_remote in to_prune:
-                if old_remote != remote_ckpt:
-                    hub.delete_file(old_remote)
-            relay_state["history"] = history[-args.keep_remote_checkpoints :]
+            relay_state.update({
+                "global_step": int(step),
+                "max_steps": int(t_cfg["max_steps"]),
+                "latest_checkpoint": remote_ckpt,
+                "shard_cursor": meta.get("shard_cursor"),
+                "next_row": meta.get("next_row"),
+                "last_loss": meta.get("last_loss"),
+                "last_save_reason": meta.get("reason"),
+                "status": "completed" if meta.get("reason") == "final" else "in_progress",
+                "history": history,
+                "updated_utc": _utc_now_iso(),
+            })
             hub.upload_json(relay_state, baton_remote_path, stage_dir)
+            print(
+                f"  [Relay] Baton updated: step={step}/{t_cfg['max_steps']}, "
+                f"cursor={meta.get('shard_cursor')}, status={relay_state['status']}",
+                flush=True,
+            )
 
-    save_every_seconds = args.save_every_minutes * 60.0 if args.save_every_minutes > 0 else None
+            if args.delete_local_after_upload:
+                ckpt_file.unlink(missing_ok=True)
+                print(f"  [Disk] Deleted local checkpoint {ckpt_file.name} after confirmed upload.", flush=True)
+
+            if args.keep_remote_checkpoints > 0 and len(history) > args.keep_remote_checkpoints:
+                to_prune = history[: -args.keep_remote_checkpoints]
+                for old_remote in to_prune:
+                    if old_remote != remote_ckpt:
+                        hub.delete_file(old_remote)
+                relay_state["history"] = history[-args.keep_remote_checkpoints :]
+                hub.upload_json(relay_state, baton_remote_path, stage_dir)
+
+        nonlocal xla_cache_uploaded
+        if (
+            xla_cache_dir is not None
+            and args.sync_xla_cache
+            and not xla_cache_uploaded
+            and not xla_cache_restored
+            and xla_cache_dir.exists()
+            and any(xla_cache_dir.iterdir())
+        ):
+            try:
+                cache_tar = stage_dir / "xla_cache.tar.gz"
+                with tarfile.open(cache_tar, "w:gz") as tf:
+                    for item in xla_cache_dir.iterdir():
+                        tf.add(item, arcname=item.name)
+                hub.upload_file(cache_tar, xla_cache_remote_path)
+                cache_tar.unlink(missing_ok=True)
+                xla_cache_uploaded = True
+                print(f"  [XLA Cache] Uploaded persistent XLA cache to {xla_cache_remote_path}", flush=True)
+            except Exception as e:
+                print(f"  [XLA Cache] Non-fatal cache upload skip: {e}", flush=True)
+
+    save_every_seconds = None if args.pilot else (args.save_every_minutes * 60.0 if args.save_every_minutes > 0 else None)
     max_wall_seconds = args.max_wall_minutes * 60.0 if args.max_wall_minutes > 0 else None
 
     print("=" * 76, flush=True)
@@ -334,13 +392,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-spmd", dest="spmd", action="store_false", help="Disable xr.use_spmd() (only for single-chip debugging).")
     p.set_defaults(spmd=True)
     p.add_argument("--stage-dir", default="/tmp/telos_relay", help="Ephemeral staging dir (keep in /tmp on Kaggle).")
-    p.add_argument("--save-every-minutes", type=float, default=75.0, help="Periodic checkpoint + HF upload interval (minutes).")
-    p.add_argument("--save-every-steps", type=int, default=None, help="Optional step-based save interval override.")
+    p.add_argument("--save-every-minutes", type=float, default=60.0, help="Periodic checkpoint + HF upload interval (minutes).")
+    p.add_argument("--save-every-steps", type=int, default=None, help="Optional step-based save interval override (default: 0 when save-every-minutes > 0).")
     p.add_argument("--max-wall-minutes", type=float, default=510.0, help="Clean session exit limit (default 510m = 8h30m).")
     p.add_argument("--max-steps", type=int, default=None, help="Optional total max_steps override.")
     p.add_argument("--keep-remote-checkpoints", type=int, default=3, help="Number of remote checkpoints to retain (0 = keep all).")
     p.add_argument("--keep-local", dest="delete_local_after_upload", action="store_false", help="Do not delete /tmp checkpoints after upload.")
     p.set_defaults(delete_local_after_upload=True)
+    p.add_argument("--no-sync-xla-cache", dest="sync_xla_cache", action="store_false", help="Disable HF Hub persistence of /tmp/xla_cache.")
+    p.set_defaults(sync_xla_cache=True)
+    p.add_argument("--pilot", action="store_true", help="Dry-run pilot: runs --pilot-steps from resume_step, verifies local save, and skips HF checkpoint/baton updates.")
+    p.add_argument("--pilot-steps", type=int, default=10, help="Number of steps to run in --pilot mode when --max-steps is not set (default: 10).")
     return p
 
 

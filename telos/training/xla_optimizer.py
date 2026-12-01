@@ -32,6 +32,30 @@ class XLAAdamW(torch.optim.AdamW):
             import torch_xla.distributed.spmd as xs
             xs.mark_sharding(tensor, self._spmd_mesh, spec)
 
+    def initialize_state(self) -> int:
+        """Eagerly allocate and FSDP-shard optimizer state tensors before step 1.
+
+        Prevents XLA from constant-folding zero-initialized states on step 1 and
+        recompiling the entire optimizer graph on step 2.
+        """
+        created = 0
+        for group in self.param_groups:
+            for param in group['params']:
+                if not param.requires_grad:
+                    continue
+                state = self.state[param]
+                if not state:
+                    state['step'] = torch.tensor(0., device='cpu')
+                    state['exp_avg'] = torch.zeros_like(param)
+                    state['exp_avg_sq'] = torch.zeros_like(param)
+                    self._maybe_shard_state(param, state['exp_avg'])
+                    self._maybe_shard_state(param, state['exp_avg_sq'])
+                    if group['amsgrad']:
+                        state['max_exp_avg_sq'] = torch.zeros_like(param)
+                        self._maybe_shard_state(param, state['max_exp_avg_sq'])
+                    created += 1
+        return created
+
     @torch.no_grad()
     def step(self, closure=None):
         loss = None
