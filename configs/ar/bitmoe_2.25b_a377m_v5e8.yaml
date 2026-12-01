@@ -58,7 +58,7 @@ training:
   # Global batch across 8 v5e chips in SPMD: 32 seqs (4/chip x 1024) x grad_accum 8 = 256 seqs (262,144 tok/step)
   batch_size: 32
   gradient_accumulation: 8
-  max_steps: 9000
+  max_steps: 12000
   warmup_steps: 300
   max_lr: 2.0e-3
   min_lr: 2.0e-4

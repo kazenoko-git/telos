@@ -561,7 +561,18 @@ class UnifiedPyTorchTrainer:
         raw_model = getattr(self.model, "_orig_mod", self.model)
         raw_model = getattr(raw_model, "module", raw_model)
         raw_model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+        # Preserve destination optimizer backend flags (e.g. CUDA fused=True -> TPU XLAAdamW fused=False)
+        backend_opt_keys = ("fused", "foreach", "capturable", "differentiable")
+        target_group_flags = [
+            {k: g.get(k, False) for k in backend_opt_keys}
+            for g in self.optimizer.param_groups
+        ]
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        if cross_backend or self.is_tpu:
+            for g, flags in zip(self.optimizer.param_groups, target_group_flags):
+                for k, v in flags.items():
+                    if k in g or v:
+                        g[k] = False if self.is_tpu else v
         # Upcast any bf16-compressed optimizer states back to their parameter dtype and align step tensor device
         opt_uses_fused = any(bool(g.get("fused", False)) for g in self.optimizer.param_groups)
         for param, p_state in self.optimizer.state.items():
@@ -579,9 +590,13 @@ class UnifiedPyTorchTrainer:
             from .xla_utils import shard_model_fsdp_spmd, shard_optimizer_state_fsdp_spmd
             shard_model_fsdp_spmd(raw_model, self.spmd_mesh)
             shard_optimizer_state_fsdp_spmd(self.optimizer, self.spmd_mesh)
+        target_lr_cadence = getattr(self.scheduler, "update_cadence", None)
         self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
-        if cross_backend and hasattr(self.scheduler, "max_steps"):
-            self.scheduler.max_steps = self.max_steps
+        if cross_backend:
+            if hasattr(self.scheduler, "max_steps"):
+                self.scheduler.max_steps = self.max_steps
+            if target_lr_cadence is not None and hasattr(self.scheduler, "update_cadence"):
+                self.scheduler.update_cadence = target_lr_cadence
         if self.scaler is not None and checkpoint.get("scaler") is not None:
             self.scaler.load_state_dict(checkpoint["scaler"])
         self.global_step = checkpoint["global_step"]
