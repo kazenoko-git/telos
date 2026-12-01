@@ -250,7 +250,7 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
     trainer = UnifiedPyTorchTrainer(cfg.get("paradigm", "ar"), model, cfg, device_type=args.device)
 
     if resume_ckpt_local is not None:
-        trainer.load_checkpoint(resume_ckpt_local)
+        trainer.load_checkpoint(resume_ckpt_local, cross_backend=bool(args.cross_backend_resume))
         if args.delete_local_after_upload:
             resume_ckpt_local.unlink(missing_ok=True)
             print(f"  [Disk] Deleted downloaded resume checkpoint {resume_ckpt_local.name} after load.", flush=True)
@@ -329,6 +329,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--local-hub-dir", default=None, help="Local directory mock hub (for offline tests).")
     p.add_argument("--run-id", default="alpha1-2.25b", help="Run namespace inside the HF repo.")
     p.add_argument("--continue", dest="continue_run", action="store_true", help="Resume from HF relay_state.json baton.")
+    p.add_argument("--cross-backend-resume", action="store_true", help="Allow resuming weights/optimizer/cursor across TPU<->CUDA backends.")
     p.add_argument("--device", default="xla", choices=["xla", "tpu", "cpu", "cuda", "mps"])
     p.add_argument("--no-spmd", dest="spmd", action="store_false", help="Disable xr.use_spmd() (only for single-chip debugging).")
     p.set_defaults(spmd=True)

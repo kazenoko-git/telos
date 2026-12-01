@@ -513,28 +513,37 @@ class UnifiedPyTorchTrainer:
         from telos.posttrain.resume import rank_path
         atomic_write(rank_path(path, self.rank), lambda temporary: torch.save(state, temporary))
 
-    def load_checkpoint(self, path: str | Path):
+    def load_checkpoint(self, path: str | Path, *, cross_backend: bool = False):
         from .checkpoint import read_resume, validate_resume
         from telos.posttrain.resume import rank_path
-        checkpoint = read_resume(rank_path(path, self.rank))
-        validate_resume(checkpoint, self.cfg, f"pytorch:{self.device.type}")
-        if self.is_tpu and self.paradigm != "ar" and not checkpoint.get("step_rng", False):
-            raise ValueError("Stochastic XLA resume requires a checkpoint using step-indexed RNG")
-        if self.device.type == "cuda" and checkpoint.get("cuda_devices", getattr(self, "n_gpus", 0)) != getattr(self, "n_gpus", 0):
-            raise ValueError("Resume requires the original visible CUDA device topology")
-        if checkpoint["precision"] != self.precision:
-            raise ValueError("Resume precision differs from the saved training run")
-        if checkpoint.get("world_size", 1) != self.world_size or checkpoint.get("rank", 0) != self.rank:
-            raise ValueError("Resume requires the original world size and rank")
+        self._cross_backend_resume = bool(cross_backend)
+        ckpt_target = Path(path) if (cross_backend and Path(path).exists()) else rank_path(path, self.rank)
+        checkpoint = read_resume(ckpt_target)
+        validate_resume(checkpoint, self.cfg, f"pytorch:{self.device.type}", cross_backend=cross_backend)
+        if not cross_backend:
+            if self.is_tpu and self.paradigm != "ar" and not checkpoint.get("step_rng", False):
+                raise ValueError("Stochastic XLA resume requires a checkpoint using step-indexed RNG")
+            if self.device.type == "cuda" and checkpoint.get("cuda_devices", getattr(self, "n_gpus", 0)) != getattr(self, "n_gpus", 0):
+                raise ValueError("Resume requires the original visible CUDA device topology")
+            if checkpoint["precision"] != self.precision:
+                raise ValueError("Resume precision differs from the saved training run")
+            if checkpoint.get("world_size", 1) != self.world_size or checkpoint.get("rank", 0) != self.rank:
+                raise ValueError("Resume requires the original world size and rank")
         raw_model = getattr(self.model, "_orig_mod", self.model)
         raw_model = getattr(raw_model, "module", raw_model)
         raw_model.load_state_dict(checkpoint["model_state_dict"], strict=True)
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
-        # Upcast any bf16-compressed optimizer states back to their parameter dtype
+        # Upcast any bf16-compressed optimizer states back to their parameter dtype and align step tensor device
+        opt_uses_fused = any(bool(g.get("fused", False)) for g in self.optimizer.param_groups)
         for param, p_state in self.optimizer.state.items():
             if isinstance(p_state, dict):
                 for k, v in p_state.items():
-                    if k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and v.dtype != param.dtype:
+                    if k == "step" and isinstance(v, torch.Tensor):
+                        if opt_uses_fused and v.device != param.device:
+                            p_state[k] = v.to(device=param.device)
+                        elif not opt_uses_fused and self.is_tpu and v.device.type != "cpu":
+                            p_state[k] = v.cpu()
+                    elif k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and v.dtype != param.dtype:
                         p_state[k] = v.to(dtype=param.dtype)
         # Re-apply GSPMD FSDP sharding after load_state_dict (loading CPU tensors clears sharding specs)
         if self.is_tpu and self.is_spmd and self.t_cfg.get("xla_fsdp", False):
@@ -542,7 +551,9 @@ class UnifiedPyTorchTrainer:
             shard_model_fsdp_spmd(raw_model, self.spmd_mesh)
             shard_optimizer_state_fsdp_spmd(self.optimizer, self.spmd_mesh)
         self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
-        if self.scaler is not None:
+        if cross_backend and hasattr(self.scheduler, "max_steps"):
+            self.scheduler.max_steps = self.max_steps
+        if self.scaler is not None and checkpoint.get("scaler") is not None:
             self.scaler.load_state_dict(checkpoint["scaler"])
         self.global_step = checkpoint["global_step"]
         if self.use_master_weights:
@@ -866,17 +877,19 @@ class UnifiedPyTorchTrainer:
         if resume_step and saved is None:
             raise ValueError("A step number alone cannot resume training; load a complete checkpoint first")
         if saved is not None:
-            validate_resume(saved, self.cfg, f"pytorch:{self.device.type}", self._dataset_signature)
+            cross_backend = bool(getattr(self, "_cross_backend_resume", False))
+            validate_resume(saved, self.cfg, f"pytorch:{self.device.type}", self._dataset_signature, cross_backend=cross_backend)
             if resume_step not in (0, saved["global_step"]):
                 raise ValueError("Requested resume step differs from checkpoint")
             resume_step = saved["global_step"]
             restore_host_rng(saved["host_rng"])
             torch.set_rng_state(saved["torch_rng"])
-            if saved["cuda_rng"] is not None:
-                torch.cuda.set_rng_state_all(saved["cuda_rng"])
-            if self.is_tpu:
-                import torch_xla.core.xla_model as xm
-                xm.set_rng_state(saved["xla_rng"], self.device)
+            if not cross_backend:
+                if saved["cuda_rng"] is not None:
+                    torch.cuda.set_rng_state_all(saved["cuda_rng"])
+                if self.is_tpu:
+                    import torch_xla.core.xla_model as xm
+                    xm.set_rng_state(saved["xla_rng"], self.device)
             if saved["monitor_history"] is not None and self.dual_monitor is not None:
                 self.dual_monitor.history = saved["monitor_history"]
         n_rows = len(sharded_dataset) if sharded_dataset is not None else len(dataset_matrix)
