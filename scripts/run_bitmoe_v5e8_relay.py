@@ -267,9 +267,11 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
         )
         resume_ckpt_local = hub.download_file(latest_remote, stage_dir / "resume")
 
+    pilot_session_steps = None
     if args.pilot:
+        # Keep t_cfg['max_steps'] intact so cosine LR schedule matches the real run
         if args.max_steps is None:
-            t_cfg["max_steps"] = resume_step + int(args.pilot_steps)
+            pilot_session_steps = int(args.pilot_steps)
         c_cfg["save_every_steps"] = 0
 
     model = TelosTransformer(**cfg["model"])
@@ -373,6 +375,8 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
         save_every_seconds=save_every_seconds,
         max_wall_seconds=max_wall_seconds,
         on_checkpoint_saved=_on_checkpoint_saved,
+        max_session_steps=pilot_session_steps,
+        log_every_step=bool(args.pilot),
     )
     return relay_state
 

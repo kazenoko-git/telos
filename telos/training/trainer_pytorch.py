@@ -804,6 +804,8 @@ class UnifiedPyTorchTrainer:
         save_every_seconds: float | None = None,
         max_wall_seconds: float | None = None,
         on_checkpoint_saved=None,
+        max_session_steps: int | None = None,
+        log_every_step: bool = False,
     ):
         self.model.train()
         self.exited_early_for_wall_limit = False
@@ -973,12 +975,18 @@ class UnifiedPyTorchTrainer:
                 import torch_xla.core.xla_model as xm
                 xm.mark_step()
 
+        end_step = (
+            min(self.max_steps, resume_step + int(max_session_steps))
+            if (max_session_steps is not None and max_session_steps > 0)
+            else self.max_steps
+        )
+
         # Dedicated copy stream with bounded reusable pinned host staging (single-file CUDA).
         prefetcher = None
         if sharded_dataset is None and self.device.type == "cuda" and self.t_cfg.get("prefetch", True):
             from .prefetch import CUDAPrefetcher
             prefetcher = CUDAPrefetcher(dataset_matrix, idx_ptr, local_step_seqs, self.seq_len,
-                                       cluster_step_seqs, self.device, self.max_steps - resume_step)
+                                       cluster_step_seqs, self.device, end_step - resume_step)
 
         # When marking XLA steps per microbatch, keep global_targets on CPU and transfer each
         # microbatch individually so constant slice offsets (i * bs) don't compile grad_accum distinct HLO graphs.
@@ -986,7 +994,8 @@ class UnifiedPyTorchTrainer:
         batch_fetch_device = torch.device("cpu") if xla_per_mb_transfer else self.device
 
         try:
-            for step in range(resume_step + 1, self.max_steps + 1):
+            for step in range(resume_step + 1, end_step + 1):
+                step_t0 = time.time()
                 if self.is_tpu and (self.paradigm != "ar" or float(self.m_cfg.get("dropout", 0.0)) > 0.0):
                     import torch_xla.core.xla_model as xm
                     # Stateless per-update seeding survives XLA graph retracing.
@@ -1024,11 +1033,13 @@ class UnifiedPyTorchTrainer:
                         )
 
                 last_metrics = None
+                steps_taken = step - resume_step
                 is_log_step = (
-                    step <= 5
+                    log_every_step
+                    or steps_taken <= 5
                     or (step <= 50 and step % 10 == 0)
                     or step % 25 == 0
-                    or step == self.max_steps
+                    or step == end_step
                     or (benchmark and step % 10 == 0)
                 )
                 default_metric_cadence = 25 if self.is_tpu else 1
@@ -1190,19 +1201,16 @@ class UnifiedPyTorchTrainer:
                                                      benchmark_timer.latencies, bs, grad_accum)
                         return
 
-                if self.is_master and (
-                    step <= 5
-                    or (step <= 50 and step % 10 == 0)
-                    or step % 25 == 0
-                    or step == self.max_steps
-                    or (benchmark and step % 10 == 0)
-                ):
+                if self.is_master and is_log_step:
                     lr = self.scheduler.get_last_lr()[0]
-                    elapsed = time.time() - start_time
-                    steps_taken = step - resume_step
+                    now_log = time.time()
+                    elapsed = now_log - start_time
+                    step_dt = max(now_log - step_t0, 1e-6)
                     sps = steps_taken / elapsed if elapsed > 0 else 0
                     world_mult = getattr(self, "world_size", 1) if not getattr(self, "is_spmd", False) else 1
-                    tps = sps * bs * grad_accum * self.seq_len * world_mult
+                    step_tokens = bs * grad_accum * self.seq_len * world_mult
+                    tps = sps * step_tokens
+                    step_tps = step_tokens / step_dt
 
                     l_val = float(last_metrics['loss'].detach().cpu().item()) if last_metrics and 'loss' in last_metrics else 0.0
                     ce_val = float(last_metrics['unweighted_ce'].detach().cpu().item()) if last_metrics and 'unweighted_ce' in last_metrics else 0.0
@@ -1226,13 +1234,16 @@ class UnifiedPyTorchTrainer:
                             f"  [COROSRED-UNIFIED] Step {step:>6d}/{self.max_steps} | Loss: {l_val:>6.4f} | "
                             f"C-CE: {c_ce:>5.3f} | I-CE: {i_ce:>5.3f} | "
                             f"α={a_w:.2f} β={b_w:.2f} γ={g_w:.2f} | Acc={l_acc:.2f} AUC={l_auc:.2f} | "
-                            f"{sps:>5.1f} st/s | {tps:>9,.0f} tok/s"
+                            f"{step_dt:>5.2f}s/st | {step_tps:>9,.0f} tok/s (avg {tps:,.0f})"
                         )
                     else:
-                        log_msg = f"  [{self.paradigm.upper()}] Step {step:>6d}/{self.max_steps} | Loss: {l_val:>6.4f} | CE: {ce_val:>5.3f} | LR: {lr:.2e} | {sps:>5.1f} st/s | {tps:>9,.0f} tok/s"
+                        log_msg = (
+                            f"  [{self.paradigm.upper()}] Step {step:>6d}/{self.max_steps} | Loss: {l_val:>6.4f} | "
+                            f"CE: {ce_val:>5.3f} | LR: {lr:.2e} | {step_dt:>5.2f}s/st | {step_tps:>9,.0f} tok/s (avg {tps:,.0f})"
+                        )
 
                     if not benchmark:
-                        eta_mins = (self.max_steps - step) / sps / 60.0 if sps > 0 else 0.0
+                        eta_mins = (end_step - step) / sps / 60.0 if sps > 0 else 0.0
                         log_msg += f" | ETA: {eta_mins:>4.1f}m"
                     print(log_msg, flush=True)
 
