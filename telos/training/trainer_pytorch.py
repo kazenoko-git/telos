@@ -561,6 +561,13 @@ class UnifiedPyTorchTrainer:
         raw_model = getattr(self.model, "_orig_mod", self.model)
         raw_model = getattr(raw_model, "module", raw_model)
         raw_model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+        # On TPU SPMD FSDP, materialize sharded weights immediately so replicated weight buffers are freed
+        # from 16 GiB HBM before optimizer states are loaded onto device.
+        if self.is_tpu and self.is_spmd and self.t_cfg.get("xla_fsdp", False):
+            import torch_xla.core.xla_model as xm
+            from .xla_utils import shard_model_fsdp_spmd
+            shard_model_fsdp_spmd(raw_model, self.spmd_mesh)
+            xm.mark_step()
         # Preserve destination optimizer backend flags (e.g. CUDA fused=True -> TPU XLAAdamW fused=False)
         backend_opt_keys = ("fused", "foreach", "capturable", "differentiable")
         target_group_flags = [
@@ -585,11 +592,12 @@ class UnifiedPyTorchTrainer:
                             p_state[k] = v.cpu()
                     elif k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and v.dtype != param.dtype:
                         p_state[k] = v.to(dtype=param.dtype)
-        # Re-apply GSPMD FSDP sharding after load_state_dict (loading CPU tensors clears sharding specs)
+        # Materialize FSDP-sharded optimizer states immediately so unsharded/BF16 temporary buffers are freed from HBM
         if self.is_tpu and self.is_spmd and self.t_cfg.get("xla_fsdp", False):
-            from .xla_utils import shard_model_fsdp_spmd, shard_optimizer_state_fsdp_spmd
-            shard_model_fsdp_spmd(raw_model, self.spmd_mesh)
+            import torch_xla.core.xla_model as xm
+            from .xla_utils import shard_optimizer_state_fsdp_spmd
             shard_optimizer_state_fsdp_spmd(self.optimizer, self.spmd_mesh)
+            xm.mark_step()
         target_lr_cadence = getattr(self.scheduler, "update_cadence", None)
         self.scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
         if cross_backend:
@@ -617,7 +625,13 @@ class UnifiedPyTorchTrainer:
             self.routing_cache.cached_masks = deque(v.to(self.device) for v in checkpoint["routing_masks"])
             self.routing_cache.last_refresh_step = checkpoint["routing_refresh"]
             self.schedule.head_ready_override = checkpoint["head_ready"]
+        # Release heavy tensor dicts from _resume_state (train() only needs metadata/cursors/RNG)
+        checkpoint.pop("model_state_dict", None)
+        checkpoint.pop("optimizer_state_dict", None)
+        checkpoint.pop("master_params", None)
         self._resume_state = checkpoint
+        import gc
+        gc.collect()
 
     def _execute_microbatch(self, batch_seqs, compute_metrics: bool = False):
         """Executes a single microbatch and returns loss and metrics."""
