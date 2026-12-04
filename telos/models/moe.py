@@ -23,8 +23,11 @@ def _active_compute_dtype(x: torch.Tensor) -> torch.dtype:
     try:
         if torch.is_autocast_enabled(x.device.type):
             return torch.get_autocast_dtype(x.device.type)
-    except TypeError:
-        if torch.is_autocast_enabled():
+    except (TypeError, RuntimeError):
+        if x.device.type == "xla" and hasattr(torch, "is_autocast_xla_enabled"):
+            if torch.is_autocast_xla_enabled():
+                return torch.bfloat16
+        elif x.device.type == "cuda" and torch.is_autocast_enabled():
             return torch.get_autocast_gpu_dtype()
     return x.dtype
 
