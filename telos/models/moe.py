@@ -18,6 +18,17 @@ from .bitlinear import BitLinear, bitlinear_activation_quant, bitlinear_weight_q
 from .components import RMSNorm
 
 
+def _active_compute_dtype(x: torch.Tensor) -> torch.dtype:
+    """Return active autocast dtype (e.g. bfloat16 on TPU/CUDA AMP) or x.dtype."""
+    try:
+        if torch.is_autocast_enabled(x.device.type):
+            return torch.get_autocast_dtype(x.device.type)
+    except TypeError:
+        if torch.is_autocast_enabled():
+            return torch.get_autocast_gpu_dtype()
+    return x.dtype
+
+
 class SquaredReLUMLP(nn.Module):
     """Two-matrix Squared-ReLU FFN: W_down(SubLN(ReLU(W_up(x))^2))."""
 
@@ -85,7 +96,7 @@ class FixedCapacityMoE(nn.Module):
         # Auxiliary-loss-free load-balancing bias (DeepSeek-V3 style)
         self.register_buffer("expert_bias", torch.zeros(num_experts, dtype=torch.float32))
 
-        # Contiguous 3D expert weights for static-shape batched einsum & easy EP/FSDP sharding
+        # Contiguous 3D expert weights for static-shape batched bmm & easy EP/FSDP sharding
         self.w_up = nn.Parameter(torch.empty(num_experts, d_ff, d_model))
         self.w_down = nn.Parameter(torch.empty(num_experts, d_model, d_ff))
         nn.init.normal_(self.w_up, mean=0.0, std=0.02)
@@ -105,17 +116,16 @@ class FixedCapacityMoE(nn.Module):
         self.last_expert_load: torch.Tensor | None = None
 
     def _compute_capacity(self, num_tokens: int) -> int:
-        # Static capacity per expert derived purely from static token count N
+        # Static capacity per expert derived purely from static token count
         raw = math.ceil((num_tokens * self.top_k / self.num_experts) * self.capacity_factor)
         return max(1, raw)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, t, d = x.shape
-        n = b * t
-        x_flat = x.reshape(n, d)
+        compute_dtype = _active_compute_dtype(x)
 
-        # Router logits in FP32 for numerical stability
-        router_logits = self.router(x_flat).float()  # (N, E)
+        # Router logits in FP32 for numerical stability (local along sharded batch dim B)
+        router_logits = self.router(x).float()  # (B, T, E)
         if self.z_loss_coef > 0.0 and self.training:
             lse = torch.logsumexp(router_logits, dim=-1)
             self.last_aux_loss = self.z_loss_coef * (lse * lse).mean()
@@ -123,17 +133,18 @@ class FixedCapacityMoE(nn.Module):
             self.last_aux_loss = router_logits.new_zeros(())
 
         # Add load-balancing bias only for expert selection, not for gating weights
-        biased_logits = router_logits + self.expert_bias.unsqueeze(0)
-        _, topk_idx = torch.topk(biased_logits, k=self.top_k, dim=-1)  # (N, K)
+        biased_logits = router_logits + self.expert_bias.view(1, 1, -1)
+        _, topk_idx = torch.topk(biased_logits, k=self.top_k, dim=-1)  # (B, T, K)
         # Gather unbiased logits at selected experts and normalize via softmax
         selected_logits = torch.gather(router_logits, dim=-1, index=topk_idx)
-        gate_weights = F.softmax(selected_logits, dim=-1).to(x.dtype)  # (N, K)
+        gate_weights = F.softmax(selected_logits, dim=-1).to(compute_dtype)  # (B, T, K)
 
-        # Compute per-expert counts and static slot indices without O(M*E*C) tensors
-        m = n * self.top_k
-        flat_expert = topk_idx.reshape(m)                                        # (M,)
-        one_hot = F.one_hot(flat_expert, num_classes=self.num_experts).to(torch.int32)  # (M, E)
-        expert_counts = one_hot.sum(dim=0).float()                               # (E,)
+        # Per-sequence routing keeps cumsum chip-local (dim=1, len T*K) instead of scanning
+        # across the GSPMD-sharded batch axis B.
+        m_seq = t * self.top_k
+        seq_expert = topk_idx.reshape(b, m_seq)                                        # (B, M_seq)
+        one_hot = F.one_hot(seq_expert, num_classes=self.num_experts).to(torch.int32)  # (B, M_seq, E)
+        expert_counts = one_hot.sum(dim=(0, 1)).float()                                # (E,)
         self.last_expert_load = expert_counts.detach()
 
         # Auxiliary-loss-free bias update (sign-based, no gradients)
@@ -142,51 +153,61 @@ class FixedCapacityMoE(nn.Module):
                 mean_load = expert_counts.mean()
                 self.expert_bias.add_(self.bias_update_rate * torch.sign(mean_load - expert_counts))
 
-        capacity = self._compute_capacity(n)
-        # Exclusive prefix sum along M gives each routed token its 0-indexed slot in its assigned expert
-        pos_matrix = torch.cumsum(one_hot, dim=0) - 1                            # (M, E)
-        slot_pos = pos_matrix.gather(1, flat_expert.unsqueeze(1)).squeeze(1)     # (M,)
-        valid_mask = slot_pos < capacity                                         # (M,)
-        valid_f = valid_mask.to(x.dtype).unsqueeze(-1)                           # (M, 1)
+        cap_seq = self._compute_capacity(t)
+        # Exclusive prefix sum along M_seq (local to each sequence / chip)
+        pos_matrix = torch.cumsum(one_hot, dim=1) - 1                                  # (B, M_seq, E)
+        slot_pos = pos_matrix.gather(2, seq_expert.unsqueeze(2)).squeeze(2)            # (B, M_seq)
+        valid_mask = slot_pos < cap_seq                                                # (B, M_seq)
+        valid_f = valid_mask.to(compute_dtype).unsqueeze(-1)                           # (B, M_seq, 1)
 
-        # Route overflow tokens into a single trailing dummy slot (index = E * C)
-        total_slots = self.num_experts * capacity
-        dest_idx = torch.where(
+        # Route overflow tokens into a per-sequence trailing dummy slot (index = E * C_seq)
+        slots_per_seq = self.num_experts * cap_seq
+        seq_dest = torch.where(
             valid_mask,
-            flat_expert * capacity + slot_pos.clamp(0, capacity - 1),
-            torch.full_like(flat_expert, total_slots),
-        )  # (M,)
+            seq_expert * cap_seq + slot_pos.clamp(0, cap_seq - 1),
+            torch.full_like(seq_expert, slots_per_seq),
+        )  # (B, M_seq)
 
-        x_rep = x_flat.unsqueeze(1).expand(n, self.top_k, d).reshape(m, d)
-        dispatched_buf = x_flat.new_zeros((total_slots + 1, d))
-        dispatched_buf = dispatched_buf.index_add(0, dest_idx, x_rep * valid_f)
-        dispatched = dispatched_buf[:total_slots].view(self.num_experts, capacity, d)
+        seq_offsets = torch.arange(b, device=x.device, dtype=seq_dest.dtype).unsqueeze(1) * (slots_per_seq + 1)
+        flat_dest = (seq_dest + seq_offsets).reshape(b * m_seq)                        # (B * M_seq,)
 
-        # Expert forward with optional BitLinear W1.58A8 QAT + SubLN
+        x_cast = x.to(compute_dtype)
+        x_rep = x_cast.unsqueeze(2).expand(b, t, self.top_k, d).reshape(b * m_seq, d)
+        valid_flat = valid_f.reshape(b * m_seq, 1)
+        dispatched_buf = x_cast.new_zeros((b * (slots_per_seq + 1), d))
+        dispatched_buf = dispatched_buf.index_add(0, flat_dest, x_rep * valid_flat)
+        dispatched = dispatched_buf.view(b, slots_per_seq + 1, d)[:, :slots_per_seq, :]
+        dispatched = dispatched.view(b, self.num_experts, cap_seq, d).transpose(0, 1).reshape(
+            self.num_experts, b * cap_seq, d
+        )
+
+        # Expert forward in compute_dtype (BF16 under AMP) via batched bmm for native MXU execution
         if self.use_bitlinear:
-            x_e = bitlinear_activation_quant(dispatched)
-            w_up_q = bitlinear_weight_quant(self.w_up)
-            h_e = F.relu(torch.einsum("ecd,efd->ecf", x_e, w_up_q))
+            x_e = bitlinear_activation_quant(dispatched).to(compute_dtype)
+            w_up_q = bitlinear_weight_quant(self.w_up).to(compute_dtype)
+            h_e = F.relu(torch.bmm(x_e, w_up_q.transpose(1, 2)))
             h_e = h_e * h_e
             if self.expert_subln is not None:
                 h_e = self.expert_subln(h_e)
-            h_e_q = bitlinear_activation_quant(h_e)
-            w_down_q = bitlinear_weight_quant(self.w_down)
-            y_e = torch.einsum("ecf,edf->ecd", h_e_q, w_down_q)
+            h_e_q = bitlinear_activation_quant(h_e).to(compute_dtype)
+            w_down_q = bitlinear_weight_quant(self.w_down).to(compute_dtype)
+            y_e = torch.bmm(h_e_q, w_down_q.transpose(1, 2))
         else:
-            h_e = F.relu(torch.einsum("ecd,efd->ecf", dispatched, self.w_up))
+            w_up_c = self.w_up.to(compute_dtype)
+            h_e = F.relu(torch.bmm(dispatched, w_up_c.transpose(1, 2)))
             h_e = h_e * h_e
             if self.expert_subln is not None:
                 h_e = self.expert_subln(h_e)
-            y_e = torch.einsum("ecf,edf->ecd", h_e, self.w_down)
+            w_down_c = self.w_down.to(compute_dtype)
+            y_e = torch.bmm(h_e.to(compute_dtype), w_down_c.transpose(1, 2))
 
-        # Gather back from (E*C + 1, D) -> (M, D), zero overflow, weight by gate_weights
-        y_buf = torch.cat((y_e.reshape(total_slots, d), y_e.new_zeros((1, d))), dim=0)
-        y_rep = y_buf.index_select(0, dest_idx) * valid_f
-        y_routed = (y_rep.view(n, self.top_k, d) * gate_weights.unsqueeze(-1)).sum(dim=1)
-        y_out = y_routed.view(b, t, d)
+        # Gather back from (B * (E*C_seq + 1), D) -> (B, T, K, D), zero overflow, weight by gate_weights
+        y_be = y_e.view(self.num_experts, b, cap_seq, d).transpose(0, 1).reshape(b, slots_per_seq, d)
+        y_buf = torch.cat((y_be, y_be.new_zeros((b, 1, d))), dim=1).reshape(b * (slots_per_seq + 1), d)
+        y_rep = y_buf.index_select(0, flat_dest) * valid_flat
+        y_out = (y_rep.view(b, t, self.top_k, d) * gate_weights.unsqueeze(-1)).sum(dim=2)
 
         if self.shared_expert is not None:
-            y_out = y_out + self.shared_expert(x)
+            y_out = y_out + self.shared_expert(x_cast).to(y_out.dtype)
 
         return y_out

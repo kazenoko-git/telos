@@ -54,7 +54,7 @@ training:
   gradient_checkpointing: true
   fused_vocab_loss: true
   fused_vocab_chunk_axis: token
-  fused_vocab_chunk_size: 512
+  fused_vocab_chunk_size: 2048
   # Global batch across 8 v5e chips in SPMD: 16 seqs (2/chip x 1024) x grad_accum 16 = 256 seqs (262,144 tok/step)
   batch_size: 16
   gradient_accumulation: 16
