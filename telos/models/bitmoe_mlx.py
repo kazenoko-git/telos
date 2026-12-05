@@ -15,156 +15,175 @@ collapsing for Apple M5 Pro:
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
 import mlx.core as mx
 import mlx.nn as nn
+import mlx.utils
 
 from .bitmoe_pack import pack_ternary_to_mlx_2bit, random_packed_ternary_mlx_2bit
 
 
-# Fused single-dispatch Metal kernel for Gated DeltaNet (B=1, any T>=1, head_dim=128):
-# Performs causal K-tap depthwise conv + SiLU + L2-norm + FP32 delta-rule state update
-# + per-head RMSNorm + SiLU(g) gate in ONE threadgroup per head (8 x 128 threads).
-_GDN_FUSED_KERNEL = mx.fast.metal_kernel(
-    name="telos_gdn_fused_step",
-    input_names=["qkvg", "conv_hist", "conv_w", "conv_b", "ab", "state_in", "head_norm"],
-    output_names=["out", "new_conv_hist", "state_out"],
-    source="""
+def _make_gdn_metal_kernel(single_step: bool) -> Any:
+    """Build fused Gated DeltaNet Metal kernel with or without register state caching."""
+    name = "telos_gdn_fused_t1" if single_step else "telos_gdn_fused_step"
+    t_len_decl = "const uint T_LEN = 1u;" if single_step else "const uint T_LEN = SEQ_LEN;"
+    s_v_decl = "" if single_step else "threadgroup float s_v[HEAD_DIM];\n"
+    state_init = (
+        ""
+        if single_step
+        else "float s_col[HEAD_DIM];\nfor (uint r = 0; r < D; ++r) { s_col[r] = state_in[state_base + r * D]; }\n"
+    )
+    if single_step:
+        loop_open = "const uint step = 0u;\n{\n"
+        state_read = "state_in[state_base + r * D]"
+        s_v_store = ""
+        v_target = "v_val"
+        state_update = (
+            "float s_new = state_in[state_base + r * D] * alpha + s_k[r] * delta_tid;\n"
+            "state_out[state_base + r * D] = s_new;"
+        )
+        loop_close = "}\n"
+        state_flush = ""
+    else:
+        loop_open = "for (uint step = 0; step < T_LEN; ++step) {\n"
+        state_read = "s_col[r]"
+        s_v_store = "s_v[tid] = v_val;\n"
+        v_target = "s_v[tid]"
+        state_update = (
+            "float s_new = s_col[r] * alpha + s_k[r] * delta_tid;\n"
+            "s_col[r] = s_new;"
+        )
+        loop_close = "    threadgroup_barrier(mem_flags::mem_threadgroup);\n}\n"
+        state_flush = "for (uint r = 0; r < D; ++r) { state_out[state_base + r * D] = s_col[r]; }\n"
+
+    return mx.fast.metal_kernel(
+        name=name,
+        input_names=["qkvg", "conv_hist", "conv_w", "conv_b", "ab", "state_in", "head_norm"],
+        output_names=["out", "new_conv_hist", "state_out"],
+        source=f"""
 const uint tid = thread_position_in_threadgroup.x;
+const uint lane = tid & 31u;
+const uint sg = tid >> 5;
 const uint h = threadgroup_position_in_grid.y;
 const uint D = HEAD_DIM;
 const uint H = N_HEADS;
 const uint INNER = H * D;
 const uint CONV_DIM = 3 * INNER;
 const uint HIST = CONV_K - 1;
-const uint T_LEN = SEQ_LEN;
+{t_len_decl}
+const uint N_SG = HEAD_DIM >> 5;
 
 threadgroup float s_q[HEAD_DIM];
 threadgroup float s_k[HEAD_DIM];
-threadgroup float s_v[HEAD_DIM];
-threadgroup float s_red[HEAD_DIM];
+{s_v_decl}threadgroup float s_sg[(HEAD_DIM >> 5) * 2];
 
 const uint c_q = h * D + tid;
 const uint c_k = INNER + h * D + tid;
 const uint c_v = 2 * INNER + h * D + tid;
 const uint c_g = 3 * INNER + h * D + tid;
 
-// Write updated rolling conv history for channels q, k, v
-for (uint j = 0; j < HIST; ++j) {
+// Shift rolling conv history by T_LEN steps.
+for (uint j = 0; j < HIST; ++j) {{
     uint src = T_LEN + j;
-    if (src < HIST) {
+    if (src < HIST) {{
         new_conv_hist[j * CONV_DIM + c_q] = conv_hist[src * CONV_DIM + c_q];
         new_conv_hist[j * CONV_DIM + c_k] = conv_hist[src * CONV_DIM + c_k];
         new_conv_hist[j * CONV_DIM + c_v] = conv_hist[src * CONV_DIM + c_v];
-    } else {
+    }} else {{
         uint t_src = src - HIST;
         new_conv_hist[j * CONV_DIM + c_q] = qkvg[t_src * (4 * INNER) + c_q];
         new_conv_hist[j * CONV_DIM + c_k] = qkvg[t_src * (4 * INNER) + c_k];
         new_conv_hist[j * CONV_DIM + c_v] = qkvg[t_src * (4 * INNER) + c_v];
-    }
-}
+    }}
+}}
 
-const uint state_base = h * D * D;
-const float hn_w = float(head_norm[tid]);
+const uint state_base = h * D * D + tid;
+{state_init}const float hn_w = float(head_norm[tid]);
 
-for (uint step = 0; step < T_LEN; ++step) {
+{loop_open}
     // 1. Causal K-tap depthwise conv + SiLU for Q, K, V
     float acc_q = float(conv_b[c_q]);
     float acc_k = float(conv_b[c_k]);
     float acc_v = float(conv_b[c_v]);
-    for (uint tap = 0; tap < CONV_K; ++tap) {
+    for (uint tap = 0; tap < CONV_K; ++tap) {{
         uint src = step + tap;
         float xq, xk, xv;
-        if (src < HIST) {
+        if (src < HIST) {{
             xq = float(conv_hist[src * CONV_DIM + c_q]);
             xk = float(conv_hist[src * CONV_DIM + c_k]);
             xv = float(conv_hist[src * CONV_DIM + c_v]);
-        } else {
+        }} else {{
             uint t_src = src - HIST;
             xq = float(qkvg[t_src * (4 * INNER) + c_q]);
             xk = float(qkvg[t_src * (4 * INNER) + c_k]);
             xv = float(qkvg[t_src * (4 * INNER) + c_v]);
-        }
+        }}
         acc_q += xq * float(conv_w[c_q * CONV_K + tap]);
         acc_k += xk * float(conv_w[c_k * CONV_K + tap]);
         acc_v += xv * float(conv_w[c_v * CONV_K + tap]);
-    }
+    }}
     float q_val = acc_q / (1.0f + metal::exp(-acc_q));
     float k_val = acc_k / (1.0f + metal::exp(-acc_k));
     float v_val = acc_v / (1.0f + metal::exp(-acc_v));
 
-    // 2. L2-normalize Q across D threads
-    s_red[tid] = q_val * q_val;
+    // 2. Reduce Q and K L2 norms using SIMD sums to avoid barrier trees.
+    float q_sg = simd_sum(q_val * q_val);
+    float k_sg = simd_sum(k_val * k_val);
+    if (lane == 0u) {{
+        s_sg[sg] = q_sg;
+        s_sg[N_SG + sg] = k_sg;
+    }}
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = D >> 1; stride > 0; stride >>= 1) {
-        if (tid < stride) s_red[tid] += s_red[tid + stride];
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    s_q[tid] = q_val * metal::rsqrt(s_red[0] + 1e-6f);
+    float q_tot = 0.0f;
+    float k_tot = 0.0f;
+    for (uint i = 0; i < N_SG; ++i) {{
+        q_tot += s_sg[i];
+        k_tot += s_sg[N_SG + i];
+    }}
+    s_q[tid] = q_val * metal::rsqrt(q_tot + 1e-6f);
+    s_k[tid] = k_val * metal::rsqrt(k_tot + 1e-6f);
+    {s_v_store}threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    // 3. L2-normalize K across D threads
-    s_red[tid] = k_val * k_val;
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = D >> 1; stride > 0; stride >>= 1) {
-        if (tid < stride) s_red[tid] += s_red[tid + stride];
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    s_k[tid] = k_val * metal::rsqrt(s_red[0] + 1e-6f);
-    s_v[tid] = v_val;
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-
-    // 4. Scalar retention (alpha) and delta write (beta) gates
+    // 3. Delta-rule prediction and state update
     float a_raw = float(ab[step * (2 * H) + h]);
     float b_raw = float(ab[step * (2 * H) + H + h]);
     float alpha = 1.0f / (1.0f + metal::exp(-a_raw));
     float beta = 1.0f / (1.0f + metal::exp(-b_raw));
 
-    // 5. Delta-rule prediction: v_pred[tid] = sum_r k[r] * (alpha * S[h, r, tid])
     float v_pred = 0.0f;
-    if (step == 0) {
-        for (uint r = 0; r < D; ++r) {
-            v_pred += s_k[r] * (state_in[state_base + r * D + tid] * alpha);
-        }
-    } else {
-        for (uint r = 0; r < D; ++r) {
-            v_pred += s_k[r] * (state_out[state_base + r * D + tid] * alpha);
-        }
-    }
-    float delta_tid = beta * (s_v[tid] - v_pred);
+    for (uint r = 0; r < D; ++r) {{
+        v_pred += s_k[r] * ({state_read} * alpha);
+    }}
+    float delta_tid = beta * ({v_target} - v_pred);
 
-    // 6. State update + readout: S_new = alpha*S + k^T * delta, o[tid] = sum_r q[r] * S_new[r, tid]
     float o_val = 0.0f;
-    if (step == 0) {
-        for (uint r = 0; r < D; ++r) {
-            float s_new = state_in[state_base + r * D + tid] * alpha + s_k[r] * delta_tid;
-            state_out[state_base + r * D + tid] = s_new;
-            o_val += s_q[r] * s_new;
-        }
-    } else {
-        for (uint r = 0; r < D; ++r) {
-            float s_new = state_out[state_base + r * D + tid] * alpha + s_k[r] * delta_tid;
-            state_out[state_base + r * D + tid] = s_new;
-            o_val += s_q[r] * s_new;
-        }
-    }
+    for (uint r = 0; r < D; ++r) {{
+        {state_update}
+        o_val += s_q[r] * s_new;
+    }}
 
-    // 7. Per-head RMSNorm + SiLU(g) gate
-    s_red[tid] = o_val * o_val;
+    // 4. Per-head RMSNorm + SiLU(g) gate
+    float o_sg = simd_sum(o_val * o_val);
+    if (lane == 0u) s_sg[sg] = o_sg;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = D >> 1; stride > 0; stride >>= 1) {
-        if (tid < stride) s_red[tid] += s_red[tid + stride];
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    float norm_o = o_val * metal::rsqrt(s_red[0] / float(D) + 1e-6f) * hn_w;
+    float o_tot = 0.0f;
+    for (uint i = 0; i < N_SG; ++i) o_tot += s_sg[i];
+
+    float norm_o = o_val * metal::rsqrt(o_tot / float(D) + 1e-6f) * hn_w;
     float g_raw = float(qkvg[step * (4 * INNER) + c_g]);
     float g_silu = g_raw / (1.0f + metal::exp(-g_raw));
     out[step * INNER + h * D + tid] = T(norm_o * g_silu);
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-}
-""",
-)
+{loop_close}{state_flush}""",
+    )
+
+
+# Separate T=1 vs T>1 kernels keep single-token decode register-light while caching T>1 state columns.
+_GDN_FUSED_T1_KERNEL = _make_gdn_metal_kernel(single_step=True)
+_GDN_FUSED_KERNEL = _make_gdn_metal_kernel(single_step=False)
 
 
 def _l2_normalize(x: mx.array, eps: float = 1e-6) -> mx.array:
@@ -301,9 +320,18 @@ class GatedDeltaNetMLX(nn.Module):
         qkvg = self.qkvg_proj(x)
         ab = self.ab_proj(x)
 
-        # Single-dispatch custom Metal kernel for B=1 decode & MTP verify (power-of-2 head_dim)
-        if b == 1 and (self.head_dim & (self.head_dim - 1)) == 0 and t <= 16:
-            out, new_hist, new_rec = _GDN_FUSED_KERNEL(
+        # Single-dispatch custom Metal kernel for B=1 decode & MTP verify (power-of-2 head_dim >= 32)
+        if b == 1 and self.head_dim >= 32 and (self.head_dim & (self.head_dim - 1)) == 0 and t <= 16:
+            kernel = _GDN_FUSED_T1_KERNEL if t == 1 else _GDN_FUSED_KERNEL
+            template = [
+                ("T", x.dtype),
+                ("HEAD_DIM", self.head_dim),
+                ("N_HEADS", self.n_heads),
+                ("CONV_K", self.conv_kernel),
+            ]
+            if t != 1:
+                template.append(("SEQ_LEN", t))
+            out, new_hist, new_rec = kernel(
                 inputs=[
                     qkvg[0],
                     state.conv_history[0],
@@ -313,13 +341,7 @@ class GatedDeltaNetMLX(nn.Module):
                     state.recurrent[0],
                     self.head_norm,
                 ],
-                template=[
-                    ("T", x.dtype),
-                    ("HEAD_DIM", self.head_dim),
-                    ("N_HEADS", self.n_heads),
-                    ("CONV_K", self.conv_kernel),
-                    ("SEQ_LEN", t),
-                ],
+                template=template,
                 grid=(self.head_dim, self.n_heads, 1),
                 threadgroup=(self.head_dim, 1, 1),
                 output_shapes=[
@@ -444,6 +466,8 @@ class BitMoEMLX(nn.Module):
         w_down_biases: mx.array,
         expert_subln: mx.array | None = None,
         shared_expert: SquaredReLUMLPMLX | None = None,
+        slot_subln: mx.array | None = None,
+        already_fused_shared: bool = False,
         group_size: int = 128,
         eps: float = 1e-6,
     ):
@@ -454,6 +478,19 @@ class BitMoEMLX(nn.Module):
         self.expert_bias = expert_bias
         self.group_size = group_size
         self.eps = eps
+
+        if already_fused_shared:
+            self.fused_shared = True
+            self.w_up_u32 = w_up_u32
+            self.w_up_scales = w_up_scales
+            self.w_up_biases = w_up_biases
+            self.w_down_u32 = w_down_u32
+            self.w_down_scales = w_down_scales
+            self.w_down_biases = w_down_biases
+            self.slot_subln = slot_subln
+            self.shared_expert = None
+            self.expert_subln = None
+            return
 
         # Fuse shared_expert as Expert #num_experts when d_ff matches (eliminates 2 GEMV dispatches/layer)
         self.fused_shared = (
@@ -601,8 +638,10 @@ class BitMoETransformerMLX(nn.Module):
         layers: list[BitMoEBlockMLX],
         final_norm: mx.array,
         mtp_heads: list[MTPHeadMLX],
+        group_size: int = 128,
         lm_head_bits: int = 4,
         lm_head_group_size: int = 64,
+        prequantized_lm_head: tuple[mx.array, mx.array, mx.array] | None = None,
         eps: float = 1e-6,
     ):
         super().__init__()
@@ -613,11 +652,14 @@ class BitMoETransformerMLX(nn.Module):
         self.layers = layers
         self.final_norm = final_norm
         self.mtp_heads = mtp_heads
+        self.group_size = group_size
         self.lm_head_bits = lm_head_bits
         self.lm_head_group_size = lm_head_group_size
         self.eps = eps
 
-        if lm_head_bits in (4, 8):
+        if prequantized_lm_head is not None and lm_head_bits in (4, 8):
+            self.lm_w_q, self.lm_s_q, self.lm_b_q = prequantized_lm_head
+        elif lm_head_bits in (4, 8):
             w_q, s_q, b_q = mx.quantize(embed_weight, group_size=lm_head_group_size, bits=lm_head_bits)
             self.lm_w_q = w_q
             self.lm_s_q = s_q
@@ -892,5 +934,155 @@ class BitMoETransformerMLX(nn.Module):
             layers=layers,
             final_norm=_f16("final_norm.weight"),
             mtp_heads=mtp_heads,
+            group_size=group_size,
             lm_head_bits=lm_head_bits,
         )
+
+    def save_packed_mlx(self, out_dir: str | Path, *, metadata: dict[str, Any] | None = None) -> Path:
+        """Save packed 2-bit Metal weights (`model.safetensors`) + `config.json` for fast <1.3 GiB loads."""
+        dest = Path(out_dir).expanduser().resolve()
+        dest.mkdir(parents=True, exist_ok=True)
+        tensors = {k: v for k, v in mlx.utils.tree_flatten(self.parameters()) if isinstance(v, mx.array)}
+        mx.eval(list(tensors.values()))
+        mx.save_safetensors(str(dest / "model.safetensors"), tensors)
+        payload: dict[str, Any] = {
+            "format": "telos_bitmoe_mlx_2bit_v1",
+            "model": self.cfg,
+            "group_size": self.group_size,
+            "lm_head_bits": self.lm_head_bits,
+            "lm_head_group_size": self.lm_head_group_size,
+            "eps": self.eps,
+        }
+        if metadata:
+            payload["metadata"] = metadata
+        (dest / "config.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return dest
+
+    @classmethod
+    def from_packed_mlx(
+        cls,
+        model_dir: str | Path,
+        *,
+        lm_head_bits: int | None = None,
+    ) -> tuple["BitMoETransformerMLX", dict[str, Any]]:
+        """Load a pre-packed 2-bit MLX directory (`model.safetensors` + `config.json`) without PyTorch."""
+        src = Path(model_dir).expanduser().resolve()
+        meta = json.loads((src / "config.json").read_text(encoding="utf-8"))
+        model_cfg = meta["model"]
+        group_size = int(meta.get("group_size", 128))
+        saved_lm_bits = int(meta.get("lm_head_bits", 4))
+        lm_group = int(meta.get("lm_head_group_size", 64))
+        eps = float(meta.get("eps", 1e-6))
+        target_lm_bits = saved_lm_bits if lm_head_bits is None else int(lm_head_bits)
+
+        weights: dict[str, mx.array] = mx.load(str(src / "model.safetensors"))
+
+        def _tlin(prefix: str) -> TernaryLinearMLX:
+            return TernaryLinearMLX(
+                weights[f"{prefix}.weight"],
+                weights[f"{prefix}.scales"],
+                weights[f"{prefix}.biases"],
+                subln_weight=weights.get(f"{prefix}.subln_weight"),
+                group_size=group_size,
+                eps=eps,
+            )
+
+        d = int(model_cfg["d_model"])
+        n_layers = int(model_cfg["n_layers"])
+        n_heads = int(model_cfg["n_heads"])
+        n_kv = int(model_cfg.get("n_kv_heads", n_heads))
+        swa_every = int(model_cfg.get("hybrid_swa_every", 4))
+        window = int(model_cfg.get("sliding_window", 512))
+        gdn_h = int(model_cfg.get("gdn_n_heads", 8))
+        gdn_hd = int(model_cfg.get("gdn_head_dim", d // gdn_h))
+        gdn_k = int(model_cfg.get("gdn_conv_kernel", 4))
+        n_exp = int(model_cfg.get("moe_num_experts", 24))
+        top_k = int(model_cfg.get("moe_top_k", 2))
+        mtp_k = int(model_cfg.get("mtp_num_heads", 3))
+
+        layers: list[BitMoEBlockMLX] = []
+        for i in range(n_layers):
+            lp = f"layers.{i}"
+            is_swa = ((i + 1) % swa_every == 0)
+            if is_swa:
+                mixer: nn.Module = SlidingWindowAttentionMLX(
+                    d, n_heads, n_kv, window,
+                    qkv_proj=_tlin(f"{lp}.mixer.qkv_proj"),
+                    o_proj=_tlin(f"{lp}.mixer.o_proj"),
+                )
+            else:
+                mixer = GatedDeltaNetMLX(
+                    d, gdn_h, gdn_hd, gdn_k,
+                    qkvg_proj=_tlin(f"{lp}.mixer.qkvg_proj"),
+                    o_proj=_tlin(f"{lp}.mixer.o_proj"),
+                    ab_proj=DenseLinearMLX(
+                        weights[f"{lp}.mixer.ab_proj.weight"],
+                        weights.get(f"{lp}.mixer.ab_proj.bias"),
+                    ),
+                    conv_weight=weights[f"{lp}.mixer.conv_weight"],
+                    conv_bias=weights[f"{lp}.mixer.conv_bias"],
+                    head_norm=weights[f"{lp}.mixer.head_norm"],
+                    eps=eps,
+                )
+
+            w_up_u = weights[f"{lp}.mlp.w_up_u32"]
+            already_fused = (w_up_u.shape[0] == n_exp + 1)
+            shared = None
+            if not already_fused and f"{lp}.mlp.shared_expert.w_up.weight" in weights:
+                shared = SquaredReLUMLPMLX(
+                    _tlin(f"{lp}.mlp.shared_expert.w_up"),
+                    _tlin(f"{lp}.mlp.shared_expert.w_down"),
+                )
+            moe = BitMoEMLX(
+                n_exp, top_k,
+                router=DenseLinearMLX(
+                    weights[f"{lp}.mlp.router.weight"],
+                    weights.get(f"{lp}.mlp.router.bias"),
+                ),
+                expert_bias=weights[f"{lp}.mlp.expert_bias"],
+                w_up_u32=w_up_u,
+                w_up_scales=weights[f"{lp}.mlp.w_up_scales"],
+                w_up_biases=weights[f"{lp}.mlp.w_up_biases"],
+                w_down_u32=weights[f"{lp}.mlp.w_down_u32"],
+                w_down_scales=weights[f"{lp}.mlp.w_down_scales"],
+                w_down_biases=weights[f"{lp}.mlp.w_down_biases"],
+                expert_subln=weights.get(f"{lp}.mlp.expert_subln"),
+                shared_expert=shared,
+                slot_subln=weights.get(f"{lp}.mlp.slot_subln"),
+                already_fused_shared=already_fused,
+                group_size=group_size,
+                eps=eps,
+            )
+            layers.append(BitMoEBlockMLX(weights[f"{lp}.attn_norm"], mixer, weights[f"{lp}.mlp_norm"], moe, eps=eps))
+
+        mtp_heads = [
+            MTPHeadMLX(
+                h_norm=weights[f"mtp_heads.{k}.h_norm"],
+                e_norm=weights[f"mtp_heads.{k}.e_norm"],
+                fuse_proj=_tlin(f"mtp_heads.{k}.fuse_proj"),
+                mlp_norm=weights[f"mtp_heads.{k}.mlp_norm"],
+                mlp=SquaredReLUMLPMLX(
+                    _tlin(f"mtp_heads.{k}.mlp.w_up"),
+                    _tlin(f"mtp_heads.{k}.mlp.w_down"),
+                ),
+                out_norm=weights[f"mtp_heads.{k}.out_norm"],
+                eps=eps,
+            )
+            for k in range(mtp_k)
+        ]
+        prequant = None
+        if target_lm_bits == saved_lm_bits and "lm_w_q" in weights:
+            prequant = (weights["lm_w_q"], weights["lm_s_q"], weights["lm_b_q"])
+        model = cls(
+            model_cfg,
+            embed_weight=weights["embed_weight"],
+            layers=layers,
+            final_norm=weights["final_norm"],
+            mtp_heads=mtp_heads,
+            group_size=group_size,
+            lm_head_bits=target_lm_bits,
+            lm_head_group_size=lm_group,
+            prequantized_lm_head=prequant,
+            eps=eps,
+        )
+        return model, meta
