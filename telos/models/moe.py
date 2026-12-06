@@ -151,11 +151,13 @@ class FixedCapacityMoE(nn.Module):
         expert_counts = one_hot.sum(dim=0).float()                               # (E,)
         self.last_expert_load = expert_counts.detach()
 
-        # Auxiliary-loss-free bias update (sign-based, no gradients)
+        # Keep expert_bias zero-mean to prevent cumulative sign-update drift across runs.
         if self.training and self.bias_update_rate > 0.0:
             with torch.no_grad():
                 mean_load = expert_counts.mean()
-                self.expert_bias.add_(self.bias_update_rate * torch.sign(mean_load - expert_counts))
+                delta = self.bias_update_rate * torch.sign(mean_load - expert_counts)
+                updated = self.expert_bias + delta
+                self.expert_bias.copy_(updated - updated.mean())
 
         capacity = self._compute_capacity(n)
         # Exclusive prefix sum along M gives each routed token its 0-indexed slot in its assigned expert
