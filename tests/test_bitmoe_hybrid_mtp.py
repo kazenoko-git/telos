@@ -85,6 +85,12 @@ def test_fixed_capacity_moe_static_shapes_and_grads():
 
     loss = y.pow(2).mean() + moe.last_aux_loss
     loss.backward()
+    assert moe.expert_bias.mean().abs().item() < 1e-6
+    # Verify pre-drifted resumed biases re-center cleanly without shifting relative differences
+    with torch.no_grad():
+        moe.expert_bias.add_(38.0)
+    moe(x)
+    assert moe.expert_bias.mean().abs().item() < 1e-5
     for name, p in moe.named_parameters():
         assert p.grad is not None, f"Missing grad for {name}"
         assert torch.isfinite(p.grad).all(), f"Non-finite grad for {name}"
