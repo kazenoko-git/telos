@@ -185,6 +185,112 @@ const uint state_base = h * D * D + tid;
 _GDN_FUSED_T1_KERNEL = _make_gdn_metal_kernel(single_step=True)
 _GDN_FUSED_KERNEL = _make_gdn_metal_kernel(single_step=False)
 
+# Multi-token (1 < N <= 4) MoE up-projection + ReLU^2 Metal kernel:
+# Reads shared expert #SHARED_ID once across all N tokens (gy=0) and handles routed slots in gy=1..N*TOP_K.
+_MOE_UP_UNIFIED_KERNEL = mx.fast.metal_kernel(
+    name="telos_moe_up_unified",
+    input_names=["x", "w_u32", "scales", "biases", "all_idx"],
+    output_names=["h_sq"],
+    header="""
+inline float4 _dot_u32_centered(uint packed, thread const half4* xv) {
+    float4 acc = float4(0.0f);
+    acc += (float4(float((packed >> 0) & 3u), float((packed >> 2) & 3u), float((packed >> 4) & 3u), float((packed >> 6) & 3u)) - 1.0f) * float4(xv[0]);
+    acc += (float4(float((packed >> 8) & 3u), float((packed >> 10) & 3u), float((packed >> 12) & 3u), float((packed >> 14) & 3u)) - 1.0f) * float4(xv[1]);
+    acc += (float4(float((packed >> 16) & 3u), float((packed >> 18) & 3u), float((packed >> 20) & 3u), float((packed >> 22) & 3u)) - 1.0f) * float4(xv[2]);
+    acc += (float4(float((packed >> 24) & 3u), float((packed >> 26) & 3u), float((packed >> 28) & 3u), float((packed >> 30) & 3u)) - 1.0f) * float4(xv[3]);
+    return acc;
+}
+""",
+    source="""
+const uint tid = thread_position_in_threadgroup.x; // 4 simdgroups x 32 lanes = 128 threads
+const uint lane = tid & 31u;
+const uint sg = tid >> 5;
+const uint tg_id = threadgroup_position_in_grid.x;
+const uint gy = threadgroup_position_in_grid.y;
+
+const uint D = D_IN;
+const uint W_PACK = D >> 4;
+const uint N_GROUPS = D / GROUP_SIZE;
+const uint u0 = lane * 2u;
+const uint g_idx = u0 >> 3;
+const uint OUT_K = TOP_K + 1u;
+
+if (gy == 0u) {
+    // Load all N_TOK activation slices once into registers to reuse shared expert weights.
+    const device half* x_ptr = (const device half*)x;
+    half4 xm[N_TOK][8];
+    float xsum[N_TOK];
+    #pragma unroll
+    for (uint n = 0; n < N_TOK; ++n) {
+        const device half* xn = x_ptr + n * D + u0 * 16u;
+        half4 xs = half4(0.0h);
+        #pragma unroll
+        for (uint j = 0; j < 8u; ++j) {
+            xm[n][j] = *(const device half4*)(xn + j * 4u);
+            xs += xm[n][j];
+        }
+        xsum[n] = float(xs.x + xs.y + xs.z + xs.w);
+    }
+
+    const uint expert_id = SHARED_ID;
+    #pragma unroll
+    for (uint r_sub = 0; r_sub < 2u; ++r_sub) {
+        uint row = tg_id * 8u + sg * 2u + r_sub;
+        const device uint* wr = w_u32 + (expert_id * D_FF + row) * W_PACK + u0;
+        uint p0 = wr[0];
+        uint p1 = wr[1];
+        float sc = float(scales[(expert_id * D_FF + row) * N_GROUPS + g_idx]);
+        float bi = float(biases[(expert_id * D_FF + row) * N_GROUPS + g_idx]);
+        float sb = sc + bi;
+
+        #pragma unroll
+        for (uint n = 0; n < N_TOK; ++n) {
+            float4 a = _dot_u32_centered(p0, &xm[n][0]) + _dot_u32_centered(p1, &xm[n][4]);
+            float d = (a.x + a.y + a.z + a.w) * sc + xsum[n] * sb;
+            float acc = simd_sum(d);
+            if (lane == 0u) {
+                float rv = (acc > 0.0f) ? (acc * acc) : 0.0f;
+                h_sq[(n * OUT_K + TOP_K) * D_FF + row] = T(rv);
+            }
+        }
+    }
+} else {
+    uint slot = gy - 1u;
+    uint n = slot / TOP_K;
+    uint k = slot % TOP_K;
+    const device half* xn = (const device half*)(x + n * D + u0 * 16u);
+    half4 xv[8];
+    half4 xs = half4(0.0h);
+    #pragma unroll
+    for (uint j = 0; j < 8u; ++j) {
+        xv[j] = *(const device half4*)(xn + j * 4u);
+        xs += xv[j];
+    }
+    float x_sum = float(xs.x + xs.y + xs.z + xs.w);
+
+    uint expert_id = uint(all_idx[n * OUT_K + k]);
+    #pragma unroll
+    for (uint r_sub = 0; r_sub < 2u; ++r_sub) {
+        uint row = tg_id * 8u + sg * 2u + r_sub;
+        const device uint* wr = w_u32 + (expert_id * D_FF + row) * W_PACK + u0;
+        uint p0 = wr[0];
+        uint p1 = wr[1];
+        float sc = float(scales[(expert_id * D_FF + row) * N_GROUPS + g_idx]);
+        float bi = float(biases[(expert_id * D_FF + row) * N_GROUPS + g_idx]);
+        float sb = sc + bi;
+
+        float4 a = _dot_u32_centered(p0, &xv[0]) + _dot_u32_centered(p1, &xv[4]);
+        float d = (a.x + a.y + a.z + a.w) * sc + x_sum * sb;
+        float acc = simd_sum(d);
+        if (lane == 0u) {
+            float rv = (acc > 0.0f) ? (acc * acc) : 0.0f;
+            h_sq[(n * OUT_K + k) * D_FF + row] = T(rv);
+        }
+    }
+}
+""",
+)
+
 
 def _l2_normalize(x: mx.array, eps: float = 1e-6) -> mx.array:
     return x * mx.rsqrt(mx.sum(x * x, axis=-1, keepdims=True) + eps)
@@ -545,19 +651,46 @@ class BitMoEMLX(nn.Module):
             all_idx = topk_idx
             all_w = gate_w
 
-        x_in = x_flat[:, None, None, :]
-        h = mx.gather_qmm(
-            x_in,
-            self.w_up_u32,
-            self.w_up_scales,
-            self.w_up_biases,
-            rhs_indices=all_idx,
-            transpose=True,
-            group_size=self.group_size,
-            bits=2,
-        )
-        h = nn.relu(h)
-        h = h * h
+        d_ff = self.w_up_u32.shape[1]
+        if (
+            self.fused_shared
+            and 1 < n <= 4
+            and d == 1024
+            and (d_ff % 8) == 0
+            and self.group_size == 128
+            and x.dtype == mx.float16
+        ):
+            # Fuse shared-expert reuse across MTP tokens plus ReLU^2 into one Metal dispatch.
+            h = _MOE_UP_UNIFIED_KERNEL(
+                inputs=[x_flat, self.w_up_u32, self.w_up_scales, self.w_up_biases, all_idx],
+                template=[
+                    ("T", x.dtype),
+                    ("D_IN", d),
+                    ("D_FF", d_ff),
+                    ("TOP_K", self.top_k),
+                    ("N_TOK", n),
+                    ("GROUP_SIZE", self.group_size),
+                    ("SHARED_ID", self.num_experts),
+                ],
+                grid=((d_ff // 8) * 128, 1 + n * self.top_k, 1),
+                threadgroup=(128, 1, 1),
+                output_shapes=[(n, self.top_k + 1, 1, d_ff)],
+                output_dtypes=[x.dtype],
+            )[0]
+        else:
+            x_in = x_flat[:, None, None, :]
+            h = mx.gather_qmm(
+                x_in,
+                self.w_up_u32,
+                self.w_up_scales,
+                self.w_up_biases,
+                rhs_indices=all_idx,
+                transpose=True,
+                group_size=self.group_size,
+                bits=2,
+            )
+            h = nn.relu(h)
+            h = h * h
         if self.slot_subln is not None:
             h = mx.fast.rms_norm(h, None, self.eps) * self.slot_subln
         elif self.expert_subln is not None:
