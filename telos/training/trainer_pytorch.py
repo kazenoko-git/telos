@@ -194,9 +194,19 @@ class UnifiedPyTorchTrainer:
         self.model.to(self.device)
         self.special_lut = self.special_lut.to(self.device)
 
-        # Keep model parameters in float32 on TPU to prevent optimizer update underflow
+        # Keep model parameters in float32 on TPU to prevent optimizer update underflow,
+        # or keep GPU weights in bfloat16 with CPU-offloaded fp32 master weights and AdamW states.
+        self.cpu_offload_optimizer = bool(self.t_cfg.get("cpu_offload_optimizer", False))
         self.use_master_weights = False
-        if self.is_tpu and self.precision in ["bfloat16", "bf16"]:
+        if self.cpu_offload_optimizer:
+            if self.is_tpu:
+                raise ValueError("cpu_offload_optimizer is only supported on CUDA/CPU backends (use xla_fsdp on TPU).")
+            if self.precision in ("bfloat16", "bf16"):
+                self.model.to(dtype=torch.bfloat16)
+            self.use_master_weights = True
+            if self.is_master:
+                print("  [Precision] CPU optimizer offload enabled: GPU weights in bfloat16, CPU master+AdamW in float32.")
+        elif self.is_tpu and self.precision in ["bfloat16", "bf16"]:
             self.model.to(dtype=torch.float32)
             print("  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).")
 
@@ -343,8 +353,9 @@ class UnifiedPyTorchTrainer:
                 seen_param_ids.add(param_id)
 
                 if self.use_master_weights:
-                    # Allocate fp32 master parameter copy to prevent updates from rounding to zero in bf16
-                    mp = param.detach().clone().float().requires_grad_(True)
+                    # Allocate fp32 master parameter copy (on CPU when offloading) to prevent bf16 underflow.
+                    target_device = torch.device("cpu") if self.cpu_offload_optimizer else param.device
+                    mp = param.detach().to(device=target_device, dtype=torch.float32).clone().requires_grad_(True)
                     self.param_to_master.append((param, mp))
                     target_param = mp
                 else:
@@ -358,7 +369,7 @@ class UnifiedPyTorchTrainer:
         self.master_params = [mp for _, mp in self.param_to_master] if self.use_master_weights else None
 
         # Fused AdamW merges kernel operations for faster gradient updates on CUDA
-        use_fused = (self.device.type == "cuda") and (
+        use_fused = (self.device.type == "cuda") and (not self.cpu_offload_optimizer) and (
             "fused" in inspect.signature(torch.optim.AdamW).parameters
         )
         opt_kwargs = {
@@ -503,6 +514,19 @@ class UnifiedPyTorchTrainer:
         else:
             cpu_opt_state_dict = cpu_copy(opt_state_dict)
 
+        cpu_model_state = cpu_copy(raw_model.state_dict())
+        saved_master_params = None
+        if self.use_master_weights:
+            if self.cpu_offload_optimizer:
+                # Store exact fp32 master weights directly in model_state_dict to keep cross-backend parity and ~18 GB size.
+                id_to_master = {id(p): mp for p, mp in self.param_to_master}
+                for name, p in raw_model.named_parameters():
+                    mp = id_to_master.get(id(p))
+                    if mp is not None and name in cpu_model_state:
+                        cpu_model_state[name] = mp.detach().to(device="cpu", dtype=torch.float32).clone()
+            else:
+                saved_master_params = cpu_copy([mp for _, mp in self.param_to_master])
+
         state = {
             "resume_format": FORMAT_VERSION,
             "backend": f"pytorch:{self.device.type}",
@@ -510,11 +534,11 @@ class UnifiedPyTorchTrainer:
             "cuda_devices": getattr(self, "n_gpus", 0) if self.device.type == "cuda" else 0,
             "precision": self.precision,
             "global_step": self.global_step,
-            "model_state_dict": cpu_copy(raw_model.state_dict()),
+            "model_state_dict": cpu_model_state,
             "optimizer_state_dict": cpu_opt_state_dict,
             "optimizer_state_dtype": opt_save_dtype,
             "scheduler_state_dict": cpu_copy(self.scheduler.state_dict()),
-            "master_params": cpu_copy([mp for _, mp in self.param_to_master]) if self.use_master_weights else None,
+            "master_params": saved_master_params,
             "scaler": cpu_copy(self.scaler.state_dict()) if self.scaler is not None else None,
             "config": copy.deepcopy(self.cfg),
             "dataset": copy.deepcopy(getattr(self, "_dataset_signature", None)),
@@ -561,6 +585,28 @@ class UnifiedPyTorchTrainer:
         raw_model = getattr(self.model, "_orig_mod", self.model)
         raw_model = getattr(raw_model, "module", raw_model)
         raw_model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+        # Restore master params before releasing model_state_dict to minimize host RAM spikes on CPU offload.
+        if self.use_master_weights:
+            masters = checkpoint.pop("master_params", None)
+            if masters is None:
+                if not (cross_backend or self.cpu_offload_optimizer):
+                    raise ValueError("Checkpoint is missing fp32 master weights")
+                id_to_name = {}
+                for name, p in raw_model.named_parameters():
+                    if id(p) not in id_to_name:
+                        id_to_name[id(p)] = name
+                saved_sd = checkpoint["model_state_dict"]
+                with torch.no_grad():
+                    for param, master in self.param_to_master:
+                        src = saved_sd.get(id_to_name.get(id(param), ""), param)
+                        master.copy_(src.detach().to(device=master.device, dtype=torch.float32))
+            elif len(masters) != len(self.param_to_master):
+                raise ValueError("Checkpoint is missing fp32 master weights")
+            else:
+                with torch.no_grad():
+                    for (_, master), saved_master in zip(self.param_to_master, masters):
+                        master.copy_(saved_master.to(master.device))
+        checkpoint.pop("model_state_dict", None)
         # On TPU SPMD FSDP, materialize sharded weights immediately so replicated weight buffers are freed
         # from 16 GiB HBM before optimizer states are loaded onto device.
         if self.is_tpu and self.is_spmd and self.t_cfg.get("xla_fsdp", False):
@@ -574,7 +620,7 @@ class UnifiedPyTorchTrainer:
             {k: g.get(k, False) for k in backend_opt_keys}
             for g in self.optimizer.param_groups
         ]
-        self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        self.optimizer.load_state_dict(checkpoint.pop("optimizer_state_dict"))
         if cross_backend or self.is_tpu:
             for g, flags in zip(self.optimizer.param_groups, target_group_flags):
                 for k, v in flags.items():
@@ -590,8 +636,8 @@ class UnifiedPyTorchTrainer:
                             p_state[k] = v.to(device=param.device)
                         elif not opt_uses_fused and self.is_tpu and v.device.type != "cpu":
                             p_state[k] = v.cpu()
-                    elif k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and v.dtype != param.dtype:
-                        p_state[k] = v.to(dtype=param.dtype)
+                    elif k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and (v.dtype != param.dtype or v.device != param.device):
+                        p_state[k] = v.to(device=param.device, dtype=param.dtype)
         # Materialize FSDP-sharded optimizer states immediately so unsharded/BF16 temporary buffers are freed from HBM
         if self.is_tpu and self.is_spmd and self.t_cfg.get("xla_fsdp", False):
             import torch_xla.core.xla_model as xm
@@ -608,13 +654,6 @@ class UnifiedPyTorchTrainer:
         if self.scaler is not None and checkpoint.get("scaler") is not None:
             self.scaler.load_state_dict(checkpoint["scaler"])
         self.global_step = checkpoint["global_step"]
-        if self.use_master_weights:
-            masters = checkpoint["master_params"]
-            if masters is None or len(masters) != len(self.param_to_master):
-                raise ValueError("Checkpoint is missing fp32 master weights")
-            with torch.no_grad():
-                for (_, master), saved_master in zip(self.param_to_master, masters):
-                    master.copy_(saved_master.to(master.device))
         for name in ("beta_idx", "beta_buffer", "beta_counter"):
             value = checkpoint[name]
             if value is not None:
@@ -1172,13 +1211,30 @@ class UnifiedPyTorchTrainer:
                         print(f"  [XLA Step {step}] Optimizer mark_step complete ({time.time() - xla_step_t0:.1f}s)", flush=True)
 
                 else:
-                    if self.grad_clip > 0:
-                        nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
-                    self.optimizer.step()
+                    if self.use_master_weights:
+                        target_masters = [mp for _, mp in self.param_to_master]
+                        for p, mp in self.param_to_master:
+                            if p.grad is not None:
+                                mp.grad = p.grad.detach().to(device=mp.device, dtype=torch.float32)
+                                if self.cpu_offload_optimizer:
+                                    p.grad = None
+                        if self.grad_clip > 0:
+                            nn.utils.clip_grad_norm_(target_masters, self.grad_clip)
+                        self.optimizer.step()
+                        with torch.no_grad():
+                            for p, mp in self.param_to_master:
+                                p.data.copy_(mp.data.to(device=p.device, dtype=p.dtype))
+                    else:
+                        if self.grad_clip > 0:
+                            nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+                        self.optimizer.step()
 
-                self.optimizer.zero_grad()
+                self.optimizer.zero_grad(set_to_none=self.cpu_offload_optimizer)
                 if self.use_master_weights:
-                    self.model.zero_grad()
+                    self.model.zero_grad(set_to_none=self.cpu_offload_optimizer)
+                if self.device.type == "cuda" and self.is_master and (step - resume_step) <= 2:
+                    peak_gb = torch.cuda.max_memory_allocated(self.device) / (1024 ** 3)
+                    print(f"  [CUDA VRAM Step {step}] Peak allocated: {peak_gb:.2f} GiB", flush=True)
                 self.scheduler.step()
                 self.global_step = step
 
