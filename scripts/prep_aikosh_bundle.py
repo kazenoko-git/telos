@@ -97,15 +97,17 @@ def main() -> None:
         print(f"[3/4] Downloading shards {args.shards} from {args.hf_dataset_repo}...", flush=True)
         for idx in args.shards:
             fname = f"shard_{idx:04d}.bin"
-            dl = Path(
-                hf_hub_download(
-                    repo_id=args.hf_dataset_repo,
-                    filename=fname,
-                    repo_type="dataset",
-                    local_dir=str(shards_dir),
+            # Remote dataset paths live under shards/ in Kazenowoko/telos-alpha1-shards.
+            for remote_name in (f"shards/{fname}.json", f"shards/{fname}"):
+                dl = Path(
+                    hf_hub_download(
+                        repo_id=args.hf_dataset_repo,
+                        filename=remote_name,
+                        repo_type="dataset",
+                        local_dir=str(out_dir),
+                    )
                 )
-            )
-            print(f"  Staged {dl.name} ({dl.stat().st_size / 1e9:.2f} GB)", flush=True)
+            print(f"  Staged {fname} ({dl.stat().st_size / 1e9:.2f} GB)", flush=True)
     else:
         print("[3/4] Skipped shard downloads (--skip-shard-download).", flush=True)
 
