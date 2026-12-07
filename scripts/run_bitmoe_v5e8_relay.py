@@ -195,6 +195,12 @@ def run_relay(args: argparse.Namespace) -> dict[str, Any]:
     t_cfg.setdefault("fail_on_nonfinite_loss", True)
     if args.max_steps is not None:
         t_cfg["max_steps"] = int(args.max_steps)
+    if args.batch_size is not None:
+        t_cfg["batch_size"] = int(args.batch_size)
+    if args.grad_accum is not None:
+        t_cfg["gradient_accumulation"] = int(args.grad_accum)
+    if args.compile is not None:
+        t_cfg["compile"] = bool(args.compile)
     if args.device == "cpu":
         t_cfg["precision"] = "fp32"
         t_cfg["xla_fsdp"] = False
@@ -400,6 +406,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--save-every-steps", type=int, default=None, help="Optional step-based save interval override (default: 0 when save-every-minutes > 0).")
     p.add_argument("--max-wall-minutes", type=float, default=510.0, help="Clean session exit limit (default 510m = 8h30m).")
     p.add_argument("--max-steps", type=int, default=None, help="Optional total max_steps override.")
+    p.add_argument("--batch-size", type=int, default=None, help="Optional per-process microbatch size override.")
+    p.add_argument("--grad-accum", type=int, default=None, help="Optional gradient accumulation steps override.")
+    p.add_argument("--no-compile", dest="compile", action="store_false", help="Disable torch.compile even if enabled in config.")
+    p.set_defaults(compile=None)
     p.add_argument("--keep-remote-checkpoints", type=int, default=3, help="Number of remote checkpoints to retain (0 = keep all).")
     p.add_argument("--keep-local", dest="delete_local_after_upload", action="store_false", help="Do not delete /tmp checkpoints after upload.")
     p.set_defaults(delete_local_after_upload=True)
