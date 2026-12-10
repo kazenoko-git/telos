@@ -20,6 +20,7 @@ from scripts.evaluate_corosred_retained_dev import (
     DIFF_WEIGHTS,
     MASK_TOKEN_ID,
     TOKENIZER_FILE,
+    candidate_source,
     evaluate_candidate,
     generate_ar_draft,
     load_qwen3_06b_model,
@@ -69,11 +70,11 @@ def audit_task(task, tokenizer, drafter, editor, device):
         text = tokenizer.decode(candidate)
         if text == draft:
             continue
-        result = evaluate_candidate(prompt, text, tests)
-        source = result[3]
+        source = candidate_source(prompt, text)
         if source == baseline[3]:
             continue
         if source not in outcomes:
+            result = evaluate_candidate(prompt, text, tests)
             outcomes[source] = result
             edits[source] = {
                 "source": source, "passed": result[0], "ast_valid": result[1],
