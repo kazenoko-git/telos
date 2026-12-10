@@ -1,0 +1,89 @@
+{
+  "drafts": 60,
+  "baseline_passes": 11,
+  "drafts_without_queries": 30,
+  "editor_queries": 318,
+  "editor_seconds": 12.345155912742484,
+  "generation_seconds": 100.56638295575976,
+  "ast_recoveries_without_pass": 0,
+  "groups": {
+    "all": {
+      "distinct_edits": 68,
+      "edit_outcomes": {
+        "fix": 1,
+        "regression": 20,
+        "neutral": 47
+      },
+      "repair_coverage": {
+        "count": 1,
+        "total": 49,
+        "rate": 0.02040816326530612,
+        "bootstrap_95": [
+          0.0,
+          0.061224489795918366
+        ]
+      },
+      "regression_exposure": {
+        "count": 4,
+        "total": 11,
+        "rate": 0.36363636363636365,
+        "bootstrap_95": [
+          0.09090909090909091,
+          0.6363636363636364
+        ]
+      }
+    },
+    "one_token": {
+      "distinct_edits": 48,
+      "edit_outcomes": {
+        "fix": 1,
+        "regression": 13,
+        "neutral": 34
+      },
+      "repair_coverage": {
+        "count": 1,
+        "total": 49,
+        "rate": 0.02040816326530612,
+        "bootstrap_95": [
+          0.0,
+          0.061224489795918366
+        ]
+      },
+      "regression_exposure": {
+        "count": 4,
+        "total": 11,
+        "rate": 0.36363636363636365,
+        "bootstrap_95": [
+          0.09090909090909091,
+          0.6363636363636364
+        ]
+      }
+    },
+    "two_tokens": {
+      "distinct_edits": 30,
+      "edit_outcomes": {
+        "fix": 1,
+        "regression": 9,
+        "neutral": 20
+      },
+      "repair_coverage": {
+        "count": 1,
+        "total": 49,
+        "rate": 0.02040816326530612,
+        "bootstrap_95": [
+          0.0,
+          0.061224489795918366
+        ]
+      },
+      "regression_exposure": {
+        "count": 4,
+        "total": 11,
+        "rate": 0.36363636363636365,
+        "bootstrap_95": [
+          0.09090909090909091,
+          0.6363636363636364
+        ]
+      }
+    }
+  }
+}
