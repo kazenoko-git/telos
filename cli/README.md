@@ -52,6 +52,20 @@ Télos provides a unified command line interface for data preparation, pretraini
 
 ---
 
+### Metal generation for external checkpoints
+
+On Apple Silicon, install `telos-ml[eval-mlx]` to make the MLX-LM architecture
+registry available to `telos generate` and `telos serve`. With `--device auto`,
+Télos uses its native MLX loader for architectures it already handles. For
+other supported local Safetensors checkpoints, it selects MLX-LM and keeps
+Télos's text, stop, and streaming behavior. Use `--device mlx` to require Metal
+or `--device cpu` to compare with the Transformers path. The serving health
+response identifies the delegated engine as `mlx-lm`.
+
+This path loads built-in MLX-LM definitions with checkpoint-supplied Python
+disabled. Native SSD streaming, per-model memory budgets, and cross-request
+prefix caching are available only on their respective native Télos paths.
+
 ### Local workflow plans
 
 Run `telos run plan.json`. Relative paths are resolved from the plan directory. For example:
