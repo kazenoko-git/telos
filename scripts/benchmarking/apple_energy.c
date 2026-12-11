@@ -1,5 +1,8 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdint.h>
+#include <libproc.h>
+#include <sys/resource.h>
+#include <unistd.h>
 #include <string.h>
 
 extern CFMutableDictionaryRef IOReportCopyChannelsInGroup(CFStringRef group, CFStringRef subgroup,
@@ -42,4 +45,11 @@ int telos_energy_joules(double *cpu, double *gpu) {
     }
     CFRelease(sample);
     return counts == 3 ? 0 : 5;
+}
+
+int telos_process_energy_joules(double *energy) {
+    struct rusage_info_v6 usage = {0};
+    if (proc_pid_rusage(getpid(), RUSAGE_INFO_V6, (rusage_info_t *)&usage)) return 1;
+    *energy = (double)usage.ri_energy_nj * 1e-9;
+    return 0;
 }

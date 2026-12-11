@@ -37,12 +37,15 @@ class EnergyMeter:
         self.read = self.library.telos_energy_joules
         self.read.argtypes = [ctypes.POINTER(ctypes.c_double)] * 2
         self.read.restype = ctypes.c_int
+        self.read_process = self.library.telos_process_energy_joules
+        self.read_process.argtypes = [ctypes.POINTER(ctypes.c_double)]
+        self.read_process.restype = ctypes.c_int
 
     def sample(self):
-        cpu, gpu = ctypes.c_double(), ctypes.c_double()
-        if self.read(ctypes.byref(cpu), ctypes.byref(gpu)):
-            raise RuntimeError("CPU or GPU energy counters are unavailable")
-        return cpu.value, gpu.value
+        cpu, gpu, process = (ctypes.c_double() for _ in range(3))
+        if self.read(ctypes.byref(cpu), ctypes.byref(gpu)) or self.read_process(ctypes.byref(process)):
+            raise RuntimeError("Required energy counters are unavailable")
+        return cpu.value, gpu.value, process.value
 
     def measure(self, function):
         before = self.sample()
@@ -50,10 +53,11 @@ class EnergyMeter:
         value = function()
         elapsed = time.perf_counter() - start
         after = self.sample()
-        cpu, gpu = (last - first for first, last in zip(before, after, strict=True))
-        if min(cpu, gpu) < 0:
+        cpu, gpu, process = (last - first for first, last in zip(before, after, strict=True))
+        if min(cpu, gpu, process) < 0:
             raise RuntimeError("Energy counter reset during the benchmark")
-        return value, {"seconds": elapsed, "cpu_j": cpu, "gpu_j": gpu, "cpu_gpu_j": cpu + gpu}
+        return value, {"seconds": elapsed, "host_cpu_counter_j": cpu,
+                       "host_gpu_j": gpu, "process_j": process}
 
 
 def sha256(path):
@@ -125,7 +129,8 @@ def moe_benchmark(checkpoint, meter, pairs, max_tokens):
             tokens = sum(map(len, values))
             rows.append({"pair": index, "runtime": name, **timing, "tokens": tokens,
                          "tokens_per_second": tokens / timing["seconds"],
-                         "cpu_gpu_j_per_1000_tokens": timing["cpu_gpu_j"] * 1000 / tokens})
+                         "process_j_per_1000_tokens": timing["process_j"] * 1000 / tokens,
+                         "host_gpu_j_per_1000_tokens": timing["host_gpu_j"] * 1000 / tokens})
         reference = outputs["transformers_cpu"]
         for row in rows[-len(names):]:
             paired = outputs[row["runtime"]]
@@ -215,7 +220,8 @@ def custom_benchmark(checkpoint, meter, pairs, steps):
             _, timing = meter.measure(run)
             rows.append({"pair": index, "runtime": name, **timing, "steps": steps,
                          "steps_per_second": steps / timing["seconds"],
-                         "cpu_gpu_j_per_1000_steps": timing["cpu_gpu_j"] * 1000 / steps})
+                         "process_j_per_1000_steps": timing["process_j"] * 1000 / steps,
+                         "host_gpu_j_per_1000_steps": timing["host_gpu_j"] * 1000 / steps})
     return {"setup": {"torch_inductor_cpu": inductor_setup, "telos_auto_cpu_cache_warm": telos_setup,
                       "mlx_compiled_metal": mlx_setup}, "plan": asdict(plan), "rows": rows}
 
@@ -247,7 +253,8 @@ def main():
               "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "torch": torch.__version__, "mlx": version("mlx"), "mlx_lm": mlx_lm.__version__,
               "transformers": transformers.__version__, "pairs": args.pairs, "torch_threads": args.threads,
-              "energy_scope": "IOReport CPU and GPU Energy counters for the host, including background activity"}
+              "energy_scope": ("macOS proc_pid_rusage V6 process energy and IOReport host CPU/GPU counters; "
+                               "host GPU includes background activity. Counters are reported separately.")}
     with tempfile.TemporaryDirectory(prefix="telos-bench-meter-") as folder:
         meter = EnergyMeter(Path(folder))
         for name, run in (("moe", lambda: moe_benchmark(args.checkpoint, meter, args.pairs, args.max_tokens)),
