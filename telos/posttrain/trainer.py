@@ -1344,6 +1344,8 @@ def _posttrain_external_torch(
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     window_cfg = options.get("window")
+    if not options.get("window") and source_config.get("model_type") not in EXTERNAL_TORCH_ARCHITECTURES:
+        options = {**options, "adapter_layout": "projection"}
     ctx = apply_external_adapter(model, options)
 
     out_dir = Path(output)
