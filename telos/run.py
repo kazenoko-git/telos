@@ -19,7 +19,7 @@ RESUMABLE = frozenset({"pretrain", "posttrain"})
 
 
 def _write_state(path, state):
-    atomic_write(path, lambda temporary: temporary.write_text(json.dumps(state, indent=2) + "\n"))
+    atomic_write(path, lambda temporary: Path(temporary).write_text(json.dumps(state, indent=2) + "\n"))
 
 
 def _validate_plan(plan):

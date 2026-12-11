@@ -1345,7 +1345,7 @@ def _posttrain_external_torch(
         torch.cuda.manual_seed_all(seed)
 
     tokenizer = load_tokenizer(tokenizer_ref)
-    records = _read_records(data, method, reward)
+    records = _read_records(data, method)
     special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
     prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
@@ -1395,7 +1395,7 @@ def _posttrain_external_torch(
         cfg = copy.deepcopy(source_config)
         cfg["data"] = {**(cfg.get("data") or {}), "tokenizer": tokenizer_file}
         cfg["posttrain"] = {
-            "method": method, "source_checkpoint": str(checkpoint_path),
+            "method": method, "source_checkpoint": str(checkpoint_path.resolve()),
             "step": step, "backend": backend_name, "options": options,
             "adapter": path.name,
             **({"window_size": window_cfg["window_size"]} if window_cfg else {}),
