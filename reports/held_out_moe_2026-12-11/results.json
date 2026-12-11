@@ -1,0 +1,618 @@
+{
+  "revision": "0c1d097c964b949bc0092fa8e99c88c325421167",
+  "weight_sha256": "feb1cc5a5140f3ec7c357ecb9b13f54b17575d76c792459f563ce061a1527c6a",
+  "commit": "89a2b71faff9025c7a6b8c86aace8c10179fa8bc",
+  "torch": "2.13.0",
+  "mlx": "0.32.2",
+  "mlx_lm": "0.32.2",
+  "transformers": "4.57.6",
+  "pairs": 5,
+  "torch_threads": 4,
+  "energy_scope": "macOS proc_pid_rusage V6 process energy and IOReport host CPU/GPU counters; host GPU includes background activity. Counters are reported separately.",
+  "moe": {
+    "load": {
+      "telos_torch_cpu": {
+        "seconds": 0.10883199993986636,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.14452649498707615,
+        "process_j": 0.5406312169999996
+      },
+      "mlx_lm_metal": {
+        "seconds": 0.24810149997938424,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.425871888990514,
+        "process_j": 0.848692647
+      }
+    },
+    "first_request": {
+      "telos_torch_cpu": {
+        "seconds": 0.1639032498933375,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.19261143199400976,
+        "process_j": 0.6214582970000002,
+        "tokens": 48
+      },
+      "transformers_cpu": {
+        "seconds": 0.1378656659508124,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.15748521898058243,
+        "process_j": 0.5522468289999996,
+        "tokens": 48
+      },
+      "mlx_lm_metal": {
+        "seconds": 0.08252791699487716,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.33198032501968555,
+        "process_j": 0.4283827260000006,
+        "tokens": 48
+      }
+    },
+    "prompts": [
+      "The names of the planets are",
+      "A simple way to grow basil is",
+      "In a small town by the river,",
+      "An important reason for wearing a seat belt is"
+    ],
+    "token_budget_per_prompt": 48,
+    "rows": [
+      {
+        "pair": 0,
+        "runtime": "telos_torch_cpu",
+        "seconds": 0.5381587910233065,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.7932246849813964,
+        "process_j": 2.181910866000001,
+        "tokens": 192,
+        "tokens_per_second": 356.7720219433986,
+        "process_j_per_1000_tokens": 11.364119093750004,
+        "host_gpu_j_per_1000_tokens": 9.339711900944772,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 0,
+        "runtime": "transformers_cpu",
+        "seconds": 0.5729432919761166,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.8490649000159465,
+        "process_j": 2.265373247000001,
+        "tokens": 192,
+        "tokens_per_second": 335.11169899167544,
+        "process_j_per_1000_tokens": 11.798818994791674,
+        "host_gpu_j_per_1000_tokens": 4.422213020916388,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 0,
+        "runtime": "mlx_lm_metal",
+        "seconds": 0.26609099993947893,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.8873586310073733,
+        "process_j": 1.5790956309999995,
+        "tokens": 192,
+        "tokens_per_second": 721.5576627682614,
+        "process_j_per_1000_tokens": 8.22445641145833,
+        "host_gpu_j_per_1000_tokens": 9.82999286983007,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 1,
+        "runtime": "telos_torch_cpu",
+        "seconds": 0.5605451669543982,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.5029595819942188,
+        "process_j": 2.2228856479999983,
+        "tokens": 192,
+        "tokens_per_second": 342.52369178953194,
+        "process_j_per_1000_tokens": 11.577529416666657,
+        "host_gpu_j_per_1000_tokens": 13.036247822886557,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 1,
+        "runtime": "mlx_lm_metal",
+        "seconds": 0.2459175840485841,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.7331008050241508,
+        "process_j": 1.5504729479999995,
+        "tokens": 192,
+        "tokens_per_second": 780.7493748070817,
+        "process_j_per_1000_tokens": 8.075379937499997,
+        "host_gpu_j_per_1000_tokens": 9.026566692834118,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 1,
+        "runtime": "transformers_cpu",
+        "seconds": 0.5642086250009015,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.164452090015402,
+        "process_j": 2.273867397,
+        "tokens": 192,
+        "tokens_per_second": 340.2996542275354,
+        "process_j_per_1000_tokens": 11.843059359375,
+        "host_gpu_j_per_1000_tokens": 11.27318796883022,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 2,
+        "runtime": "mlx_lm_metal",
+        "seconds": 0.25244158296845853,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.933303618017817,
+        "process_j": 1.554685783,
+        "tokens": 192,
+        "tokens_per_second": 760.5720014201843,
+        "process_j_per_1000_tokens": 8.097321786458334,
+        "host_gpu_j_per_1000_tokens": 10.06928967717613,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 2,
+        "runtime": "telos_torch_cpu",
+        "seconds": 0.5795415419852361,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.7096168930002023,
+        "process_j": 2.2764627970000006,
+        "tokens": 192,
+        "tokens_per_second": 331.2963542566742,
+        "process_j_per_1000_tokens": 11.856577067708336,
+        "host_gpu_j_per_1000_tokens": 14.112587984376054,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 2,
+        "runtime": "transformers_cpu",
+        "seconds": 0.6885865839431062,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.1297239899868146,
+        "process_j": 2.4283584020000006,
+        "tokens": 192,
+        "tokens_per_second": 278.83203721532834,
+        "process_j_per_1000_tokens": 12.64770001041667,
+        "host_gpu_j_per_1000_tokens": 5.883979114514659,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 3,
+        "runtime": "mlx_lm_metal",
+        "seconds": 0.2841494999593124,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.8903100909956265,
+        "process_j": 1.5658190069999982,
+        "tokens": 192,
+        "tokens_per_second": 675.7006435960388,
+        "process_j_per_1000_tokens": 8.15530732812499,
+        "host_gpu_j_per_1000_tokens": 9.845365057268888,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 3,
+        "runtime": "transformers_cpu",
+        "seconds": 0.56854183296673,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.2570048200141173,
+        "process_j": 2.2917563390000026,
+        "tokens": 192,
+        "tokens_per_second": 337.70602067770005,
+        "process_j_per_1000_tokens": 11.93623093229168,
+        "host_gpu_j_per_1000_tokens": 11.755233437573528,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 3,
+        "runtime": "telos_torch_cpu",
+        "seconds": 0.552289874991402,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.8032178079884034,
+        "process_j": 2.2242008779999978,
+        "tokens": 192,
+        "tokens_per_second": 347.64352687615184,
+        "process_j_per_1000_tokens": 11.584379572916655,
+        "host_gpu_j_per_1000_tokens": 4.183426083272934,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 4,
+        "runtime": "transformers_cpu",
+        "seconds": 0.5895275000948459,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.8051950020017102,
+        "process_j": 2.3387938580000025,
+        "tokens": 192,
+        "tokens_per_second": 325.6845524069872,
+        "process_j_per_1000_tokens": 12.18121801041668,
+        "host_gpu_j_per_1000_tokens": 4.193723968758907,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 4,
+        "runtime": "mlx_lm_metal",
+        "seconds": 0.29033233295194805,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.958320557983825,
+        "process_j": 1.6205970890000003,
+        "tokens": 192,
+        "tokens_per_second": 661.3111190470725,
+        "process_j_per_1000_tokens": 8.440609838541668,
+        "host_gpu_j_per_1000_tokens": 10.199586239499089,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      },
+      {
+        "pair": 4,
+        "runtime": "telos_torch_cpu",
+        "seconds": 0.5590041669784114,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.4135528919869103,
+        "process_j": 2.2533491810000044,
+        "tokens": 192,
+        "tokens_per_second": 343.46792267724726,
+        "process_j_per_1000_tokens": 11.736193651041688,
+        "host_gpu_j_per_1000_tokens": 12.570587979098491,
+        "exact_prompts_vs_transformers": 4,
+        "token_ids_sha256": "9025c8fe433098d74a2fd0fdad6d981d8e29811741c7da76200f63746d813a08"
+      }
+    ],
+    "median": {
+      "telos_torch_cpu": {
+        "seconds": 0.5590041669784114,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 2.4135528919869103,
+        "process_j": 2.2242008779999978,
+        "tokens": 192,
+        "tokens_per_second": 343.46792267724726,
+        "process_j_per_1000_tokens": 11.584379572916655,
+        "host_gpu_j_per_1000_tokens": 12.570587979098491,
+        "exact_prompts_vs_transformers": 4
+      },
+      "transformers_cpu": {
+        "seconds": 0.5729432919761166,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.1297239899868146,
+        "process_j": 2.2917563390000026,
+        "tokens": 192,
+        "tokens_per_second": 335.11169899167544,
+        "process_j_per_1000_tokens": 11.93623093229168,
+        "host_gpu_j_per_1000_tokens": 5.883979114514659,
+        "exact_prompts_vs_transformers": 4
+      },
+      "mlx_lm_metal": {
+        "seconds": 0.26609099993947893,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.8903100909956265,
+        "process_j": 1.5658190069999982,
+        "tokens": 192,
+        "tokens_per_second": 721.5576627682614,
+        "process_j_per_1000_tokens": 8.15530732812499,
+        "host_gpu_j_per_1000_tokens": 9.845365057268888,
+        "exact_prompts_vs_transformers": 4
+      }
+    }
+  },
+  "custom": {
+    "setup": {
+      "torch_inductor_cpu": {
+        "seconds": 4.73472375003621,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 6.383838440000545,
+        "process_j": 4.934207397999998
+      },
+      "telos_auto_cpu_cache_warm": {
+        "seconds": 0.005079417023807764,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.017075855983421206,
+        "process_j": 0.024109502000001726
+      },
+      "mlx_compiled_metal": {
+        "seconds": 0.009233292075805366,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.018744673987384886,
+        "process_j": 0.0421891690000038
+      }
+    },
+    "plan": {
+      "selected": "eager",
+      "eager_seconds": 0.0002668750239536166,
+      "compiled_seconds": 0.00030016701202839613,
+      "compile_seconds": 0.001253125024959445,
+      "reason": "no measured gain"
+    },
+    "rows": [
+      {
+        "pair": 0,
+        "runtime": "telos_auto_cpu",
+        "seconds": 0.39757825003471226,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.4717993469967041,
+        "process_j": 2.8955643629999983,
+        "steps": 2048,
+        "steps_per_second": 5151.187218670012,
+        "process_j_per_1000_steps": 1.4138497866210928,
+        "host_gpu_j_per_1000_steps": 0.23037077490073443
+      },
+      {
+        "pair": 0,
+        "runtime": "torch_eager_cpu",
+        "seconds": 0.3979050409980118,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.0,
+        "process_j": 2.8962873449999975,
+        "steps": 2048,
+        "steps_per_second": 5146.9566579585835,
+        "process_j_per_1000_steps": 1.41420280517578,
+        "host_gpu_j_per_1000_steps": 0.0
+      },
+      {
+        "pair": 0,
+        "runtime": "torch_inductor_cpu",
+        "seconds": 0.4883352079195902,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.32574293698417023,
+        "process_j": 3.5027459670000027,
+        "steps": 2048,
+        "steps_per_second": 4193.840556213236,
+        "process_j_per_1000_steps": 1.71032517919922,
+        "host_gpu_j_per_1000_steps": 0.15905416844930187
+      },
+      {
+        "pair": 0,
+        "runtime": "mlx_compiled_metal",
+        "seconds": 0.6232682090485469,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 3.924458303983556,
+        "process_j": 1.4299178210000036,
+        "steps": 2048,
+        "steps_per_second": 3285.9048003208513,
+        "process_j_per_1000_steps": 0.698202061035158,
+        "host_gpu_j_per_1000_steps": 1.9162394062419708
+      },
+      {
+        "pair": 1,
+        "runtime": "telos_auto_cpu",
+        "seconds": 0.4386821249499917,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.7957091419957578,
+        "process_j": 2.9489081629999987,
+        "steps": 2048,
+        "steps_per_second": 4668.528493686551,
+        "process_j_per_1000_steps": 1.4398965639648431,
+        "host_gpu_j_per_1000_steps": 0.3885298544901161
+      },
+      {
+        "pair": 1,
+        "runtime": "mlx_compiled_metal",
+        "seconds": 0.6645846670726314,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 4.342860639997525,
+        "process_j": 1.4690989130000034,
+        "steps": 2048,
+        "steps_per_second": 3081.6239095931132,
+        "process_j_per_1000_steps": 0.7173334536132829,
+        "host_gpu_j_per_1000_steps": 2.1205374218737916
+      },
+      {
+        "pair": 1,
+        "runtime": "torch_inductor_cpu",
+        "seconds": 0.6048241659300402,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.456627623992972,
+        "process_j": 3.6262873840000083,
+        "steps": 2048,
+        "steps_per_second": 3386.1080878783728,
+        "process_j_per_1000_steps": 1.770648136718754,
+        "host_gpu_j_per_1000_steps": 0.7112439570278184
+      },
+      {
+        "pair": 1,
+        "runtime": "torch_eager_cpu",
+        "seconds": 0.45051333401352167,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.7312629870139062,
+        "process_j": 2.9582321000000036,
+        "steps": 2048,
+        "steps_per_second": 4545.92538195225,
+        "process_j_per_1000_steps": 1.4444492675781269,
+        "host_gpu_j_per_1000_steps": 0.3570620053778839
+      },
+      {
+        "pair": 2,
+        "runtime": "torch_inductor_cpu",
+        "seconds": 0.6495790829649195,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.1134833940013777,
+        "process_j": 3.683831354000006,
+        "steps": 2048,
+        "steps_per_second": 3152.810879704084,
+        "process_j_per_1000_steps": 1.7987457783203153,
+        "host_gpu_j_per_1000_steps": 0.5436930634772352
+      },
+      {
+        "pair": 2,
+        "runtime": "mlx_compiled_metal",
+        "seconds": 0.6481362499762326,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 5.564732696017018,
+        "process_j": 1.4473077619999941,
+        "steps": 2048,
+        "steps_per_second": 3159.8294341276246,
+        "process_j_per_1000_steps": 0.7066932431640596,
+        "host_gpu_j_per_1000_steps": 2.7171546367270594
+      },
+      {
+        "pair": 2,
+        "runtime": "telos_auto_cpu",
+        "seconds": 0.44934520788956434,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 1.1516815960058011,
+        "process_j": 2.958015220000007,
+        "steps": 2048,
+        "steps_per_second": 4557.743053762214,
+        "process_j_per_1000_steps": 1.4443433691406284,
+        "host_gpu_j_per_1000_steps": 0.5623445292997076
+      },
+      {
+        "pair": 2,
+        "runtime": "torch_eager_cpu",
+        "seconds": 0.444754125084728,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.36468260700348765,
+        "process_j": 2.9637936190000005,
+        "steps": 2048,
+        "steps_per_second": 4604.791466767948,
+        "process_j_per_1000_steps": 1.447164853027344,
+        "host_gpu_j_per_1000_steps": 0.1780676792009217
+      },
+      {
+        "pair": 3,
+        "runtime": "torch_inductor_cpu",
+        "seconds": 0.4969013329828158,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.6733334820019081,
+        "process_j": 3.569728656999999,
+        "steps": 2048,
+        "steps_per_second": 4121.542576080844,
+        "process_j_per_1000_steps": 1.7430315708007806,
+        "host_gpu_j_per_1000_steps": 0.3287761142587442
+      },
+      {
+        "pair": 3,
+        "runtime": "torch_eager_cpu",
+        "seconds": 0.3892411249689758,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.33958705599070527,
+        "process_j": 2.921748975,
+        "steps": 2048,
+        "steps_per_second": 5261.520092881333,
+        "process_j_per_1000_steps": 1.4266352416992187,
+        "host_gpu_j_per_1000_steps": 0.16581399218296156
+      },
+      {
+        "pair": 3,
+        "runtime": "telos_auto_cpu",
+        "seconds": 0.41551795904524624,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.5053522980015259,
+        "process_j": 2.9763026990000014,
+        "steps": 2048,
+        "steps_per_second": 4928.788167678189,
+        "process_j_per_1000_steps": 1.4532728022460946,
+        "host_gpu_j_per_1000_steps": 0.24675405175855758
+      },
+      {
+        "pair": 3,
+        "runtime": "mlx_compiled_metal",
+        "seconds": 0.6290964169893414,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 4.5351959799882025,
+        "process_j": 1.4399814200000094,
+        "steps": 2048,
+        "steps_per_second": 3255.4628268288147,
+        "process_j_per_1000_steps": 0.7031159277343796,
+        "host_gpu_j_per_1000_steps": 2.2144511621036145
+      },
+      {
+        "pair": 4,
+        "runtime": "telos_auto_cpu",
+        "seconds": 0.4290297080297023,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.6633322430134285,
+        "process_j": 2.975239650000006,
+        "steps": 2048,
+        "steps_per_second": 4773.5622071612215,
+        "process_j_per_1000_steps": 1.4527537353515654,
+        "host_gpu_j_per_1000_steps": 0.32389269678390065
+      },
+      {
+        "pair": 4,
+        "runtime": "torch_eager_cpu",
+        "seconds": 0.4321685420582071,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.7465599220013246,
+        "process_j": 3.001459464000007,
+        "steps": 2048,
+        "steps_per_second": 4738.891892145548,
+        "process_j_per_1000_steps": 1.4655563789062533,
+        "host_gpu_j_per_1000_steps": 0.3645312119147093
+      },
+      {
+        "pair": 4,
+        "runtime": "torch_inductor_cpu",
+        "seconds": 0.49100345897022635,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.7494539049803279,
+        "process_j": 3.562589779999996,
+        "steps": 2048,
+        "steps_per_second": 4171.0500457476155,
+        "process_j_per_1000_steps": 1.7395457910156231,
+        "host_gpu_j_per_1000_steps": 0.36594428954117575
+      },
+      {
+        "pair": 4,
+        "runtime": "mlx_compiled_metal",
+        "seconds": 0.6226307499455288,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 4.769894401018973,
+        "process_j": 1.4329540860000094,
+        "steps": 2048,
+        "steps_per_second": 3289.268961064275,
+        "process_j_per_1000_steps": 0.699684612304692,
+        "host_gpu_j_per_1000_steps": 2.3290500004975456
+      }
+    ],
+    "median": {
+      "telos_auto_cpu": {
+        "seconds": 0.4290297080297023,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.6633322430134285,
+        "process_j": 2.958015220000007,
+        "steps": 2048,
+        "steps_per_second": 4773.5622071612215,
+        "process_j_per_1000_steps": 1.4443433691406284,
+        "host_gpu_j_per_1000_steps": 0.32389269678390065
+      },
+      "torch_eager_cpu": {
+        "seconds": 0.4321685420582071,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.36468260700348765,
+        "process_j": 2.9582321000000036,
+        "steps": 2048,
+        "steps_per_second": 4738.891892145548,
+        "process_j_per_1000_steps": 1.4444492675781269,
+        "host_gpu_j_per_1000_steps": 0.1780676792009217
+      },
+      "torch_inductor_cpu": {
+        "seconds": 0.4969013329828158,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 0.7494539049803279,
+        "process_j": 3.569728656999999,
+        "steps": 2048,
+        "steps_per_second": 4121.542576080844,
+        "process_j_per_1000_steps": 1.7430315708007806,
+        "host_gpu_j_per_1000_steps": 0.36594428954117575
+      },
+      "mlx_compiled_metal": {
+        "seconds": 0.6290964169893414,
+        "host_cpu_counter_j": 0.0,
+        "host_gpu_j": 4.5351959799882025,
+        "process_j": 1.4399814200000094,
+        "steps": 2048,
+        "steps_per_second": 3255.4628268288147,
+        "process_j_per_1000_steps": 0.7031159277343796,
+        "host_gpu_j_per_1000_steps": 2.2144511621036145
+      }
+    }
+  }
+}
