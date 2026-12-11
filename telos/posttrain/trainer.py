@@ -510,6 +510,25 @@ def _mlx_loss(model, input_ids, labels):
     return -mx.sum(logps) / mx.maximum(mx.sum(mask), 1.0)
 
 
+def _mlx_response_only_loss(model, ids, positions, labels):
+    import mlx.core as mx
+
+    from telos.training.mlx_losses import cross_entropy
+
+    if getattr(model, "max_batch_size", None) == 1 and ids.shape[0] > 1:
+        hidden = mx.concatenate(
+            [model.hidden_states(ids[i:i + 1], is_causal=True) for i in range(ids.shape[0])],
+            axis=0,
+        )
+    else:
+        hidden = model.hidden_states(ids, is_causal=True)
+    hidden = hidden[:, :-1].reshape(-1, hidden.shape[-1])
+    logits = model.logits_from_hidden(hidden[positions])
+    valid = (labels != -100).astype(mx.float32)
+    losses = cross_entropy(logits, mx.maximum(labels, 0), reduction="none")
+    return mx.sum(losses * valid) / mx.maximum(mx.sum(valid), 1.0)
+
+
 def _mlx_preference_loss(chosen, rejected, ref_chosen, ref_rejected, beta):
     import mlx.core as mx
 
@@ -873,8 +892,11 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
             return objective(_mlx_logits(active_model, ids).astype(mx.float32), labels[:, 1:])
         return _mlx_loss(active_model, ids, labels)
 
+    response_only = options.get("response_only_sft", False)
+    if response_only and not all(hasattr(model, name) for name in ("hidden_states", "logits_from_hidden")):
+        raise ValueError("Response-only projection requires a model exposing hidden states and a logits head")
     loss_fn = {"sft": sft_loss, "dpo": dpo_loss, "distill": distill_loss, "grpo": grpo_loss}[method]
-    value_and_grad = nn.value_and_grad(model, loss_fn)
+    value_and_grad = nn.value_and_grad(model, _mlx_response_only_loss if response_only else loss_fn)
     optimizer.init(master_params if master_params is not None else model.trainable_parameters())
     state = [model.state, optimizer.state, mx.random.state]
     if master_params is not None:
@@ -885,6 +907,9 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         and hasattr(model, "ssd_loss_and_grad")
         and method in {"sft", "distill"}
     )
+
+    if response_only and use_ssd_segmented:
+        raise ValueError("Response-only projection is unavailable for SSD-segmented post-training")
 
     def _ssd_step_loss_and_grad(*args):
         from telos.models.window_routing import add_grad_trees, zero_grad_tree
@@ -978,6 +1003,10 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
             _response_rows(micro_batch, "chosen") + _response_rows(micro_batch, "rejected"))
         ids, labels = collate_mlx(rows, max_length, fixed=fixed)
         if method == "sft":
+            if response_only:
+                from .mlx_batches import response_projection_rows
+
+                return (ids, *response_projection_rows(rows, ids.shape[1]))
             return (ids, labels)
         if method == "distill":
             if window_cfg is not None:
@@ -1640,6 +1669,7 @@ def _posttrain(
     clip_epsilon: float = 0.2,
     reward: str = "exact",
     objective: str | None = None,
+    response_only_sft: bool = False,
     model_factory: str | None = None,
     autotune_external: bool = False,
     external_rollout_cache: bool = True,
@@ -1693,6 +1723,10 @@ def _posttrain(
                 "temperature": distill_temperature,
             }
     backend_name = _resolve_backend(hardware)
+    if response_only_sft:
+        if backend_name != "mlx" or method != "sft" or objective is not None:
+            raise ValueError("Response-only projection requires MLX SFT with the default objective")
+        options["response_only_sft"] = True
     custom_loss = None
     if objective is not None:
         if method != "sft" or backend_name == "xla":

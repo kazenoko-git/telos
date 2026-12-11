@@ -43,6 +43,8 @@ def main():
                         help="Use compatible Transformers KV caches for external GRPO rollouts")
     parser.add_argument("--autotune-external", action="store_true", help="Verify and time eager and compiled external Torch SFT")
     parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
+    parser.add_argument("--response-only-sft", action="store_true",
+                        help="Project only supervised token positions during compatible MLX SFT")
     parser.add_argument("--objective", help="Local SFT module:function taking next-token logits and labels (-100 for ignored tokens)")
     parser.add_argument("--teacher", default=None, help="Teacher checkpoint for --method distill (defaults to starting weights)")
     parser.add_argument("--distill-alpha", type=float, default=0.5, help="Distillation KL weight in [0, 1]; remainder is response cross-entropy")
@@ -65,7 +67,8 @@ def main():
         reference_cache_size=args.reference_cache_size,
         group_size=args.group_size, max_new_tokens=args.max_new_tokens,
         policy_updates=args.policy_updates, clip_epsilon=args.clip_epsilon, reward=args.reward,
-        objective=args.objective, model_factory=args.model_factory, autotune_external=args.autotune_external,
+        objective=args.objective, response_only_sft=args.response_only_sft,
+        model_factory=args.model_factory, autotune_external=args.autotune_external,
         teacher=args.teacher, external_rollout_cache=args.external_rollout_cache, distill_alpha=args.distill_alpha, distill_temperature=args.distill_temperature,
         window_size=args.window_size, selector_rank=args.selector_rank,
         window_cov_weight=args.window_cov_weight, router_training=args.router_training,
