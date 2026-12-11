@@ -1586,12 +1586,12 @@ def _posttrain(
         options["grpo"] = dict(group_size=group_size, max_new_tokens=max_new_tokens,
                                policy_updates=policy_updates, clip_epsilon=clip_epsilon, reward=reward)
     checkpoint_path = _checkpoint_file(checkpoint)
-    options["base_sha256"] = weight_signature(checkpoint_path)
     options["base_checkpoint"] = str(checkpoint_path.resolve())
     source_config = _checkpoint_config(checkpoint_path)
     model_type = source_config.get("model_type")
     is_external_mlx = backend_name == "mlx" and model_type in EXTERNAL_MLX_ARCHITECTURES
     is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
+    options["base_sha256"] = (weight_signature if is_external_torch else _sha256_file)(checkpoint_path)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
     if model_factory is not None:
         if not is_external_torch:

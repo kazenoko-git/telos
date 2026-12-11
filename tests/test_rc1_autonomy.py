@@ -15,6 +15,16 @@ def objective(logits, labels):
     return torch.nn.functional.cross_entropy(logits.transpose(1, 2), labels, ignore_index=-100)
 
 
+def custom_model(directory, config, *, dtype=None):
+    from transformers import GPTNeoXForCausalLM
+
+    model = GPTNeoXForCausalLM.from_pretrained(directory, local_files_only=True)
+    model.gpt_neox.layers[0].attention.query_key_value.register_forward_hook(
+        lambda _module, _args, output: output * 0.75,
+    )
+    return model if dtype is None else model.to(dtype=dtype)
+
+
 @pytest.fixture
 def external_model(tmp_path):
     transformers = pytest.importorskip("transformers")
@@ -36,7 +46,8 @@ def test_external_custom_training_resumes_and_reloads(tmp_path, monkeypatch, ext
     data = tmp_path / "examples.jsonl"
     data.write_text('{"prompt":"Hello","response":"world"}\n{"prompt":"Hi","response":"there"}\n')
     kwargs = dict(hardware="cpu", finetune="lora", max_steps=2, max_length=16,
-                  save_every=1, batch_size=1, objective=f"{__name__}:objective")
+                  save_every=1, batch_size=1, objective=f"{__name__}:objective",
+                  model_factory=f"{__name__}:custom_model")
     reference = posttrain(external_model, data, tmp_path / "reference", **kwargs)
     output = tmp_path / "interrupted"
 
@@ -51,7 +62,9 @@ def test_external_custom_training_resumes_and_reloads(tmp_path, monkeypatch, ext
     expected, actual = load_file(reference), load_file(resumed)
     assert expected.keys() == actual.keys()
     assert all(torch.equal(expected[name], actual[name]) for name in expected)
-    generator = TextGenerator.from_checkpoint(output, device="cpu")
+    with pytest.raises(ValueError, match="same explicitly selected model factory"):
+        TextGenerator.from_checkpoint(output, device="cpu")
+    generator = TextGenerator.from_checkpoint(output, device="cpu", model_factory=kwargs["model_factory"])
     off = generator.generate_with_stats("Hello", max_new_tokens=2, cache="off")
     cached = generator.generate_with_stats("Hello", max_new_tokens=2, cache="dynamic")
     assert off.text == cached.text

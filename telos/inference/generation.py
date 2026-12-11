@@ -196,7 +196,8 @@ class TextGenerator:
             isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
             and (device in {"cpu", "cuda"} or device.startswith("cuda:") or
                  (device == "auto" and (
-                     torch_adapter or model_factory is not None or metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES
+                     torch_adapter or model_factory is not None
+                     or (metadata.get("architectures") and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES)
                  )))
         )
         if model_factory is not None and not external_torch:

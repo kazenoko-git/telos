@@ -105,7 +105,7 @@ def load_hf_causal(directory, config, device, *, dtype=None, allow_vision_text=F
     import transformers
 
     if config.get("quantization") or (config.get("quantization_config") or {}).get("mode") == "affine":
-        raise ValueError("Transformers execution requires weights in a supported format, not MLX affine Safetensors")
+        raise ValueError("Transformers execution requires an unpacked HuggingFace checkpoint, not MLX affine Safetensors")
     options = {"local_files_only": True, "trust_remote_code": False}
     if dtype is not None:
         options["torch_dtype"] = dtype
