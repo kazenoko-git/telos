@@ -1310,18 +1310,29 @@ def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision
     )
 
 
+def _hf_sequence_logps(model, input_ids, labels, attention_mask):
+    logits = model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False).logits[:, :-1].float()
+    targets = labels[:, 1:]
+    logps = -F.cross_entropy(
+        logits.transpose(1, 2), targets, ignore_index=-100, reduction="none",
+    )
+    return logps.sum(dim=-1)
+
+
 def _posttrain_external_torch(
     checkpoint_path: Path, source_config: dict, data: str | Path, output: str | Path, *,
     tokenizer_ref, method: str, backend_name: str, max_steps: int, batch_size: int,
     learning_rate: float, max_length: int, save_every: int, seed: int, precision: str,
-    options: dict, resume: str | Path | None,
+    options: dict, resume: str | Path | None, beta: float,
 ):
     from telos.training.inkling2_window_distill import distill_step, export_adapter
 
-    if method not in {"sft", "distill"}:
-        raise ValueError("External PyTorch/CUDA checkpoints currently support sft or distill")
-    if options["finetune"] != "lora":
-        raise ValueError("External PyTorch/CUDA checkpoints require --finetune lora")
+    if method not in {"sft", "dpo", "distill"}:
+        raise ValueError("External PyTorch/CUDA checkpoints support sft, dpo or distill")
+    if options["finetune"] not in {"lora", "qlora"}:
+        raise ValueError("External PyTorch/CUDA checkpoints require --finetune lora or qlora")
+    if options.get("window") and options["finetune"] == "qlora":
+        raise ValueError("Window-pinned Torch distillation requires --finetune lora")
     if options.get("distill", {}).get("teacher"):
         raise ValueError("External PyTorch/CUDA window distillation uses the base weights as the teacher")
     if backend_name == "cuda" and not torch.cuda.is_available():
@@ -1344,7 +1355,10 @@ def _posttrain_external_torch(
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     window_cfg = options.get("window")
-    if not options.get("window") and source_config.get("model_type") not in EXTERNAL_TORCH_ARCHITECTURES:
+    if not options.get("window") and (
+        method == "dpo" or options["finetune"] == "qlora"
+        or source_config.get("model_type") not in EXTERNAL_TORCH_ARCHITECTURES
+    ):
         options = {**options, "adapter_layout": "projection"}
     ctx = apply_external_adapter(model, options)
 
@@ -1363,7 +1377,7 @@ def _posttrain_external_torch(
     session = PosttrainResume(
         resume, backend_name, records, tokenizer,
         dict(method=method, max_steps=max_steps, batch_size=batch_size,
-             learning_rate=learning_rate, max_length=max_length, seed=seed,
+             learning_rate=learning_rate, max_length=max_length, seed=seed, beta=beta,
              model_config=source_config, options=options),
         trainable_only=True,
     )
@@ -1397,13 +1411,28 @@ def _posttrain_external_torch(
         total_loss = 0.0
         for _ in range(grad_accum):
             batch = randomizer.choices(prepared, k=batch_size)
-            rows = _response_rows(batch, "response")
+            rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
+                _response_rows(batch, "response")
+            )
             input_ids, labels = _collate(rows, tokenizer, max_length, device, fixed=False)
             pad_mask = torch.zeros_like(input_ids, dtype=torch.long)
             for i, row in enumerate(rows):
                 pad_mask[i, : len(row["_encoded"][0])] = 1
             prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
-            if objective is not None:
+            if method == "dpo":
+                from .adapters import disable_lora_adapters
+
+                with torch.no_grad(), disable_lora_adapters(model):
+                    model.eval()
+                    try:
+                        reference = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                    finally:
+                        model.train()
+                policy = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                ref_chosen, ref_rejected = reference.chunk(2)
+                chosen, rejected = policy.chunk(2)
+                loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
+            elif objective is not None:
                 logits = model(input_ids=input_ids, attention_mask=pad_mask, use_cache=False).logits
                 loss = objective(logits[:, :-1].float(), labels[:, 1:])
             else:
@@ -1589,6 +1618,7 @@ def _posttrain(
             precision=precision,
             options=options,
             resume=resume,
+            beta=beta,
         )
     if backend_name == "xla":
         if checkpoint_path.suffix == ".safetensors":

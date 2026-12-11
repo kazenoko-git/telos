@@ -62,7 +62,9 @@ class LoRALinear(nn.Module):
 
 @contextmanager
 def _disabled_lora(model: nn.Module):
-    modules = [m for m in model.modules() if isinstance(m, LoRALinear)]
+    from telos.posttrain.adapters import LoRALinear as ProjectionLoRA
+
+    modules = [m for m in model.modules() if isinstance(m, (LoRALinear, ProjectionLoRA))]
     for module in modules:
         module.adapter_disabled = True
     try:

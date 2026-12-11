@@ -45,7 +45,8 @@ def apply_external_adapter(model, options):
     targets = options.get("lora_targets") or DEFAULT_LORA_TARGETS
     if options.get("adapter_layout") == "projection":
         from torch.nn import Linear
-        from telos.training.inkling2_window_distill import DistillContext, LoRALinear
+        from telos.posttrain.adapters import LoRALinear, NF4Linear
+        from telos.training.inkling2_window_distill import DistillContext
 
         if window:
             raise ValueError("Projection adapters do not support window-pinned router training")
@@ -58,9 +59,10 @@ def apply_external_adapter(model, options):
         model.requires_grad_(False)
         for name, layer in projections:
             parent, _, leaf = name.rpartition(".")
+            base = NF4Linear(layer) if options["finetune"] == "qlora" else layer
             setattr(model.get_submodule(parent), leaf, LoRALinear(
-                layer, rank=options["lora_rank"], alpha=options["lora_alpha"],
-            ))
+                base, rank=options["lora_rank"], alpha=options["lora_alpha"], dropout=options["lora_dropout"],
+            ).to(layer.weight.device))
         return DistillContext(window_size=16)
     return patch_moe_for_window_distill(
         model, window_size=window.get("window_size"), lora_rank=options["lora_rank"],
