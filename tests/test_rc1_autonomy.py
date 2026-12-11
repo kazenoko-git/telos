@@ -118,3 +118,24 @@ def test_workflow_retries_then_verifies_outputs(tmp_path, monkeypatch):
     (tmp_path / "model.safetensors").write_bytes(b"changed")
     with pytest.raises(ValueError, match="Outputs changed"):
         run_plan(plan, state)
+
+
+def test_workflow_enforces_quality_and_uses_the_smaller_budget(tmp_path, monkeypatch):
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"max_seconds": 90, "usd_per_hour": 36, "max_estimated_usd": 0.3, "steps": [{
+        "name": "eval", "args": ["eval"], "outputs": ["results.json"],
+        "checks": [{"file": "results.json", "field": "summary.score", "op": ">=", "value": 0.8}],
+    }]}))
+    state = tmp_path / "state.json"
+
+    def worker(directory, args, seconds):
+        assert seconds == pytest.approx(30)
+        (directory / "results.json").write_text('{"summary":{"score":0.7}}')
+        return 0
+
+    monkeypatch.setattr("telos.run._run_worker", worker)
+    with pytest.raises(ValueError, match="score=0.7 fails"):
+        run_plan(plan, state)
+    result = json.loads(state.read_text())
+    assert result["steps"]["eval"]["status"] == "failed"
+    assert result["estimated_usd"] > 0

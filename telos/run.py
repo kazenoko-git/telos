@@ -28,6 +28,14 @@ def _validate_plan(plan):
     budget = plan.get("max_seconds")
     if type(budget) not in (int, float) or not math.isfinite(budget) or budget <= 0:
         raise ValueError("max_seconds must be positive and finite")
+    rate = plan.get("usd_per_hour", 0)
+    cost_limit = plan.get("max_estimated_usd")
+    if type(rate) not in (int, float) or not math.isfinite(rate) or rate < 0:
+        raise ValueError("usd_per_hour must be finite and nonnegative")
+    if cost_limit is not None:
+        if type(cost_limit) not in (int, float) or not math.isfinite(cost_limit) or rate <= 0 or cost_limit <= 0:
+            raise ValueError("max_estimated_usd requires positive finite cost and rate")
+        budget = min(budget, cost_limit / rate * 3600)
     steps = plan.get("steps")
     if not isinstance(steps, list) or not steps:
         raise ValueError("A run plan needs at least one step")
@@ -49,6 +57,15 @@ def _validate_plan(plan):
             raise ValueError("Routing experiments do not support automatic resume")
         if not isinstance(outputs, list) or not all(isinstance(path, str) and path for path in outputs):
             raise ValueError(f"Invalid output paths for {name}")
+        checks = step.get("checks", [])
+        if not isinstance(checks, list) or not all(
+            isinstance(check, dict) and check.get("file") in outputs and
+            isinstance(check.get("field"), str) and all(check["field"].split(".")) and
+            check.get("op") in (">=", "<=") and
+            type(check.get("value")) in (int, float) and math.isfinite(check["value"])
+            for check in checks
+        ):
+            raise ValueError(f"Invalid result checks for {name}")
         if type(retries) is not int or retries < 0:
             raise ValueError(f"Invalid retry limit for {name}")
         if resume is not None and (
@@ -56,7 +73,7 @@ def _validate_plan(plan):
             or any(arg == "--resume" or arg.startswith("--resume=") for arg in args[1:])
         ):
             raise ValueError(f"Invalid resume checkpoint for {name}")
-    return float(budget), steps
+    return float(budget), float(rate), steps
 
 
 def _output_digests(directory, step):
@@ -70,6 +87,15 @@ def _output_digests(directory, step):
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
         digests[name] = digest.hexdigest()
+    for check in step.get("checks", []):
+        value = json.loads((directory / check["file"]).read_text())
+        for key in check["field"].split("."):
+            value = value.get(key) if isinstance(value, dict) else None
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError(f"Missing or invalid result metric {check['field']} for {step['name']}")
+        threshold = check["value"]
+        if (check["op"] == ">=" and value < threshold) or (check["op"] == "<=" and value > threshold):
+            raise ValueError(f"{step['name']}: metric {check['field']}={value} fails {check['op']} {threshold}")
     return digests
 
 
@@ -96,7 +122,7 @@ def run_plan(plan_path, state_path):
     if plan_path == state_path:
         raise ValueError("The run state must be separate from the plan")
     raw = plan_path.read_bytes()
-    budget, steps = _validate_plan(json.loads(raw))
+    budget, rate, steps = _validate_plan(json.loads(raw))
     identity = {"plan_sha256": hashlib.sha256(raw).hexdigest(), "directory": str(plan_path.parent)}
     state_path.parent.mkdir(parents=True, exist_ok=True)
     lock_path = state_path.with_name(state_path.name + ".lock")
@@ -111,11 +137,11 @@ def run_plan(plan_path, state_path):
                 raise ValueError("Run state belongs to a different plan")
         else:
             state = {"identity": identity, "elapsed_seconds": 0.0, "steps": {}}
-        _execute(plan_path.parent, state_path, state, steps, budget)
+        _execute(plan_path.parent, state_path, state, steps, budget, rate)
     return state
 
 
-def _execute(directory, state_path, state, steps, budget):
+def _execute(directory, state_path, state, steps, budget, rate):
     for step in steps:
         name = step["name"]
         progress = state["steps"].setdefault(name, {"status": "pending", "attempts": 0})
@@ -149,6 +175,7 @@ def _execute(directory, state_path, state, steps, budget):
                 raise
             finally:
                 state["elapsed_seconds"] += time.monotonic() - started
+                state["estimated_usd"] = state["elapsed_seconds"] / 3600 * rate
                 _write_state(state_path, state)
             if progress["status"] == "complete":
                 break
