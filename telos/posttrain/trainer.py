@@ -22,7 +22,7 @@ from telos.models.checkpoint import (
     EXTERNAL_MLX_ARCHITECTURES, EXTERNAL_MLX_MOE_ARCHITECTURES,
     load_checkpoint, load_model_from_checkpoint, resolve_checkpoint,
 )
-from telos.models.hf_causal import is_hf_checkpoint, load_hf_causal
+from telos.models.hf_causal import apply_external_adapter, is_hf_checkpoint, load_hf_causal, weight_signature
 from . import grpo
 from .resume import PosttrainResume
 from telos.training.checkpoint import atomic_write
@@ -1316,12 +1316,7 @@ def _posttrain_external_torch(
     learning_rate: float, max_length: int, save_every: int, seed: int, precision: str,
     options: dict, resume: str | Path | None,
 ):
-    from telos.training.inkling2_window_distill import (
-        DEFAULT_LORA_TARGETS,
-        distill_step,
-        export_adapter,
-        patch_moe_for_window_distill,
-    )
+    from telos.training.inkling2_window_distill import distill_step, export_adapter
 
     if method not in {"sft", "distill"}:
         raise ValueError("External PyTorch/CUDA checkpoints currently support sft or distill")
@@ -1349,18 +1344,7 @@ def _posttrain_external_torch(
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     window_cfg = options.get("window")
-    targets = tuple(options["lora_targets"]) if options.get("lora_targets") else DEFAULT_LORA_TARGETS
-    ctx = patch_moe_for_window_distill(
-        model,
-        window_size=window_cfg["window_size"] if window_cfg else None,
-        lora_rank=options["lora_rank"],
-        lora_alpha=options["lora_alpha"],
-        selector_rank=window_cfg["selector_rank"] if window_cfg else 32,
-        token_router_rank=window_cfg["token_router_rank"] if window_cfg else 16,
-        lora_targets=targets,
-        require_moe=bool(window_cfg),
-        router_training=window_cfg.get("router_training", "adapter") if window_cfg else "adapter",
-    )
+    ctx = apply_external_adapter(model, options)
 
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1567,7 +1551,7 @@ def _posttrain(
         options["grpo"] = dict(group_size=group_size, max_new_tokens=max_new_tokens,
                                policy_updates=policy_updates, clip_epsilon=clip_epsilon, reward=reward)
     checkpoint_path = _checkpoint_file(checkpoint)
-    options["base_sha256"] = _sha256_file(checkpoint_path)
+    options["base_sha256"] = weight_signature(checkpoint_path)
     options["base_checkpoint"] = str(checkpoint_path.resolve())
     source_config = _checkpoint_config(checkpoint_path)
     model_type = source_config.get("model_type")

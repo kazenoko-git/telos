@@ -1,5 +1,7 @@
 """Load local Transformers causal definitions without checkpoint-supplied code."""
 
+import hashlib
+import json
 from pathlib import Path
 
 
@@ -10,6 +12,64 @@ def is_hf_checkpoint(path, config):
         and config["model_type"] != "telos"
         and (path.suffix == ".safetensors" or path.name == "model.safetensors.index.json")
     )
+
+
+def weight_signature(path):
+    """Fingerprint the index and every referenced shard, or one unsharded file."""
+    path = Path(path).resolve()
+    digest = hashlib.sha256()
+    files = [path]
+    if path.name == "model.safetensors.index.json":
+        weight_map = json.loads(path.read_text()).get("weight_map")
+        if not isinstance(weight_map, dict) or not weight_map or not all(
+            isinstance(value, str) and value for value in weight_map.values()
+        ):
+            raise ValueError("Invalid Safetensors weight index")
+        shards = [(path.parent / name).resolve() for name in sorted(set(weight_map.values()))]
+        if any(not shard.is_relative_to(path.parent) or shard.suffix != ".safetensors" for shard in shards):
+            raise ValueError("Invalid Safetensors shard path")
+        files.extend(shards)
+    for file in files:
+        if len(files) > 1:
+            digest.update(str(file.stat().st_size).encode() + b":")
+        with file.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+
+def apply_external_adapter(model, options):
+    from telos.training.inkling2_window_distill import DEFAULT_LORA_TARGETS, patch_moe_for_window_distill
+
+    window = options.get("window") or {}
+    targets = options.get("lora_targets") or DEFAULT_LORA_TARGETS
+    return patch_moe_for_window_distill(
+        model, window_size=window.get("window_size"), lora_rank=options["lora_rank"],
+        lora_alpha=options["lora_alpha"], selector_rank=window.get("selector_rank", 32),
+        token_router_rank=window.get("token_router_rank", 16), lora_targets=tuple(targets),
+        require_moe=bool(window), router_training=window.get("router_training", "adapter"),
+    )
+
+
+def load_external_adapter(checkpoint, metadata, device, *, dtype=None):
+    from safetensors.torch import load_file
+
+    info = metadata["posttrain"]
+    base = Path(info["source_checkpoint"])
+    options = info["options"]
+    if weight_signature(base) != options["base_sha256"]:
+        raise ValueError("Adapter base checkpoint hash mismatch")
+    source_config = json.loads(base.with_name("config.json").read_text())
+    model = load_hf_causal(base.parent, source_config, device, dtype=dtype, allow_vision_text=True)
+    apply_external_adapter(model, options)
+    state = load_file(str(checkpoint))
+    expected = {name for name, parameter in model.named_parameters() if parameter.requires_grad}
+    if state.keys() != expected:
+        raise ValueError("Adapter tensors do not match the external model")
+    model.load_state_dict(state, strict=False)
+    if info.get("window_size"):
+        raise ValueError("Window-pinned external Torch adapters require the distillation runtime")
+    return model
 
 
 def load_hf_causal(directory, config, device, *, dtype=None, allow_vision_text=False):

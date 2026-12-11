@@ -16,7 +16,7 @@ from telos.models.checkpoint import (
     load_checkpoint,
     resolve_checkpoint,
 )
-from telos.models.hf_causal import HFCausalGeneration, is_hf_checkpoint, load_hf_causal
+from telos.models.hf_causal import HFCausalGeneration, is_hf_checkpoint, load_external_adapter, load_hf_causal
 from telos.models.ssd_profile import SSDGenerationProfile
 from .prefix_cache import PrefixKVCache
 
@@ -187,10 +187,15 @@ class TextGenerator:
             from json import loads
 
             metadata = loads(checkpoint.with_name("config.json").read_text(encoding="utf-8"))
+        posttrain = metadata.get("posttrain") if isinstance(metadata, dict) else None
+        torch_adapter = (
+            isinstance(posttrain, dict) and posttrain.get("backend") in {"cpu", "cuda"}
+            and checkpoint.name.endswith(".adapter.safetensors")
+        )
         external_torch = (
             isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
             and (device in {"cpu", "cuda"} or
-                 (device == "auto" and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES))
+                 (device == "auto" and (torch_adapter or metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES)))
         )
         if external_torch:
             import torch
@@ -199,7 +204,11 @@ class TextGenerator:
                 raise ValueError("The MLX memory budget is unavailable for Transformers generation")
             target = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
             dtype = "auto" if target == "cuda" else None
-            model = HFCausalGeneration(load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype))
+            if torch_adapter:
+                loaded = load_external_adapter(checkpoint, metadata, target, dtype=dtype)
+            else:
+                loaded = load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype)
+            model = HFCausalGeneration(loaded)
             backend = "pytorch"
         else:
             model, backend, _, metadata = load_checkpoint(
