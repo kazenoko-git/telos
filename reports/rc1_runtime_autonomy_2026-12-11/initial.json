@@ -1,0 +1,277 @@
+{
+  "commit": "a07b6abeca8e1aee7bf776e9de9f5d2bc761d6e2",
+  "torch": "2.13.0",
+  "device": "cpu",
+  "pairs": 3,
+  "cost_method": "Runtime multiplied by an illustrative USD 1/hour; no billed or energy measurement",
+  "workloads": {
+    "unseen_sft": {
+      "summary": {
+        "baseline": {
+          "median_seconds": 1.6948122499743477,
+          "modeled_usd_at_1_per_hour": 0.0004707811805484299,
+          "median_p95_ttft_ms": null
+        },
+        "candidate": {
+          "median_seconds": 1.9803291250718758,
+          "modeled_usd_at_1_per_hour": 0.0005500914236310766,
+          "median_p95_ttft_ms": null
+        }
+      },
+      "trials": [
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "elapsed_seconds": 1.9058882910758257,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "elapsed_seconds": 2.0776674590306357,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.002680417033843696,
+            "compiled_seconds": null,
+            "compile_seconds": 0.291227083071135,
+            "reason": "candidate rejected: Unsupported"
+          },
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "elapsed_seconds": 1.9356623330386356,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.002919374965131283,
+            "compiled_seconds": null,
+            "compile_seconds": 0.16965925006661564,
+            "reason": "candidate rejected: Unsupported"
+          },
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "elapsed_seconds": 1.6948122499743477,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "elapsed_seconds": 1.6732635829830542,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "elapsed_seconds": 1.9803291250718758,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.0028882500482723117,
+            "compiled_seconds": null,
+            "compile_seconds": 0.17729158396832645,
+            "reason": "candidate rejected: Unsupported"
+          },
+          "parity": true
+        }
+      ]
+    },
+    "custom_sft": {
+      "summary": {
+        "baseline": {
+          "median_seconds": 1.913746958016418,
+          "modeled_usd_at_1_per_hour": 0.0005315963772267828,
+          "median_p95_ttft_ms": null
+        },
+        "candidate": {
+          "median_seconds": 27.618433708907105,
+          "modeled_usd_at_1_per_hour": 0.007671787141363085,
+          "median_p95_ttft_ms": null
+        }
+      },
+      "trials": [
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "elapsed_seconds": 1.7057223750744015,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "elapsed_seconds": 28.9122278339928,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.004953874973580241,
+            "compiled_seconds": 0.001277709030546248,
+            "compile_seconds": 26.90460279106628,
+            "reason": "compile cost exceeds projected savings"
+          },
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "elapsed_seconds": 26.61355283402372,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.004741459037177265,
+            "compiled_seconds": 0.0014730830444023013,
+            "compile_seconds": 24.143269459018484,
+            "reason": "compile cost exceeds projected savings"
+          },
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "elapsed_seconds": 2.3139694159617648,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "elapsed_seconds": 1.913746958016418,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "elapsed_seconds": 27.618433708907105,
+          "plan": {
+            "selected": "eager",
+            "eager_seconds": 0.005229457980021834,
+            "compiled_seconds": 0.0016202499391511083,
+            "compile_seconds": 25.576983125065453,
+            "reason": "compile cost exceeds projected savings"
+          },
+          "parity": true
+        }
+      ]
+    },
+    "grpo": {
+      "summary": {
+        "baseline": {
+          "median_seconds": 1.8430905840359628,
+          "modeled_usd_at_1_per_hour": 0.0005119696066766563,
+          "median_p95_ttft_ms": null
+        },
+        "candidate": {
+          "median_seconds": 1.8261141669936478,
+          "modeled_usd_at_1_per_hour": 0.0005072539352760133,
+          "median_p95_ttft_ms": null
+        }
+      },
+      "trials": [
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "elapsed_seconds": 2.5161429999861866,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "elapsed_seconds": 1.8261141669936478,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "elapsed_seconds": 1.8780103330500424,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "elapsed_seconds": 1.8430905840359628,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "elapsed_seconds": 1.8372567079495639,
+          "plan": null,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "elapsed_seconds": 1.738092124927789,
+          "plan": null,
+          "parity": true
+        }
+      ]
+    },
+    "serve": {
+      "summary": {
+        "baseline": {
+          "median_seconds": 0.02078945899847895,
+          "modeled_usd_at_1_per_hour": 5.774849721799708e-06,
+          "median_p95_ttft_ms": 16.82
+        },
+        "candidate": {
+          "median_seconds": 0.02786645805463195,
+          "modeled_usd_at_1_per_hour": 7.740682792953318e-06,
+          "median_p95_ttft_ms": 2.17
+        }
+      },
+      "trials": [
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "elapsed_seconds": 0.02078945899847895,
+          "p95_ttft_ms": 17.43,
+          "parity": true
+        },
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "elapsed_seconds": 0.028429833007976413,
+          "p95_ttft_ms": 2.63,
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "elapsed_seconds": 0.027779208961874247,
+          "p95_ttft_ms": 1.92,
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "elapsed_seconds": 0.020016790949739516,
+          "p95_ttft_ms": 16.32,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "elapsed_seconds": 0.02153345791157335,
+          "p95_ttft_ms": 16.82,
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "elapsed_seconds": 0.02786645805463195,
+          "p95_ttft_ms": 2.17,
+          "parity": true
+        }
+      ]
+    }
+  }
+}
