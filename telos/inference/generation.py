@@ -16,6 +16,7 @@ from telos.models.checkpoint import (
     load_checkpoint,
     resolve_checkpoint,
 )
+from telos.models.hf_causal import HFCausalGeneration, is_hf_checkpoint, load_hf_causal
 from telos.models.ssd_profile import SSDGenerationProfile
 from .prefix_cache import PrefixKVCache
 
@@ -181,10 +182,30 @@ class TextGenerator:
         if type(prefix_cache_entries) is not int or prefix_cache_entries < 0:
             raise ValueError("Prefix cache entries must be a non-negative integer.")
         checkpoint = resolve_checkpoint(checkpoint)
-        model, backend, _, metadata = load_checkpoint(
-            checkpoint, config, strict_metadata=True, device=device, context_length=context_length,
-            memory_budget_mib=memory_budget_mib, prefix_cache_entries=prefix_cache_entries,
+        metadata = config
+        if metadata is None and checkpoint.with_name("config.json").is_file():
+            from json import loads
+
+            metadata = loads(checkpoint.with_name("config.json").read_text(encoding="utf-8"))
+        external_torch = (
+            isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
+            and (device in {"cpu", "cuda"} or
+                 (device == "auto" and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES))
         )
+        if external_torch:
+            import torch
+
+            if memory_budget_mib is not None:
+                raise ValueError("The MLX memory budget is unavailable for Transformers generation")
+            target = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
+            dtype = "auto" if target == "cuda" else None
+            model = HFCausalGeneration(load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype))
+            backend = "pytorch"
+        else:
+            model, backend, _, metadata = load_checkpoint(
+                checkpoint, config, strict_metadata=True, device=device, context_length=context_length,
+                memory_budget_mib=memory_budget_mib, prefix_cache_entries=prefix_cache_entries,
+            )
         if getattr(model, "weight_storage", None) == "ssd_experts":
             prefix_cache_entries = 0
         if backend == "mlx":
@@ -205,7 +226,7 @@ class TextGenerator:
         m_cfg = metadata.get("model", metadata)
         limit = m_cfg.get("max_seq_len") or m_cfg.get("seq_len") or getattr(model, "max_seq_len", 512)
         if backend == "pytorch":
-            limit = model.config.max_seq_len
+            limit = model.max_seq_len if external_torch else model.config.max_seq_len
         elif metadata.get("model_type") in EXTERNAL_MLX_MOE_ARCHITECTURES:
             limit = model.max_seq_len
         if context_length is not None:
@@ -221,7 +242,7 @@ class TextGenerator:
             except Exception as exc:
                 raise ValueError(f"Invalid tokenizer JSON: {tokenizer_path}") from exc
         options = {}
-        if metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
+        if external_torch or metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
             from json import loads
 
             generation_path = checkpoint.with_name("generation_config.json")
@@ -271,8 +292,11 @@ class TextGenerator:
                 if step == 1 and cache_mode == "static":
                     cache = _reserve_torch_cache(cache, prompt_len + count - 1, prompt_len)
                 input_ids = torch.tensor([ids], device=device, dtype=torch.long)
-                if cache_mode == "off":
+                if isinstance(self.model, HFCausalGeneration):
+                    logits, cache = self.model.next_logits(input_ids, cache, use_cache=cache_mode != "off")
+                elif cache_mode == "off":
                     hidden = self.model.hidden_states(input_ids, mask_override=True)
+                    logits = self.model.output_projection(hidden[:, -1])[0]
                 else:
                     position = prompt_len + step - 1 if step and cache_mode == "static" else None
                     hidden, cache = self.model.hidden_states_with_cache(
@@ -280,10 +304,10 @@ class TextGenerator:
                     )
                     if step == 0 and self.prefix_cache.max_entries > 0:
                         self.prefix_cache.put(prompt_ids, cache)
-                logits = self.model.output_projection(hidden[:, -1])[0]
+                    logits = self.model.output_projection(hidden[:, -1])[0]
                 token = _torch_sample(logits, temperature, top_k, top_p, rng)
             yield token
-            ids = [*ids, token] if cache_mode == "off" else [token]
+            ids = [*ids, token] if cache_mode == "off" or cache is None else [token]
 
     def _mlx_prefill(self, inputs, kv_cache=None):
         prefill = getattr(self.model, "prefill_last_hidden", None)
@@ -478,10 +502,11 @@ class TextGenerator:
             raise ValueError("Stop strings must be nonempty text.")
         if cache not in {"auto", "dynamic", "static", "off"}:
             raise ValueError("cache must be auto, dynamic, static or off.")
-        if self.backend == "mlx" and cache == "static":
-            raise ValueError("Static KV storage is available on PyTorch.")
+        native_torch = self.backend == "pytorch" and not isinstance(self.model, HFCausalGeneration)
+        if not native_torch and cache == "static":
+            raise ValueError("Static KV storage requires native PyTorch generation.")
         if cache == "auto":
-            cache = "dynamic" if self.backend == "mlx" else "static"
+            cache = "static" if native_torch else "dynamic"
         if cache == "off" and getattr(self.model, "weight_storage", None) == "ssd_experts":
             raise ValueError("SSD expert streaming requires the dynamic KV cache.")
         if ssd_profile is not None and (

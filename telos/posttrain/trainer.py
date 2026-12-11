@@ -22,6 +22,7 @@ from telos.models.checkpoint import (
     EXTERNAL_MLX_ARCHITECTURES, EXTERNAL_MLX_MOE_ARCHITECTURES,
     load_checkpoint, load_model_from_checkpoint, resolve_checkpoint,
 )
+from telos.models.hf_causal import is_hf_checkpoint, load_hf_causal
 from . import grpo
 from .resume import PosttrainResume
 from telos.training.checkpoint import atomic_write
@@ -1293,24 +1294,11 @@ EXTERNAL_TORCH_ARCHITECTURES = EXTERNAL_MLX_ARCHITECTURES | _EXTERNAL_TORCH_EXTR
 
 
 def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str, device: torch.device):
-    import transformers
-    from transformers import AutoModelForCausalLM
-
-    if source_config.get("quantization") or source_config.get("quantization_config", {}).get("mode") == "affine":
-        raise ValueError("PyTorch/CUDA post-training requires an unpacked HuggingFace checkpoint; MLX-quantized Safetensors require --hardware mlx")
-    dtype = _torch_precision(device, precision) or torch.float32
-    try:
-        model = AutoModelForCausalLM.from_pretrained(str(checkpoint_dir), torch_dtype=dtype)
-    except (KeyError, ValueError):
-        for arch in source_config.get("architectures") or ():
-            cls = getattr(transformers, arch, None)
-            if cls is not None:
-                return cls.from_pretrained(str(checkpoint_dir), torch_dtype=dtype).to(device)
-        auto_vl = getattr(transformers, "AutoModelForImageTextToText", None)
-        if auto_vl is not None:
-            return auto_vl.from_pretrained(str(checkpoint_dir), torch_dtype=dtype).to(device)
-        raise
-    return model.to(device)
+    return load_hf_causal(
+        checkpoint_dir, source_config, device,
+        dtype=_torch_precision(device, precision) or torch.float32,
+        allow_vision_text=source_config.get("model_type") in EXTERNAL_TORCH_ARCHITECTURES,
+    )
 
 
 def _posttrain_external_torch(
@@ -1373,6 +1361,8 @@ def _posttrain_external_torch(
         raise FileExistsError(f"Output directory already contains adapters: {out_dir}")
 
     trainable = [p for p in model.parameters() if p.requires_grad]
+    if not trainable:
+        raise ValueError("No external model projections match the LoRA targets")
     optimizer = torch.optim.AdamW(trainable, lr=learning_rate)
     randomizer = random.Random(seed)
     session = PosttrainResume(
@@ -1561,7 +1551,7 @@ def _posttrain(
     source_config = _checkpoint_config(checkpoint_path)
     model_type = source_config.get("model_type")
     is_external_mlx = backend_name == "mlx" and model_type in EXTERNAL_MLX_ARCHITECTURES
-    is_external_torch = backend_name in {"cuda", "cpu"} and model_type in EXTERNAL_TORCH_ARCHITECTURES and checkpoint_path.suffix == ".safetensors"
+    is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
     if memory_budget_mib is not None and not is_mlx_moe:
         raise ValueError("--memory-budget-mib is supported for native MLX MoE checkpoints.")
