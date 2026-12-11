@@ -207,13 +207,13 @@ class TextGenerator:
             and checkpoint.stat().st_size
             and (device == "mlx" or (device == "auto" and metal_bridge_available()))
         ):
+            if memory_budget_mib is not None:
+                raise ValueError("External MLX-LM generation cannot enforce the native MLX memory budget")
             try:
                 metal_model = MLXLMCausalGeneration.from_checkpoint(checkpoint, metadata)
             except UnsupportedMetalArchitecture:
                 if device == "mlx":
                     raise
-            if metal_model is not None and memory_budget_mib is not None:
-                raise ValueError("External MLX-LM generation cannot enforce the native MLX memory budget")
         external_torch = (
             external and metal_model is None
             and (device in {"cpu", "cuda"} or device.startswith("cuda:") or

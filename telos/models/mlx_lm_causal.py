@@ -36,11 +36,12 @@ class MLXLMCausalGeneration:
         if config.get("model_file"):
             raise ValueError("External Metal generation does not execute checkpoint-supplied Python")
         try:
-            _get_classes(config)
+            classes = _get_classes(config)
         except ValueError as exc:
             raise UnsupportedMetalArchitecture(str(exc)) from exc
         model, loaded_config = load_model(
             checkpoint.parent, model_config=config, strict=True, trust_remote_code=False,
+            get_model_classes=lambda **_: classes,
         )
         return cls(model, loaded_config)
 
