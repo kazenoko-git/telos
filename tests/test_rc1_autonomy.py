@@ -229,3 +229,16 @@ def test_server_interleaves_concurrent_completions():
 
     asyncio.run(requests())
     assert len(set(order[:8])) == 2
+
+
+def test_external_greedy_batch_matches_serial_tokens(external_model):
+    generator = TextGenerator.from_checkpoint(external_model, device="cpu")
+    prompts = ("Hello", "Hello")
+    streams = [generator.stream_with_stats(prompt, max_new_tokens=5) for prompt in prompts]
+    expected = [generator.generate_with_stats(prompt, max_new_tokens=5) for prompt in prompts]
+    actual = generator.collect_greedy_batch(streams)
+    assert actual == [item.text for item in expected]
+    assert [stream.stats.completion_tokens for stream in streams] == [
+        item.stats.completion_tokens for item in expected
+    ]
+    assert all(stream.stats.ttft_seconds is not None for stream in streams)

@@ -106,6 +106,21 @@ def objective(logits, labels):
 
 
 async def serve_trial(generator, active):
+    cohorts = []
+    collect_batch = generator.collect_greedy_batch
+
+    def observe(streams):
+        cohorts.append(len(streams))
+        return collect_batch(streams)
+
+    generator.collect_greedy_batch = observe
+    try:
+        return await _serve_requests(generator, active, cohorts)
+    finally:
+        generator.collect_greedy_batch = collect_batch
+
+
+async def _serve_requests(generator, active, cohorts):
     app = create_app(generator, max_active_requests=active)
     async with app.router.lifespan_context(app), httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://local",
@@ -125,6 +140,7 @@ async def serve_trial(generator, active):
     return {
         "elapsed_seconds": time.perf_counter() - started,
         "p95_ttft_ms": timings[math.ceil(len(timings) * 0.95) - 1],
+        "batched_cohorts": cohorts,
     }, [text for text, _ in results]
 
 
@@ -149,6 +165,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pairs", type=int, default=3)
+    parser.add_argument("--workload", choices=("unseen_sft", "custom_sft", "grpo", "serve"), action="append")
     args = parser.parse_args()
     if args.pairs < 1:
         parser.error("--pairs must be positive")
@@ -163,7 +180,7 @@ def main():
     with TemporaryDirectory(prefix="telos-runtime-") as temp:
         root = Path(temp)
         write_fixtures(root)
-        for task in ("unseen_sft", "custom_sft", "grpo", "serve"):
+        for task in (args.workload or ("unseen_sft", "custom_sft", "grpo", "serve")):
             generator = TextGenerator.from_checkpoint(root / "opt", device="cpu") if task == "serve" else None
             rows = []
             for pair in range(args.pairs):

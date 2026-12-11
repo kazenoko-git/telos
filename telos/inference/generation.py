@@ -316,6 +316,7 @@ class TextGenerator:
                 input_ids = torch.tensor([ids], device=device, dtype=torch.long)
                 if isinstance(self.model, HFCausalGeneration):
                     logits, cache = self.model.next_logits(input_ids, cache, use_cache=cache_mode != "off")
+                    logits = logits[:self.vocab_size]
                 elif cache_mode == "off":
                     hidden = self.model.hidden_states(input_ids, mask_override=True)
                     logits = self.model.output_projection(hidden[:, -1])[0]
@@ -636,8 +637,9 @@ class TextGenerator:
             for step in range(max(limits)):
                 logits, cache = self.model.next_logits_batch(ids, cache, use_cache=True)
                 tokens = logits[:, :self.vocab_size].argmax(dim=-1)
+                ready_tokens = tokens.tolist()
                 ready = time.perf_counter()
-                for row, token in enumerate(tokens.tolist()):
+                for row, token in enumerate(ready_tokens):
                     if live[row]:
                         histories[row].append((token, ready))
                         live[row] = token not in self.stop_ids and step + 1 < limits[row]
