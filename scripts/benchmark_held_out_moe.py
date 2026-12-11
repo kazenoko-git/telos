@@ -76,6 +76,9 @@ def moe_benchmark(checkpoint, meter, pairs, max_tokens):
     (mlx_model, mlx_tokenizer), mlx_load = meter.measure(lambda: load(str(checkpoint)))
     generator, torch_load = meter.measure(lambda: TextGenerator.from_checkpoint(checkpoint, device="cpu"))
     hf_model = generator.model.model
+    # Router auxiliary losses are training telemetry. Omit them from both
+    # inference paths, leaving routed expert computation and logits intact.
+    hf_model.config.output_router_logits = False
     prompts = [[generator.bos_id, *generator.tokenizer.encode(prompt, add_special_tokens=False).ids]
                for prompt in PROMPTS]
     eos = sorted(generator.stop_ids)
