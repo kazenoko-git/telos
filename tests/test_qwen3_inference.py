@@ -286,3 +286,15 @@ def test_flash_moe_stops_on_cumulative_swap_writes(monkeypatch):
     guard = ssd_experts.AppleMemoryGuard()
     with pytest.raises(RuntimeError, match="new swap writes"):
         guard.check()
+
+
+def test_qwen3_tied_head_allows_only_an_exact_duplicate():
+    import mlx.core as mx
+    from telos.models.qwen3_mlx import Qwen3MLX
+
+    arrays = fixture_weights(mx, tied=True)
+    embedding = arrays["model.embed_tokens.weight"]
+    model = Qwen3MLX(fixture_config(True), {**arrays, "lm_head.weight": embedding})
+    assert model.head is None
+    with pytest.raises(ValueError, match="tied output head differs"):
+        Qwen3MLX(fixture_config(True), {**arrays, "lm_head.weight": embedding + 1})
