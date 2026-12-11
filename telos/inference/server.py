@@ -111,6 +111,7 @@ def create_app(
     chat_renderer: ChatTemplateRenderer | None = None,
     default_cache: str = "auto",
     api_key: str | None = None,
+    max_active_requests: int | None = None,
 ):
     """Build a FastAPI application serving OpenAI-compatible generation endpoints."""
     FastAPI, Request, JSONResponse, StreamingResponse = _require_fastapi()
@@ -123,11 +124,18 @@ def create_app(
 
         mx.eval(generator.model.parameters())
 
-    # MLX's lazy graphs, including state retained by the prefix cache, must
-    # evaluate on their owning thread. AnyIO's shared pool can move each SSE
-    # iterator step to a different worker.
+    # Keep accelerator state on one thread. Interleave independent iterators
+    # between chunks, while request-scoped expert caches stay exclusive.
+    exclusive = any(getattr(generator.model, attr, None) is not None
+                    for attr in ("_expert_cache", "_window_controller"))
+    if max_active_requests is None:
+        max_active_requests = 1 if exclusive else 8
+    if type(max_active_requests) is not int or max_active_requests < 1:
+        raise ValueError("max_active_requests must be a positive integer")
+    if exclusive and max_active_requests > 1:
+        raise ValueError("Expert-cache and window-routing models require one active request")
     worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="telos-inference")
-    lock = asyncio.Lock()
+    admission = asyncio.Semaphore(max_active_requests)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -139,18 +147,20 @@ def create_app(
     async def run_inference(fn, *args):
         return await asyncio.get_running_loop().run_in_executor(worker, fn, *args)
 
-    async def collect(gen_stream):
-        async with lock:
-            return await run_inference("".join, gen_stream)
-
-    async def stream_events(events):
-        async with lock:
+    async def iterate(iterator):
+        async with admission:
             try:
-                while (event := await run_inference(next, events, None)) is not None:
-                    yield event
+                while (chunk := await run_inference(next, iterator, None)) is not None:
+                    yield chunk
             finally:
                 with CancelScope(shield=True):
-                    await run_inference(events.close)
+                    await run_inference(iterator.close)
+
+    async def collect(gen_stream):
+        if max_active_requests == 1:
+            async with admission:
+                return await run_inference("".join, gen_stream)
+        return "".join([part async for part in iterate(iter(gen_stream))])
 
     app = FastAPI(title="Télos Inference Server", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.generator = generator
@@ -198,6 +208,7 @@ def create_app(
             "model": model_id,
             "backend": generator.backend,
             "max_seq_len": generator.max_seq_len,
+            "max_active_requests": max_active_requests,
         }
         storage = getattr(generator.model, "weight_storage", None)
         if storage is not None:
@@ -319,7 +330,7 @@ def create_app(
             yield _sse_line("[DONE]")
 
         return StreamingResponse(
-            stream_events(event_stream()),
+            iterate(event_stream()),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -412,7 +423,7 @@ def create_app(
             yield _sse_line("[DONE]")
 
         return StreamingResponse(
-            stream_events(event_stream()),
+            iterate(event_stream()),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )

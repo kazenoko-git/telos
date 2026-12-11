@@ -156,7 +156,6 @@ class TextGenerator:
         self.add_bos = add_bos
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir is not None else None
         self.prefix_cache = PrefixKVCache(prefix_cache_entries if getattr(model, "supports_prefix_cache", True) else 0)
-        self._last_cached_tokens = 0
         checkpoint_vocab = model.vocab_size if backend == "mlx" else model.config.vocab_size
         self.vocab_size = tokenizer.get_vocab_size()
         if self.vocab_size != checkpoint_vocab:
@@ -282,7 +281,7 @@ class TextGenerator:
                    add_bos=bool(metadata.get("posttrain")) and bos_id is not None,
                    checkpoint_dir=checkpoint.parent, prefix_cache_entries=prefix_cache_entries, **options)
 
-    def _torch_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode):
+    def _torch_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, on_cache_hit=None):
         import torch
 
         device = next(self.model.parameters()).device
@@ -294,11 +293,11 @@ class TextGenerator:
         prompt_ids = list(ids)
         prompt_len = len(prompt_ids)
         cache = None
-        self._last_cached_tokens = 0
         if cache_mode != "off" and self.prefix_cache.max_entries > 0:
             matched_len, cache = self.prefix_cache.lookup(prompt_ids)
             if matched_len > 0:
-                self._last_cached_tokens = matched_len
+                if on_cache_hit is not None:
+                    on_cache_hit(matched_len)
                 ids = prompt_ids[matched_len:]
 
         for step in range(count):
@@ -329,7 +328,7 @@ class TextGenerator:
             return prefill(inputs, kv_cache=kv_cache) if kv_cache is not None else prefill(inputs)
         return self.model.hidden_states_with_cache(inputs, kv_cache=kv_cache, is_causal=True)
 
-    def _mlx_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None):
+    def _mlx_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
         cache = getattr(self.model, "_expert_cache", None)
         request = getattr(cache, "request", None)
         if ssd_profile is not None:
@@ -338,20 +337,20 @@ class TextGenerator:
             context = request() if request is not None else nullcontext()
         with context:
             yield from self._mlx_request_tokens(ids, count, temperature, top_k, top_p, seed, cache_mode,
-                                                ssd_profile=ssd_profile)
+                                                ssd_profile=ssd_profile, on_cache_hit=on_cache_hit)
 
-    def _mlx_request_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None):
+    def _mlx_request_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
         import secrets
 
         import mlx.core as mx
 
         prompt_ids = list(ids)
         initial_cache = None
-        self._last_cached_tokens = 0
         if cache_mode != "off" and self.prefix_cache.max_entries > 0:
             matched_len, initial_cache = self.prefix_cache.lookup(prompt_ids)
             if matched_len > 0:
-                self._last_cached_tokens = matched_len
+                if on_cache_hit is not None:
+                    on_cache_hit(matched_len)
                 ids = prompt_ids[matched_len:]
 
         if cache_mode == "dynamic" and count > 1 and getattr(self.model, "weight_storage", None) != "ssd_experts":
@@ -545,6 +544,7 @@ class TextGenerator:
             "completion_tokens": 0,
             "finish_reason": "length",
             "ttft_seconds": None,
+            "cached_tokens": 0,
         }
 
         def finalize():
@@ -554,7 +554,7 @@ class TextGenerator:
                 finish_reason=state["finish_reason"],
                 ttft_seconds=state["ttft_seconds"],
                 total_seconds=time.perf_counter() - started,
-                cached_tokens=self._last_cached_tokens,
+                cached_tokens=state["cached_tokens"],
             )
 
         def iterate():
@@ -566,7 +566,12 @@ class TextGenerator:
             generated = []
             pending = ""
             decoded_length = 0
-            profile_options = {"ssd_profile": ssd_profile} if ssd_profile is not None else {}
+            def cache_hit(count):
+                state["cached_tokens"] = count
+
+            profile_options = {"on_cache_hit": cache_hit}
+            if ssd_profile is not None:
+                profile_options["ssd_profile"] = ssd_profile
             for token in tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options):
                 if state["ttft_seconds"] is None:
                     state["ttft_seconds"] = time.perf_counter() - started
