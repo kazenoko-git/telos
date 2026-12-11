@@ -39,6 +39,8 @@ def main():
     parser.add_argument("--policy-updates", type=int, default=2, help="GRPO optimizer updates per rollout batch")
     parser.add_argument("--clip-epsilon", type=float, default=0.2, help="GRPO policy ratio clipping radius")
     parser.add_argument("--reward", default="exact", help="GRPO verifier: exact or module:function")
+    parser.add_argument("--external-rollout-cache", action=argparse.BooleanOptionalAction, default=True,
+                        help="Use compatible Transformers KV caches for external GRPO rollouts")
     parser.add_argument("--autotune-external", action="store_true", help="Verify and time eager and compiled external Torch SFT")
     parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
     parser.add_argument("--objective", help="Local SFT module:function taking next-token logits and labels (-100 for ignored tokens)")
@@ -64,7 +66,7 @@ def main():
         group_size=args.group_size, max_new_tokens=args.max_new_tokens,
         policy_updates=args.policy_updates, clip_epsilon=args.clip_epsilon, reward=args.reward,
         objective=args.objective, model_factory=args.model_factory, autotune_external=args.autotune_external,
-        teacher=args.teacher, distill_alpha=args.distill_alpha, distill_temperature=args.distill_temperature,
+        teacher=args.teacher, external_rollout_cache=args.external_rollout_cache, distill_alpha=args.distill_alpha, distill_temperature=args.distill_temperature,
         window_size=args.window_size, selector_rank=args.selector_rank,
         window_cov_weight=args.window_cov_weight, router_training=args.router_training,
         memory_budget_mib=args.memory_budget_mib,

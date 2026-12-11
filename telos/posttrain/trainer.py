@@ -1340,7 +1340,9 @@ def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special
         tokens = torch.multinomial(logps.exp(), 1)
         return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
 
-    rollout = _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device)
+    rollout = None
+    if settings["external_cache"]:
+        rollout = _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device)
     if rollout is None:
         rollout = grpo.collect_rollouts(
             batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"], sample, reward,
@@ -1572,7 +1574,10 @@ def _posttrain_external_torch(
                         from dataclasses import asdict
                         from telos.models.torch_autotune import tune_torch
 
-                        selected, trial = tune_torch(sft_loss, (input_ids, labels, pad_mask), parameters=tuple(trainable))
+                        selected, trial = tune_torch(
+                            sft_loss, (input_ids, labels, pad_mask), parameters=tuple(trainable),
+                            buffers=tuple(model.buffers()), expected_runs=(max_steps - step + 1) * grad_accum,
+                        )
                         atomic_write(out_dir / "execution-plan.json", lambda path: Path(path).write_text(
                             json.dumps(asdict(trial), indent=2) + "\n",
                         ))
@@ -1637,6 +1642,7 @@ def _posttrain(
     objective: str | None = None,
     model_factory: str | None = None,
     autotune_external: bool = False,
+    external_rollout_cache: bool = True,
     teacher: str | Path | None = None,
     distill_alpha: float = 0.5,
     distill_temperature: float = 1.0,
@@ -1741,6 +1747,8 @@ def _posttrain(
         if torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
             raise ValueError("External autotuning requires single-device SFT")
         options["autotune_external"] = True
+    if is_external_torch and method == "grpo":
+        options["grpo"]["external_cache"] = external_rollout_cache
     if model_factory is not None:
         if not is_external_torch:
             raise ValueError("A model factory requires an external Torch checkpoint on CPU or CUDA")

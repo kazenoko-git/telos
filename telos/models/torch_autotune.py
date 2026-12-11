@@ -16,7 +16,7 @@ class Trial:
     reason: str
 
 
-def tune_torch(function, args, *, parameters=(), repeats=3, compiler=None):
+def tune_torch(function, args, *, parameters=(), buffers=(), repeats=3, expected_runs=None, compiler=None):
     """Select a faster full-graph candidate after checking outputs and gradients.
 
     Call with a side-effect-free tensor function. The probe preserves Torch RNG
@@ -26,6 +26,7 @@ def tune_torch(function, args, *, parameters=(), repeats=3, compiler=None):
     if repeats < 1:
         raise ValueError("repeats must be positive")
     device = args[0].device
+    snapshots = tuple(buffer.detach().clone() for buffer in buffers)
     accelerator = device.type == "cuda"
     devices = [device.index] if accelerator else []
 
@@ -47,16 +48,19 @@ def tune_torch(function, args, *, parameters=(), repeats=3, compiler=None):
         cpu_seed = torch.get_rng_state()
         cuda_seed = torch.cuda.get_rng_state(device) if accelerator else None
 
-        def reset_rng():
+        def reset_probe():
             torch.set_rng_state(cpu_seed)
             if accelerator:
                 torch.cuda.set_rng_state(cuda_seed, device)
+            with torch.no_grad():
+                for buffer, snapshot in zip(buffers, snapshots, strict=True):
+                    buffer.copy_(snapshot)
 
         expected, _ = measure(function)
         setup = time.perf_counter()
         try:
             compiled = backend(function)
-            reset_rng()
+            reset_probe()
             candidate, _ = measure(compiled)
             compile_seconds = time.perf_counter() - setup
             for left, right in zip(expected, candidate, strict=True):
@@ -66,8 +70,9 @@ def tune_torch(function, args, *, parameters=(), repeats=3, compiler=None):
                     raise AssertionError("Gradient availability differs")
                 torch.testing.assert_close(left, right)
         except Exception as exc:
-            reset_rng()
+            reset_probe()
             _, eager_seconds = measure(function)
+            reset_probe()
             return function, Trial("eager", eager_seconds, None, time.perf_counter() - setup,
                                    f"candidate rejected: {type(exc).__name__}")
 
@@ -75,11 +80,14 @@ def tune_torch(function, args, *, parameters=(), repeats=3, compiler=None):
         for attempt in range(repeats):
             order = ((function, eager_times), (compiled, compiled_times))
             for call, timings in order if attempt % 2 == 0 else reversed(order):
-                reset_rng()
+                reset_probe()
                 _, elapsed = measure(call)
                 timings.append(elapsed)
         eager_seconds = statistics.median(eager_times)
         compiled_seconds = statistics.median(compiled_times)
-        if compiled_seconds < eager_seconds * 0.95:
-            return compiled, Trial("compiled", eager_seconds, compiled_seconds, compile_seconds, "verified faster")
-        return function, Trial("eager", eager_seconds, compiled_seconds, compile_seconds, "no measured gain")
+        reset_probe()
+        if compiled_seconds >= eager_seconds * 0.95:
+            return function, Trial("eager", eager_seconds, compiled_seconds, compile_seconds, "no measured gain")
+        if expected_runs is not None and (eager_seconds - compiled_seconds) * expected_runs <= compile_seconds:
+            return function, Trial("eager", eager_seconds, compiled_seconds, compile_seconds, "compile cost exceeds projected savings")
+        return compiled, Trial("compiled", eager_seconds, compiled_seconds, compile_seconds, "verified faster")
