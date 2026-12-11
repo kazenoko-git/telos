@@ -17,6 +17,7 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
+from telos.extensions import resolve_callable
 from telos.data.tokenizer import checkpoint_tokenizer_path, export_checkpoint_tokenizer, load_tokenizer
 from telos.models.checkpoint import (
     EXTERNAL_MLX_ARCHITECTURES, EXTERNAL_MLX_MOE_ARCHITECTURES,
@@ -865,7 +866,7 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         policy = _mlx_token_logps(active_model, ids, labels)
         return grpo.mlx_loss(policy, old, ref, labels, advantages, beta, rl["clip_epsilon"])
 
-    objective = grpo.resolve_callable(options["objective"], "objective") if "objective" in options else None
+    objective = resolve_callable(options["objective"], "objective") if "objective" in options else None
 
     def sft_loss(active_model, ids, labels):
         if objective is not None:
@@ -1302,11 +1303,11 @@ _EXTERNAL_TORCH_EXTRA = frozenset({
 EXTERNAL_TORCH_ARCHITECTURES = EXTERNAL_MLX_ARCHITECTURES | _EXTERNAL_TORCH_EXTRA
 
 
-def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str, device: torch.device):
+def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str, device: torch.device, *, factory=None):
     return load_hf_causal(
         checkpoint_dir, source_config, device,
         dtype=_torch_precision(device, precision) or torch.float32,
-        allow_vision_text=source_config.get("model_type") in EXTERNAL_TORCH_ARCHITECTURES,
+        allow_vision_text=source_config.get("model_type") in EXTERNAL_TORCH_ARCHITECTURES, factory=factory,
     )
 
 
@@ -1349,7 +1350,9 @@ def _posttrain_external_torch(
     special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
     prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
-    model = _load_external_hf_torch(checkpoint_path.parent, source_config, precision, device)
+    model = _load_external_hf_torch(
+        checkpoint_path.parent, source_config, precision, device, factory=options.get("model_factory"),
+    )
     model.train()
     if hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -1383,7 +1386,7 @@ def _posttrain_external_torch(
     )
     session.restore(model, optimizer, randomizer=randomizer)
     grad_accum = int(options.get("grad_accum", 1))
-    objective = grpo.resolve_callable(options["objective"], "objective") if "objective" in options else None
+    objective = resolve_callable(options["objective"], "objective") if "objective" in options else None
     distill = options.get("distill") or {"alpha": 0.5, "temperature": 1.0}
     kl_weight = distill["alpha"] if method == "distill" else 0.0
     ce_weight = 1.0 if method == "sft" else max(0.0, 1.0 - distill["alpha"])
@@ -1491,6 +1494,7 @@ def _posttrain(
     clip_epsilon: float = 0.2,
     reward: str = "exact",
     objective: str | None = None,
+    model_factory: str | None = None,
     teacher: str | Path | None = None,
     distill_alpha: float = 0.5,
     distill_temperature: float = 1.0,
@@ -1545,7 +1549,7 @@ def _posttrain(
     if objective is not None:
         if method != "sft" or backend_name == "xla":
             raise ValueError("Custom objectives require SFT on CPU, CUDA or MLX")
-        custom_loss = grpo.resolve_callable(objective, "objective")
+        custom_loss = resolve_callable(objective, "objective")
         options["objective"] = objective
     if router_training not in {"adapter", "full"}:
         raise ValueError("router_training must be adapter or full")
@@ -1589,6 +1593,10 @@ def _posttrain(
     is_external_mlx = backend_name == "mlx" and model_type in EXTERNAL_MLX_ARCHITECTURES
     is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
+    if model_factory is not None:
+        if not is_external_torch:
+            raise ValueError("A model factory requires an external Torch checkpoint on CPU or CUDA")
+        options["model_factory"] = model_factory
     if memory_budget_mib is not None and not is_mlx_moe:
         raise ValueError("--memory-budget-mib is supported for native MLX MoE checkpoints.")
     tokenizer_ref = checkpoint_tokenizer_path(checkpoint_path, source_config, tokenizer_path)

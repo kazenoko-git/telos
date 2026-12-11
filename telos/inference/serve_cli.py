@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--model-name", help="Model ID advertised by /v1/models (default: checkpoint directory name)")
     parser.add_argument("--tokenizer", type=Path, help="Override the checkpoint tokenizer JSON")
     parser.add_argument("--config", type=Path, help="Override checkpoint architecture metadata (JSON or YAML)")
+    parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
     parser.add_argument("--device", default="auto", help="auto, mlx, cpu, cuda, or cuda:N")
     parser.add_argument("--context-length", type=int, help="Limit the context to at most this many tokens")
     parser.add_argument("--memory-budget-mib", type=int, help="Maximum RAM budget for native MLX MoE")
@@ -87,6 +88,7 @@ def main():
             context_length=args.context_length,
             memory_budget_mib=args.memory_budget_mib,
             prefix_cache_entries=args.prefix_cache_entries,
+            model_factory=args.model_factory,
         )
         if args.warmup:
             generator.generate("Hello", max_new_tokens=4, cache=args.cache)

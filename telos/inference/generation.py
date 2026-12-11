@@ -173,7 +173,7 @@ class TextGenerator:
     @classmethod
     def from_checkpoint(cls, checkpoint, *, tokenizer=None, config=None, device="auto",
                         context_length=None, prefix_cache_entries=0, memory_budget_mib=None,
-                        window_size=None, window_adapter=None):
+                        window_size=None, window_adapter=None, model_factory=None):
         """Load native weights, tokenizer and context limit from a file or directory."""
         if memory_budget_mib is not None and (type(memory_budget_mib) is not int or memory_budget_mib < 1):
             raise ValueError("Memory budget must be a positive number of MiB.")
@@ -194,20 +194,24 @@ class TextGenerator:
         )
         external_torch = (
             isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
-            and (device in {"cpu", "cuda"} or
-                 (device == "auto" and (torch_adapter or metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES)))
+            and (device in {"cpu", "cuda"} or device.startswith("cuda:") or
+                 (device == "auto" and (
+                     torch_adapter or model_factory is not None or metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES
+                 )))
         )
+        if model_factory is not None and not external_torch:
+            raise ValueError("A model factory requires external Torch generation")
         if external_torch:
             import torch
 
             if memory_budget_mib is not None:
                 raise ValueError("The MLX memory budget is unavailable for Transformers generation")
             target = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
-            dtype = "auto" if target == "cuda" else None
+            dtype = "auto" if target.startswith("cuda") else None
             if torch_adapter:
-                loaded = load_external_adapter(checkpoint, metadata, target, dtype=dtype)
+                loaded = load_external_adapter(checkpoint, metadata, target, dtype=dtype, factory=model_factory)
             else:
-                loaded = load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype)
+                loaded = load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype, factory=model_factory)
             model = HFCausalGeneration(loaded)
             backend = "pytorch"
         else:

@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from telos.extensions import resolve_callable
+
 
 def is_hf_checkpoint(path, config):
     return (
@@ -72,28 +74,34 @@ def apply_external_adapter(model, options):
     )
 
 
-def load_external_adapter(checkpoint, metadata, device, *, dtype=None):
+def load_external_adapter(checkpoint, metadata, device, *, dtype=None, factory=None):
     from safetensors.torch import load_file
 
     info = metadata["posttrain"]
     base = Path(info["source_checkpoint"])
     options = info["options"]
+    if options.get("model_factory") != factory:
+        raise ValueError("Adapter requires the same explicitly selected model factory used for training")
+    if info.get("window_size"):
+        raise ValueError("Window-pinned external Torch adapters require the distillation runtime")
     if weight_signature(base) != options["base_sha256"]:
         raise ValueError("Adapter base checkpoint hash mismatch")
     source_config = json.loads(base.with_name("config.json").read_text())
-    model = load_hf_causal(base.parent, source_config, device, dtype=dtype, allow_vision_text=True)
+    model = load_hf_causal(base.parent, source_config, device, dtype=dtype, allow_vision_text=True, factory=factory)
     apply_external_adapter(model, options)
     state = load_file(str(checkpoint))
     expected = {name for name, parameter in model.named_parameters() if parameter.requires_grad}
     if state.keys() != expected:
         raise ValueError("Adapter tensors do not match the external model")
     model.load_state_dict(state, strict=False)
-    if info.get("window_size"):
-        raise ValueError("Window-pinned external Torch adapters require the distillation runtime")
     return model
 
 
-def load_hf_causal(directory, config, device, *, dtype=None, allow_vision_text=False):
+def load_hf_causal(directory, config, device, *, dtype=None, allow_vision_text=False, factory=None):
+    if factory is not None:
+        construct = resolve_callable(factory, "model factory")
+        return construct(Path(directory), config, dtype=dtype).to(device)
+
     import transformers
 
     if config.get("quantization") or (config.get("quantization_config") or {}).get("mode") == "affine":

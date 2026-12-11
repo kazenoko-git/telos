@@ -1,10 +1,11 @@
 """Collect on-policy completions and compute the GRPO token objective."""
 
-import importlib
 import math
 import unicodedata
 
 import numpy as np
+
+from telos.extensions import resolve_callable
 
 
 def reward_function(spec):
@@ -12,16 +13,6 @@ def reward_function(spec):
     if spec == "exact":
         return _exact_match
     return resolve_callable(spec, "reward")
-
-
-def resolve_callable(spec, role):
-    module, separator, name = spec.partition(":")
-    if not separator or not module or not name:
-        raise ValueError(f"{role} must be a Python module:function")
-    function = getattr(importlib.import_module(module), name, None)
-    if not callable(function):
-        raise ValueError(f"{role} {spec!r} must be callable")
-    return function
 
 
 def _exact_match(record, completion):
