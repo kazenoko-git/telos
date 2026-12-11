@@ -47,9 +47,39 @@ Télos provides a unified command line interface for data preparation, pretraini
 | **`telos eval`** | `telos.eval` | Multi-domain evaluation suite across 100 contextual probes, 512 functional code execution tasks, anti-cheat span masking, linguistics, and tool-use. |
 | **`telos bench`** | `telos.bench` | Hardware throughput, step latency, and memory benchmark engine strictly capped at 5 minutes. |
 | **`telos afm`** | `telos.afm` | Apple on-device Foundation Models: availability status and text generation on Apple Silicon. |
+| **`telos run`** | `telos.run` | Executes a local JSON workflow with a persisted state file, retries and acceptance checks. |
 | **`telos test`** | `telos.testing` | Unified verification suite verifying model contracts, causality, losses, and samplers. |
 
 ---
+
+### Local workflow plans
+
+Run `telos run plan.json`. Relative paths are resolved from the plan directory. For example:
+
+```json
+{
+  "max_seconds": 60,
+  "steps": [
+    {
+      "name": "tokens",
+      "args": ["dataprep", "--synthetic", "--tokens", "256", "--output", "tiny.bin"],
+      "outputs": ["tiny.bin"]
+    }
+  ]
+}
+```
+
+Each completed step records hashes of its declared outputs. Rerun the same plan to
+continue a known failed run. A training step can specify `retries` and
+`resume_checkpoint` to resume from a file written by the trainer after a worker
+fails. Run state defaults to `plan.run.json`. A controller that disappears while
+a worker is active leaves the outcome unknown and the runner reports it on the
+next invocation.
+
+An evaluation step can verify a numeric result with a `checks` entry such as
+`{"file":"results.json","field":"summary.score","op":">=","value":0.8}`. Include
+the result file in `outputs`. Set `usd_per_hour` and `max_estimated_usd` to apply a
+second time limit derived from a supplied rate. This is a local runtime estimate.
 
 ## 3. Model Pretraining (`telos pretrain`)
 
@@ -157,6 +187,22 @@ telos posttrain --method dpo --checkpoint checkpoints/ar-sft/checkpoint_final.pt
 Choose `--hardware mlx`, `cuda`, `xla`, or `cpu` (default: `auto`). MLX runs natively on Apple Silicon; PyTorch MPS is not used. CUDA/XLA/CPU consume native PyTorch checkpoints, while MLX accepts native MLX or PyTorch checkpoints. DPO retains a frozen reference copy of the starting checkpoint during training. XLA launches all visible TPU devices, checks each worker's rank, partitions global batches by ordinal, and coordinates gradient reduction and checkpoint saves. A requested device count that differs from the runtime fails before training. For TPU post-training, use `--hardware xla --devices auto` to require the complete runtime topology.
 
 ---
+
+For external Torch checkpoints on CPU or CUDA, use `--finetune lora` or
+`--finetune qlora` with SFT, DPO or distillation. Window-pinned Torch
+distillation uses LoRA. Resume with the output directory's `training.resume.pt`
+and repeat the original arguments. Reload a standard external adapter with
+`telos generate --checkpoint OUTPUT --device cpu` or the corresponding serving
+command.
+
+Use `--objective module:function` to supply a local SFT loss on Torch or MLX.
+The function receives next-token logits and shifted labels, including `-100`
+for positions to ignore, and returns a differentiable scalar. Use
+`--model-factory module:function` with external Torch post-training, generation
+or serving when you supply the model implementation. The local factory takes
+a checkpoint directory, its configuration and a keyword argument `dtype`, and
+returns a loaded causal Torch model. Pass the same factory explicitly when
+loading an adapter trained with it.
 
 ## 5. Multi-Domain Evaluation (`telos eval`)
 
