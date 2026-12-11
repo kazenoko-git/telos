@@ -176,7 +176,8 @@ def test_fused_nvfp4_swiglu_matches_reference():
     assert mx.allclose(actual.astype(mx.float32), expected.astype(mx.float32), rtol=1e-2, atol=1e-2).item()
 
 
-def test_fast_uint2_nvfp4_kernels_match_reference():
+@pytest.mark.parametrize("width", [64, 128, 256])
+def test_fast_uint2_nvfp4_kernels_match_reference(width):
     import mlx.core as mx
 
     from telos.models.inkling2 import _gated_activation
@@ -186,9 +187,9 @@ def test_fast_uint2_nvfp4_kernels_match_reference():
         nvfp4_resident_gemv,
     )
 
-    weights = mx.random.normal((8, 64, 128), key=mx.random.key(61))
+    weights = mx.random.normal((8, 64, width), key=mx.random.key(61))
     packed, scales = mx.quantize(weights, mode="nvfp4")
-    hidden = mx.random.normal((1, 128), key=mx.random.key(62)).astype(mx.bfloat16)
+    hidden = mx.random.normal((1, width), key=mx.random.key(62)).astype(mx.bfloat16)
     tensors = [
         {"gate_up_proj.weight": packed[i], "gate_up_proj.scales": scales[i],
          "gate_up_proj.global_scale": mx.array(1400.0 + i)}
@@ -197,7 +198,7 @@ def test_fast_uint2_nvfp4_kernels_match_reference():
     ref_gemv = nvfp4_resident_gemv(hidden, tensors, "gate_up_proj")
     fast_gemv = nvfp4_resident_fast_gemv(hidden, tensors, "gate_up_proj")
     assert fast_gemv.shape == ref_gemv.shape == (8, 1, 64)
-    assert mx.allclose(fast_gemv.astype(mx.float32), ref_gemv.astype(mx.float32), rtol=2e-2, atol=2e-2).item()
+    assert mx.array_equal(fast_gemv, ref_gemv).item()
 
     ref_act = _gated_activation(ref_gemv, 4.0, 25.0)
     fast_act = nvfp4_resident_fast_gate_up_swiglu(hidden, tensors, 4.0, 25.0)
