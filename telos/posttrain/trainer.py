@@ -1317,7 +1317,7 @@ def _posttrain_external_torch(
     checkpoint_path: Path, source_config: dict, data: str | Path, output: str | Path, *,
     tokenizer_ref, method: str, backend_name: str, max_steps: int, batch_size: int,
     learning_rate: float, max_length: int, save_every: int, seed: int, precision: str,
-    options: dict, reward: str,
+    options: dict, resume: str | Path | None,
 ):
     from telos.training.inkling2_window_distill import (
         DEFAULT_LORA_TARGETS,
@@ -1368,12 +1368,21 @@ def _posttrain_external_torch(
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
     final_path = out_dir / "model.adapter.safetensors"
-    if final_path.exists() or any(out_dir.glob("checkpoint_step_*.adapter.safetensors")):
+    resume_path = out_dir / "training.resume.pt"
+    if resume is None and (final_path.exists() or resume_path.exists() or any(out_dir.glob("checkpoint_step_*.adapter.safetensors"))):
         raise FileExistsError(f"Output directory already contains adapters: {out_dir}")
 
     trainable = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=learning_rate)
     randomizer = random.Random(seed)
+    session = PosttrainResume(
+        resume, backend_name, records, tokenizer,
+        dict(method=method, max_steps=max_steps, batch_size=batch_size,
+             learning_rate=learning_rate, max_length=max_length, seed=seed,
+             model_config=source_config, options=options),
+        trainable_only=True,
+    )
+    session.restore(model, optimizer, randomizer=randomizer)
     grad_accum = int(options.get("grad_accum", 1))
     distill = options.get("distill") or {"alpha": 0.5, "temperature": 1.0}
     kl_weight = distill["alpha"] if method == "distill" else 0.0
@@ -1397,7 +1406,7 @@ def _posttrain_external_torch(
         (out_dir / "config.json").write_text(json.dumps(cfg, indent=2, default=str), encoding="utf-8")
         return path
 
-    for step in range(1, max_steps + 1):
+    for step in range(session.step + 1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
         total_loss = 0.0
         for _ in range(grad_accum):
@@ -1420,8 +1429,10 @@ def _posttrain_external_torch(
         if step == 1 or step % 10 == 0 or step == max_steps:
             print(f"[{method.upper()}/{backend_name.upper()}] step {step}/{max_steps} loss={total_loss:.4f}", flush=True)
         if save_every and step % save_every == 0 and step != max_steps:
+            session.save(resume_path, model, optimizer, step, randomizer=randomizer)
             save(step)
 
+    session.save(resume_path, model, optimizer, max_steps, randomizer=randomizer)
     result = save(max_steps, final=True)
     print(f"Saved post-trained adapter: {result}", flush=True)
     return result
@@ -1580,7 +1591,7 @@ def _posttrain(
             seed=seed,
             precision=precision,
             options=options,
-            reward=reward,
+            resume=resume,
         )
     if backend_name == "xla":
         if checkpoint_path.suffix == ".safetensors":

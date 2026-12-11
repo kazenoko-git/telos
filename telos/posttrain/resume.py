@@ -24,6 +24,8 @@ class PosttrainResume:
                          'settings': settings,
                          'data': hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
                          'tokenizer': hashlib.sha256(tokenizer.to_str().encode()).hexdigest()}
+        if trainable_only and backend != 'mlx':
+            self.identity['trainable_only'] = True
         self.saved = None
         self.step = 0
         if path:
@@ -56,7 +58,12 @@ class PosttrainResume:
             mx.random.seed((int(high) << 32) | int(low))
         else:
             import torch
-            getattr(model, 'module', model).load_state_dict(state['model'])
+            backbone = getattr(model, 'module', model)
+            if self.trainable_only:
+                trainable = {name for name, param in backbone.named_parameters() if param.requires_grad}
+                if state['model'].keys() != trainable:
+                    raise ValueError('Post-training resume trainable parameters do not match the model')
+            backbone.load_state_dict(state['model'], strict=not self.trainable_only)
             optimizer.load_state_dict(state['optimizer'])
             if scaler is not None and state.get('scaler') is not None:
                 scaler.load_state_dict(state['scaler'])
@@ -88,7 +95,11 @@ class PosttrainResume:
             save_mlx_state(path, state)
         else:
             import torch
-            state.update(model=getattr(model, 'module', model).state_dict(), optimizer=optimizer.state_dict(),
+            backbone = getattr(model, 'module', model)
+            weights = backbone.state_dict()
+            if self.trainable_only:
+                weights = {name: weights[name] for name, param in backbone.named_parameters() if param.requires_grad}
+            state.update(model=weights, optimizer=optimizer.state_dict(),
                          scaler=scaler.state_dict() if scaler is not None else None,
                          reference=getattr(reference, 'module', reference).state_dict() if reference is not None else None,
                          rng=torch.get_rng_state(),
