@@ -17,6 +17,7 @@ from telos.models.checkpoint import (
     resolve_checkpoint,
 )
 from telos.models.hf_causal import HFCausalGeneration, is_hf_checkpoint, load_external_adapter, load_hf_causal
+from telos.models.mlx_lm_causal import MLXLMCausalGeneration, UnsupportedMetalArchitecture, metal_bridge_available
 from telos.models.ssd_profile import SSDGenerationProfile
 from .prefix_cache import PrefixKVCache
 
@@ -197,8 +198,24 @@ class TextGenerator:
             isinstance(posttrain, dict) and posttrain.get("backend") in {"cpu", "cuda"}
             and checkpoint.name.endswith(".adapter.safetensors")
         )
+        external = isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
+        metal_model = None
+        if (
+            external and not posttrain and model_factory is None
+            and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES
+            and checkpoint.name in {"model.safetensors", "model.safetensors.index.json"}
+            and checkpoint.stat().st_size
+            and (device == "mlx" or (device == "auto" and metal_bridge_available()))
+        ):
+            try:
+                metal_model = MLXLMCausalGeneration.from_checkpoint(checkpoint, metadata)
+            except UnsupportedMetalArchitecture:
+                if device == "mlx":
+                    raise
+            if metal_model is not None and memory_budget_mib is not None:
+                raise ValueError("External MLX-LM generation cannot enforce the native MLX memory budget")
         external_torch = (
-            isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
+            external and metal_model is None
             and (device in {"cpu", "cuda"} or device.startswith("cuda:") or
                  (device == "auto" and (
                      torch_adapter or model_factory is not None
@@ -207,7 +224,9 @@ class TextGenerator:
         )
         if model_factory is not None and not external_torch:
             raise ValueError("A model factory requires external Torch generation")
-        if external_torch:
+        if metal_model is not None:
+            model, backend = metal_model, "mlx"
+        elif external_torch:
             import torch
 
             if memory_budget_mib is not None:
@@ -261,7 +280,7 @@ class TextGenerator:
             except Exception as exc:
                 raise ValueError(f"Invalid tokenizer JSON: {tokenizer_path}") from exc
         options = {}
-        if external_torch or metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
+        if external_torch or metal_model is not None or metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
             from json import loads
 
             generation_path = checkpoint.with_name("generation_config.json")
@@ -339,6 +358,9 @@ class TextGenerator:
         return self.model.hidden_states_with_cache(inputs, kv_cache=kv_cache, is_causal=True)
 
     def _mlx_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
+        if isinstance(self.model, MLXLMCausalGeneration):
+            yield from self._mlx_lm_tokens(ids, count, temperature, top_k, top_p, seed, cache_mode)
+            return
         cache = getattr(self.model, "_expert_cache", None)
         request = getattr(cache, "request", None)
         if ssd_profile is not None:
@@ -348,6 +370,32 @@ class TextGenerator:
         with context:
             yield from self._mlx_request_tokens(ids, count, temperature, top_k, top_p, seed, cache_mode,
                                                 ssd_profile=ssd_profile, on_cache_hit=on_cache_hit)
+
+    def _mlx_lm_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode):
+        import secrets
+
+        import mlx.core as mx
+
+        key = mx.random.key(secrets.randbits(64) if seed is None else seed) if temperature else None
+
+        def sample(logits):
+            nonlocal key
+            current_key = None
+            if key is not None:
+                key, current_key = mx.random.split(key)
+            token = _mlx_sample_device(logits.reshape(-1)[:self.vocab_size], temperature, top_k, top_p, current_key)
+            return token.reshape(1)
+
+        if cache_mode == "off":
+            ids = list(ids)
+            for _ in range(count):
+                logits = self.model.model(mx.array([ids]))[:, -1]
+                token = int(sample(logits).item())
+                yield token
+                ids.append(token)
+        else:
+            sampler = None if not temperature and self.vocab_size == self.model.vocab_size else sample
+            yield from self.model.tokens(ids, count, sampler=sampler)
 
     def _mlx_request_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
         import secrets

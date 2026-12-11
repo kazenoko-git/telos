@@ -257,6 +257,9 @@ def create_app(
             "backend": generator.backend,
             "max_seq_len": generator.max_seq_len,
         }
+        engine = getattr(generator.model, "execution_engine", None)
+        if engine is not None:
+            status["execution_engine"] = engine
         storage = getattr(generator.model, "weight_storage", None)
         if storage is not None:
             status["weight_storage"] = storage
