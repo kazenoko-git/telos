@@ -96,7 +96,10 @@ def moe_benchmark(checkpoint, meter, pairs, max_tokens):
         )
         tokens = torch.tensor([ids])
         with torch.inference_mode():
-            output = hf_model.generate(tokens, generation_config=generation, attention_mask=torch.ones_like(tokens))
+            output = hf_model.generate(
+                tokens, generation_config=generation, attention_mask=torch.ones_like(tokens),
+                use_cache=True, bos_token_id=generator.bos_id,
+            )
         return output[0, len(ids):].tolist()
 
     def mlx_lm(ids):
