@@ -4,6 +4,7 @@ import argparse
 import ctypes
 from dataclasses import asdict
 import hashlib
+from importlib.metadata import version
 import json
 from pathlib import Path
 import statistics
@@ -233,13 +234,12 @@ def main():
         parser.error("pairs, max-tokens, steps and threads must be positive")
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
-    import mlx
     import mlx_lm
     import transformers
 
     report = {"revision": args.revision, "weight_sha256": sha256(args.checkpoint / "model.safetensors"),
               "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-              "torch": torch.__version__, "mlx": mlx.__version__, "mlx_lm": mlx_lm.__version__,
+              "torch": torch.__version__, "mlx": version("mlx"), "mlx_lm": mlx_lm.__version__,
               "transformers": transformers.__version__, "pairs": args.pairs, "torch_threads": args.threads,
               "energy_scope": "IOReport CPU and GPU Energy counters for the host, including background activity"}
     with tempfile.TemporaryDirectory(prefix="telos-bench-meter-") as folder:
