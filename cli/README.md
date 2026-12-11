@@ -221,6 +221,12 @@ a checkpoint directory, its configuration and a keyword argument `dtype`, and
 returns a loaded causal Torch model. Pass the same factory explicitly when
 loading an adapter trained with it.
 
+Use `--response-only-sft` to try bucketed response projection on a compatible
+resident MLX model. It runs the standard SFT loss and skips projecting most
+prompt and padding positions. The [matched LoRA benchmark](../reports/mlx_lora_match_2026-12-11/README.md)
+measured a small throughput gain with higher energy per token and held-out
+loss on the tested checkpoint. The default uses dense projection.
+
 For external Torch SFT, `--autotune-external` compares eager and compiled forward
 and backward execution on a fixed-shape sample. It checks output and gradient
 agreement and accounts for compilation payback over the remaining updates.
