@@ -154,3 +154,78 @@ def test_real_dataprep_passes_vocab_and_tokenizer_into_pretraining(tmp_path):
     config = build_config("ar", d_model=16, n_layers=1, data_path=corpus, hardware="cpu", devices=1)
     assert config["model"]["vocab_size"] == load_tokenizer().get_vocab_size()
     assert config["data"]["tokenizer"] == str(tokenizer)
+
+
+def test_external_grpo_updates_and_reloads(tmp_path, external_model):
+    data = tmp_path / "rewards.jsonl"
+    data.write_text('{"prompt":"Hello","answer":"world"}\n{"prompt":"Hi","answer":"moon"}\n')
+    path = posttrain(external_model, data, tmp_path / "grpo", hardware="cpu", method="grpo",
+                     finetune="lora", max_steps=2, max_length=16, batch_size=2,
+                     group_size=3, max_new_tokens=2, policy_updates=2, beta=0.1, save_every=1)
+    assert load_file(path)
+    assert (path.parent / "training.resume.pt").is_file()
+    assert TextGenerator.from_checkpoint(path.parent, device="cpu").generate_with_stats(
+        "Hello", max_new_tokens=1,
+    ).stats.completion_tokens
+
+
+def test_tuner_checks_gradients_and_preserves_rng():
+    from telos.models.torch_autotune import tune_torch
+
+    weight = torch.nn.Parameter(torch.tensor(2.0))
+    weight.grad = torch.tensor(8.0)
+    inputs = torch.ones(2)
+
+    def objective(ids):
+        return (weight * ids).sum()
+
+    def wrong_gradient(function):
+        def execute(ids):
+            value = function(ids)
+            return value.detach() + 2 * (value - value.detach())
+        return execute
+
+    rng = torch.get_rng_state().clone()
+    selected, trial = tune_torch(objective, (inputs,), parameters=(weight,), compiler=wrong_gradient)
+    assert selected is objective
+    assert "rejected" in trial.reason
+    assert torch.equal(torch.get_rng_state(), rng)
+    assert weight.grad.item() == 8.0
+
+
+def test_server_interleaves_concurrent_completions():
+    import asyncio
+    import time
+    from types import SimpleNamespace
+
+    httpx = pytest.importorskip("httpx")
+    pytest.importorskip("fastapi")
+    from telos.inference.generation import GenerationStats, GenerationStream
+    from telos.inference.server import create_app
+
+    order = []
+
+    def stream(prompt, **options):
+        def tokens():
+            for _ in range(3):
+                order.append(prompt)
+                time.sleep(0.01)
+                yield prompt
+        return GenerationStream(tokens(), lambda: GenerationStats(1, 3, "length", 0.01, 0.03))
+
+    generator = SimpleNamespace(
+        model=SimpleNamespace(), backend="pytorch", max_seq_len=32,
+        checkpoint_dir=None, stream_with_stats=stream,
+    )
+    app = create_app(generator, max_active_requests=2)
+
+    async def requests():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as client:
+            responses = await asyncio.gather(*[
+                client.post("/v1/completions", json={"prompt": prompt, "max_tokens": 3})
+                for prompt in ("a", "b")
+            ])
+            assert [response.json()["choices"][0]["text"] for response in responses] == ["aaa", "bbb"]
+
+    asyncio.run(requests())
+    assert len(set(order[:3])) == 2

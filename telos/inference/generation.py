@@ -569,7 +569,7 @@ class TextGenerator:
             def cache_hit(count):
                 state["cached_tokens"] = count
 
-            profile_options = {"on_cache_hit": cache_hit}
+            profile_options = {"on_cache_hit": cache_hit} if self.prefix_cache.max_entries else {}
             if ssd_profile is not None:
                 profile_options["ssd_profile"] = ssd_profile
             for token in tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options):

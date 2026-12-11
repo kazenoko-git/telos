@@ -117,7 +117,7 @@ def test_utf8_streaming_across_byte_tokens(monkeypatch):
         vocab_size=5, d_model=16, n_layers=1, n_heads=2, max_seq_len=8, is_causal=True,
     ))
     inference = TextGenerator(model, tokenizer, backend="pytorch", max_seq_len=8)
-    monkeypatch.setattr(inference, "_torch_tokens", lambda *args: iter([2, 3, 4, 2, 1]))
+    monkeypatch.setattr(inference, "_torch_tokens", lambda *args, **kwargs: iter([2, 3, 4, 2, 1]))
     assert list(inference.stream("")) == ["é", "x", "�"]
     assert inference.generate("", stop="éx") == ""
 

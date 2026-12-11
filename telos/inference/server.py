@@ -166,6 +166,7 @@ def create_app(
     app.state.generator = generator
     app.state.model_id = model_id
     app.state.chat_renderer = renderer
+    app.state.max_active_requests = max_active_requests
 
     def error_response(status_code: int, message: str, *, error_type: str = "invalid_request_error", code: str | None = None):
         return JSONResponse(
@@ -208,7 +209,6 @@ def create_app(
             "model": model_id,
             "backend": generator.backend,
             "max_seq_len": generator.max_seq_len,
-            "max_active_requests": max_active_requests,
         }
         storage = getattr(generator.model, "weight_storage", None)
         if storage is not None:

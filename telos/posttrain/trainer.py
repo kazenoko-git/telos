@@ -1340,9 +1340,12 @@ def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special
         tokens = torch.multinomial(logps.exp(), 1)
         return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
 
-    rows, action_logps, advantages, mean_reward, uniform = grpo.collect_rollouts(
-        batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"], sample, reward,
-    )
+    rollout = _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device)
+    if rollout is None:
+        rollout = grpo.collect_rollouts(
+            batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"], sample, reward,
+        )
+    rows, action_logps, advantages, mean_reward, uniform = rollout
     ids, labels, mask = _external_batch(rows, tokenizer, max_length, device, fixed=settings["fixed"])
     old = torch.as_tensor(grpo.collate_old_logps(rows, action_logps, ids.shape[1]), device=device)
     advantages = torch.as_tensor(advantages, device=device)
@@ -1358,6 +1361,67 @@ def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             optimizer.step()
     return float(loss.detach()), mean_reward, uniform
+
+
+class _UnsupportedRolloutCache(Exception):
+    pass
+
+
+@torch.no_grad()
+def _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device):
+    """Share prompt prefill for caches that support repeat and batch selection."""
+    rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else torch.get_rng_state()
+
+    def cache_rows(cache, rows=None, *, repeats=1):
+        if isinstance(cache, (tuple, list)) and cache and all(
+            isinstance(layer, (tuple, list)) and all(torch.is_tensor(tensor) for tensor in layer)
+            for layer in cache
+        ):
+            return tuple(tuple(
+                value.repeat_interleave(repeats, dim=0) if rows is None else value.index_select(0, rows)
+                for value in layer
+            ) for layer in cache)
+        if cache is None or not all(callable(getattr(cache, method, None)) for method in (
+            "batch_repeat_interleave", "batch_select_indices",
+        )):
+            raise _UnsupportedRolloutCache
+        if rows is None:
+            cache.batch_repeat_interleave(repeats)
+        else:
+            cache.batch_select_indices(rows)
+        return cache
+
+    def pick(logits):
+        logps = logits.float().log_softmax(-1)
+        tokens = torch.multinomial(logps.exp(), 1)
+        return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
+
+    def prefill(ids, group_size):
+        output = model(input_ids=torch.as_tensor(ids, device=device), use_cache=True)
+        cache = cache_rows(getattr(output, "past_key_values", None), repeats=group_size)
+        return (*pick(output.logits[:, -1].repeat_interleave(group_size, dim=0)), cache)
+
+    def decode(ids, cache):
+        output = model(input_ids=torch.as_tensor(ids, device=device), past_key_values=cache, use_cache=True)
+        next_cache = getattr(output, "past_key_values", None)
+        if next_cache is None:
+            raise _UnsupportedRolloutCache
+        return (*pick(output.logits[:, -1]), next_cache)
+
+    def select(cache, rows):
+        return cache_rows(cache, torch.as_tensor(rows, device=device))
+
+    try:
+        return grpo.collect_rollouts_cached(
+            batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"],
+            prefill, decode, select, reward,
+        )
+    except _UnsupportedRolloutCache:
+        if device.type == "cuda":
+            torch.cuda.set_rng_state(rng, device)
+        else:
+            torch.set_rng_state(rng)
+        return None
 
 
 def _external_batch(rows, tokenizer, max_length, device, *, fixed=False):
@@ -1406,7 +1470,6 @@ def _posttrain_external_torch(
     model = _load_external_hf_torch(
         checkpoint_path.parent, source_config, precision, device, factory=options.get("model_factory"),
     )
-    model.train(not rl)
     if not rl and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
@@ -1417,6 +1480,7 @@ def _posttrain_external_torch(
     ):
         options = {**options, "adapter_layout": "projection"}
     ctx = apply_external_adapter(model, options)
+    model.train(not rl)
 
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
