@@ -1462,6 +1462,15 @@ def _posttrain_external_torch(
         (out_dir / "config.json").write_text(json.dumps(cfg, indent=2, default=str), encoding="utf-8")
         return path
 
+    tune = options.get("autotune_external", False)
+    selected = None
+
+    def sft_loss(input_ids, labels, mask):
+        logits = model(input_ids=input_ids, attention_mask=mask, use_cache=False).logits[:, :-1].float()
+        if objective is not None:
+            return objective(logits, labels[:, 1:])
+        return _sft_loss(logits, labels, device)
+
     for step in range(session.step + 1, max_steps + 1):
         metrics = ""
         if rl:
@@ -1479,7 +1488,7 @@ def _posttrain_external_torch(
                 rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
                     _response_rows(batch, "response")
                 )
-                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device)
+                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device, fixed=tune)
                 prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
                 if method == "dpo":
                     from .adapters import disable_lora_adapters
@@ -1494,9 +1503,18 @@ def _posttrain_external_torch(
                     ref_chosen, ref_rejected = reference.chunk(2)
                     chosen, rejected = policy.chunk(2)
                     loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
+                elif tune:
+                    if selected is None:
+                        from dataclasses import asdict
+                        from telos.models.torch_autotune import tune_torch
+
+                        selected, trial = tune_torch(sft_loss, (input_ids, labels, pad_mask), parameters=tuple(trainable))
+                        atomic_write(out_dir / "execution-plan.json", lambda path: Path(path).write_text(
+                            json.dumps(asdict(trial), indent=2) + "\n",
+                        ))
+                    loss = selected(input_ids, labels, pad_mask)
                 elif objective is not None:
-                    logits = model(input_ids=input_ids, attention_mask=pad_mask, use_cache=False).logits
-                    loss = objective(logits[:, :-1].float(), labels[:, 1:])
+                    loss = sft_loss(input_ids, labels, pad_mask)
                 else:
                     loss, _ = distill_step(
                         model, ctx, input_ids, prompt_lens, pad_mask,
@@ -1554,6 +1572,7 @@ def _posttrain(
     reward: str = "exact",
     objective: str | None = None,
     model_factory: str | None = None,
+    autotune_external: bool = False,
     teacher: str | Path | None = None,
     distill_alpha: float = 0.5,
     distill_temperature: float = 1.0,
@@ -1652,6 +1671,12 @@ def _posttrain(
     is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
     options["base_sha256"] = (weight_signature if is_external_torch else _sha256_file)(checkpoint_path)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
+    if autotune_external:
+        if not is_external_torch or method != "sft":
+            raise ValueError("External autotuning currently requires external Torch SFT")
+        if torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
+            raise ValueError("External autotuning requires single-device SFT")
+        options["autotune_external"] = True
     if model_factory is not None:
         if not is_external_torch:
             raise ValueError("A model factory requires an external Torch checkpoint on CPU or CUDA")
