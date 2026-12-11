@@ -63,7 +63,7 @@ or `--device cpu` to compare with the Transformers path. The serving health
 response identifies the delegated engine as `mlx-lm`.
 
 This path loads built-in MLX-LM definitions with checkpoint-supplied Python
-disabled. Native SSD streaming, per-model memory budgets, and cross-request
+disabled. Quantized models require the updated gather API in MLX 0.32.5. Native SSD streaming, per-model memory budgets, and cross-request
 prefix caching are available only on their respective native Télos paths.
 
 ### Local workflow plans

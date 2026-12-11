@@ -29,10 +29,14 @@ class MLXLMCausalGeneration:
 
     @classmethod
     def from_checkpoint(cls, checkpoint, config):
+        import mlx.core as mx
         from mlx_lm.utils import _get_classes, load_model
 
         if not metal_bridge_available():
             raise ValueError("External Metal generation requires telos-ml[eval-mlx] on Apple Silicon")
+        quantization = config.get("quantization") or config.get("quantization_config")
+        if quantization and "global_scale" not in (mx.gather_qmm.__doc__ or ""):
+            raise ValueError("Quantized external Metal generation requires MLX 0.32.5 or newer")
         if config.get("model_file"):
             raise ValueError("External Metal generation does not execute checkpoint-supplied Python")
         try:

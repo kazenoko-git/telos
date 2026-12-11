@@ -73,3 +73,15 @@ def test_external_metal_rejects_unenforceable_budget_before_loading(metal_moe, m
     monkeypatch.setattr(MLXLMCausalGeneration, "from_checkpoint", load)
     with pytest.raises(ValueError, match="cannot enforce"):
         TextGenerator.from_checkpoint(metal_moe, device="mlx", memory_budget_mib=1)
+
+
+def test_quantized_metal_reports_missing_gather_capability(metal_moe, monkeypatch):
+    import mlx.core as mx
+
+    config_path = metal_moe / "config.json"
+    config = json.loads(config_path.read_text())
+    config["quantization"] = {"bits": 4, "group_size": 32}
+    config_path.write_text(json.dumps(config))
+    monkeypatch.setattr(mx, "gather_qmm", lambda *args, **kwargs: None)
+    with pytest.raises(ValueError, match="requires MLX 0.32.5"):
+        TextGenerator.from_checkpoint(metal_moe, device="mlx")
