@@ -53,6 +53,7 @@ def main():
         print("  eval report  Turn saved evaluation JSON into a portable cream report (--output report.html)")
         print("  bench      Hardware throughput & step latency benchmark (strictly capped at 5 minutes)")
         print("  afm        Apple on-device Foundation Models (availability status, generation)")
+        print("  run        Execute a budgeted local workflow from a JSON plan")
         print("  test       Run unified verification suite across model contracts, causality, and samplers")
         print("\nRun 'telos <command> --help' for detailed options on any command.\n")
         sys.exit(0)
@@ -91,6 +92,9 @@ def main():
     elif cmd == "afm":
         from telos.afm.cli import main as afm_main
         afm_main()
+    elif cmd == "run":
+        from telos.run import main as run_main
+        run_main()
     elif cmd in ["test", "verify"]:
         from telos.testing.suite import main as test_main
         test_main()
