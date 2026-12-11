@@ -23,8 +23,8 @@ def paired_benchmark(checkpoint, dataset, meter, pairs, steps):
     from telos.data.tokenizer import load_tokenizer
     from telos.models.checkpoint import load_checkpoint
     from telos.posttrain.mlx_adapters import apply_lora
-    from telos.posttrain.mlx_batches import collate_mlx
-    from telos.posttrain.trainer import _encode, _mlx_loss, _special_token_ids
+    from telos.posttrain.mlx_batches import collate_mlx, response_projection_rows
+    from telos.posttrain.trainer import _encode, _mlx_loss, _mlx_response_only_loss, _special_token_ids
 
     base = checkpoint / "model.safetensors"
     native, _, _, config = load_checkpoint(base, device="mlx")
@@ -37,9 +37,10 @@ def paired_benchmark(checkpoint, dataset, meter, pairs, steps):
     def encode(row):
         prompt = row["instruction"] + ("\n" + row["context"] if row["context"] else "")
         data = _encode(tokenizer, prompt, row["response"], 96, None, special_ids=special)
-        ids, labels = collate_mlx([{"_encoded": data}], 96, fixed=True)
+        rows = [{"_encoded": data}]
+        ids, labels = collate_mlx(rows, 96, fixed=True)
         first = next(i for i, value in enumerate(data[1]) if value != -100)
-        return ids, labels, mx.array([[first, len(data[0]) - 1]])
+        return ids, labels, mx.array([[first, len(data[0]) - 1]]), *response_projection_rows(rows, ids.shape[1])
 
     batches = [encode(row) for row in train_and_test]
     train, holdout = batches[:12], batches[12:]
@@ -56,19 +57,26 @@ def paired_benchmark(checkpoint, dataset, meter, pairs, steps):
 
     native.train()
     competitor.train()
-    def telos_loss(model, ids, labels, offsets):
+    def telos_loss(model, ids, labels, offsets, positions, targets):
         return _mlx_loss(model, ids, labels)
 
-    def mlx_lm_loss(model, ids, labels, offsets):
+    def mlx_lm_loss(model, ids, labels, offsets, positions, targets):
         return default_loss(model, ids, offsets)[0]
 
-    modes = {"telos": (native, telos_loss), "mlx_lm": (competitor, mlx_lm_loss)}
+    def sparse_loss(model, ids, labels, offsets, positions, targets):
+        return _mlx_response_only_loss(model, ids, positions, targets)
+
+    modes = {
+        "telos": (native, telos_loss),
+        "telos_response_only": (native, sparse_loss),
+        "mlx_lm": (competitor, mlx_lm_loss),
+    }
     initial = {name: tree_flatten(model.trainable_parameters()) for name, (model, _) in modes.items()}
     for name, params in initial.items():
         if len(params) != len(initial["telos"]):
             raise ValueError(f"Parameter coverage differs for {name}")
-    expected = sum((labels[:, 1:] != -100).sum().item() for _, labels, _ in train)
-    responses = [int((labels[:, 1:] != -100).sum().item()) for _, labels, _ in train]
+    expected = sum((labels[:, 1:] != -100).sum().item() for _, labels, *_ in train)
+    responses = [int((labels[:, 1:] != -100).sum().item()) for _, labels, *_ in train]
     rows_out = []
     for index, names in enumerate(alternate(tuple(modes), pairs)):
         for name in names:
@@ -78,8 +86,8 @@ def paired_benchmark(checkpoint, dataset, meter, pairs, steps):
             optimizer.init(model.trainable_parameters())
             loss_grad = nn.value_and_grad(model, loss_fn)
 
-            def update(ids, labels, offsets):
-                loss, grad = loss_grad(model, ids, labels, offsets)
+            def update(*batch):
+                loss, grad = loss_grad(model, *batch)
                 optimizer.update(model, grad)
                 return loss
 

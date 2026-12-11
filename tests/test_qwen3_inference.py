@@ -298,3 +298,30 @@ def test_qwen3_tied_head_allows_only_an_exact_duplicate():
     assert model.head is None
     with pytest.raises(ValueError, match="tied output head differs"):
         Qwen3MLX(fixture_config(True), {**arrays, "lm_head.weight": embedding + 1})
+
+
+def test_response_only_projection_matches_dense_sft_gradients():
+    import mlx.core as mx
+    import mlx.nn as nn
+    from mlx.utils import tree_flatten
+
+    from telos.models.qwen3_mlx import Qwen3MLX
+    from telos.posttrain.mlx_adapters import apply_lora
+    from telos.posttrain.mlx_batches import collate_mlx, response_projection_rows
+    from telos.posttrain.trainer import _mlx_loss, _mlx_response_only_loss
+
+    model = Qwen3MLX(fixture_config(True), fixture_weights(mx, tied=True))
+    apply_lora(model, rank=2, alpha=4, dropout=0.0, targets=("query", "value"))
+    rows = [
+        {"_encoded": ([3, 4, 5, 6, 7], [-100, -100, 5, 6, 7], 0)},
+        {"_encoded": ([3, 8, 9], [-100, -100, 9], 0)},
+    ]
+    ids, labels = collate_mlx(rows, 32, fixed=True)
+    positions, targets = response_projection_rows(rows, ids.shape[1])
+    assert positions.tolist()[:4] == [1, 2, 3, 32]
+    tight, tight_grad = nn.value_and_grad(model, _mlx_response_only_loss)(model, ids, positions, targets)
+    dense, dense_grad = nn.value_and_grad(model, _mlx_loss)(model, ids, labels)
+    assert mx.allclose(dense, tight, atol=1e-6).item()
+    for (left_name, left), (right_name, right) in zip(tree_flatten(dense_grad), tree_flatten(tight_grad), strict=True):
+        assert left_name == right_name
+        assert mx.allclose(left, right, atol=1e-6).item()
