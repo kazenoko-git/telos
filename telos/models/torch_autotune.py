@@ -57,6 +57,11 @@ def tune_torch(function, args, *, parameters=(), buffers=(), repeats=3, expected
                     buffer.copy_(snapshot)
 
         expected, _ = measure(function)
+        reset_probe()
+        _, eager_probe = measure(function)
+        if compiler is None and expected_runs is not None and eager_probe * expected_runs < 1.0:
+            reset_probe()
+            return function, Trial("eager", eager_probe, None, 0.0, "eager execution is projected under one second")
         setup = time.perf_counter()
         try:
             compiled = backend(function)

@@ -6,6 +6,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from itertools import islice
 from typing import Any
 
 from .chat import ChatTemplateRenderer
@@ -147,11 +148,19 @@ def create_app(
     async def run_inference(fn, *args):
         return await asyncio.get_running_loop().run_in_executor(worker, fn, *args)
 
-    async def iterate(iterator):
+    def take(iterator, size):
+        return tuple(islice(iterator, size))
+
+    async def iterate(iterator, *, chunk_size=1):
         async with admission:
             try:
-                while (chunk := await run_inference(next, iterator, None)) is not None:
-                    yield chunk
+                if chunk_size == 1:
+                    while (chunk := await run_inference(next, iterator, None)) is not None:
+                        yield chunk
+                else:
+                    while chunks := await run_inference(take, iterator, chunk_size):
+                        for chunk in chunks:
+                            yield chunk
             finally:
                 with CancelScope(shield=True):
                     await run_inference(iterator.close)
@@ -160,7 +169,7 @@ def create_app(
         if max_active_requests == 1:
             async with admission:
                 return await run_inference("".join, gen_stream)
-        return "".join([part async for part in iterate(iter(gen_stream))])
+        return "".join([part async for part in iterate(iter(gen_stream), chunk_size=4)])
 
     app = FastAPI(title="Télos Inference Server", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.generator = generator

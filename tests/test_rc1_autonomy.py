@@ -207,11 +207,11 @@ def test_server_interleaves_concurrent_completions():
 
     def stream(prompt, **options):
         def tokens():
-            for _ in range(3):
+            for _ in range(9):
                 order.append(prompt)
                 time.sleep(0.01)
                 yield prompt
-        return GenerationStream(tokens(), lambda: GenerationStats(1, 3, "length", 0.01, 0.03))
+        return GenerationStream(tokens(), lambda: GenerationStats(1, 9, "length", 0.01, 0.09))
 
     generator = SimpleNamespace(
         model=SimpleNamespace(), backend="pytorch", max_seq_len=32,
@@ -222,10 +222,10 @@ def test_server_interleaves_concurrent_completions():
     async def requests():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as client:
             responses = await asyncio.gather(*[
-                client.post("/v1/completions", json={"prompt": prompt, "max_tokens": 3})
+                client.post("/v1/completions", json={"prompt": prompt, "max_tokens": 9})
                 for prompt in ("a", "b")
             ])
-            assert [response.json()["choices"][0]["text"] for response in responses] == ["aaa", "bbb"]
+            assert [response.json()["choices"][0]["text"] for response in responses] == ["a" * 9, "b" * 9]
 
     asyncio.run(requests())
-    assert len(set(order[:3])) == 2
+    assert len(set(order[:8])) == 2
