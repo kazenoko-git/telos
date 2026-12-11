@@ -865,7 +865,14 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         policy = _mlx_token_logps(active_model, ids, labels)
         return grpo.mlx_loss(policy, old, ref, labels, advantages, beta, rl["clip_epsilon"])
 
-    loss_fn = {"sft": _mlx_loss, "dpo": dpo_loss, "distill": distill_loss, "grpo": grpo_loss}[method]
+    objective = grpo.resolve_callable(options["objective"], "objective") if "objective" in options else None
+
+    def sft_loss(active_model, ids, labels):
+        if objective is not None:
+            return objective(_mlx_logits(active_model, ids).astype(mx.float32), labels[:, 1:])
+        return _mlx_loss(active_model, ids, labels)
+
+    loss_fn = {"sft": sft_loss, "dpo": dpo_loss, "distill": distill_loss, "grpo": grpo_loss}[method]
     value_and_grad = nn.value_and_grad(model, loss_fn)
     optimizer.init(master_params if master_params is not None else model.trainable_parameters())
     state = [model.state, optimizer.state, mx.random.state]
@@ -896,6 +903,8 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
                 targets = row_labels[:, 1:]
                 valid = (targets != -100).astype(mx.float32)
                 if method == "sft":
+                    if objective is not None:
+                        return objective(logits.astype(mx.float32), targets)
                     denom = mx.maximum(mx.sum(valid), 1.0)
                     ce = cross_entropy(logits, mx.maximum(targets, 0), reduction="none") * valid
                     return mx.sum(ce) / denom
@@ -1374,6 +1383,7 @@ def _posttrain_external_torch(
     )
     session.restore(model, optimizer, randomizer=randomizer)
     grad_accum = int(options.get("grad_accum", 1))
+    objective = grpo.resolve_callable(options["objective"], "objective") if "objective" in options else None
     distill = options.get("distill") or {"alpha": 0.5, "temperature": 1.0}
     kl_weight = distill["alpha"] if method == "distill" else 0.0
     ce_weight = 1.0 if method == "sft" else max(0.0, 1.0 - distill["alpha"])
@@ -1407,11 +1417,15 @@ def _posttrain_external_torch(
             for i, row in enumerate(rows):
                 pad_mask[i, : len(row["_encoded"][0])] = 1
             prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
-            loss, _ = distill_step(
-                model, ctx, input_ids, prompt_lens, pad_mask,
-                kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
-                temperature=distill["temperature"],
-            )
+            if objective is not None:
+                logits = model(input_ids=input_ids, attention_mask=pad_mask, use_cache=False).logits
+                loss = objective(logits[:, :-1].float(), labels[:, 1:])
+            else:
+                loss, _ = distill_step(
+                    model, ctx, input_ids, prompt_lens, pad_mask,
+                    kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
+                    temperature=distill["temperature"],
+                )
             (loss / grad_accum).backward()
             total_loss += float(loss.item()) / grad_accum
         torch.nn.utils.clip_grad_norm_(trainable, 1.0)
@@ -1461,6 +1475,7 @@ def _posttrain(
     policy_updates: int = 2,
     clip_epsilon: float = 0.2,
     reward: str = "exact",
+    objective: str | None = None,
     teacher: str | Path | None = None,
     distill_alpha: float = 0.5,
     distill_temperature: float = 1.0,
@@ -1511,6 +1526,12 @@ def _posttrain(
                 "temperature": distill_temperature,
             }
     backend_name = _resolve_backend(hardware)
+    custom_loss = None
+    if objective is not None:
+        if method != "sft" or backend_name == "xla":
+            raise ValueError("Custom objectives require SFT on CPU, CUDA or MLX")
+        custom_loss = grpo.resolve_callable(objective, "objective")
+        options["objective"] = objective
     if router_training not in {"adapter", "full"}:
         raise ValueError("router_training must be adapter or full")
     if router_training == "full" and window_size is None:
@@ -1895,7 +1916,11 @@ def _posttrain(
                 with sync_ctx:
                     with _autocast(device, amp_dtype):
                         if method == "sft":
-                            loss = _sft_loss_from_model(active_model, input_ids, labels, device, world_size)
+                            if custom_loss is None:
+                                loss = _sft_loss_from_model(active_model, input_ids, labels, device, world_size)
+                            else:
+                                logits = active_model(input_ids, mask_override=True, next_token_only=True)
+                                loss = custom_loss(logits.float(), labels[:, 1:])
                         elif method == "distill":
                             with torch.no_grad():
                                 if reference is not None:

@@ -11,12 +11,16 @@ def reward_function(spec):
     """Resolve an exact-match verifier or a Python callable (record, completion)."""
     if spec == "exact":
         return _exact_match
+    return resolve_callable(spec, "reward")
+
+
+def resolve_callable(spec, role):
     module, separator, name = spec.partition(":")
     if not separator or not module or not name:
-        raise ValueError("reward must be 'exact' or a Python module:function")
-    function = getattr(importlib.import_module(module), name)
+        raise ValueError(f"{role} must be a Python module:function")
+    function = getattr(importlib.import_module(module), name, None)
     if not callable(function):
-        raise ValueError(f"Reward {spec!r} must be callable")
+        raise ValueError(f"{role} {spec!r} must be callable")
     return function
 
 
