@@ -213,8 +213,10 @@ agreement and accounts for compilation payback over the remaining updates.
 The training output includes `execution-plan.json` with the decision and timings.
 
 `telos serve --max-active-requests N` bounds simultaneous generation streams.
-Independent requests interleave between chunks on one inference worker. Models
-with shared expert caches or window routing use one active request.
+Independent requests interleave between chunks on one inference worker.
+Compatible non-streaming greedy Transformers requests with matching prompt
+and generation lengths use a shared tensor batch. Models with shared expert
+caches or window routing use one active request.
 
 ## 5. Multi-Domain Evaluation (`telos eval`)
 
