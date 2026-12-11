@@ -21,18 +21,22 @@ def _exact_match(record, completion):
     return float(normalize(completion) == normalize(record["answer"]))
 
 
-def prepare_prompts(records, tokenizer, max_length, max_new_tokens):
-    bos, eos, pad = (tokenizer.token_to_id(name) for name in ("[BOS]", "[EOS]", "[PAD]"))
-    if bos is None or eos is None or pad is None:
+def prepare_prompts(records, tokenizer, max_length, max_new_tokens, *, special_ids=None):
+    bos, eos, pad = (special_ids if special_ids is not None else
+                     tuple(tokenizer.token_to_id(name) for name in ("[BOS]", "[EOS]", "[PAD]")))
+    if special_ids is None and (bos is None or eos is None or pad is None):
         raise ValueError("Tokenizer must define [BOS], [EOS], and [PAD] tokens")
-    prompt_budget = max_length - max_new_tokens - 1
+    prompt_budget = max_length - max_new_tokens - int(bos is not None)
     if prompt_budget < 0:
         raise ValueError("GRPO max_length must reserve space for BOS and max_new_tokens")
     prompts = []
     for record in records:
         tokens = tokenizer.encode(record["prompt"], add_special_tokens=False).ids
         tokens = tokens[-prompt_budget:] if prompt_budget else []
-        prompts.append((record, [bos, *tokens]))
+        prefix = [bos, *tokens] if bos is not None else tokens
+        if not prefix:
+            raise ValueError("A GRPO prompt needs at least one token or a BOS token")
+        prompts.append((record, prefix))
     return prompts, eos, pad
 
 

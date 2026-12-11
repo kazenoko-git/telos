@@ -1311,13 +1311,60 @@ def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision
     )
 
 
-def _hf_sequence_logps(model, input_ids, labels, attention_mask):
+def _hf_token_logps(model, input_ids, labels, attention_mask):
     logits = model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False).logits[:, :-1].float()
     targets = labels[:, 1:]
     logps = -F.cross_entropy(
         logits.transpose(1, 2), targets, ignore_index=-100, reduction="none",
     )
-    return logps.sum(dim=-1)
+    return logps
+
+
+def _hf_sequence_logps(model, input_ids, labels, attention_mask):
+    return _hf_token_logps(model, input_ids, labels, attention_mask).sum(dim=-1)
+
+
+def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special_ids,
+                          reward, settings, max_length, device, beta):
+    from .adapters import disable_lora_adapters
+
+    _, eos, pad = special_ids
+
+    @torch.no_grad()
+    def sample(ids, positions):
+        input_ids = torch.as_tensor(ids, device=device)
+        indices = torch.as_tensor(positions, device=device)
+        mask = torch.arange(input_ids.shape[1], device=device)[None, :] <= indices[:, None]
+        logits = model(input_ids=input_ids, attention_mask=mask, use_cache=False).logits
+        logps = logits[torch.arange(input_ids.shape[0], device=device), indices].float().log_softmax(-1)
+        tokens = torch.multinomial(logps.exp(), 1)
+        return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
+
+    rows, action_logps, advantages, mean_reward, uniform = grpo.collect_rollouts(
+        batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"], sample, reward,
+    )
+    ids, labels, mask = _external_batch(rows, tokenizer, max_length, device, fixed=settings["fixed"])
+    old = torch.as_tensor(grpo.collate_old_logps(rows, action_logps, ids.shape[1]), device=device)
+    advantages = torch.as_tensor(advantages, device=device)
+    with torch.no_grad(), disable_lora_adapters(model):
+        reference = _hf_token_logps(model, ids, labels, mask) if beta else old
+    loss = old.new_zeros(())
+    if beta or uniform < 1:
+        for _ in range(settings["policy_updates"]):
+            optimizer.zero_grad(set_to_none=True)
+            policy = _hf_token_logps(model, ids, labels, mask)
+            loss = grpo.torch_loss(policy, old, reference, labels, advantages, beta, settings["clip_epsilon"])
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            optimizer.step()
+    return float(loss.detach()), mean_reward, uniform
+
+
+def _external_batch(rows, tokenizer, max_length, device, *, fixed=False):
+    ids, labels = _collate(rows, tokenizer, max_length, device, fixed=fixed)
+    lengths = torch.tensor([len(row["_encoded"][0]) for row in rows], device=device)
+    mask = torch.arange(ids.shape[1], device=device)[None, :] < lengths[:, None]
+    return ids, labels, mask
 
 
 def _posttrain_external_torch(
@@ -1328,8 +1375,8 @@ def _posttrain_external_torch(
 ):
     from telos.training.inkling2_window_distill import distill_step, export_adapter
 
-    if method not in {"sft", "dpo", "distill"}:
-        raise ValueError("External PyTorch/CUDA checkpoints support sft, dpo or distill")
+    if method not in {"sft", "dpo", "distill", "grpo"}:
+        raise ValueError("External PyTorch checkpoints support sft, dpo, distill or grpo")
     if options["finetune"] not in {"lora", "qlora"}:
         raise ValueError("External PyTorch/CUDA checkpoints require --finetune lora or qlora")
     if options.get("window") and options["finetune"] == "qlora":
@@ -1346,20 +1393,26 @@ def _posttrain_external_torch(
         torch.cuda.manual_seed_all(seed)
 
     tokenizer = load_tokenizer(tokenizer_ref)
-    records = _read_records(data, method)
+    rl = options.get("grpo")
+    records = _read_records(data, method, rl["reward"] if rl else "exact")
     special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
-    prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
+    if rl:
+        prepared, _, _ = grpo.prepare_prompts(records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids)
+        reward_fn = grpo.reward_function(rl["reward"])
+        rl = {**rl, "fixed": options["padding"] == "fixed"}
+    else:
+        prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
     model = _load_external_hf_torch(
         checkpoint_path.parent, source_config, precision, device, factory=options.get("model_factory"),
     )
-    model.train()
-    if hasattr(model, "gradient_checkpointing_enable"):
+    model.train(not rl)
+    if not rl and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     window_cfg = options.get("window")
     if not options.get("window") and (
-        method == "dpo" or options["finetune"] == "qlora"
+        method in {"dpo", "grpo"} or options["finetune"] == "qlora"
         or source_config.get("model_type") not in EXTERNAL_TORCH_ARCHITECTURES
     ):
         options = {**options, "adapter_layout": "projection"}
@@ -1410,46 +1463,52 @@ def _posttrain_external_torch(
         return path
 
     for step in range(session.step + 1, max_steps + 1):
-        optimizer.zero_grad(set_to_none=True)
-        total_loss = 0.0
-        for _ in range(grad_accum):
+        metrics = ""
+        if rl:
             batch = randomizer.choices(prepared, k=batch_size)
-            rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
-                _response_rows(batch, "response")
+            total_loss, mean_reward, uniform = _external_grpo_update(
+                model, optimizer, trainable, batch, tokenizer, special_ids,
+                reward_fn, rl, max_length, device, beta,
             )
-            input_ids, labels = _collate(rows, tokenizer, max_length, device, fixed=False)
-            pad_mask = torch.zeros_like(input_ids, dtype=torch.long)
-            for i, row in enumerate(rows):
-                pad_mask[i, : len(row["_encoded"][0])] = 1
-            prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
-            if method == "dpo":
-                from .adapters import disable_lora_adapters
-
-                with torch.no_grad(), disable_lora_adapters(model):
-                    model.eval()
-                    try:
-                        reference = _hf_sequence_logps(model, input_ids, labels, pad_mask)
-                    finally:
-                        model.train()
-                policy = _hf_sequence_logps(model, input_ids, labels, pad_mask)
-                ref_chosen, ref_rejected = reference.chunk(2)
-                chosen, rejected = policy.chunk(2)
-                loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
-            elif objective is not None:
-                logits = model(input_ids=input_ids, attention_mask=pad_mask, use_cache=False).logits
-                loss = objective(logits[:, :-1].float(), labels[:, 1:])
-            else:
-                loss, _ = distill_step(
-                    model, ctx, input_ids, prompt_lens, pad_mask,
-                    kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
-                    temperature=distill["temperature"],
+            metrics = f" reward={mean_reward:.4g} uniform_groups={uniform:.1%}"
+        else:
+            optimizer.zero_grad(set_to_none=True)
+            total_loss = 0.0
+            for _ in range(grad_accum):
+                batch = randomizer.choices(prepared, k=batch_size)
+                rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
+                    _response_rows(batch, "response")
                 )
-            (loss / grad_accum).backward()
-            total_loss += float(loss.item()) / grad_accum
-        torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-        optimizer.step()
+                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device)
+                prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
+                if method == "dpo":
+                    from .adapters import disable_lora_adapters
+
+                    with torch.no_grad(), disable_lora_adapters(model):
+                        model.eval()
+                        try:
+                            reference = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                        finally:
+                            model.train()
+                    policy = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                    ref_chosen, ref_rejected = reference.chunk(2)
+                    chosen, rejected = policy.chunk(2)
+                    loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
+                elif objective is not None:
+                    logits = model(input_ids=input_ids, attention_mask=pad_mask, use_cache=False).logits
+                    loss = objective(logits[:, :-1].float(), labels[:, 1:])
+                else:
+                    loss, _ = distill_step(
+                        model, ctx, input_ids, prompt_lens, pad_mask,
+                        kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
+                        temperature=distill["temperature"],
+                    )
+                (loss / grad_accum).backward()
+                total_loss += float(loss.item()) / grad_accum
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            optimizer.step()
         if step == 1 or step % 10 == 0 or step == max_steps:
-            print(f"[{method.upper()}/{backend_name.upper()}] step {step}/{max_steps} loss={total_loss:.4f}", flush=True)
+            print(f"[{method.upper()}/{backend_name.upper()}] step {step}/{max_steps} loss={total_loss:.4f}{metrics}", flush=True)
         if save_every and step % save_every == 0 and step != max_steps:
             session.save(resume_path, model, optimizer, step, randomizer=randomizer)
             save(step)
