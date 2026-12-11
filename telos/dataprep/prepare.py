@@ -264,6 +264,7 @@ def prepare_dataset(
 
         tok_save_path = str(tokenizer_path or "configs/shared/tokenizer_custom.json")
         tok = train_bpe_tokenizer(sample_files, vocab_size=vocab_size, save_path=tok_save_path)
+        tokenizer_path = tok_save_path
     else:
         # Check canonical candidate paths if tokenizer_path not explicitly supplied
         if tokenizer_path is None:
@@ -320,6 +321,10 @@ def prepare_dataset(
         "vocab_size": actual_vocab,
         "total_tokens": total_tokens,
         "synthetic": False,
+        "tokenizer": (
+            os.path.relpath(Path(tokenizer_path).resolve(), output_path.parent.resolve())
+            if tokenizer_path is not None and Path(tokenizer_path).is_file() else None
+        ),
     }
     meta_path = Path(str(output_path) + ".json")
     with open(meta_path, "w", encoding="utf-8") as mf:

@@ -139,3 +139,18 @@ def test_workflow_enforces_quality_and_uses_the_smaller_budget(tmp_path, monkeyp
     result = json.loads(state.read_text())
     assert result["steps"]["eval"]["status"] == "failed"
     assert result["estimated_usd"] > 0
+
+
+def test_real_dataprep_passes_vocab_and_tokenizer_into_pretraining(tmp_path):
+    from telos.configs.builder import build_config
+    from telos.dataprep.prepare import prepare_dataset
+
+    source = tmp_path / "sample.txt"
+    source.write_text("Hello world\n" * 20)
+    tokenizer = tmp_path / "tokenizer.json"
+    load_tokenizer().save(str(tokenizer))
+    corpus = tmp_path / "corpus.bin"
+    prepare_dataset(source, corpus, tokenizer_path=tokenizer)
+    config = build_config("ar", d_model=16, n_layers=1, data_path=corpus, hardware="cpu", devices=1)
+    assert config["model"]["vocab_size"] == load_tokenizer().get_vocab_size()
+    assert config["data"]["tokenizer"] == str(tokenizer)

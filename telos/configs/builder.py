@@ -5,6 +5,7 @@ tokenizer, hardware, hardware count) into an executable training configuration.
 Supports optional YAML config file bypasses.
 """
 
+import json
 import os
 import math
 from pathlib import Path
@@ -102,7 +103,19 @@ def build_config(
     # 2. Tokenizer & Vocab Size
     if tokenizer:
         d_cfg["tokenizer"] = str(tokenizer)
-    actual_vocab = vocab_size or m_cfg.get("vocab_size", 8192)
+    corpus_vocab = None
+    if data_path is not None and not synthetic:
+        sidecar = Path(f"{data_path}.json")
+        if sidecar.is_file():
+            corpus = json.loads(sidecar.read_text(encoding="utf-8"))
+            if isinstance(corpus, dict) and corpus.get("synthetic") is False:
+                corpus_vocab = corpus.get("vocab_size")
+                if corpus.get("tokenizer") and not d_cfg.get("tokenizer"):
+                    source_tokenizer = sidecar.parent / corpus["tokenizer"]
+                    if not source_tokenizer.is_file():
+                        raise ValueError(f"Corpus tokenizer file is unavailable: {source_tokenizer}")
+                    d_cfg["tokenizer"] = str(source_tokenizer.resolve())
+    actual_vocab = vocab_size or m_cfg.get("vocab_size") or corpus_vocab or 8192
     m_cfg["vocab_size"] = actual_vocab
     m_cfg["seq_len"] = seq_len
     m_cfg["max_seq_len"] = seq_len
