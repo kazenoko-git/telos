@@ -1554,7 +1554,7 @@ def _posttrain_external_torch(
                 rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
                     _response_rows(batch, "response")
                 )
-                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device, fixed=tune)
+                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device, fixed=tune or options["padding"] == "fixed")
                 prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
                 if method == "dpo":
                     from .adapters import disable_lora_adapters

@@ -189,7 +189,10 @@ Choose `--hardware mlx`, `cuda`, `xla`, or `cpu` (default: `auto`). MLX runs nat
 ---
 
 For external Torch checkpoints on CPU or CUDA, use `--finetune lora` or
-`--finetune qlora` with SFT, DPO or distillation. Window-pinned Torch
+`--finetune qlora` with SFT, DPO, GRPO or distillation. External GRPO uses compatible KV caches
+for rollout prefill and falls back to recomputation when the cache interface is
+unsupported. Use `--no-external-rollout-cache` to force the recomputing baseline.
+Window-pinned Torch
 distillation uses LoRA. Resume with the output directory's `training.resume.pt`
 and repeat the original arguments. Reload a standard external adapter with
 `telos generate --checkpoint OUTPUT --device cpu` or the corresponding serving
@@ -203,6 +206,15 @@ or serving when you supply the model implementation. The local factory takes
 a checkpoint directory, its configuration and a keyword argument `dtype`, and
 returns a loaded causal Torch model. Pass the same factory explicitly when
 loading an adapter trained with it.
+
+For external Torch SFT, `--autotune-external` compares eager and compiled forward
+and backward execution on a fixed-shape sample. It checks output and gradient
+agreement and accounts for compilation payback over the remaining updates.
+The training output includes `execution-plan.json` with the decision and timings.
+
+`telos serve --max-active-requests N` bounds simultaneous generation streams.
+Independent requests interleave between chunks on one inference worker. Models
+with shared expert caches or window routing use one active request.
 
 ## 5. Multi-Domain Evaluation (`telos eval`)
 
