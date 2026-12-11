@@ -137,12 +137,16 @@ def create_app(
         raise ValueError("Expert-cache and window-routing models require one active request")
     worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="telos-inference")
     admission = asyncio.Semaphore(max_active_requests)
+    pending_batches = {}
+    dispatchers = set()
 
     @asynccontextmanager
     async def lifespan(_app):
         try:
             yield
         finally:
+            if dispatchers:
+                await asyncio.gather(*dispatchers, return_exceptions=True)
             worker.shutdown()
 
     async def run_inference(fn, *args):
@@ -165,10 +169,44 @@ def create_app(
                 with CancelScope(shield=True):
                     await run_inference(iterator.close)
 
+    async def dispatch_batch(key):
+        # Let requests already runnable on this event loop join before dispatch.
+        await asyncio.sleep(0)
+        requests = pending_batches.pop(key)
+        active = [(stream, future) for stream, future in requests if not future.cancelled()]
+        if not active:
+            return
+        streams, futures = zip(*active, strict=True)
+        try:
+            if len(active) == 1:
+                result = [await run_inference("".join, streams[0])]
+            else:
+                result = await run_inference(generator.collect_greedy_batch, streams)
+        except Exception as exc:
+            for future in futures:
+                if not future.done():
+                    future.set_exception(exc)
+        else:
+            for future, text in zip(futures, result, strict=True):
+                if not future.done():
+                    future.set_result(text)
+
     async def collect(gen_stream):
         if max_active_requests == 1:
             async with admission:
                 return await run_inference("".join, gen_stream)
+        if gen_stream.batch_input is not None:
+            async with admission:
+                ids, limit = gen_stream.batch_input
+                key = (len(ids), limit)
+                future = asyncio.get_running_loop().create_future()
+                queue = pending_batches.setdefault(key, [])
+                queue.append((gen_stream, future))
+                if len(queue) == 1:
+                    task = asyncio.create_task(dispatch_batch(key))
+                    dispatchers.add(task)
+                    task.add_done_callback(dispatchers.discard)
+                return await future
         return "".join([part async for part in iterate(iter(gen_stream), chunk_size=4)])
 
     app = FastAPI(title="Télos Inference Server", docs_url=None, redoc_url=None, lifespan=lifespan)

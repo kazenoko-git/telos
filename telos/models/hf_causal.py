@@ -150,6 +150,10 @@ class HFCausalGeneration:
         return self.model.parameters()
 
     def next_logits(self, ids, cache, *, use_cache):
+        logits, cache = self.next_logits_batch(ids, cache, use_cache=use_cache)
+        return logits[0], cache
+
+    def next_logits_batch(self, ids, cache, *, use_cache):
         options = {"past_key_values": cache} if cache is not None else {}
         output = self.model(input_ids=ids, use_cache=use_cache, return_dict=True, **options)
-        return output.logits[0, -1], getattr(output, "past_key_values", None)
+        return output.logits[:, -1], getattr(output, "past_key_values", None)

@@ -53,10 +53,15 @@ class GenerationResult:
 class GenerationStream:
     """Iterable text stream that captures usage and timing stats on completion."""
 
-    def __init__(self, iterator, finalize):
+    def __init__(self, iterator, finalize, *, batch_input=None, batch_tokens=None):
         self._iterator = iterator
         self._finalize = finalize
+        self.batch_input = batch_input
+        self._batch_tokens = batch_tokens
         self.stats: GenerationStats | None = None
+
+    def set_batch_tokens(self, tokens):
+        self._batch_tokens.extend(tokens)
 
     def __iter__(self):
         try:
@@ -154,6 +159,7 @@ class TextGenerator:
         self.backend = backend
         self.max_seq_len = max_seq_len
         self.add_bos = add_bos
+        self._batchable = isinstance(model, HFCausalGeneration)
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir is not None else None
         self.prefix_cache = PrefixKVCache(prefix_cache_entries if getattr(model, "supports_prefix_cache", True) else 0)
         checkpoint_vocab = model.vocab_size if backend == "mlx" else model.config.vocab_size
@@ -277,9 +283,12 @@ class TextGenerator:
             model.set_window_size(window_size)
 
         bos_id = options.get("bos_id", resolved_tokenizer.token_to_id("[BOS]"))
-        return cls(model, resolved_tokenizer, backend=backend, max_seq_len=limit,
+        generator = cls(model, resolved_tokenizer, backend=backend, max_seq_len=limit,
                    add_bos=bool(metadata.get("posttrain")) and bos_id is not None,
                    checkpoint_dir=checkpoint.parent, prefix_cache_entries=prefix_cache_entries, **options)
+        if model_factory is not None:
+            generator._batchable = False
+        return generator
 
     def _torch_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, on_cache_hit=None):
         import torch
@@ -557,6 +566,9 @@ class TextGenerator:
                 cached_tokens=state["cached_tokens"],
             )
 
+        batch_input = (ids, count) if self._batchable and not temperature and cache == "dynamic" and count else None
+        batch_tokens = []
+
         def iterate():
             if count == 0:
                 return
@@ -572,7 +584,12 @@ class TextGenerator:
             profile_options = {"on_cache_hit": cache_hit} if self.prefix_cache.max_entries else {}
             if ssd_profile is not None:
                 profile_options["ssd_profile"] = ssd_profile
-            for token in tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options):
+            if batch_tokens:
+                state["ttft_seconds"] = batch_tokens[0][1] - started
+                token_ids = (token for token, _ in batch_tokens)
+            else:
+                token_ids = tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options)
+            for token in token_ids:
                 if state["ttft_seconds"] is None:
                     state["ttft_seconds"] = time.perf_counter() - started
                 if token in self.stop_ids:
@@ -603,7 +620,35 @@ class TextGenerator:
             if final:
                 yield final
 
-        return GenerationStream(iterate(), finalize)
+        return GenerationStream(iterate(), finalize, batch_input=batch_input, batch_tokens=batch_tokens)
+
+    def collect_greedy_batch(self, streams):
+        """Decode equal-length prepared requests as independent rows of one HF batch."""
+        import torch
+
+        input_rows, limits = zip(*(stream.batch_input for stream in streams), strict=True)
+        device = next(self.model.parameters()).device
+        ids = torch.tensor(input_rows, dtype=torch.long, device=device)
+        histories = [[] for _ in streams]
+        live = [True] * len(streams)
+        cache = None
+        with torch.inference_mode():
+            for step in range(max(limits)):
+                logits, cache = self.model.next_logits_batch(ids, cache, use_cache=True)
+                tokens = logits[:, :self.vocab_size].argmax(dim=-1)
+                ready = time.perf_counter()
+                for row, token in enumerate(tokens.tolist()):
+                    if live[row]:
+                        histories[row].append((token, ready))
+                        live[row] = token not in self.stop_ids and step + 1 < limits[row]
+                if not any(live):
+                    break
+                next_ids = tokens[:, None]
+                ids = next_ids if cache is not None else torch.cat((ids, next_ids), dim=1)
+
+        for stream, tokens in zip(streams, histories, strict=True):
+            stream.set_batch_tokens(tokens)
+        return ["".join(stream) for stream in streams]
 
     def stream(self, prompt, **options):
         """Yield continuation chunks, withholding stop strings across token boundaries."""
