@@ -43,13 +43,13 @@ def paired_benchmark(checkpoint, dataset, meter, pairs, steps):
 
     batches = [encode(row) for row in train_and_test]
     train, holdout = batches[:12], batches[12:]
-    targets = ("q_proj", "v_proj")
+    targets = {"query": "q_proj", "value": "v_proj"}
     mx.random.seed(847)
-    apply_lora(native, rank=4, alpha=8, dropout=0, targets=targets)
+    apply_lora(native, rank=4, alpha=8, dropout=0, targets=tuple(targets))
     competitor.freeze()
     for native_layer, baseline_layer in zip(native.layers, competitor.model.layers, strict=True):
-        for key in targets:
-            source = getattr(native_layer.self_attn, key)
+        for alias, key in targets.items():
+            source = getattr(native_layer, alias)
             target = LoRALinear.from_base(getattr(baseline_layer.self_attn, key), r=4, scale=2.0, dropout=0)
             target.lora_a, target.lora_b = source.lora_a.T, source.lora_b.T
             setattr(baseline_layer.self_attn, key, target)
