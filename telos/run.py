@@ -116,14 +116,17 @@ def _run_worker(directory, args, seconds):
         raise
 
 
-def run_plan(plan_path, state_path):
+def run_plan(plan_path, state_path, *, workspace=None):
     """Run approved CLI steps and verify artifacts before marking them complete."""
     plan_path, state_path = Path(plan_path).resolve(), Path(state_path).resolve()
     if plan_path == state_path:
         raise ValueError("The run state must be separate from the plan")
+    directory = Path(workspace).resolve() if workspace is not None else plan_path.parent
+    if not directory.is_dir():
+        raise ValueError(f"Run workspace is not a directory: {directory}")
     raw = plan_path.read_bytes()
     budget, rate, steps = _validate_plan(json.loads(raw))
-    identity = {"plan_sha256": hashlib.sha256(raw).hexdigest(), "directory": str(plan_path.parent)}
+    identity = {"plan_sha256": hashlib.sha256(raw).hexdigest(), "directory": str(directory)}
     state_path.parent.mkdir(parents=True, exist_ok=True)
     lock_path = state_path.with_name(state_path.name + ".lock")
     with lock_path.open("a") as lock:
@@ -137,7 +140,7 @@ def run_plan(plan_path, state_path):
                 raise ValueError("Run state belongs to a different plan")
         else:
             state = {"identity": identity, "elapsed_seconds": 0.0, "steps": {}}
-        _execute(plan_path.parent, state_path, state, steps, budget, rate)
+        _execute(directory, state_path, state, steps, budget, rate)
     return state
 
 
@@ -187,10 +190,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("--state", type=Path)
+    parser.add_argument("--workspace", type=Path, help="Directory for relative workflow paths")
     args = parser.parse_args()
     state = args.state or args.plan.with_suffix(".run.json")
     try:
-        run_plan(args.plan, state)
+        run_plan(args.plan, state, workspace=args.workspace)
     except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"Run failed: {exc}\n")
     print(f"Run complete. State: {state}")
