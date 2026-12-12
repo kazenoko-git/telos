@@ -87,14 +87,18 @@ def load_external_adapter(checkpoint, metadata, device, *, dtype=None, factory=N
     if weight_signature(base) != options["base_sha256"]:
         raise ValueError("Adapter base checkpoint hash mismatch")
     source_config = json.loads(base.with_name("config.json").read_text())
-    model = load_hf_causal(base.parent, source_config, device, dtype=dtype, allow_vision_text=True, factory=factory)
+    quantize_on_cpu = options["finetune"] == "qlora" and str(device).split(":", 1)[0] == "cuda"
+    load_device = "cpu" if quantize_on_cpu else device
+    model = load_hf_causal(
+        base.parent, source_config, load_device, dtype=dtype, allow_vision_text=True, factory=factory,
+    )
     apply_external_adapter(model, options)
     state = load_file(str(checkpoint))
     expected = {name for name, parameter in model.named_parameters() if parameter.requires_grad}
     if state.keys() != expected:
         raise ValueError("Adapter tensors do not match the external model")
     model.load_state_dict(state, strict=False)
-    return model
+    return model.to(device) if quantize_on_cpu else model
 
 
 def load_hf_causal(directory, config, device, *, dtype=None, allow_vision_text=False, factory=None):

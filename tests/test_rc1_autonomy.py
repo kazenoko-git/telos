@@ -80,6 +80,29 @@ def test_external_qlora_dpo_exports(tmp_path, external_model):
     assert TextGenerator.from_checkpoint(adapter.parent, device="cpu").generate_with_stats("Hello", max_new_tokens=1).stats.completion_tokens
 
 
+def test_external_cuda_qlora_stages_base_on_cpu(monkeypatch, external_model):
+    from telos.posttrain import trainer
+
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda **_: True)
+    config = json.loads((external_model / "config.json").read_text())
+    model = trainer._load_external_hf_torch(
+        external_model, config, "bf16", torch.device("cuda:0"), quantize_on_cpu=True,
+    )
+    parameter = next(model.parameters())
+    assert parameter.device.type == "cpu"
+    assert parameter.dtype == torch.bfloat16
+
+
+def test_external_cuda_requires_one_device(tmp_path, monkeypatch, external_model):
+    from telos.posttrain import trainer
+
+    monkeypatch.setattr(trainer, "_resolve_backend", lambda _: "cuda")
+    with pytest.raises(ValueError, match="External CUDA post-training requires a single device"):
+        posttrain(external_model, tmp_path / "data.jsonl", tmp_path / "out",
+                  hardware="cuda", devices=2, finetune="qlora")
+    assert not (tmp_path / "out").exists()
+
+
 def test_sharded_weight_identity_checks_each_shard(tmp_path):
     index = tmp_path / "model.safetensors.index.json"
     index.write_text(json.dumps({"weight_map": {"a": "a.safetensors"}}))

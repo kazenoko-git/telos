@@ -1349,9 +1349,10 @@ _EXTERNAL_TORCH_EXTRA = frozenset({
 EXTERNAL_TORCH_ARCHITECTURES = EXTERNAL_MLX_ARCHITECTURES | _EXTERNAL_TORCH_EXTRA
 
 
-def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str, device: torch.device, *, factory=None):
+def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str,
+                            device: torch.device, *, factory=None, quantize_on_cpu=False):
     return load_hf_causal(
-        checkpoint_dir, source_config, device,
+        checkpoint_dir, source_config, torch.device("cpu") if quantize_on_cpu else device,
         dtype=_torch_precision(device, precision) or torch.float32,
         allow_vision_text=source_config.get("model_type") in EXTERNAL_TORCH_ARCHITECTURES, factory=factory,
     )
@@ -1515,8 +1516,10 @@ def _posttrain_external_torch(
     else:
         prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
+    quantize_on_cpu = device.type == "cuda" and options["finetune"] == "qlora"
     model = _load_external_hf_torch(
         checkpoint_path.parent, source_config, precision, device, factory=options.get("model_factory"),
+        quantize_on_cpu=quantize_on_cpu,
     )
     if not rl and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -1528,6 +1531,8 @@ def _posttrain_external_torch(
     ):
         options = {**options, "adapter_layout": "projection"}
     ctx = apply_external_adapter(model, options)
+    if quantize_on_cpu:
+        model.to(device)
     model.train(not rl)
 
     out_dir = Path(output)
