@@ -322,3 +322,5 @@ telos eval documents replay --reference --output replay.json --html-report repla
 ```
 
 Run new predictions using existing generic backends with `telos eval --suite document512 --model MODEL --backend openai_api --api-base http://localhost:1234/v1 --track all --output run.json`. Direct QA, exact source extraction and the configured calculator remain separate metrics. See [document evaluation](https://github.com/kazenoko-git/telos/blob/v1.6.2/docs/document-evaluation.md) for model setup, revision pins and imported responses.
+
+[Desktop, terminal, and workflow blueprints](docs/blueprints.md)
