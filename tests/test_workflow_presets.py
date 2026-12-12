@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from telos.blueprints import compile_blueprint, read_blueprint, sample_blueprint
+from telos.workflow_presets import compile_blueprint, read_blueprint, sample_blueprint
 from telos.run import run_plan
 
 
