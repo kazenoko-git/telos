@@ -1,0 +1,943 @@
+{
+  "checkpoint": "/private/tmp/telos-held-out-moe.QcpKnhgi/tiny-moe",
+  "rounds": 3,
+  "max_tokens": 24,
+  "order": [
+    "telos",
+    "mlx-lm"
+  ],
+  "machine": "Apple M5 Pro",
+  "os": "27.2",
+  "power": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by powerd, caffeinate, caffeinate, Gemini, ChatGPT, coreaudiod)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         60 (display sleep prevented by java)\n tcpkeepalive         1\n powermode            2\n womp                 1\n",
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-lm": "0.32.2",
+    "httpx": "0.28.1"
+  },
+  "engines": {
+    "telos": {
+      "1": {
+        "output_tokens_per_second": 641.542792527233,
+        "host_gpu_j_per_output_token": 0.012000093791155249,
+        "median_first_text_seconds": 0.00871433294378221,
+        "p95_request_seconds": 0.037509870599024,
+        "overlapping_visible_stream_pairs": 0,
+        "total_possible_pairs": 0,
+        "waves": [
+          {
+            "seconds": 0.0376205830834806,
+            "host_gpu_j": 0.27690626395633444,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.00871433294378221,
+                "seconds": 0.03752820799127221
+              }
+            ]
+          },
+          {
+            "seconds": 0.03743137500714511,
+            "host_gpu_j": 0.2927838059840724,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009540833998471498,
+                "seconds": 0.03734483406879008
+              }
+            ]
+          },
+          {
+            "seconds": 0.037177500082179904,
+            "host_gpu_j": 0.29431668302277103,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.008432375034317374,
+                "seconds": 0.03704270801972598
+              }
+            ]
+          }
+        ]
+      },
+      "4": {
+        "output_tokens_per_second": 706.3610509790582,
+        "host_gpu_j_per_output_token": 0.011064149479352636,
+        "median_first_text_seconds": 0.014083541522268206,
+        "p95_request_seconds": 0.13567852939595468,
+        "overlapping_visible_stream_pairs": 18,
+        "total_possible_pairs": 18,
+        "waves": [
+          {
+            "seconds": 0.1349400420440361,
+            "host_gpu_j": 1.0832793150329962,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009161249967291951,
+                "seconds": 0.13442758296150714
+              },
+              {
+                "prompt": "Bridges exercise 0-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a walk",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.011094082961790264,
+                "seconds": 0.12998004094697535
+              },
+              {
+                "prompt": "Guitars exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.016863874974660575,
+                "seconds": 0.12619491596706212
+              },
+              {
+                "prompt": "Whales exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.020382832968607545,
+                "seconds": 0.12216920801438391
+              }
+            ]
+          },
+          {
+            "seconds": 0.13580895797349513,
+            "host_gpu_j": 1.0343639639904723,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009059875039383769,
+                "seconds": 0.13513916707597673
+              },
+              {
+                "prompt": "Bridges exercise 1-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- What is a roadmap?\n- What is a roadmap?\n- What is a roadmap?",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.010834875050932169,
+                "seconds": 0.13071679102722555
+              },
+              {
+                "prompt": "Guitars exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.016229458968155086,
+                "seconds": 0.12695791700389236
+              },
+              {
+                "prompt": "Whales exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.019226874923333526,
+                "seconds": 0.12302720791194588
+              }
+            ]
+          },
+          {
+            "seconds": 0.13697450002655387,
+            "host_gpu_j": 1.0688317710300907,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009392584091983736,
+                "seconds": 0.13633775000926107
+              },
+              {
+                "prompt": "Bridges exercise 2-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- What is a roadmap?\n- What is a roadmap?\n- What is a roadmap?",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.011995375039987266,
+                "seconds": 0.13190812501125038
+              },
+              {
+                "prompt": "Guitars exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.016171708004549146,
+                "seconds": 0.12832725001499057
+              },
+              {
+                "prompt": "Whales exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.01876879099290818,
+                "seconds": 0.12420587497763336
+              }
+            ]
+          }
+        ]
+      },
+      "8": {
+        "output_tokens_per_second": 693.1240082187288,
+        "host_gpu_j_per_output_token": 0.010909771979135662,
+        "median_first_text_seconds": 0.023632458527572453,
+        "p95_request_seconds": 0.2775967062392738,
+        "overlapping_visible_stream_pairs": 84,
+        "total_possible_pairs": 84,
+        "waves": [
+          {
+            "seconds": 0.27917750005144626,
+            "host_gpu_j": 2.1111573220114224,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009871916961856186,
+                "seconds": 0.27811399998608977
+              },
+              {
+                "prompt": "Bridges exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a deep",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.013306375010870397,
+                "seconds": 0.2736843329621479
+              },
+              {
+                "prompt": "Guitars exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.019566125003620982,
+                "seconds": 0.27029975003097206
+              },
+              {
+                "prompt": "Whales exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.022527875029481947,
+                "seconds": 0.26629787497222424
+              },
+              {
+                "prompt": "Comets exercise 0-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.02621741604525596,
+                "seconds": 0.2623852080432698
+              },
+              {
+                "prompt": "Clocks exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.030575082986615598,
+                "seconds": 0.25859562505502254
+              },
+              {
+                "prompt": "Orchids exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.033131959033198655,
+                "seconds": 0.2544433750445023
+              },
+              {
+                "prompt": "Glaciers exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0396271669305861,
+                "seconds": 0.2506825829623267
+              }
+            ]
+          },
+          {
+            "seconds": 0.28009137499611825,
+            "host_gpu_j": 2.1385830419603735,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009711083024740219,
+                "seconds": 0.2790449580643326
+              },
+              {
+                "prompt": "Bridges exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a deep",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.013030583038926125,
+                "seconds": 0.27466537500731647
+              },
+              {
+                "prompt": "Guitars exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.01865983393508941,
+                "seconds": 0.27121774991974235
+              },
+              {
+                "prompt": "Whales exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.02077504200860858,
+                "seconds": 0.2671067089540884
+              },
+              {
+                "prompt": "Comets exercise 1-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.02473704202566296,
+                "seconds": 0.2632154580205679
+              },
+              {
+                "prompt": "Clocks exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.029903416987508535,
+                "seconds": 0.2593199589755386
+              },
+              {
+                "prompt": "Orchids exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.033180249971337616,
+                "seconds": 0.2551970829954371
+              },
+              {
+                "prompt": "Glaciers exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- The first step in the study is to find out how to do this.\n- The second step is to",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03881658299360424,
+                "seconds": 0.25142412493005395
+              }
+            ]
+          },
+          {
+            "seconds": 0.2717512500239536,
+            "host_gpu_j": 2.034288296010345,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.009147875010967255,
+                "seconds": 0.2707126670284197
+              },
+              {
+                "prompt": "Bridges exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a walk",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.012269708095118403,
+                "seconds": 0.2664089580066502
+              },
+              {
+                "prompt": "Guitars exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0171856670640409,
+                "seconds": 0.2626300420379266
+              },
+              {
+                "prompt": "Whales exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.020190207986161113,
+                "seconds": 0.25881079107057303
+              },
+              {
+                "prompt": "Comets exercise 2-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.02525566692929715,
+                "seconds": 0.25508141692262143
+              },
+              {
+                "prompt": "Clocks exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.028195166029036045,
+                "seconds": 0.2509638329502195
+              },
+              {
+                "prompt": "Orchids exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03287116694264114,
+                "seconds": 0.24690029199700803
+              },
+              {
+                "prompt": "Glaciers exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03596091701183468,
+                "seconds": 0.24300616700202227
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "mlx-lm": {
+      "1": {
+        "output_tokens_per_second": 449.2271915326602,
+        "host_gpu_j_per_output_token": 0.01284296891632645,
+        "median_first_text_seconds": 0.011476790998131037,
+        "p95_request_seconds": 0.056238082726486026,
+        "overlapping_visible_stream_pairs": 0,
+        "total_possible_pairs": 0,
+        "waves": [
+          {
+            "seconds": 0.05676204094197601,
+            "host_gpu_j": 0.29646770999534056,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.012180333025753498,
+                "seconds": 0.056679166038520634
+              }
+            ]
+          },
+          {
+            "seconds": 0.05234812502749264,
+            "host_gpu_j": 0.285241158970166,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.011476790998131037,
+                "seconds": 0.052268332918174565
+              }
+            ]
+          },
+          {
+            "seconds": 0.05116508307401091,
+            "host_gpu_j": 0.3429848930099979,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-1. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.010587917058728635,
+                "seconds": 0.05108100001234561
+              }
+            ]
+          }
+        ]
+      },
+      "4": {
+        "output_tokens_per_second": 657.3403328796612,
+        "host_gpu_j_per_output_token": 0.012193760920126806,
+        "median_first_text_seconds": 0.057967895991168916,
+        "p95_request_seconds": 0.16660919385612943,
+        "overlapping_visible_stream_pairs": 9,
+        "total_possible_pairs": 18,
+        "waves": [
+          {
+            "seconds": 0.13417545892298222,
+            "host_gpu_j": 1.1610745660145767,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.011902499943971634,
+                "seconds": 0.05208608403336257
+              },
+              {
+                "prompt": "Bridges exercise 0-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a walk",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06347891699988395,
+                "seconds": 0.12919287499971688
+              },
+              {
+                "prompt": "Guitars exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05964966700412333,
+                "seconds": 0.12545629194937646
+              },
+              {
+                "prompt": "Whales exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05634704197291285,
+                "seconds": 0.1216775419889018
+              }
+            ]
+          },
+          {
+            "seconds": 0.17367979197297245,
+            "host_gpu_j": 1.2792215620283969,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.01124712498858571,
+                "seconds": 0.05119545804336667
+              },
+              {
+                "prompt": "Bridges exercise 1-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- What is a roadmap?\n- What is a roadmap?\n- What is a roadmap?",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.10274337499868125,
+                "seconds": 0.16870554198976606
+              },
+              {
+                "prompt": "Guitars exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0988143750000745,
+                "seconds": 0.16489399992860854
+              },
+              {
+                "prompt": "Whales exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09558149997610599,
+                "seconds": 0.1610832919832319
+              }
+            ]
+          },
+          {
+            "seconds": 0.13027395796962082,
+            "host_gpu_j": 1.0715070169535466,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-4. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.01070300000719726,
+                "seconds": 0.05131345905829221
+              },
+              {
+                "prompt": "Bridges exercise 2-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- What is a roadmap?\n- What is a roadmap?\n- What is a roadmap?",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.059588750009424984,
+                "seconds": 0.12528741697315127
+              },
+              {
+                "prompt": "Guitars exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.055617749923840165,
+                "seconds": 0.1213625828968361
+              },
+              {
+                "prompt": "Whales exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05237375001888722,
+                "seconds": 0.11782412498723716
+              }
+            ]
+          }
+        ]
+      },
+      "8": {
+        "output_tokens_per_second": 1204.4623646481336,
+        "host_gpu_j_per_output_token": 0.0074741544860646375,
+        "median_first_text_seconds": 0.05860731250140816,
+        "p95_request_seconds": 0.1593697750940919,
+        "overlapping_visible_stream_pairs": 63,
+        "total_possible_pairs": 84,
+        "waves": [
+          {
+            "seconds": 0.16918091708794236,
+            "host_gpu_j": 1.4677517139934935,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.010877458029426634,
+                "seconds": 0.050719416001811624
+              },
+              {
+                "prompt": "Bridges exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a deep",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.08153887500520796,
+                "seconds": 0.16377379198092967
+              },
+              {
+                "prompt": "Guitars exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.07766912505030632,
+                "seconds": 0.15993375005200505
+              },
+              {
+                "prompt": "Whales exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.07390416704583913,
+                "seconds": 0.15617391699925065
+              },
+              {
+                "prompt": "Comets exercise 0-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06999258394353092,
+                "seconds": 0.15219483396504074
+              },
+              {
+                "prompt": "Clocks exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06629966699983925,
+                "seconds": 0.1485461249249056
+              },
+              {
+                "prompt": "Orchids exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0624129589414224,
+                "seconds": 0.14460437500383705
+              },
+              {
+                "prompt": "Glaciers exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05867841700091958,
+                "seconds": 0.1405905419960618
+              }
+            ]
+          },
+          {
+            "seconds": 0.15586524992249906,
+            "host_gpu_j": 1.4048749019857496,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.012301874929107726,
+                "seconds": 0.05256629199720919
+              },
+              {
+                "prompt": "Bridges exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a deep",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06612545903772116,
+                "seconds": 0.15026979194954038
+              },
+              {
+                "prompt": "Guitars exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06205412501003593,
+                "seconds": 0.1462773330276832
+              },
+              {
+                "prompt": "Whales exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05853620800189674,
+                "seconds": 0.14274320797994733
+              },
+              {
+                "prompt": "Comets exercise 1-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05458829097915441,
+                "seconds": 0.1388096659211442
+              },
+              {
+                "prompt": "Clocks exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05070799996610731,
+                "seconds": 0.13489304203540087
+              },
+              {
+                "prompt": "Orchids exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.04675991693511605,
+                "seconds": 0.1309489579871297
+              },
+              {
+                "prompt": "Glaciers exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- The first step in the study is to find out how to do this.\n- The second step is to",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.04313516605179757,
+                "seconds": 0.12704504106659442
+              }
+            ]
+          },
+          {
+            "seconds": 0.15317550010513514,
+            "host_gpu_j": 1.432486367993988,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-8. Write a short educational passage about basil:",
+                "text": "\n- 1.11.11.11.11.11.111.",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.012586292112246156,
+                "seconds": 0.05405754200182855
+              },
+              {
+                "prompt": "Bridges exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n- The students are asked to take a walk through the air.\n- The students are asked to take a walk",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06698283308651298,
+                "seconds": 0.14759483304806054
+              },
+              {
+                "prompt": "Guitars exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06300083291716874,
+                "seconds": 0.14363808289635926
+              },
+              {
+                "prompt": "Whales exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 48,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05921091604977846,
+                "seconds": 0.13993525004480034
+              },
+              {
+                "prompt": "Comets exercise 2-8. Write a short educational passage about comets:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 18,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.05550637503620237,
+                "seconds": 0.13627720903605223
+              },
+              {
+                "prompt": "Clocks exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 28,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.051603083964437246,
+                "seconds": 0.1324394589755684
+              },
+              {
+                "prompt": "Orchids exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n- The students are asked to write a short paragraph about the topic.\n- The students are asked to write a",
+                "finish": "length",
+                "prompt_tokens": 40,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0476266669575125,
+                "seconds": 0.1283368340227753
+              },
+              {
+                "prompt": "Glaciers exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n- What is the difference between the two?\n- What is the difference between the two?\n- What is",
+                "finish": "length",
+                "prompt_tokens": 50,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.044079624931328,
+                "seconds": 0.1245002499781549
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "comparisons": {
+    "1": {
+      "requests": 3,
+      "matching_fields": {
+        "prompt_tokens": 3,
+        "completion_tokens": 3,
+        "finish": 3,
+        "text": 3
+      },
+      "all_fields_match": 3
+    },
+    "4": {
+      "requests": 12,
+      "matching_fields": {
+        "prompt_tokens": 12,
+        "completion_tokens": 12,
+        "finish": 12,
+        "text": 12
+      },
+      "all_fields_match": 12
+    },
+    "8": {
+      "requests": 24,
+      "matching_fields": {
+        "prompt_tokens": 24,
+        "completion_tokens": 24,
+        "finish": 24,
+        "text": 24
+      },
+      "all_fields_match": 24
+    }
+  }
+}

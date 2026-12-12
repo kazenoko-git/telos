@@ -1,0 +1,943 @@
+{
+  "checkpoint": "/private/tmp/telos-unseen-metal.0AKDKzOA/olmoe",
+  "rounds": 3,
+  "max_tokens": 24,
+  "order": [
+    "mlx-lm",
+    "telos"
+  ],
+  "machine": "Apple M5 Pro",
+  "os": "27.2",
+  "power": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by powerd, caffeinate, caffeinate, Gemini, runningboardd, ChatGPT, coreaudiod)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         60 (display sleep prevented by java)\n tcpkeepalive         1\n powermode            2\n womp                 1\n",
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-lm": "0.32.2",
+    "httpx": "0.28.1"
+  },
+  "engines": {
+    "mlx-lm": {
+      "1": {
+        "output_tokens_per_second": 117.90594136972042,
+        "host_gpu_j_per_output_token": 0.14156972318030764,
+        "median_first_text_seconds": 0.03906608303077519,
+        "p95_request_seconds": 0.3106965829618275,
+        "overlapping_visible_stream_pairs": 0,
+        "total_possible_pairs": 0,
+        "waves": [
+          {
+            "seconds": 0.3291577500058338,
+            "host_gpu_j": 5.825324459990952,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many dishes. It is also used in medicine. It is used",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22147045796737075,
+                "seconds": 0.3290510829538107
+              }
+            ]
+          },
+          {
+            "seconds": 0.1456095000030473,
+            "host_gpu_j": 2.204947541002184,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03906608303077519,
+                "seconds": 0.14550608303397894
+              }
+            ]
+          },
+          {
+            "seconds": 0.13588899991009384,
+            "host_gpu_j": 2.162748067989014,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many dishes. It is also used in medicine. It is used",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03245795809198171,
+                "seconds": 0.13580720801837742
+              }
+            ]
+          }
+        ]
+      },
+      "4": {
+        "output_tokens_per_second": 197.95968615068884,
+        "host_gpu_j_per_output_token": 0.08391838140960317,
+        "median_first_text_seconds": 0.1898039374500513,
+        "p95_request_seconds": 0.6602587752859108,
+        "overlapping_visible_stream_pairs": 9,
+        "total_possible_pairs": 18,
+        "waves": [
+          {
+            "seconds": 0.6673162090592086,
+            "host_gpu_j": 8.563529043982271,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03127537504769862,
+                "seconds": 0.13513650000095367
+              },
+              {
+                "prompt": "Bridges exercise 0-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are often used to cross rivers or other obstacles",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.46616362500935793,
+                "seconds": 0.6623572090175003
+              },
+              {
+                "prompt": "Guitars exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.4622123329900205,
+                "seconds": 0.6585418749600649
+              },
+              {
+                "prompt": "Whales exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are marine mammals that live in the ocean. They are the largest animals on Earth. Whales are",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.45880708296317607,
+                "seconds": 0.6545113329775631
+              }
+            ]
+          },
+          {
+            "seconds": 0.39766716700978577,
+            "host_gpu_j": 7.816871344984975,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0314974170178175,
+                "seconds": 0.13464020797982812
+              },
+              {
+                "prompt": "Bridges exercise 1-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.19601629197131842,
+                "seconds": 0.3927335840417072
+              },
+              {
+                "prompt": "Guitars exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.19197008304763585,
+                "seconds": 0.3887447080342099
+              },
+              {
+                "prompt": "Whales exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.1885984590044245,
+                "seconds": 0.3849455000599846
+              }
+            ]
+          },
+          {
+            "seconds": 0.3898582919500768,
+            "host_gpu_j": 7.7880934569984674,
+            "overlap": 3,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03186579199973494,
+                "seconds": 0.1341101248981431
+              },
+              {
+                "prompt": "Bridges exercise 2-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.1910094158956781,
+                "seconds": 0.38488579099066556
+              },
+              {
+                "prompt": "Guitars exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.18697833397891372,
+                "seconds": 0.38103329204022884
+              },
+              {
+                "prompt": "Whales exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.18363170803058892,
+                "seconds": 0.37708216696046293
+              }
+            ]
+          }
+        ]
+      },
+      "8": {
+        "output_tokens_per_second": 297.04510392413306,
+        "host_gpu_j_per_output_token": 0.0733052809045047,
+        "median_first_text_seconds": 0.2400333124678582,
+        "p95_request_seconds": 0.6690418813144788,
+        "overlapping_visible_stream_pairs": 63,
+        "total_possible_pairs": 84,
+        "waves": [
+          {
+            "seconds": 0.679115500068292,
+            "host_gpu_j": 14.19257746002404,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.040589833981357515,
+                "seconds": 0.14690129202790558
+              },
+              {
+                "prompt": "Bridges exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "how they are built, what they are used for, and how they work.\n\nBridges Exercise 9-12",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.29422145895659924,
+                "seconds": 0.6735877089668065
+              },
+              {
+                "prompt": "Guitars exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that are played by plucking the strings. They are made of wood and have",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.29009691695682704,
+                "seconds": 0.6696191249648109
+              },
+              {
+                "prompt": "Whales exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be as long as 100 feet",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2863609999185428,
+                "seconds": 0.665770833962597
+              },
+              {
+                "prompt": "Comets exercise 0-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, ice,",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2824747080449015,
+                "seconds": 0.6618506669765338
+              },
+              {
+                "prompt": "Clocks exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "how they work, how to tell time, and so on.\n\nThe clock is a device that measures time.",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2786203339928761,
+                "seconds": 0.6579960420494899
+              },
+              {
+                "prompt": "Orchids exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n\nOrchids are a group of flowering plants that are part of the orchid family. Orchids are",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2747075839433819,
+                "seconds": 0.6540797499474138
+              },
+              {
+                "prompt": "Glaciers exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large bodies of ice that move very slowly. They are found in places where there is a",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2717445830348879,
+                "seconds": 0.6505293330410495
+              }
+            ]
+          },
+          {
+            "seconds": 0.6298652909463271,
+            "host_gpu_j": 14.034861552005168,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.037318042013794184,
+                "seconds": 0.14426079206168652
+              },
+              {
+                "prompt": "Bridges exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.24685341701842844,
+                "seconds": 0.6242567920126021
+              },
+              {
+                "prompt": "Guitars exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.24283516698051244,
+                "seconds": 0.620311375008896
+              },
+              {
+                "prompt": "Whales exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2390581249492243,
+                "seconds": 0.6164501669118181
+              },
+              {
+                "prompt": "Comets exercise 1-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, ice,",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.23516083403956145,
+                "seconds": 0.6125343340681866
+              },
+              {
+                "prompt": "Clocks exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n\nClocks are devices that measure time. They are used to keep track of time. Clocks are made of",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.23122512502595782,
+                "seconds": 0.6086288749938831
+              },
+              {
+                "prompt": "Orchids exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "what they are, where they grow, how they reproduce, etc.\n\nOrchids are a group of flowering",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22762091702315956,
+                "seconds": 0.6050286670215428
+              },
+              {
+                "prompt": "Glaciers exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large masses of ice that move very slowly. They form in places where snow falls and does",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22395758295897394,
+                "seconds": 0.6008270409656689
+              }
+            ]
+          },
+          {
+            "seconds": 0.630118666915223,
+            "host_gpu_j": 13.996402788965497,
+            "overlap": 21,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03814562503248453,
+                "seconds": 0.14754829101730138
+              },
+              {
+                "prompt": "Bridges exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.24886970804072917,
+                "seconds": 0.6242371250409633
+              },
+              {
+                "prompt": "Guitars exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.24501183303073049,
+                "seconds": 0.6203966250177473
+              },
+              {
+                "prompt": "Whales exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be as long as 100 feet",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2410084999864921,
+                "seconds": 0.6164080000016838
+              },
+              {
+                "prompt": "Comets exercise 2-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, and ice",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.23722670890856534,
+                "seconds": 0.612607208895497
+              },
+              {
+                "prompt": "Clocks exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "how they work, how to tell time, and so on.\n\nThe clock is a device that measures time.",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.23333524994086474,
+                "seconds": 0.6086674589896575
+              },
+              {
+                "prompt": "Orchids exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "what they are, where they grow, how they reproduce, etc.\n\nOrchids are a group of flowering",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22948916698805988,
+                "seconds": 0.6049134170170873
+              },
+              {
+                "prompt": "Glaciers exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large masses of ice that move very slowly. They form in places where snow falls and does",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22618866595439613,
+                "seconds": 0.6011351250344887
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "telos": {
+      "1": {
+        "output_tokens_per_second": 135.17289478784238,
+        "host_gpu_j_per_output_token": 0.10334948901436292,
+        "median_first_text_seconds": 0.029402959044091403,
+        "p95_request_seconds": 0.2764590252423659,
+        "overlapping_visible_stream_pairs": 0,
+        "total_possible_pairs": 0,
+        "waves": [
+          {
+            "seconds": 0.29389999993145466,
+            "host_gpu_j": 2.9569479590281844,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many dishes. It is also used in medicine. It is used",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2015347919659689,
+                "seconds": 0.2937934169312939
+              }
+            ]
+          },
+          {
+            "seconds": 0.1182076659752056,
+            "host_gpu_j": 2.2071013679960743,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.029402959044091403,
+                "seconds": 0.11810762505047023
+              }
+            ]
+          },
+          {
+            "seconds": 0.12054349994286895,
+            "host_gpu_j": 2.2771138820098713,
+            "overlap": 0,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-1. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many dishes. It is also used in medicine. It is used",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.029393750010058284,
+                "seconds": 0.12044950004201382
+              }
+            ]
+          }
+        ]
+      },
+      "4": {
+        "output_tokens_per_second": 204.81512890139473,
+        "host_gpu_j_per_output_token": 0.09862450092380944,
+        "median_first_text_seconds": 0.08171443751780316,
+        "p95_request_seconds": 0.47372028295067137,
+        "overlapping_visible_stream_pairs": 18,
+        "total_possible_pairs": 18,
+        "waves": [
+          {
+            "seconds": 0.4577415839303285,
+            "host_gpu_j": 9.340878585004248,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.030258000013418496,
+                "seconds": 0.4573148339986801
+              },
+              {
+                "prompt": "Bridges exercise 0-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are often used to cross rivers or other obstacles",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06498820800334215,
+                "seconds": 0.45265191700309515
+              },
+              {
+                "prompt": "Guitars exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that are played by plucking the strings. They are made of wood and have",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09568970906548202,
+                "seconds": 0.44889666698873043
+              },
+              {
+                "prompt": "Whales exercise 0-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are marine mammals that live in the ocean. They are the largest animals on Earth. Whales are",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.12791375000961125,
+                "seconds": 0.4449637080542743
+              }
+            ]
+          },
+          {
+            "seconds": 0.47351229190826416,
+            "host_gpu_j": 9.432537537009921,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.030293374904431403,
+                "seconds": 0.47310333291534334
+              },
+              {
+                "prompt": "Bridges exercise 1-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06561849999707192,
+                "seconds": 0.4685812499374151
+              },
+              {
+                "prompt": "Guitars exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09605566703248769,
+                "seconds": 0.46476041700225323
+              },
+              {
+                "prompt": "Whales exercise 1-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.12760170898400247,
+                "seconds": 0.46075608395040035
+              }
+            ]
+          },
+          {
+            "seconds": 0.47489224991295487,
+            "host_gpu_j": 9.63044014404295,
+            "overlap": 6,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-4. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03329558309633285,
+                "seconds": 0.4744743329938501
+              },
+              {
+                "prompt": "Bridges exercise 2-4. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are often used to cross rivers or other obstacles",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.0677391659701243,
+                "seconds": 0.4698912079911679
+              },
+              {
+                "prompt": "Guitars exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.10069529095198959,
+                "seconds": 0.466187332989648
+              },
+              {
+                "prompt": "Whales exercise 2-4. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.13241970806848258,
+                "seconds": 0.462099542026408
+              }
+            ]
+          }
+        ]
+      },
+      "8": {
+        "output_tokens_per_second": 206.085730735847,
+        "host_gpu_j_per_output_token": 0.0995364481197814,
+        "median_first_text_seconds": 0.14158058306202292,
+        "p95_request_seconds": 0.9330837080662604,
+        "overlapping_visible_stream_pairs": 84,
+        "total_possible_pairs": 84,
+        "waves": [
+          {
+            "seconds": 0.927938999957405,
+            "host_gpu_j": 19.061693443974946,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 0-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03169020789209753,
+                "seconds": 0.9270688749384135
+              },
+              {
+                "prompt": "Bridges exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": " how they are built, what they are used for, and how they work.\n\nBridges Exercise 9-12",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06732295791152865,
+                "seconds": 0.9226364159258083
+              },
+              {
+                "prompt": "Guitars exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that are played by plucking the strings. They are made of wood and have",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09809987503103912,
+                "seconds": 0.9189319160068408
+              },
+              {
+                "prompt": "Whales exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be as long as 100 feet",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.13035962509457022,
+                "seconds": 0.9149181250249967
+              },
+              {
+                "prompt": "Comets exercise 0-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, ice,",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.1568086250917986,
+                "seconds": 0.9109544580569491
+              },
+              {
+                "prompt": "Clocks exercise 0-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": " how they work, how to tell time, and so on.\n\nThe clock is a device that measures time.",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.1923561249859631,
+                "seconds": 0.9070210419595242
+              },
+              {
+                "prompt": "Orchids exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": "\n\nOrchids are a group of flowering plants that are part of the orchid family. Orchids are",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22398891707416624,
+                "seconds": 0.9030179580440745
+              },
+              {
+                "prompt": "Glaciers exercise 0-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large bodies of ice that move very slowly. They are found in places where there is a",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.25768325000535697,
+                "seconds": 0.8990724580362439
+              }
+            ]
+          },
+          {
+            "seconds": 0.9279941250570118,
+            "host_gpu_j": 18.996494708000682,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 1-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is a very popular herb in Italian cooking",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03262945800088346,
+                "seconds": 0.9273013329366222
+              },
+              {
+                "prompt": "Bridges exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06528183293994516,
+                "seconds": 0.9229201669804752
+              },
+              {
+                "prompt": "Guitars exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09545466699637473,
+                "seconds": 0.9190534999361262
+              },
+              {
+                "prompt": "Whales exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.12651770806405693,
+                "seconds": 0.9150874160695821
+              },
+              {
+                "prompt": "Comets exercise 1-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, ice,",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.15280154102947563,
+                "seconds": 0.9111261250218377
+              },
+              {
+                "prompt": "Clocks exercise 1-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": "\n\nClocks are devices that measure time. They are used to keep track of time. Clocks are made of",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.18832558300346136,
+                "seconds": 0.907201417023316
+              },
+              {
+                "prompt": "Orchids exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": " what they are, where they grow, how they reproduce, etc.\n\nOrchids are a group of flowering",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22041487495880574,
+                "seconds": 0.9031910420162603
+              },
+              {
+                "prompt": "Glaciers exercise 1-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large masses of ice that move very slowly. They form in places where snow falls and does",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.2517690840177238,
+                "seconds": 0.8992330839391798
+              }
+            ]
+          },
+          {
+            "seconds": 0.9390202079666778,
+            "host_gpu_j": 19.27480596501846,
+            "overlap": 28,
+            "requests": [
+              {
+                "prompt": "Basil exercise 2-8. Write a short educational passage about basil:",
+                "text": "\n\nBasil is a herb that is used in many different dishes. It is also used in many different ways.",
+                "finish": "length",
+                "prompt_tokens": 15,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.03171100001782179,
+                "seconds": 0.9383117499528453
+              },
+              {
+                "prompt": "Bridges exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about bridges:",
+                "text": "\n\nBridges are structures that span a gap between two points. They are used to carry people or things from one",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.06696054106578231,
+                "seconds": 0.9336372080724686
+              },
+              {
+                "prompt": "Guitars exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about guitars:",
+                "text": "\n\nGuitars are musical instruments that produce sound when the strings are plucked or strummed. The sound",
+                "finish": "length",
+                "prompt_tokens": 34,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.09755216701887548,
+                "seconds": 0.9299472080310807
+              },
+              {
+                "prompt": "Whales exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about whales:",
+                "text": "\n\nWhales are mammals that live in the water. They are very large and can be found in all the oceans",
+                "finish": "length",
+                "prompt_tokens": 42,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.12850045808590949,
+                "seconds": 0.9259768750052899
+              },
+              {
+                "prompt": "Comets exercise 2-8. Write a short educational passage about comets:",
+                "text": "\n\nComets are small, icy bodies that orbit the Sun. They are made of rock, dust, and ice",
+                "finish": "length",
+                "prompt_tokens": 16,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.1558608750347048,
+                "seconds": 0.9220649170456454
+              },
+              {
+                "prompt": "Clocks exercise 2-8. This explanatory passage is for a science class. Write a short educational passage about clocks:",
+                "text": " how they work, how to tell time, and so on.\n\nThe clock is a device that measures time.",
+                "finish": "length",
+                "prompt_tokens": 24,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.19059308292344213,
+                "seconds": 0.9180412919959053
+              },
+              {
+                "prompt": "Orchids exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about orchids:",
+                "text": " what they are, where they grow, how they reproduce, etc.\n\nOrchids are a group of flowering",
+                "finish": "length",
+                "prompt_tokens": 36,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.22255495900753886,
+                "seconds": 0.9140996250789613
+              },
+              {
+                "prompt": "Glaciers exercise 2-8. This explanatory passage is for a science class. This explanatory passage is for a science class. This explanatory passage is for a science class. Write a short educational passage about glaciers:",
+                "text": "\n\nGlaciers are large masses of ice that move very slowly. They form in places where snow falls and does",
+                "finish": "length",
+                "prompt_tokens": 44,
+                "completion_tokens": 24,
+                "first_text_seconds": 0.25388866593129933,
+                "seconds": 0.910179500002414
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "comparisons": {
+    "1": {
+      "requests": 3,
+      "matching_fields": {
+        "prompt_tokens": 3,
+        "completion_tokens": 3,
+        "finish": 3,
+        "text": 3
+      },
+      "all_fields_match": 3
+    },
+    "4": {
+      "requests": 12,
+      "matching_fields": {
+        "prompt_tokens": 12,
+        "completion_tokens": 12,
+        "finish": 12,
+        "text": 10
+      },
+      "all_fields_match": 10
+    },
+    "8": {
+      "requests": 24,
+      "matching_fields": {
+        "prompt_tokens": 24,
+        "completion_tokens": 24,
+        "finish": 24,
+        "text": 18
+      },
+      "all_fields_match": 18
+    }
+  }
+}
