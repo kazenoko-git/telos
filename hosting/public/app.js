@@ -76,6 +76,38 @@ function endpointCard(host) {
     node("pre", serve), node("h4", "List advertised models"), node("pre", curl), keyHelp, commands,
   );
 
+  const playground = node("details", undefined, "endpoint-instructions");
+  const form = node("form");
+  const promptLabel = node("label", "Prompt");
+  const prompt = node("textarea");
+  prompt.required = true;
+  prompt.maxLength = 2000;
+  promptLabel.append(prompt);
+  const send = node("button", "Run prompt");
+  const answer = node("pre");
+  answer.hidden = true;
+  answer.setAttribute("role", "status");
+  form.append(promptLabel, send, answer);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    send.disabled = true;
+    answer.hidden = false;
+    answer.textContent = "Waiting for the model…";
+    try {
+      const result = await api("hosts/" + encodeURIComponent(host.slug) + "/try", "POST", { prompt: prompt.value });
+      const completion = result.choices?.[0]?.text;
+      answer.textContent = typeof completion === "string" && completion
+        ? completion
+        : "The model returned an empty completion.";
+    } catch (error) {
+      answer.textContent = error.message;
+    } finally {
+      send.disabled = false;
+    }
+  });
+  playground.append(node("summary", "Try a prompt"), form);
+  playground.hidden = host.status !== "online";
+
   const actions = node("div", undefined, "actions");
   const probe = button("Check connection", async () => {
     probe.disabled = true;
@@ -85,6 +117,7 @@ function endpointCard(host) {
       host.status = result.status;
       badge.dataset.state = result.status;
       badge.textContent = statusLabel[result.status];
+      playground.hidden = result.status !== "online";
       updateEndpointSummary();
       message.textContent = result.reachable
         ? (result.status === "online" ? "The model server is reachable." : "Tunnel reachable. Waiting for the next heartbeat.")
@@ -110,7 +143,7 @@ function endpointCard(host) {
     }
   });
   actions.append(probe, visibility);
-  row.append(header, address, actions, connection, message);
+  row.append(header, address, actions, playground, connection, message);
   return row;
 }
 

@@ -504,3 +504,27 @@ it("lists connection status with a client URL and probes only an owned tunnel", 
   fetchOrigin.mockResolvedValueOnce(new Response(null, { status: 302 }));
   expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "online", reachable: false });
 });
+
+it("runs a bounded playground prompt against the owner's registered online model", async () => {
+  const owner = await signup();
+  const other = await signup("other@example.com");
+  await call("/api/hosts", "POST", { slug: "playground", model: "fixture" }, owner.token);
+  const path = "/api/hosts/playground/try";
+  const data = { prompt: "The sky is", model: "other-model", max_tokens: 1000 };
+  expect((await call(path, "POST", data, owner.token)).status).toBe(409);
+  expect((await call(path, "POST", data, other.token)).status).toBe(404);
+  await env.DB.prepare("UPDATE hosts SET tunnel_id='fixture',last_seen=? WHERE slug='playground'").bind(now()).run();
+  const originFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, config) => {
+    expect(String(input)).toMatch(/^https:\/\/tlso-.*\/v1\/completions$/);
+    expect(config?.redirect).toBe("manual");
+    expect(config?.headers).toMatchObject({ Authorization: expect.stringMatching(/^Bearer tls_origin_/) });
+    expect(JSON.parse(String(config?.body))).toEqual({ model: "fixture", prompt: "The sky is", max_tokens: 64, temperature: 0 });
+    return Response.json({ choices: [{ text: " blue" }] }, { headers: { "Set-Cookie": "ignored=true" } });
+  });
+  expect((await call(path, "POST", { prompt: "a".repeat(2001) }, owner.token)).status).toBe(400);
+  expect(originFetch).not.toHaveBeenCalled();
+  const response = await call(path, "POST", data, owner.token);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Set-Cookie")).toBeNull();
+  expect(await response.json()).toEqual({ choices: [{ text: " blue" }] });
+});

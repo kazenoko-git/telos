@@ -157,6 +157,27 @@ app.get("/api/hosts/:slug/connection", async c => {
   }
 });
 
+app.post("/api/hosts/:slug/try", async c => {
+  sameOrigin(c);
+  const host = await ownedHost(c, c.req.param("slug"));
+  if (!host.tunnel_id || endpointStatus(host) !== "online") {
+    throw new HTTPException(409, { message: "Connect the model server before sending a prompt." });
+  }
+  const prompt = text((await body(c)).prompt, "prompt", 2000);
+  const response = await fetch(`https://${originHost(c.env, host)}/v1/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + host.origin_key },
+    body: JSON.stringify({ model: host.model, prompt, max_tokens: 64, temperature: 0 }),
+    signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(30000)]),
+    redirect: "manual",
+  }).catch(() => null);
+  if (!response?.ok || !response.headers.get("Content-Type")?.startsWith("application/json")) {
+    await response?.body?.cancel();
+    throw new HTTPException(502, { message: "The model server could not complete this prompt." });
+  }
+  return new Response(response.body, { headers: { "Content-Type": "application/json" } });
+});
+
 app.post("/api/hosts", async c => {
   requireVerified(c);
   const data = await body(c);
