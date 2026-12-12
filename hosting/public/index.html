@@ -29,31 +29,39 @@
 </form>
 </section>
 <div id="dashboard" hidden>
-  <div class="workspace-banner">
-    <div><h1>Model hosting</h1><p id="email"></p></div>
-    <a class="workspace-cta" href="#docs">Read the docs <span aria-hidden="true">↓</span></a>
+  <div class="workspace-title">
+    <h1>Model hosting</h1>
+    <p id="email"></p>
   </div>
+  <div class="workspace-layout">
   <nav class="workspace-nav" aria-label="Hosting workspace">
     <a href="#docs">Docs</a><a href="#endpoints">Endpoints</a><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a>
   </nav>
+  <div class="workspace-content">
   <section id="docs">
     <div class="workspace-heading">
       <div><h2>Docs</h2><p>Host a local model and connect it to an OpenAI-compatible client.</p></div>
       <a href="https://github.com/kazenoko-git/telos/blob/main/docs/hosting.md">Full hosting guide ↗</a>
     </div>
-    <div class="endpoint-create">
-      <h3>Quick start</h3>
+    <div class="hosting-start">
+      <div class="hosting-install">
+        <h3>Install serving support</h3>
+        <code><span aria-hidden="true">$</span> pip install 'telos-ml[serve]'</code>
+        <p>Install <code>cloudflared</code> to connect the tunnel.</p>
+      </div>
       <ol>
-        <li>Install Télos with serving support and Cloudflare’s <code>cloudflared</code> connector.</li>
-        <li><a href="#new-host">Reserve an endpoint</a>, then copy its launch command to the machine running your model.</li>
-        <li><a href="#api-keys">Create an API key</a> and enter it with the endpoint’s base URL and model ID in your client.</li>
+        <li><a href="#new-host">Reserve an endpoint</a> and run its launch command on your model host.</li>
+        <li><a href="#api-keys">Create an API key</a> and add it with the base URL and model ID to your client.</li>
       </ol>
     </div>
   </section>
   <section id="endpoints">
     <div class="workspace-heading">
       <div><h2>Endpoints</h2><p id="endpoint-summary" role="status"></p></div>
-      <button id="refresh-hosts" type="button" class="secondary">Refresh status</button>
+      <div class="endpoint-toolbar">
+        <button id="refresh-hosts" type="button" class="secondary">Refresh status</button>
+        <a class="endpoint-add" href="#new-host">New endpoint <span aria-hidden="true">＋</span></a>
+      </div>
     </div>
     <div class="endpoint-tools" id="endpoint-tools" hidden>
       <label>Search endpoints<input id="search-hosts" type="search" placeholder="Endpoint name or model ID"></label>
@@ -77,6 +85,8 @@
 <div id="keys"></div>
 </section>
 <section id="linked-providers"><h2>Sign-in methods</h2><p>Link a provider while signed in to keep your existing API keys and endpoints. Sign in again first if your session is over 10 minutes old.</p><div id="identity-list"></div><div class="actions"><button id="link-google" type="button" hidden>Link Google</button><button id="link-github" type="button" hidden>Link GitHub</button></div></section>
+  </div>
+  </div>
 </div>
 </main>
 <dialog id="secret"><h2>Save your API key</h2><p>This is the only time its full value is displayed.</p><textarea id="secret-value" readonly aria-label="New API key"></textarea><div class="actions"><button id="copy-secret">Copy key</button><button id="close-secret" class="secondary">Done</button></div></dialog>
