@@ -5,7 +5,7 @@ The research homepage stays at https://telos.wingit.tech.
 Reserved endpoint: `https://tls.wingit.tech/<username>/v1`.
 The username is a reserved endpoint name (CLI argument `slug`), owned by the signed-in account. An account can reserve multiple names for different models. It is not derived from the email address.
 
-The account portal lists your endpoints first. Search by endpoint name or model ID, filter by connection status, and copy the API base URL, launch command, or cURL example. **Check connection** asks the Worker to reach the model server. **Try a prompt** sends a short text completion using your signed-in account and the owner’s online endpoint. Use the visibility action to share with the pool or return the endpoint to private access.
+The account portal opens with hosting documentation, followed by your endpoints. Search by endpoint name or model ID, filter by connection status, and copy the API base URL, launch command, or cURL example. **Check connection** asks the Worker to reach the model server. **Try a prompt** sends a short text completion using your signed-in account and the owner’s online endpoint. Use the visibility action to share with the pool or return the endpoint to private access.
 
 ```sh
 telos account signup --email you@example.com

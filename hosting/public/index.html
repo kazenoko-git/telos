@@ -31,11 +31,25 @@
 <div id="dashboard" hidden>
   <div class="workspace-banner">
     <div><h1>Model hosting</h1><p id="email"></p></div>
-    <a class="workspace-cta" href="#new-host">Reserve endpoint <span aria-hidden="true">＋</span></a>
+    <a class="workspace-cta" href="#docs">Read the docs <span aria-hidden="true">↓</span></a>
   </div>
   <nav class="workspace-nav" aria-label="Hosting workspace">
-    <a href="#endpoints">Endpoints</a><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a>
+    <a href="#docs">Docs</a><a href="#endpoints">Endpoints</a><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a>
   </nav>
+  <section id="docs">
+    <div class="workspace-heading">
+      <div><h2>Docs</h2><p>Host a local model and connect it to an OpenAI-compatible client.</p></div>
+      <a href="https://github.com/kazenoko-git/telos/blob/main/docs/hosting.md">Full hosting guide ↗</a>
+    </div>
+    <div class="endpoint-create">
+      <h3>Quick start</h3>
+      <ol>
+        <li>Install Télos with serving support and Cloudflare’s <code>cloudflared</code> connector.</li>
+        <li><a href="#new-host">Reserve an endpoint</a>, then copy its launch command to the machine running your model.</li>
+        <li><a href="#api-keys">Create an API key</a> and enter it with the endpoint’s base URL and model ID in your client.</li>
+      </ol>
+    </div>
+  </section>
   <section id="endpoints">
     <div class="workspace-heading">
       <div><h2>Endpoints</h2><p id="endpoint-summary" role="status"></p></div>
