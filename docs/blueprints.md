@@ -1,56 +1,75 @@
-# Télos Desktop and blueprints
+# Télos Architecture Studio
 
-Open the desktop app with `telos desktop --workspace /path/to/project`. An
-installed Télos package also provides `telos-desktop`. The desktop app needs
-a Python installation with Tk support and a graphical session. It runs
-workflows on the selected local machine.
+A Blueprint specifies an ML architecture. It describes input tensors, model
+operators, their connections, and named outputs. An architecture Blueprint
+builds a PyTorch module that can run forward passes and participate in
+autograd.
 
-The Builder uses forms for data preparation, pretraining, post-training,
-text generation, document evaluation and hardware benchmarking. Open the
-built-in document benchmark replay to check the workflow without a model
-or a network connection. The Code view can edit the same blueprint as JSON
-or Python. When you apply Python, Desktop asks before executing it in a
-child process. Use Python blueprints from sources you trust.
+## Desktop
 
-The Run monitor shows the current stage and streams CLI output. Each run
-writes its compiled plan, state and full log under `.telos/runs/` in the
-workspace. Outputs use paths relative to the selected workspace. Training
-configuration, checkpoints and artifacts are managed by the underlying
-Télos commands.
-
-## Agent and script entry points
+Build and open the Tauri app from a checkout with Télos installed in the
+active Python environment:
 
 ```sh
-telos blueprint sample --output blueprint.json
-telos blueprint validate blueprint.json
-telos blueprint compile blueprint.json --output plan.json
-telos run plan.json --workspace /path/to/project
+cargo build --locked --manifest-path desktop/src-tauri/Cargo.toml
+telos desktop --workspace /path/to/project
 ```
 
-A code blueprint exports a `BLUEPRINT` mapping. For example:
+**Graph** provides an operator library, a draggable canvas, a connection and
+parameter inspector, and editable example input shapes. Select an input
+port, then choose its source from the selector or click **Pick on graph**.
+The output node binds named model outputs. **Test forward pass** builds and
+executes the architecture with example tensors and displays tensor shapes
+and parameter counts. Save and reopen the graph as JSON.
+
+**Code** accepts Python that declares `INPUTS` and a `build_model()` function
+returning your implementation of `torch.nn.Module`. For example:
 
 ```python
-BLUEPRINT = {
-    "version": 1,
-    "name": "Measure CPU throughput",
-    "max_seconds": 90,
-    "steps": [
-        {
-            "name": "Run hardware benchmark",
-            "kind": "bench",
-            "fields": {"hardware": "cpu", "duration": "10", "params": "12M"},
-        },
-    ],
-}
+from torch import nn
+
+INPUTS = {"features": {"shape": [2, 64], "dtype": "float32"}}
+
+
+class Classifier(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = nn.Sequential(nn.Linear(64, 128), nn.GELU(), nn.Linear(128, 10))
+
+    def forward(self, features):
+        return self.layers(features)
+
+
+def build_model():
+    return Classifier()
 ```
 
-`telos blueprint freeze blueprint.py --trusted-python --output blueprint.json`
-executes the trusted Python file and produces a portable blueprint. Use
-`kind: "cli"` with an `args` array for advanced Télos flags and local hooks.
-Workflow steps can declare `outputs`, `checks`, `retries` or a
-`resume_checkpoint`; these use the existing `telos run` contract.
+Python can also expose an `ARCHITECTURE` dictionary. In a graph, a
+`custom` operator refers to a Python factory via `module:function`. This
+lets a graph combine built-in operators and arbitrary PyTorch modules.
+Python runs only after an explicit trust confirmation, in the selected
+workspace and through the installed Télos Python environment.
 
-`telos tui` opens a lightweight terminal command menu for interactive
-generation, serving, training, evaluation, and related commands. Agents
-can invoke the CLI directly with structured arguments and read the plan,
-run state, and artifacts from disk.
+The visual editor supports feed-forward graphs with branches, residual
+connections, and multiple outputs. Recurrent or other control flow can live
+inside a module. Tuple outputs are referenced as `node:0`, `node:1`, and
+so on. Graph connections are validated for cycles and unknown sources;
+shape errors are reported during the example forward pass.
+
+## CLI and TUI
+
+```sh
+telos blueprint studio
+telos blueprint inspect architecture.json
+telos blueprint inspect architecture.py --trusted-python
+```
+
+Agents can consume the JSON output or instantiate
+`telos.blueprints.Architecture` directly. The terminal command menu
+`telos tui` covers general Télos commands. Execution recipes remain
+separate as `telos workflow` and `telos run`.
+
+The Tauri application is built separately from the Python wheel. Set
+`TELOS_DESKTOP_BIN` to launch a build outside the checkout’s default target
+directory. See [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+for host toolchain requirements.

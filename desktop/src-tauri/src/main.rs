@@ -1,0 +1,134 @@
+use serde_json::{json, Value};
+use std::{
+    env, fs,
+    io::Write,
+    process::{Command, Stdio},
+};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+
+fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
+    let python = env::var_os("TELOS_PYTHON").unwrap_or_else(|| "python3".into());
+    let mut command = Command::new(python);
+    command
+        .args(["-m", "telos", "blueprint"])
+        .args(args)
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if let Some(workspace) = env::var_os("TELOS_WORKSPACE") {
+        command.current_dir(workspace);
+    }
+    let mut child = command
+        .spawn()
+        .map_err(|error| format!("Could not start Télos Python: {error}"))?;
+    if let Some(content) = input {
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(content.as_bytes())
+            .map_err(|error| error.to_string())?;
+    }
+    let output = child
+        .wait_with_output()
+        .map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+    serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("Invalid response from Télos Python: {error}"))
+}
+
+#[tauri::command]
+async fn studio() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(|| run_python(&["studio"], None))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn inspect(source: String, trusted: bool) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let args = if trusted {
+            vec!["inspect", "-", "--trusted-python"]
+        } else {
+            vec!["inspect", "-"]
+        };
+        run_python(&args, Some(&source))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn confirm_python(app: AppHandle) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .message("Run the blueprint’s local Python code?")
+            .title("Execute Python")
+            .buttons(MessageDialogButtons::OkCancel)
+            .blocking_show()
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn open_blueprint(app: AppHandle) -> Result<Option<Value>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let selected = app.dialog().file().add_filter("Architecture blueprint", &["json", "py"]).blocking_pick_file();
+        let Some(selected) = selected else { return Ok(None) };
+        let path = selected.into_path().map_err(|error| error.to_string())?;
+        if fs::metadata(&path).map_err(|error| error.to_string())?.len() > 4 * 1024 * 1024 {
+            return Err("Blueprint source exceeds 4 MiB".into());
+        }
+        let source = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+        Ok(Some(json!({"source": source, "name": path.file_name().unwrap_or_default().to_string_lossy(), "python": path.extension().is_some_and(|ext| ext == "py")})))
+    }).await.map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn save_blueprint(app: AppHandle, source: String, python: bool) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let ext = if python { "py" } else { "json" };
+        let selected = app
+            .dialog()
+            .file()
+            .add_filter("Architecture blueprint", &[ext])
+            .set_file_name(format!("architecture.{ext}"))
+            .blocking_save_file();
+        let Some(selected) = selected else {
+            return Ok(false);
+        };
+        let path = selected.into_path().map_err(|error| error.to_string())?;
+        fs::write(path, source).map_err(|error| error.to_string())?;
+        Ok(true)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                window.show()?;
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            studio,
+            inspect,
+            confirm_python,
+            open_blueprint,
+            save_blueprint
+        ])
+        .run(tauri::generate_context!())
+        .expect("could not launch Télos Desktop");
+}

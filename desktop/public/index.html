@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Télos Desktop</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <img class="logo" src="telos-logo.png" alt="Télos">
+    <span class="product">Architecture Studio</span>
+    <nav aria-label="View"><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
+    <div class="utilities"><button id="open">Open</button><button id="save">Save</button><button id="preview" class="accent">Test forward pass <span aria-hidden="true">↗</span></button></div>
+  </header>
+  <main>
+    <aside class="library" aria-label="Operator library">
+      <label for="template">Blueprint</label>
+      <select id="template" aria-label="Architecture template"></select>
+      <button id="new" class="new">New architecture</button>
+      <div class="library-head"><h2>Operators</h2><button id="add-input" title="Add an input tensor">+ Input</button></div>
+      <input id="filter" type="search" placeholder="Find an operator" aria-label="Find an operator">
+      <div id="operators"></div>
+    </aside>
+    <section class="workbench" aria-label="Architecture workspace">
+      <div class="document-head">
+        <div><input id="name" aria-label="Architecture name"><p id="meta"></p></div>
+        <button id="fit">Fit graph</button>
+      </div>
+      <div id="graph-view" class="graph-view" tabindex="0" aria-label="Architecture graph">
+        <div id="board" class="board"><canvas id="wires" aria-hidden="true"></canvas><div id="nodes"></div></div>
+      </div>
+      <div id="code-view" class="code-view" hidden>
+        <div class="code-head"><label for="language">Architecture source</label><select id="language"><option value="json">Graph JSON</option><option value="python">Python</option></select><button id="apply">Apply graph</button></div>
+        <textarea id="source" spellcheck="false" aria-label="Blueprint source"></textarea>
+      </div>
+      <div class="status" id="status" role="status">Loading the Télos runtime…</div>
+    </section>
+    <aside class="inspector" aria-label="Inspector">
+      <div class="inspector-heading"><h2>Inspector</h2><span id="kind"></span></div>
+      <div id="inspector-body"></div>
+      <section id="results" hidden><h2>Forward pass</h2><div id="result-body"></div></section>
+    </aside>
+  </main>
+</body>
+</html>
