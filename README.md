@@ -123,6 +123,8 @@ telos posttrain --method grpo --checkpoint checkpoints/ar-sft \
 
 `--batch-size` counts prompts, `--group-size` counts completions per prompt, and `--max-steps` counts rollout batches. `--policy-updates` controls how many optimizer updates reuse each batch and defaults to two. `--clip-epsilon` defaults to 0.2. Use `--beta 0` to omit the frozen reference and its KL penalty. The log reports mean reward and the share of groups with identical rewards, which have zero reward advantage. GRPO uses single-device MLX, CUDA or CPU and dropout-free rollouts and updates. Full, LoRA and QLoRA modes use the same native export and resume workflow.
 
+For a supported external dense MLX checkpoint, select `--finetune lora` or `--finetune qlora`. Télos uses the checkpoint's tokenizer metadata, runs rollouts on Metal, and saves an adapter and resumable optimizer state. Stock Qwen3 and dense and quantized fixtures exercised this path.
+
 ### LoRA and QLoRA (v1.7.0)
 
 Use the same SFT/DPO commands with `--finetune lora` or `--finetune qlora`:
