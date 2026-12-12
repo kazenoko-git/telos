@@ -179,14 +179,20 @@ def test_real_dataprep_passes_vocab_and_tokenizer_into_pretraining(tmp_path):
     assert config["data"]["tokenizer"] == str(tokenizer)
 
 
-def test_external_grpo_updates_and_reloads(tmp_path, external_model):
+@pytest.mark.parametrize("autotune", [False, True])
+def test_external_grpo_updates_and_reloads(tmp_path, external_model, autotune):
     data = tmp_path / "rewards.jsonl"
     data.write_text('{"prompt":"Hello","answer":"world"}\n{"prompt":"Hi","answer":"moon"}\n')
     path = posttrain(external_model, data, tmp_path / "grpo", hardware="cpu", method="grpo",
                      finetune="lora", max_steps=2, max_length=16, batch_size=2,
-                     group_size=3, max_new_tokens=2, policy_updates=2, beta=0.1, save_every=1)
+                     group_size=3, max_new_tokens=2, policy_updates=2, beta=0.1, save_every=1,
+                     autotune_external=autotune)
     assert load_file(path)
     assert (path.parent / "training.resume.pt").is_file()
+    if autotune:
+        plan = json.loads((path.parent / "execution-plan.json").read_text())
+        assert plan["selected"] in {"eager", "compiled"}
+        assert plan["eager_seconds"] > 0
     assert TextGenerator.from_checkpoint(path.parent, device="cpu").generate_with_stats(
         "Hello", max_new_tokens=1,
     ).stats.completion_tokens

@@ -1372,7 +1372,7 @@ def _hf_sequence_logps(model, input_ids, labels, attention_mask):
 
 
 def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special_ids,
-                          reward, settings, max_length, device, beta):
+                          reward, settings, max_length, device, beta, *, select_policy_loss=None):
     from .adapters import disable_lora_adapters
 
     _, eos, pad = special_ids
@@ -1402,10 +1402,16 @@ def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special
         reference = _hf_token_logps(model, ids, labels, mask) if beta else old
     loss = old.new_zeros(())
     if beta or uniform < 1:
+        def policy_loss(ids, labels, mask, old, reference, advantages):
+            policy = _hf_token_logps(model, ids, labels, mask)
+            return grpo.torch_loss(policy, old, reference, labels, advantages, beta, settings["clip_epsilon"])
+
+        loss_args = (ids, labels, mask, old, reference, advantages)
+        if select_policy_loss is not None:
+            policy_loss = select_policy_loss(policy_loss, loss_args)
         for _ in range(settings["policy_updates"]):
             optimizer.zero_grad(set_to_none=True)
-            policy = _hf_token_logps(model, ids, labels, mask)
-            loss = grpo.torch_loss(policy, old, reference, labels, advantages, beta, settings["clip_epsilon"])
+            loss = policy_loss(*loss_args)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             optimizer.step()
@@ -1512,7 +1518,7 @@ def _posttrain_external_torch(
     if rl:
         prepared, _, _ = grpo.prepare_prompts(records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids)
         reward_fn = grpo.reward_function(rl["reward"])
-        rl = {**rl, "fixed": options["padding"] == "fixed"}
+        rl = {**rl, "fixed": options["padding"] == "fixed" or options.get("autotune_external", False)}
     else:
         prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
@@ -1582,6 +1588,21 @@ def _posttrain_external_torch(
     tune = options.get("autotune_external", False)
     selected = None
 
+    def select_loss(function, inputs, expected_runs):
+        nonlocal selected
+        if selected is None:
+            from dataclasses import asdict
+            from telos.models.torch_autotune import tune_torch
+
+            selected, trial = tune_torch(
+                function, inputs, parameters=tuple(trainable),
+                buffers=tuple(model.buffers()), expected_runs=expected_runs,
+            )
+            atomic_write(out_dir / "execution-plan.json", lambda path: Path(path).write_text(
+                json.dumps(asdict(trial), indent=2) + "\n",
+            ))
+        return selected
+
     def sft_loss(input_ids, labels, mask):
         logits = model(input_ids=input_ids, attention_mask=mask, use_cache=False).logits[:, :-1].float()
         if objective is not None:
@@ -1595,6 +1616,9 @@ def _posttrain_external_torch(
             total_loss, mean_reward, uniform = _external_grpo_update(
                 model, optimizer, trainable, batch, tokenizer, special_ids,
                 reward_fn, rl, max_length, device, beta,
+                select_policy_loss=(
+                    lambda fn, inputs: select_loss(fn, inputs, (max_steps - step + 1) * rl["policy_updates"])
+                ) if tune else None,
             )
             metrics = f" reward={mean_reward:.4g} uniform_groups={uniform:.1%}"
         else:
@@ -1621,18 +1645,8 @@ def _posttrain_external_torch(
                     chosen, rejected = policy.chunk(2)
                     loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
                 elif tune:
-                    if selected is None:
-                        from dataclasses import asdict
-                        from telos.models.torch_autotune import tune_torch
-
-                        selected, trial = tune_torch(
-                            sft_loss, (input_ids, labels, pad_mask), parameters=tuple(trainable),
-                            buffers=tuple(model.buffers()), expected_runs=(max_steps - step + 1) * grad_accum,
-                        )
-                        atomic_write(out_dir / "execution-plan.json", lambda path: Path(path).write_text(
-                            json.dumps(asdict(trial), indent=2) + "\n",
-                        ))
-                    loss = selected(input_ids, labels, pad_mask)
+                    inputs = (input_ids, labels, pad_mask)
+                    loss = select_loss(sft_loss, inputs, (max_steps - step + 1) * grad_accum)(*inputs)
                 elif objective is not None:
                     loss = sft_loss(input_ids, labels, pad_mask)
                 else:
@@ -1802,10 +1816,10 @@ def _posttrain(
     options["base_sha256"] = (weight_signature if is_external_torch else _sha256_file)(checkpoint_path)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
     if autotune_external:
-        if not is_external_torch or method != "sft":
-            raise ValueError("External autotuning currently requires external Torch SFT")
+        if not is_external_torch or method not in {"sft", "grpo"}:
+            raise ValueError("External autotuning requires external Torch SFT or GRPO")
         if torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
-            raise ValueError("External autotuning requires single-device SFT")
+            raise ValueError("External autotuning requires single-device training")
         options["autotune_external"] = True
     if is_external_torch and method == "grpo":
         options["grpo"]["external_cache"] = external_rollout_cache

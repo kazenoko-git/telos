@@ -41,7 +41,7 @@ def main():
     parser.add_argument("--reward", default="exact", help="GRPO verifier: exact or module:function")
     parser.add_argument("--external-rollout-cache", action=argparse.BooleanOptionalAction, default=True,
                         help="Use compatible Transformers KV caches for external GRPO rollouts")
-    parser.add_argument("--autotune-external", action="store_true", help="Verify and time eager and compiled external Torch SFT")
+    parser.add_argument("--autotune-external", action="store_true", help="Verify and time eager and compiled external Torch SFT or GRPO policy loss")
     parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
     parser.add_argument("--response-only-sft", action="store_true",
                         help="Project only supervised token positions during compatible MLX SFT")
