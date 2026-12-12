@@ -313,7 +313,7 @@ def create_app(
         try:
             options = _parse_generation_options(body, default_cache)
             # Validate inputs eagerly so errors return HTTP 400 before streaming starts.
-            gen_stream = generator.stream_with_stats(prompt, **options)
+            gen_stream = generator.stream_with_stats(prompt, raw_completion=True, **options)
         except ValueError as exc:
             return error_response(400, str(exc))
 

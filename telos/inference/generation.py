@@ -150,7 +150,7 @@ class TextGenerator:
 
     def __init__(self, model, tokenizer, *, backend, max_seq_len, add_bos=False,
                  bos_id=None, stop_ids=None, allow_padded_vocab=False, checkpoint_dir=None,
-                 prefix_cache_entries=0):
+                 prefix_cache_entries=0, external_base=False):
         if backend not in {"mlx", "pytorch"}:
             raise ValueError(f"Unsupported inference backend: {backend}")
         if not isinstance(max_seq_len, int) or max_seq_len < 2:
@@ -160,6 +160,7 @@ class TextGenerator:
         self.backend = backend
         self.max_seq_len = max_seq_len
         self.add_bos = add_bos
+        self.external_base = external_base
         self._batchable = isinstance(model, HFCausalGeneration)
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir is not None else None
         self.prefix_cache = PrefixKVCache(prefix_cache_entries if getattr(model, "supports_prefix_cache", True) else 0)
@@ -289,6 +290,7 @@ class TextGenerator:
             stop_ids = set(eos if isinstance(eos, list) else [eos])
             stop_ids.add(generation.get("pad_token_id", metadata.get("pad_token_id")))
             options = {"allow_padded_vocab": True, "stop_ids": stop_ids - {None},
+                       "external_base": not metadata.get("posttrain"),
                        "bos_id": generation.get("bos_token_id", metadata.get("bos_token_id"))}
         if window_adapter is not None:
             if backend != "mlx" or not hasattr(model, "set_window_size"):
@@ -556,7 +558,8 @@ class TextGenerator:
         yield from self._mlx_pipelined_cached_tokens(ids, count, 0.0, 0, 1.0, None)
 
     def stream_with_stats(self, prompt, *, max_new_tokens=128, temperature=0.0, top_k=0, top_p=1.0,
-                          seed=None, stop=(), add_bos=None, cache="auto", ssd_profile: SSDGenerationProfile | None = None):
+                          seed=None, stop=(), add_bos=None, cache="auto",
+                          raw_completion=False, ssd_profile: SSDGenerationProfile | None = None):
         """Return a GenerationStream that yields text chunks and records usage/timing."""
         if not isinstance(max_new_tokens, int) or max_new_tokens < 0:
             raise ValueError("max_new_tokens must be a non-negative integer.")
@@ -585,7 +588,8 @@ class TextGenerator:
         ):
             raise ValueError("SSD profiling requires native Inkling 2 with SSD expert streaming.")
 
-        ids = self.tokenizer.encode(prompt, add_special_tokens=False).ids
+        use_tokenizer_template = raw_completion and self.external_base and add_bos is None
+        ids = self.tokenizer.encode(prompt, add_special_tokens=use_tokenizer_template).ids
         if add_bos is None:
             add_bos = self.add_bos
         if not ids or (add_bos and ids[0] != self.bos_id):
