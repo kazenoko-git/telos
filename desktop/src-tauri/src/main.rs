@@ -7,6 +7,8 @@ use std::{
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
+mod tools;
+
 fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
     let python = env::var_os("TELOS_PYTHON").unwrap_or_else(|| "python3".into());
     let mut command = Command::new(python);
@@ -116,6 +118,7 @@ async fn save_blueprint(app: AppHandle, source: String, python: bool) -> Result<
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(tools::ToolSession::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 window.show()?;
@@ -127,8 +130,17 @@ fn main() {
             inspect,
             confirm_python,
             open_blueprint,
-            save_blueprint
+            save_blueprint,
+            tools::start_tool,
+            tools::tool_status,
+            tools::stop_tool,
+            tools::pick_tool_path
         ])
-        .run(tauri::generate_context!())
-        .expect("could not launch Télos Desktop");
+        .build(tauri::generate_context!())
+        .expect("could not launch Télos Desktop")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                tools::on_exit(app);
+            }
+        });
 }

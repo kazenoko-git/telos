@@ -6,15 +6,15 @@
   <title>Télos Desktop</title>
   <link rel="stylesheet" href="studio.css">
   <script src="studio.js" defer></script>
+  <script src="tools.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <img class="logo" src="telos-logo.png" alt="Télos">
-    <span class="product">Architecture Studio</span>
-    <nav aria-label="View"><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
-    <div class="utilities"><button id="open">Open</button><button id="save">Save</button><button id="preview" class="accent">Test forward pass <span aria-hidden="true">↗</span></button></div>
+    <span class="product">Desktop</span>
+    <nav id="workspace-tabs" aria-label="Workspaces"></nav>
   </header>
-  <main>
+  <main id="blueprints-view" hidden>
     <aside class="library" aria-label="Operator library">
       <label for="template">Blueprint</label>
       <select id="template" aria-label="Architecture template"></select>
@@ -26,7 +26,8 @@
     <section class="workbench" aria-label="Architecture workspace">
       <div class="document-head">
         <div><input id="name" aria-label="Architecture name"><p id="meta"></p></div>
-        <button id="fit">Fit graph</button>
+        <nav class="blueprint-tabs" aria-label="Blueprint view"><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
+        <div class="utilities"><button id="open">Open</button><button id="save">Save</button><button id="fit" title="Fit graph">Fit</button><button id="preview" class="accent">Test forward pass</button></div>
       </div>
       <div id="graph-view" class="graph-view" tabindex="0" aria-label="Architecture graph">
         <div id="board" class="board"><canvas id="wires" aria-hidden="true"></canvas><div id="nodes"></div></div>
@@ -42,6 +43,21 @@
       <div id="inspector-body"></div>
       <section id="results" hidden><h2>Forward pass</h2><div id="result-body"></div></section>
     </aside>
+  </main>
+  <main id="task-view" class="task-view">
+    <header class="task-title"><div><h1 id="task-heading">Télos Desktop</h1><p id="task-description" role="status">Loading local tools…</p></div><div id="task-variants" class="task-variants" aria-label="Tool mode"></div></header>
+    <div class="task-body">
+      <form id="task-form" class="task-form">
+        <h2 id="task-form-title">Configuration</h2>
+        <div id="task-fields"></div>
+        <div class="task-actions"><button type="submit" id="task-run" class="accent" disabled>Run</button><button type="button" id="task-stop" hidden>Stop</button></div>
+      </form>
+      <section class="task-result" aria-labelledby="task-result-heading">
+        <div class="task-result-head"><h2 id="task-result-heading">Results</h2><span id="task-state" role="status">Ready</span></div>
+        <div id="task-result"></div>
+        <details id="task-log-section" hidden><summary>Details</summary><pre id="task-log"></pre><p id="task-log-path"></p></details>
+      </section>
+    </div>
   </main>
 </body>
 </html>

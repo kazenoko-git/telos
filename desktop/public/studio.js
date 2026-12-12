@@ -452,8 +452,9 @@ async function init() {
     installHandlers();
     renderLibrary();
     setGraph(templates.residual);
+    installDesktopTools(schema.tools);
     status("Ready");
-  } catch (error) { status(String(error), true); }
+  } catch (error) { status(String(error), true); $("task-description").textContent = String(error); }
 }
 
-init();
+window.addEventListener("DOMContentLoaded", init, { once: true });

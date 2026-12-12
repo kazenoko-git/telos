@@ -73,3 +73,18 @@ The Tauri application is built separately from the Python wheel. Set
 `TELOS_DESKTOP_BIN` to launch a build outside the checkout’s default target
 directory. See [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
 for host toolchain requirements.
+
+## Desktop workspace tabs
+
+Desktop opens on **Generate**. **Serve** starts and stops a local endpoint.
+**Datasets** prepares token files. **Training** has pretraining and
+post-training forms, step progress, and loss. **Evaluation** shows scores
+and can replay the packaged document benchmark. **Benchmarks**, **AFM**,
+and **Verification** show hardware measurements, on-device model status
+and output, and individual verification results. **Blueprints** remains a
+separate architecture workspace.
+
+Each tool has structured controls and a results panel. Troubleshooting
+output is available under **Details** and saved under
+`.telos/desktop-tools/` in the selected workspace. The app runs one local
+task at a time; switching tabs preserves its latest results.

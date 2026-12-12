@@ -74,3 +74,60 @@ h2 { margin: 0; font-size: 13px; }
 #source { resize: none; width: 100%; height: 100%; border: 0; color: #edf3ff; background: transparent; padding: 15px 16px; font: 13px/1.6 ui-monospace, monospace; tab-size: 2; white-space: pre; }
 @media (max-width: 1000px) { main { grid-template-columns: 156px minmax(0, 1fr) 222px; } .topbar { gap: 8px; } .product { padding-left: 8px; } }
 HTML
+
+/* Each task has its own form and a structured result surface. */
+.topbar #workspace-tabs { background: transparent; margin: 0 0 0 auto; padding: 0; gap: 2px; overflow-x: auto; white-space: nowrap; }
+.topbar #workspace-tabs .tab { padding: 7px 9px; }
+.topbar #workspace-tabs .active { background: var(--tint); border-color: transparent; color: var(--accent-dark); }
+.blueprint-tabs, .task-variants { display: flex; gap: 3px; padding: 3px; border-radius: 7px; background: var(--bg); }
+.blueprint-tabs .tab { padding-inline: 8px; }
+#blueprints-view .document-head { flex-wrap: wrap; align-content: center; gap: 4px 8px; }
+#blueprints-view .document-head > div { min-width: 130px; }
+#blueprints-view .utilities button { padding-inline: 7px; font-size: 11px; }
+.task-view { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--bg); overflow: auto; }
+.task-title { background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 23px clamp(17px, 4vw, 46px); }
+.task-title h1 { margin: 0; font-size: 32px; font-weight: 760; letter-spacing: -.045em; line-height: 1.05; }
+.task-title p { margin: 6px 0 0; color: var(--muted); }
+.task-variants:empty { display: none; }
+.task-body { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(340px, 1.15fr); gap: 16px; align-items: start; padding: 23px clamp(17px, 4vw, 46px) 34px; }
+.task-form, .task-result { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 17px; }
+.task-form h2, .task-result h2 { font-size: 15px; }
+#task-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 11px; margin-top: 13px; }
+#task-fields:empty { margin: 0; }
+.task-field { min-width: 0; }
+.task-field.full { grid-column: 1 / -1; }
+.task-field label { display: block; font-size: 12px; font-weight: 650; color: var(--muted); }
+.task-field input, .task-field select, .task-field textarea { width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.task-field textarea { min-height: 113px; resize: vertical; }
+.browse { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.browse button { padding: 3px 7px; font-size: 11px; }
+.task-actions { display: flex; gap: 8px; margin-top: 15px; }
+.task-result-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+#task-state, .badge { border-radius: 5px; background: var(--bg); color: var(--muted); padding: 4px 8px; font-size: 11px; white-space: nowrap; }
+#task-state[data-state="Running"] { background: var(--tint); color: var(--accent-dark); }
+#task-state[data-state="Complete"], .badge.pass { background: #e7f5eb; color: #276340; }
+#task-state[data-state="Failed"], .badge.fail { background: #f9eeee; color: #a83238; }
+#task-result { padding-top: 13px; }
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.metric { background: var(--bg); border-radius: 7px; padding: 9px 11px; min-width: 0; }
+.metric span, .metric strong { display: block; overflow-wrap: anywhere; }
+.metric span { font-size: 11px; color: var(--muted); }
+.metric strong { margin-top: 2px; }
+.generated-answer { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.empty-result, .path, #task-log-path { color: var(--muted); overflow-wrap: anywhere; }
+.task-result progress { width: 100%; margin-top: 12px; accent-color: var(--accent); }
+.metric-chart h3, .endpoint-result h3 { margin: 0 0 5px; font-size: 13px; }
+.metric-chart { padding: 12px; margin-top: 12px; background: var(--bg); border-radius: 8px; }
+.metric-chart canvas { display: block; width: 100%; }
+.metric-chart small { color: var(--muted); }
+.endpoint-result code { display: block; margin-bottom: 12px; overflow-wrap: anywhere; }
+.result-list { list-style: none; padding: 0; margin: 0; }
+.result-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.result-list small { display: block; color: var(--muted); }
+#task-log-section { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+#task-log-section summary { cursor: pointer; font-weight: 650; }
+#task-log { max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: var(--bg); font-size: 12px; }
+@media (max-width: 910px) { .topbar #workspace-tabs .tab { padding-inline: 7px; } .topbar .product { display: none; } }
+@media (max-width: 780px) { .task-body { grid-template-columns: 1fr; } }
+.score-table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
+.score-table td { border-bottom: 1px solid var(--line); padding: 7px; white-space: nowrap; }
