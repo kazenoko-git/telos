@@ -5,11 +5,12 @@ import time
 
 
 class MetalBatch:
-    def __init__(self, model, stop_ids, capacity, run_inference):
+    def __init__(self, model, stop_ids, capacity, run_inference, sampler):
         self.model = model
         self.stop_ids = stop_ids
         self.capacity = capacity
         self.run_inference = run_inference
+        self.sampler = sampler
         self.engine = None
         self.pending = {}
         self.active = {}
@@ -28,7 +29,14 @@ class MetalBatch:
         caches = make_prompt_cache(model)
         if not caches or not all(callable(getattr(cache, "merge", None)) for cache in caches):
             return None
-        return cls(model, generator.stop_ids, capacity, run_inference)
+        sampler = None
+        if generator.vocab_size != generator.model.vocab_size:
+            import mlx.core as mx
+
+            def sampler(logits):
+                return mx.argmax(logits[..., :generator.vocab_size], axis=-1)
+
+        return cls(model, generator.stop_ids, capacity, run_inference, sampler)
 
     def _insert(self, inputs):
         from mlx_lm.generate import BatchGenerator
@@ -37,6 +45,7 @@ class MetalBatch:
             self.engine = BatchGenerator(
                 self.model, stop_tokens=[[token] for token in sorted(self.stop_ids)],
                 completion_batch_size=self.capacity, prefill_batch_size=min(4, self.capacity),
+                sampler=self.sampler,
             )
         prompts, limits = zip(*inputs, strict=True)
         return self.engine.insert(list(prompts), max_tokens=list(limits))

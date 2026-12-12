@@ -631,7 +631,7 @@ class TextGenerator:
         batch_input = (ids, count) if self._batchable and not temperature and cache == "dynamic" and count else None
         metal_input = (ids, count) if (
             isinstance(self.model, MLXLMCausalGeneration) and not temperature and cache == "dynamic"
-            and count and self.vocab_size == self.model.vocab_size
+            and count
         ) else None
         batch_tokens = []
         decoder = DecodeStream(skip_special_tokens=True)
