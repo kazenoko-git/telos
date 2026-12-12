@@ -120,9 +120,42 @@ app.delete("/api/keys/:id", async c => {
   return c.json({ ok: true });
 });
 
-app.get("/api/hosts", async c => c.json((await c.env.DB.prepare(
-  "SELECT slug,model,shared,last_seen,created_at FROM hosts WHERE account_id=? ORDER BY slug",
-).bind(c.get("account").id).all()).results));
+type EndpointStatus = "online" | "connecting" | "offline";
+
+function endpointStatus(host: Pick<Host, "last_seen" | "connection_expires">): EndpointStatus {
+  const time = now();
+  if (host.last_seen > time - 90) return "online";
+  return host.connection_expires > time ? "connecting" : "offline";
+}
+
+app.get("/api/hosts", async c => {
+  const hosts = await c.env.DB.prepare(
+    "SELECT slug,model,shared,last_seen,created_at,connection_expires FROM hosts WHERE account_id=? ORDER BY slug",
+  ).bind(c.get("account").id).all<Pick<Host, "slug" | "model" | "shared" | "last_seen" | "connection_expires"> & { created_at: number }>();
+  return c.json(hosts.results.map(({ connection_expires, ...host }) => ({
+    ...host, status: endpointStatus({ last_seen: host.last_seen, connection_expires }),
+    public_url: `https://${c.env.MODEL_DOMAIN}/${host.slug}/v1`,
+  })));
+});
+
+app.get("/api/hosts/:slug/connection", async c => {
+  const host = await ownedHost(c, c.req.param("slug"));
+  const status = endpointStatus(host);
+  if (!host.tunnel_id || status === "offline") {
+    return c.json({ status, reachable: false });
+  }
+  try {
+    const health = await fetch(`https://${originHost(c.env, host)}/health`, {
+      headers: { Authorization: "Bearer " + host.origin_key },
+      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(5000)]),
+      redirect: "manual",
+    });
+    await health.body?.cancel();
+    return c.json({ status, reachable: health.ok });
+  } catch {
+    return c.json({ status, reachable: false });
+  }
+});
 
 app.post("/api/hosts", async c => {
   requireVerified(c);

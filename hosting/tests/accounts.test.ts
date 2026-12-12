@@ -476,3 +476,31 @@ it("completes Resend verification and password fallback while keeping API keys v
   expect((await call("/api/me","GET",undefined,owner.token)).status).toBe(401);
   expect((await call("/v1/models","GET",undefined,key.key,"https://tls.wingit.tech")).status).toBe(200);
 });
+
+it("lists connection status with a client URL and probes only an owned tunnel", async () => {
+  const owner = await signup();
+  const other = await signup("other@example.com");
+  await call("/api/hosts", "POST", { slug: "workspace", model: "fixture" }, owner.token);
+  const listing = async () => (await call("/api/hosts", "GET", undefined, owner.token)).json();
+  expect(await listing()).toMatchObject([{
+    slug: "workspace", status: "offline", public_url: "https://tls.wingit.tech/workspace/v1",
+  }]);
+  const fetchOrigin = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+  const path = "/api/hosts/workspace/connection";
+  expect((await call(path, "GET", undefined, other.token)).status).toBe(404);
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "offline", reachable: false });
+  expect(fetchOrigin).not.toHaveBeenCalled();
+
+  await env.DB.prepare("UPDATE hosts SET tunnel_id='fixture',connection_expires=? WHERE slug='workspace'")
+    .bind(now() + 90).run();
+  expect(await listing()).toMatchObject([{ status: "connecting" }]);
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "connecting", reachable: true });
+  expect(fetchOrigin).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/tlso-.*\/health$/), expect.objectContaining({
+    redirect: "manual",
+    headers: { Authorization: expect.stringMatching(/^Bearer tls_origin_/) },
+  }));
+  await env.DB.prepare("UPDATE hosts SET last_seen=? WHERE slug='workspace'").bind(now()).run();
+  expect(await listing()).toMatchObject([{ status: "online" }]);
+  fetchOrigin.mockResolvedValueOnce(new Response(null, { status: 302 }));
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "online", reachable: false });
+});
