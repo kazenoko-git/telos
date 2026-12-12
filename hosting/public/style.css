@@ -2,13 +2,13 @@
 
 /* Hosting console */
 .hosting-console {
-  --paper: #f7f2e9;
-  --ink: #211d20;
-  --muted: #625957;
-  --line: #d9cfc3;
-  --panel: #fffcf7;
-  --accent: #aa3d2a;
-  --accent-hover: #873124;
+  --paper: #fafafa;
+  --ink: #191919;
+  --muted: #555555;
+  --line: #dedede;
+  --panel: #ffffff;
+  --accent: #242424;
+  --accent-hover: #444444;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --mono: "SF Mono", ui-monospace, monospace;
   min-height: 100dvh;
@@ -18,6 +18,11 @@
 .hosting-console main { max-width: 1160px; padding: 0 28px 55px; }
 .hosting-console a { color: var(--accent); }
 .hosting-console p { color: var(--muted); }
+.hosting-console .docs-intro a, .hosting-console .docs-steps a,
+.hosting-console .console-footer a { text-decoration: underline; text-underline-offset: .16em; }
+.hosting-console #notice:not(:empty) { border-color: var(--line); background: var(--panel); }
+.hosting-console dialog { border-color: var(--line); }
+.hosting-console dialog::backdrop { background: #19191966; }
 .hosting-console button { background: var(--accent); border-radius: 4px; color: white; }
 .hosting-console button:hover { background: var(--accent-hover); }
 .hosting-console button.secondary {
@@ -90,11 +95,11 @@
 .docs-intro h1 { margin: 0; font-size: clamp(43px, 6vw, 76px); line-height: 1.02; letter-spacing: -.055em; }
 .docs-intro p { margin: 13px 0; max-width: 430px; }
 .docs-intro a { font-size: 14px; font-weight: 700; }
-.docs-terminal { padding: 19px; background: #282027; color: #fff4e8; border-top: 4px solid #c25138; }
+.docs-terminal { padding: 19px; background: #242424; color: #f7f7f7; border-top: 4px solid #191919; }
 .docs-terminal h2 { font: 700 14px/1.45 system-ui, sans-serif; margin: 0 0 10px; }
-.docs-terminal pre { margin: 0; background: #1c171d; padding: 11px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.docs-terminal pre span { color: #ff9a7d; margin-right: 5px; }
-.docs-terminal p { margin: 9px 0 0; color: #ead3ca; font-size: 13px; }
+.docs-terminal pre { margin: 0; background: #171717; padding: 11px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.docs-terminal pre span { color: #d6d6d6; margin-right: 5px; }
+.docs-terminal p { margin: 9px 0 0; color: #d2d2d2; font-size: 13px; }
 .docs-terminal code { font-size: inherit; }
 .docs-steps {
   margin: 33px 0 0;
@@ -157,19 +162,19 @@
 .endpoint-card h3, .endpoint-create h3, .endpoint-empty h3 { margin: 0; overflow-wrap: anywhere; font-size: 16px; }
 .endpoint-model { margin: 3px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 .endpoint-status { display: inline-flex; align-items: center; gap: 6px; font: 12px/1.5 var(--mono); white-space: nowrap; color: var(--muted); }
-.endpoint-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #998c84; }
+.endpoint-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #868686; }
 .endpoint-status[data-state="online"] { color: #205e3e; }
 .endpoint-status[data-state="online"]::before { background: #26824c; }
 .endpoint-status[data-state="connecting"] { color: #784e10; }
 .endpoint-status[data-state="connecting"]::before { background: #9f6b1b; }
-.endpoint-url { padding: 5px 6px 5px 9px; background: #ede5da; min-width: 0; }
+.endpoint-url { padding: 5px 6px 5px 9px; background: #eeeeee; min-width: 0; }
 .endpoint-url code { min-width: 0; font: 12px/1.45 var(--mono); overflow-wrap: anywhere; }
 .endpoint-card button { padding: 6px 9px; font-size: 12px; }
 .endpoint-url button { flex-shrink: 0; }
 .endpoint-card .actions { gap: 6px; margin: 8px 0; }
 .endpoint-instructions { border-top: 1px solid var(--line); }
 .endpoint-instructions summary { padding: 7px 0 3px; cursor: pointer; font-size: 13px; font-weight: 650; }
-.endpoint-instructions pre { background: #ede5da; padding: 9px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.endpoint-instructions pre { background: #eeeeee; padding: 9px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .endpoint-empty p, .endpoint-create p { margin: 4px 0 0; font-size: 14px; }
 .endpoint-message { margin: 4px 0 0; }
 .endpoint-message:empty { display: none; }
