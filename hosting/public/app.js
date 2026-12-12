@@ -1,6 +1,26 @@
 const $ = selector => document.querySelector(selector);
 const notice = message => { $("#notice").textContent = message; };
 
+const workspaceViews = ["docs", "endpoints", "api-keys", "linked-providers"];
+
+function showWorkspaceView(scroll = false) {
+  const hash = location.hash.slice(1);
+  const view = hash === "new-host" ? "endpoints" : workspaceViews.includes(hash) ? hash : "docs";
+  for (const id of workspaceViews) {
+    $("#" + id).hidden = id !== view;
+    const link = $(".workspace-nav a[href='#" + id + "']");
+    if (id === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (!scroll) return;
+  if (hash === "new-host") $("#new-host").scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", () => {
+  if (!$("#dashboard").hidden) showWorkspaceView(true);
+});
+
 async function api(path, method = "GET", data) {
   const response = await fetch("/api/" + path, {
     method, credentials: "same-origin", headers: { "Content-Type": "application/json" },
@@ -194,6 +214,7 @@ async function refresh() {
   const owner = await api("me");
   $("#auth").hidden = true;
   $("#dashboard").hidden = false;
+  showWorkspaceView();
   $("#logout").hidden = false;
   $("#email").textContent = owner.email;
   $("#verification").hidden = Boolean(owner.email_verified_at);

@@ -528,3 +528,14 @@ it("runs a bounded playground prompt against the owner's registered online model
   expect(response.headers.get("Set-Cookie")).toBeNull();
   expect(await response.json()).toEqual({ choices: [{ text: " blue" }] });
 });
+
+it("serves the Télos logo from the account asset path", async () => {
+  const assets = vi.spyOn(env.ASSETS, "fetch").mockImplementation(async input => {
+    expect(new URL((input as Request).url).pathname).toBe("/telos-logo.png");
+    return new Response("fixture image", { headers: { "Content-Type": "image/png" } });
+  });
+  const response = await call("/hosting-assets/telos-logo.png");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Content-Type")).toBe("image/png");
+  expect(assets).toHaveBeenCalledOnce();
+});
