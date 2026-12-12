@@ -5,7 +5,7 @@ import json
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from itertools import islice
 from typing import Any
 
@@ -113,6 +113,7 @@ def create_app(
     default_cache: str = "auto",
     api_key: str | None = None,
     max_active_requests: int | None = None,
+    metal_batching: bool = False,
 ):
     """Build a FastAPI application serving OpenAI-compatible generation endpoints."""
     FastAPI, Request, JSONResponse, StreamingResponse = _require_fastapi()
@@ -140,6 +141,15 @@ def create_app(
     pending_batches = {}
     dispatchers = set()
 
+    async def run_inference(fn, *args):
+        return await asyncio.get_running_loop().run_in_executor(worker, fn, *args)
+
+    metal_batch = None
+    if metal_batching and max_active_requests > 1:
+        from .metal_batch import MetalBatch
+
+        metal_batch = MetalBatch.create(generator, max_active_requests, run_inference)
+
     @asynccontextmanager
     async def lifespan(_app):
         try:
@@ -147,10 +157,11 @@ def create_app(
         finally:
             if dispatchers:
                 await asyncio.gather(*dispatchers, return_exceptions=True)
-            worker.shutdown()
-
-    async def run_inference(fn, *args):
-        return await asyncio.get_running_loop().run_in_executor(worker, fn, *args)
+            try:
+                if metal_batch is not None:
+                    await metal_batch.close()
+            finally:
+                worker.shutdown()
 
     def take(iterator, size):
         return tuple(islice(iterator, size))
@@ -208,6 +219,16 @@ def create_app(
                     task.add_done_callback(dispatchers.discard)
                 return await future
         return "".join([part async for part in iterate(iter(gen_stream), chunk_size=4)])
+
+    async def stream_chunks(gen_stream):
+        if metal_batch is not None and gen_stream.metal_input is not None:
+            async with admission, aclosing(metal_batch.stream(gen_stream)) as chunks:
+                async for chunk in chunks:
+                    yield chunk
+            return
+        async with aclosing(iterate(iter(gen_stream))) as chunks:
+            async for chunk in chunks:
+                yield chunk
 
     app = FastAPI(title="Télos Inference Server", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.generator = generator
@@ -343,7 +364,7 @@ def create_app(
                 headers=_timing_headers(stats),
             )
 
-        def event_stream():
+        async def event_stream():
             if echo and prompt:
                 yield _sse_line({
                     "id": completion_id,
@@ -352,14 +373,15 @@ def create_app(
                     "model": model_id,
                     "choices": [{"index": 0, "text": prompt, "logprobs": None, "finish_reason": None}],
                 })
-            for chunk in gen_stream:
-                yield _sse_line({
-                    "id": completion_id,
-                    "object": "text_completion",
-                    "created": created,
-                    "model": model_id,
-                    "choices": [{"index": 0, "text": chunk, "logprobs": None, "finish_reason": None}],
-                })
+            async with aclosing(stream_chunks(gen_stream)) as chunks:
+                async for chunk in chunks:
+                    yield _sse_line({
+                        "id": completion_id,
+                        "object": "text_completion",
+                        "created": created,
+                        "model": model_id,
+                        "choices": [{"index": 0, "text": chunk, "logprobs": None, "finish_reason": None}],
+                    })
             stats = gen_stream.stats
             yield _sse_line({
                 "id": completion_id,
@@ -380,7 +402,7 @@ def create_app(
             yield _sse_line("[DONE]")
 
         return StreamingResponse(
-            iterate(event_stream()),
+            event_stream(),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -437,7 +459,7 @@ def create_app(
                 headers=_timing_headers(stats),
             )
 
-        def event_stream():
+        async def event_stream():
             yield _sse_line({
                 "id": completion_id,
                 "object": "chat.completion.chunk",
@@ -445,14 +467,15 @@ def create_app(
                 "model": model_id,
                 "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "logprobs": None, "finish_reason": None}],
             })
-            for chunk in gen_stream:
-                yield _sse_line({
-                    "id": completion_id,
-                    "object": "chat.completion.chunk",
-                    "created": created,
-                    "model": model_id,
-                    "choices": [{"index": 0, "delta": {"content": chunk}, "logprobs": None, "finish_reason": None}],
-                })
+            async with aclosing(stream_chunks(gen_stream)) as chunks:
+                async for chunk in chunks:
+                    yield _sse_line({
+                        "id": completion_id,
+                        "object": "chat.completion.chunk",
+                        "created": created,
+                        "model": model_id,
+                        "choices": [{"index": 0, "delta": {"content": chunk}, "logprobs": None, "finish_reason": None}],
+                    })
             stats = gen_stream.stats
             yield _sse_line({
                 "id": completion_id,
@@ -473,7 +496,7 @@ def create_app(
             yield _sse_line("[DONE]")
 
         return StreamingResponse(
-            iterate(event_stream()),
+            event_stream(),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )

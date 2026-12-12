@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--memory-budget-mib", type=int, help="Maximum RAM budget for native MLX MoE")
     parser.add_argument("--cache", choices=("auto", "dynamic", "static", "off"), default="auto")
     parser.add_argument("--max-active-requests", type=int, help="Bound concurrent generation streams; default depends on model state")
+    parser.add_argument("--metal-batching", action="store_true", help="Enable experimental continuous batching for compatible greedy Metal streams")
     parser.add_argument("--prefix-cache-entries", type=int, default=4,
                         help="Number of exact prompt KV prefixes to retain across requests (0 disables)")
     parser.add_argument("--chat-template", help="Override Jinja2 chat template string or path to a template file")
@@ -106,6 +107,7 @@ def main():
                 generator,
                 model_id=model_id,
                 max_active_requests=args.max_active_requests,
+                metal_batching=args.metal_batching,
                 chat_renderer=renderer,
                 default_cache=args.cache,
                 api_key=tunnel.origin_key if tunnel else args.api_key,

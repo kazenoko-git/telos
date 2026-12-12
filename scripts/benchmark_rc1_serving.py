@@ -23,7 +23,7 @@ TOPICS = ("basil", "bridges", "guitars", "whales", "comets", "clocks", "orchids"
 
 
 @contextmanager
-def server(engine, checkpoint, folder):
+def server(engine, checkpoint, folder, *, metal_batching=False):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -31,6 +31,8 @@ def server(engine, checkpoint, folder):
     if engine == "telos":
         args = ["-m", "telos", "serve", "--checkpoint", str(checkpoint),
                 "--max-active-requests", "8", "--log-level", "error", *args]
+        if metal_batching:
+            args.append("--metal-batching")
     else:
         args = ["-m", "mlx_lm", "server", "--model", str(checkpoint), "--log-level", "ERROR", *args]
     base = f"http://127.0.0.1:{port}"
@@ -186,6 +188,7 @@ def main():
     parser.add_argument("--max-tokens", type=int, default=24)
     parser.add_argument("--order", nargs=2, choices=("telos", "mlx-lm"), default=("telos", "mlx-lm"))
     parser.add_argument("--serial-controls", action="store_true")
+    parser.add_argument("--metal-batching", action="store_true")
     args = parser.parse_args()
     if args.rounds < 1 or args.max_tokens < 1 or len(set(args.order)) != 2:
         parser.error("Use positive rounds and max-tokens and run each engine once")
@@ -193,6 +196,7 @@ def main():
         "checkpoint": str(args.checkpoint.resolve()), "rounds": args.rounds,
         "max_tokens": args.max_tokens, "order": args.order,
         "arrival_spacing_seconds": 0.004,
+        "telos_metal_batching": args.metal_batching,
         "telos_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "machine": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip(),
         "os": platform.mac_ver()[0],
@@ -206,7 +210,7 @@ def main():
         meter = EnergyMeter(folder)
         for engine in args.order:
             print(f"Measuring {engine} on {args.checkpoint}", flush=True)
-            with server(engine, args.checkpoint, folder) as (base, model):
+            with server(engine, args.checkpoint, folder, metal_batching=args.metal_batching) as (base, model):
                 data["engines"][engine] = asyncio.run(exercise(base, model, meter, args.rounds, args.max_tokens))
                 if args.serial_controls:
                     controls[engine] = asyncio.run(

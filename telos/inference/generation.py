@@ -54,11 +54,15 @@ class GenerationResult:
 class GenerationStream:
     """Iterable text stream that captures usage and timing stats on completion."""
 
-    def __init__(self, iterator, finalize, *, batch_input=None, batch_tokens=None):
+    def __init__(self, iterator, finalize, *, batch_input=None, batch_tokens=None,
+                 metal_input=None, decode_batch_token=None, flush_batch=None):
         self._iterator = iterator
         self._finalize = finalize
         self.batch_input = batch_input
         self._batch_tokens = batch_tokens
+        self.metal_input = metal_input
+        self.decode_batch_token = decode_batch_token
+        self.flush_batch = flush_batch
         self.stats: GenerationStats | None = None
 
     def set_batch_tokens(self, tokens):
@@ -70,6 +74,11 @@ class GenerationStream:
         finally:
             if self.stats is None:
                 self.stats = self._finalize()
+
+    def finish_batch(self, *, flush=True):
+        tail = self.flush_batch() if flush else ""
+        self.stats = self._finalize()
+        return tail
 
 
 def _stop_boundary(text, stops):
@@ -620,17 +629,50 @@ class TextGenerator:
             )
 
         batch_input = (ids, count) if self._batchable and not temperature and cache == "dynamic" and count else None
+        metal_input = (ids, count) if (
+            isinstance(self.model, MLXLMCausalGeneration) and not temperature and cache == "dynamic"
+            and count and self.vocab_size == self.model.vocab_size
+        ) else None
         batch_tokens = []
+        decoder = DecodeStream(skip_special_tokens=True)
+        generated = []
+        pending = ""
+        decoded_length = 0
+
+        def decode_token(token, ready):
+            nonlocal pending, decoded_length
+            if state["ttft_seconds"] is None:
+                state["ttft_seconds"] = ready - started
+            if token in self.stop_ids:
+                state["finish_reason"] = "stop"
+                return "", True, False
+            generated.append(token)
+            state["completion_tokens"] += 1
+            chunk = decoder.step(self.tokenizer, token) or ""
+            decoded_length += len(chunk)
+            if not chunk:
+                return "", False, False
+            pending += chunk
+            boundary, stopped = _stop_boundary(pending, stops)
+            output, pending = pending[:boundary], pending[boundary:]
+            if stopped:
+                state["finish_reason"] = "stop"
+            return output, stopped, stopped
+
+        def flush():
+            # Flush any incomplete trailing byte sequence without re-decoding each step.
+            tail = pending + self.tokenizer.decode(generated, skip_special_tokens=True)[decoded_length:]
+            matches = [index for stop in stops if (index := tail.find(stop)) >= 0]
+            if matches:
+                state["finish_reason"] = "stop"
+                return tail[:min(matches)]
+            return tail
 
         def iterate():
             if count == 0:
                 return
 
             tokens = self._mlx_tokens if self.backend == "mlx" else self._torch_tokens
-            decoder = DecodeStream(skip_special_tokens=True)
-            generated = []
-            pending = ""
-            decoded_length = 0
             def cache_hit(count):
                 state["cached_tokens"] = count
 
@@ -643,37 +685,21 @@ class TextGenerator:
             else:
                 token_ids = tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options)
             for token in token_ids:
-                if state["ttft_seconds"] is None:
-                    state["ttft_seconds"] = time.perf_counter() - started
-                if token in self.stop_ids:
-                    state["finish_reason"] = "stop"
-                    break
-                generated.append(token)
-                state["completion_tokens"] += 1
-                chunk = decoder.step(self.tokenizer, token) or ""
-                decoded_length += len(chunk)
+                chunk, stopped, matched_text = decode_token(token, time.perf_counter())
                 if chunk:
-                    pending += chunk
-                    boundary, stopped = _stop_boundary(pending, stops)
-                    if boundary:
-                        yield pending[:boundary]
-                    if stopped:
-                        state["finish_reason"] = "stop"
-                        return
-                    pending = pending[boundary:]
-
-            # Flush any incomplete trailing byte sequence without re-decoding each step.
-            pending += self.tokenizer.decode(generated, skip_special_tokens=True)[decoded_length:]
-            matches = [index for stop in stops if (index := pending.find(stop)) >= 0]
-            if matches:
-                state["finish_reason"] = "stop"
-                final = pending[:min(matches)]
-            else:
-                final = pending
+                    yield chunk
+                if matched_text:
+                    return
+                if stopped:
+                    break
+            final = flush()
             if final:
                 yield final
 
-        return GenerationStream(iterate(), finalize, batch_input=batch_input, batch_tokens=batch_tokens)
+        return GenerationStream(
+            iterate(), finalize, batch_input=batch_input, batch_tokens=batch_tokens,
+            metal_input=metal_input, decode_batch_token=decode_token, flush_batch=flush,
+        )
 
     def collect_greedy_batch(self, streams):
         """Decode equal-length prepared requests as independent rows of one HF batch."""
