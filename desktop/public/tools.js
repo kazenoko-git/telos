@@ -1,6 +1,6 @@
 const toolResults = new Map();
 const forms = new Map();
-const workspaces = ["Generate", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "AFM", "Verification", "Blueprints"];
+const workspaces = ["Generate", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "Verification", "Blueprints"];
 let desktopTools;
 let activeView = "Generate";
 let activeTool = "generate";
@@ -43,7 +43,7 @@ function visualization(run) {
   const output = run.output.trim();
   const lines = output.split(/\r?\n|\r/).filter(Boolean);
   const view = desktopTools[run.name].view;
-  if (run.name === "generate" || run.name === "afm_generate") {
+  if (run.name === "generate") {
     return output ? [element("div", output, "generated-answer")] : [];
   }
   if (view === "Training") {
@@ -120,14 +120,6 @@ function visualization(run) {
         $("task-state").textContent = "URL copied";
       }));
       return [card];
-    }
-  }
-  if (view === "AFM" && run.name === "afm_status") {
-    const facts = lines.map(line => line.match(/^\s+(.+?)\s{2,}(.+)$/)).filter(Boolean);
-    if (facts.length) {
-      const cards = element("div", undefined, "metrics");
-      for (const [, title, value] of facts) cards.append(metric(title, value));
-      return [cards];
     }
   }
   if (view === "Benchmarks") {
@@ -208,7 +200,7 @@ function showTool(name) {
   $("task-description").textContent = tool.description;
   $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(name, spec, forms.get(name))));
   $("task-form-title").textContent = tool.label;
-  $("task-run").textContent = name === "generate" || name === "afm_generate" ? "Generate response" :
+  $("task-run").textContent = name === "generate" ? "Generate response" :
     name === "serve" ? "Start server" : name === "test" ? "Run checks" : tool.label;
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {

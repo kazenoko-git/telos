@@ -6,7 +6,7 @@ from telos.tui import COMMANDS as TUI_COMMANDS
 
 def test_every_terminal_workload_has_a_visual_tool():
     assert COMMANDS == TUI_COMMANDS
-    assert set(COMMANDS) == {"generate", "serve", "dataprep", "pretrain", "posttrain", "eval", "bench", "afm", "test"}
+    assert set(COMMANDS) == {"generate", "serve", "dataprep", "pretrain", "posttrain", "eval", "bench", "test"}
 
 
 def test_tool_forms_emit_structured_arguments():
@@ -14,7 +14,6 @@ def test_tool_forms_emit_structured_arguments():
         "generate", "--stream", "--checkpoint=/models/a model", "--prompt=-hello & goodbye",
         "--device=auto", "--max-new-tokens=128",
     ]
-    assert tool_args("afm_generate", {"prompt": "-local"}) == ["afm", "generate", "--", "-local"]
     assert tool_args("test", {}) == ["test"]
     assert tool_args("document_replay", {})[:4] == ["eval", "documents", "replay", "--reference"]
 

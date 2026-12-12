@@ -1,6 +1,6 @@
 # Télos CLI & Deployment Guide (`telos`)
 
-This document is the official command line interface (CLI) and package deployment guide for **τέλος** (télos). It details installation, data preparation, zero-config model training, multi-domain evaluation, hardware benchmarking, Apple Foundation Models (`telos afm`), and PyPI distribution.
+This document is the official command line interface (CLI) and package deployment guide for **τέλος** (télos). It details installation, data preparation, zero-config model training, multi-domain evaluation, hardware benchmarking, and PyPI distribution.
 
 ---
 
@@ -46,7 +46,6 @@ Télos provides a unified command line interface for data preparation, pretraini
 | **`telos posttrain`** | `telos.posttrain` | Full-parameter supervised fine-tuning (SFT) or direct preference optimization (DPO) for native causal Télos checkpoints. |
 | **`telos eval`** | `telos.eval` | Multi-domain evaluation suite across 100 contextual probes, 512 functional code execution tasks, anti-cheat span masking, linguistics, and tool-use. |
 | **`telos bench`** | `telos.bench` | Hardware throughput, step latency, and memory benchmark engine strictly capped at 5 minutes. |
-| **`telos afm`** | `telos.afm` | Apple on-device Foundation Models: availability status and text generation on Apple Silicon. |
 | **`telos run`** | `telos.run` | Executes a local JSON workflow with a persisted state file, retries and acceptance checks. |
 | **`telos test`** | `telos.testing` | Unified verification suite verifying model contracts, causality, losses, and samplers. |
 
@@ -253,8 +252,6 @@ telos eval --checkpoint checkpoints/corosred/model.safetensors --type code --mod
 # 4. Anti-Cheat & Suffix-Copy Span Masking Suite (K in {1, 2, 4, 8, 16})
 telos eval --checkpoint checkpoints/corosred/model.safetensors --type code --mode anticheat
 
-# 5. Native Apple Foundation Models (AFM-3 Core Advanced) Evaluation
-telos eval --model afm-3-core-advanced --backend swift --type all
 
 # 6. IBM Granite 4.2 3B Evaluation
 telos eval --model ibm-granite-4.2-3b --backend mlx --type all
@@ -272,33 +269,6 @@ telos bench --paradigm corosred --params 50M --hardware mlx
 
 # Benchmark 100M AR baseline on CUDA
 telos bench --paradigm ar --params 100M --hardware cuda
-```
-
----
-
-## 6. Apple Foundation Models (`telos afm`)
-
-Access Apple's on-device Foundation Models (AFM 3) on Apple Silicon:
-
-```bash
-# Check on-device model availability
-telos afm status
-
-# Generate completion via native Swift bridge
-telos afm generate "Explain rotary position embeddings in two sentences."
-```
-
-Python API:
-```python
-import telos.afm
-
-# Probe availability
-status = telos.afm.probe()
-print("AFM Available:", status.available)
-
-# Generate completion
-text = telos.afm.generate("Write a haiku about gradients.")
-print(text)
 ```
 
 ---
@@ -350,7 +320,6 @@ uv venv /tmp/telos-smoke
 uv pip install --python /tmp/telos-smoke/bin/python \
   --extra-index-url https://pypi.org/simple/ dist/telos_ml-1.0.0-py3-none-any.whl
 /tmp/telos-smoke/bin/telos --version
-/tmp/telos-smoke/bin/telos afm status
 
 # Publish to TestPyPI
 uv publish --publish-url https://test.pypi.org/legacy/

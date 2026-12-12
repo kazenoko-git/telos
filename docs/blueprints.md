@@ -79,9 +79,7 @@ for host toolchain requirements.
 Desktop opens on **Generate**. **Serve** starts and stops a local endpoint.
 **Datasets** prepares token files. **Training** has pretraining and
 post-training forms, step progress, and loss. **Evaluation** shows scores
-and can replay the packaged document benchmark. **Benchmarks**, **AFM**,
-and **Verification** show hardware measurements, on-device model status
-and output, and individual verification results. **Blueprints** remains a
+and can replay the packaged document benchmark. **Benchmarks** and **Verification** show hardware measurements and individual verification results. **Blueprints** remains a
 separate architecture workspace.
 
 Each tool has structured controls and a results panel. Troubleshooting

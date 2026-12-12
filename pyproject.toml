@@ -90,9 +90,6 @@ exclude = [
     "**/__pycache__",
     "**/*.pyc",
     "**/.DS_Store",
-    # The compiled Swift AFM bridge is a per-machine build artifact. Only the
-    # .swift source ships; the binary is compiled on first use into a cache dir.
-    "**/afm_bridge",
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
@@ -141,7 +138,6 @@ only-include = [
 exclude = [
     "**/__pycache__",
     "**/*.pyc",
-    "**/afm_bridge",
     "**/corpus_prefix.bin",
     "**/checkpoints/**",
     "**/*.safetensors",

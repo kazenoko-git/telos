@@ -70,15 +70,6 @@ TOOLS = {
                    field("params", "Model size", "12M"), field("paradigm", "Paradigm", "ar", choices=("ar", "mdlm", "undlm", "corosred"))],
         "argv": ["bench"],
     },
-    "afm_status": {
-        "label": "Check availability", "view": "AFM", "description": "Inspect the availability of Apple Foundation Models on this Mac.",
-        "fields": [], "argv": ["afm", "status"],
-    },
-    "afm_generate": {
-        "label": "Prompt Apple model", "view": "AFM", "description": "Prompt the system’s on-device Apple Foundation Model.",
-        "fields": [field("prompt", "Prompt", kind="textarea", required=True)],
-        "argv": ["afm", "generate"],
-    },
     "test": {
         "label": "Verify Télos", "view": "Verification", "description": "Run the unified checks and inspect each suite result.",
         "fields": [], "argv": ["test"],
@@ -106,10 +97,7 @@ def tool_args(name, values):
             if not value.isascii() or not value.isdecimal() or int(value) < 1:
                 raise ValueError(f"{item['label']} must be a positive integer")
         if value:
-            if name == "afm_generate" and key == "prompt":
-                args.extend(("--", value))
-            else:
-                args.append(f"--{key}={value}")
+            args.append(f"--{key}={value}")
     if name == "dataprep" and bool(values.get("corpus")) == bool(values.get("dataset")):
         raise ValueError("Choose one local corpus or Hugging Face dataset")
     return args

@@ -919,8 +919,8 @@ def _evaluate_single(
     elif (
         kwargs.get("api_base")
         or kwargs.get("api_key")
-        or kwargs.get("backend") in ["openai_api", "gemini_api", "huggingface", "mlx_lm", "swift", "swift_afm"]
-        or any(x in str(checkpoint).lower() for x in ["afm-3", "afm", "ternary-bonsai", "gemma", "gemini", "http://", "https://"])
+        or kwargs.get("backend") in ["openai_api", "gemini_api", "huggingface", "mlx_lm"]
+        or any(x in str(checkpoint).lower() for x in ["ternary-bonsai", "gemma", "gemini", "http://", "https://"])
     ):
         adapter = load_adapter(
             model_identifier=str(checkpoint),
@@ -1366,13 +1366,13 @@ def main():
         nargs="+",
         dest="checkpoints",
         required=True,
-        help="One or more paths to checkpoint file(s) (.safetensors, .pt), HF models, or API model names (e.g. 'afm-3-core', 'ternary-bonsai-27b', 'gemma-4-12b', 'gemini-4-26b-a4b')"
+        help="One or more paths to checkpoint file(s) (.safetensors, .pt), HF models, or API model names (e.g. 'ternary-bonsai-27b', 'gemma-4-12b', 'gemini-4-26b-a4b')"
     )
     parser.add_argument(
         "--backend",
         type=str,
         default="auto",
-        choices=["auto", "telos_native", "openai_api", "gemini_api", "huggingface", "mlx_lm", "swift", "swift_afm"],
+        choices=["auto", "telos_native", "openai_api", "gemini_api", "huggingface", "mlx_lm"],
         help="Model runtime backend. 'auto' selects based on model string."
     )
     parser.add_argument("--api-base", type=str, default=None, help="Base URL for OpenAI-compatible REST server (e.g. http://localhost:8000/v1)")
