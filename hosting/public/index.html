@@ -29,20 +29,40 @@
 </form>
 </section>
 <div id="dashboard" hidden>
-<div class="intro"><h1>Your hosting</h1><p id="email"></p></div>
-<section id="linked-providers"><h2>Sign-in methods</h2><p>Link a provider while signed in to keep your existing API keys and endpoints. Sign in again first if your session is over 10 minutes old.</p><div id="identity-list"></div><div class="actions"><button id="link-google" type="button" hidden>Link Google</button><button id="link-github" type="button" hidden>Link GitHub</button></div></section>
+  <div class="workspace-banner">
+    <div><h1>Model hosting</h1><p id="email"></p></div>
+    <a class="workspace-cta" href="#new-host">Reserve endpoint <span aria-hidden="true">＋</span></a>
+  </div>
+  <nav class="workspace-nav" aria-label="Hosting workspace">
+    <a href="#endpoints">Endpoints</a><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a>
+  </nav>
+  <section id="endpoints">
+    <div class="workspace-heading">
+      <div><h2>Endpoints</h2><p id="endpoint-summary" role="status"></p></div>
+      <button id="refresh-hosts" type="button" class="secondary">Refresh status</button>
+    </div>
+    <div class="endpoint-tools" id="endpoint-tools" hidden>
+      <label>Search endpoints<input id="search-hosts" type="search" placeholder="Endpoint name or model ID"></label>
+      <label><span id="status-filter-label">Status</span><select id="filter-hosts" aria-labelledby="status-filter-label"><option value="all">Any status</option><option value="online">Online</option><option value="connecting">Connecting</option><option value="offline">Offline</option></select></label>
+    </div>
+    <div id="hosts"></div>
+    <form id="new-host" class="endpoint-create">
+      <h3>Reserve an endpoint</h3>
+      <p>Get an address for your model, then connect it from the machine running Télos.</p>
+      <div class="inline">
+        <label>Endpoint name<input name="slug" placeholder="my-model" pattern="[a-z0-9](?:[a-z0-9\-]{0,38}[a-z0-9])?" maxlength="40" required></label>
+        <label>Model ID<input name="model" placeholder="my-model" maxlength="200" required></label>
+        <button>Reserve endpoint</button>
+      </div>
+    </form>
+  </section>
 <section id="verification" hidden><h2>Verify your email</h2><p>Check your inbox before creating keys or reserving new endpoints. Existing keys keep working.</p><button id="resend-verification" type="button">Send verification email</button></section>
-<section>
+<section id="api-keys">
 <h2>API keys</h2><p>Keys work across your endpoints and the shared pool. Revocation and rotation apply to new requests immediately.</p>
 <form id="new-key" class="inline"><label>Key name<input name="name" placeholder="Laptop" required maxlength="80"></label><button>Create key</button></form>
 <div id="keys"></div>
 </section>
-<section>
-<h2>Model endpoints</h2>
-<form id="new-host" class="inline"><label>Username<input name="slug" placeholder="my-model" pattern="[a-z0-9][a-z0-9-]{0,39}" maxlength="40" required></label><label>Model ID<input name="model" placeholder="my-model" maxlength="200" required></label><button>Reserve endpoint</button></form>
-<p>Shared models can receive prompts from any Telos account. API clients connect to <code>https://tls.wingit.tech/v1</code> and select a model from <code>/v1/models</code>.</p>
-<div id="hosts"></div>
-</section>
+<section id="linked-providers"><h2>Sign-in methods</h2><p>Link a provider while signed in to keep your existing API keys and endpoints. Sign in again first if your session is over 10 minutes old.</p><div id="identity-list"></div><div class="actions"><button id="link-google" type="button" hidden>Link Google</button><button id="link-github" type="button" hidden>Link GitHub</button></div></section>
 </div>
 </main>
 <dialog id="secret"><h2>Save your API key</h2><p>This is the only time its full value is displayed.</p><textarea id="secret-value" readonly aria-label="New API key"></textarea><div class="actions"><button id="copy-secret">Copy key</button><button id="close-secret" class="secondary">Done</button></div></dialog>
