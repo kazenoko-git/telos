@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-COMMANDS = ("generate", "serve", "dataprep", "pretrain", "posttrain", "eval", "bench", "afm", "test")
+from telos.desktop_tools import COMMANDS
 
 
 def main():

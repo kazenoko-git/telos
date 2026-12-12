@@ -295,10 +295,13 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "studio":
+            from telos.desktop_tools import TOOLS
+
             data = {
                 "operators": {key: {"label": op.label, "defaults": op.defaults, "ports": op.ports}
                               for key, op in OPERATORS.items()},
                 "examples": examples(),
+                "tools": TOOLS,
             }
         else:
             path = None if args.source == "-" else Path(args.source).resolve()
