@@ -8,9 +8,10 @@ function showWorkspaceView(scroll = false) {
   const view = hash === "new-host" ? "endpoints" : workspaceViews.includes(hash) ? hash : "docs";
   for (const id of workspaceViews) {
     $("#" + id).hidden = id !== view;
-    const link = $(".workspace-nav a[href='#" + id + "']");
-    if (id === view) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+    for (const link of document.querySelectorAll(".workspace-nav a[href='#" + id + "']")) {
+      if (id === view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
   }
   if (!scroll) return;
   if (hash === "new-host") $("#new-host").scrollIntoView();
@@ -19,6 +20,10 @@ function showWorkspaceView(scroll = false) {
 
 window.addEventListener("hashchange", () => {
   if (!$("#dashboard").hidden) showWorkspaceView(true);
+});
+
+$(".workspace-account").addEventListener("click", event => {
+  if (event.target.closest("a")) event.currentTarget.open = false;
 });
 
 async function api(path, method = "GET", data) {

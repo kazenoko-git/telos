@@ -2,13 +2,13 @@
 
 /* Hosting console */
 .hosting-console {
-  --paper: #fafafa;
+  --paper: #fbfaff;
   --ink: #191919;
   --muted: #555555;
-  --line: #dedede;
+  --line: #dedceb;
   --panel: #ffffff;
-  --accent: #242424;
-  --accent-hover: #444444;
+  --accent: #4835b4;
+  --accent-hover: #372398;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --mono: "SF Mono", ui-monospace, monospace;
   min-height: 100dvh;
@@ -95,11 +95,11 @@
 .docs-intro h1 { margin: 0; font-size: clamp(43px, 6vw, 76px); line-height: 1.02; letter-spacing: -.055em; }
 .docs-intro p { margin: 13px 0; max-width: 430px; }
 .docs-intro a { font-size: 14px; font-weight: 700; }
-.docs-terminal { padding: 19px; background: #242424; color: #f7f7f7; border-top: 4px solid #191919; }
+.docs-terminal { padding: 19px; background: #211a46; color: #ffffff; border-radius: 10px; border-top: 3px solid #a38afa; }
 .docs-terminal h2 { font: 700 14px/1.45 system-ui, sans-serif; margin: 0 0 10px; }
-.docs-terminal pre { margin: 0; background: #171717; padding: 11px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.docs-terminal pre span { color: #d6d6d6; margin-right: 5px; }
-.docs-terminal p { margin: 9px 0 0; color: #d2d2d2; font-size: 13px; }
+.docs-terminal pre { margin: 0; background: #171231; padding: 11px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.docs-terminal pre span { color: #c7b6ff; margin-right: 5px; }
+.docs-terminal p { margin: 9px 0 0; color: #ded6fc; font-size: 13px; }
 .docs-terminal code { font-size: inherit; }
 .docs-steps {
   margin: 33px 0 0;
@@ -167,14 +167,14 @@
 .endpoint-status[data-state="online"]::before { background: #26824c; }
 .endpoint-status[data-state="connecting"] { color: #784e10; }
 .endpoint-status[data-state="connecting"]::before { background: #9f6b1b; }
-.endpoint-url { padding: 5px 6px 5px 9px; background: #eeeeee; min-width: 0; }
+.endpoint-url { padding: 5px 6px 5px 9px; background: #f0edf9; min-width: 0; }
 .endpoint-url code { min-width: 0; font: 12px/1.45 var(--mono); overflow-wrap: anywhere; }
 .endpoint-card button { padding: 6px 9px; font-size: 12px; }
 .endpoint-url button { flex-shrink: 0; }
 .endpoint-card .actions { gap: 6px; margin: 8px 0; }
 .endpoint-instructions { border-top: 1px solid var(--line); }
 .endpoint-instructions summary { padding: 7px 0 3px; cursor: pointer; font-size: 13px; font-weight: 650; }
-.endpoint-instructions pre { background: #eeeeee; padding: 9px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.endpoint-instructions pre { background: #f0edf9; padding: 9px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .endpoint-empty p, .endpoint-create p { margin: 4px 0 0; font-size: 14px; }
 .endpoint-message { margin: 4px 0 0; }
 .endpoint-message:empty { display: none; }
@@ -202,4 +202,61 @@
 @media (max-width: 370px) {
   .console-header .console-source { display: none; }
   .console-header #logout { margin-left: auto; }
+}
+
+/* The account menu keeps the primary workspace links visible on narrow screens. */
+.workspace-account { display: none; }
+@media (max-width: 650px) {
+  .hosting-console main, .console-header-inner { padding-inline: 22px; }
+  .console-header-inner { min-height: 66px; }
+  .console-header .console-source, .console-nav-bar > #email, .workspace-nav > .account-link { display: none; }
+  .console-header #logout { margin-left: auto; }
+  .console-nav-bar { padding-bottom: 0; }
+  .workspace-nav { width: 100%; align-items: center; gap: 21px; }
+  .workspace-nav > a { padding: 13px 0 10px; font-size: 14px; }
+  .workspace-account { display: block; position: relative; margin-left: auto; }
+  .workspace-account summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
+    list-style: none;
+  }
+  .workspace-account summary::-webkit-details-marker { display: none; }
+  .workspace-account summary::after {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .workspace-account[open] summary,
+  .workspace-account:has(a[aria-current]) summary { color: var(--accent); }
+  .workspace-account > div {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 158px;
+    padding: 4px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: 0 8px 22px #25234418;
+  }
+  .workspace-account a { display: block; padding: 8px 0; white-space: nowrap; }
+  #dashboard .console-view { padding-top: 30px; }
+  .docs-intro { gap: 26px; }
+  .docs-intro h1 { font-size: clamp(36px, 10vw, 55px); }
+  .docs-intro p { font-size: 15px; }
+  .docs-steps { margin-top: 28px; }
+  .docs-steps li { grid-template-columns: 23px minmax(0, 1fr); gap: 9px; padding: 16px 0; }
+  .docs-steps p { max-width: 29ch; }
+  .endpoint-tools { grid-template-columns: minmax(0, 1fr) 112px; }
 }

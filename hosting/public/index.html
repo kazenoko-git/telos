@@ -38,7 +38,11 @@
 <div id="dashboard" hidden>
   <div class="console-nav-bar">
     <nav class="workspace-nav" aria-label="Hosting workspace">
-      <a href="#docs" aria-current="page">Docs</a><a href="#endpoints">Endpoints</a><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a>
+      <a href="#docs" aria-current="page">Docs</a><a href="#endpoints">Endpoints</a><a class="account-link" href="#api-keys">API keys</a><a class="account-link" href="#linked-providers">Sign-in methods</a>
+      <details class="workspace-account">
+        <summary>Account</summary>
+        <div><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a></div>
+      </details>
     </nav>
     <p id="email"></p>
   </div>
@@ -46,7 +50,7 @@
     <div class="docs-intro">
       <div>
         <h1 id="docs-title">Serve your model.</h1>
-        <p>Run inference on your machine. Connect from any OpenAI-compatible client through a Télos endpoint.</p>
+        <p>Run models locally. Connect from any OpenAI-compatible client.</p>
         <a href="https://github.com/kazenoko-git/telos/blob/main/docs/hosting.md">Read the hosting guide ↗</a>
       </div>
       <div class="docs-terminal">
@@ -56,9 +60,9 @@
       </div>
     </div>
     <ol class="docs-steps">
-      <li><div><h2><a href="#new-host">Reserve an endpoint</a></h2><p>Pick a public address and register your model ID.</p></div></li>
-      <li><div><h2><a href="#endpoints">Connect the model</a></h2><p>Copy the launch command and run it where the checkpoint lives.</p></div></li>
-      <li><div><h2><a href="#api-keys">Create an API key</a></h2><p>Give your client the key, base URL, and model ID.</p></div></li>
+      <li><div><h2><a href="#new-host">Reserve an endpoint</a></h2><p>Choose an address and model ID.</p></div></li>
+      <li><div><h2><a href="#endpoints">Connect the model</a></h2><p>Run the launch command on your model host.</p></div></li>
+      <li><div><h2><a href="#api-keys">Create an API key</a></h2><p>Add the key, base URL, and model ID to your client.</p></div></li>
     </ol>
   </section>
   <section id="endpoints" class="console-view" hidden>
@@ -70,7 +74,7 @@
       </div>
     </div>
     <div class="endpoint-tools" id="endpoint-tools" hidden>
-      <label>Search endpoints<input id="search-hosts" type="search" placeholder="Endpoint name or model ID"></label>
+      <label>Search endpoints<input id="search-hosts" type="search" placeholder="Name or model ID"></label>
       <label><span id="status-filter-label">Status</span><select id="filter-hosts" aria-labelledby="status-filter-label"><option value="all">Any status</option><option value="online">Online</option><option value="connecting">Connecting</option><option value="offline">Offline</option></select></label>
     </div>
     <div id="hosts"></div>
