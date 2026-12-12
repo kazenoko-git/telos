@@ -235,17 +235,26 @@ def _write_inkling2_fixture(path, mx):
 
 
 @pytest.mark.parametrize("quantized", [False, True])
-@pytest.mark.parametrize("method", ["sft", "distill"])
-def test_qwen3_external_mlx_posttrain_resume_and_reload(tmp_path, quantized, method):
+@pytest.mark.parametrize("method", ["sft", "distill", "grpo"])
+def test_qwen3_external_mlx_posttrain_resume_and_reload(tmp_path, monkeypatch, quantized, method):
     import mlx.core as mx
 
     ckpt = _write_qwen3_fixture(tmp_path / "base", mx, quantized=quantized)
     data = tmp_path / "data.jsonl"
-    data.write_text("\n".join(json.dumps({"prompt": p, "response": "t4 t5"}) for p in ("t2 t3", "t6 t7")))
+    data.write_text("\n".join(
+        json.dumps({"prompt": p, "response": "t4 t5", "answer": "t4 t5"})
+        for p in ("t2 t3", "t6 t7")
+    ))
     opts = dict(
         method=method, hardware="mlx", finetune="qlora" if not quantized else "lora",
         lora_rank=4, max_steps=3, batch_size=1, max_length=12, save_every=1, learning_rate=0.002,
     )
+    if method == "grpo":
+        (tmp_path / "external_mlx_reward.py").write_text(
+            "def score(record, completion):\n    return sum(map(ord, completion))\n"
+        )
+        monkeypatch.syspath_prepend(str(tmp_path))
+        opts.update(reward="external_mlx_reward:score", group_size=3, max_new_tokens=3, policy_updates=2)
     final = posttrain(ckpt, data, tmp_path / "out", **opts)
     assert final.name == "model.adapter.safetensors"
     expected = mx.load(str(final))

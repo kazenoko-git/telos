@@ -826,7 +826,10 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
 
     rl = options.get("grpo")
     if rl:
-        prepared, eos, pad = grpo.prepare_prompts(records, tokenizer, max_length, rl["max_new_tokens"])
+        special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config) if is_external else None
+        prepared, eos, pad = grpo.prepare_prompts(
+            records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids,
+        )
         reward = grpo.reward_function(rl["reward"])
     else:
         special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
@@ -870,6 +873,16 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
     def slice_cache(cache, keep_rows):
         idx = mx.array(keep_rows, dtype=mx.int32)
         return [(k[idx], v[idx]) for k, v in cache]
+
+    def sample_external(ids, positions):
+        hidden = model.hidden_states(mx.array(ids), is_causal=True)
+        selected = hidden[mx.arange(len(positions)), mx.array(positions)]
+        logits = model.logits_from_hidden(selected).astype(mx.float32)
+        tokens = mx.random.categorical(logits)
+        chosen = mx.take_along_axis(logits, tokens[:, None], axis=-1).squeeze(-1)
+        logps = chosen - mx.logsumexp(logits, axis=-1)
+        mx.eval(tokens, logps)
+        return tokens.tolist(), logps.tolist()
 
     def distill_loss(active_model, ids, labels, teacher_logits, teacher_routes=None, prompt_lengths=None):
         if window_cfg is not None:
@@ -1060,10 +1073,14 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
             metrics = ""
             if rl:
                 batch = randomizer.choices(prepared, k=batch_size)
-                rows, action_logps, advantages, mean_reward, uniform = grpo.collect_rollouts_cached(
-                    batch, tokenizer, eos, pad, rl["group_size"], rl["max_new_tokens"],
-                    sample_prefill, sample_decode, slice_cache, reward,
-                )
+                rollout_args = (batch, tokenizer, eos, pad, rl["group_size"], rl["max_new_tokens"])
+                if is_external:
+                    rollout = grpo.collect_rollouts(*rollout_args, sample_external, reward)
+                else:
+                    rollout = grpo.collect_rollouts_cached(
+                        *rollout_args, sample_prefill, sample_decode, slice_cache, reward,
+                    )
+                rows, action_logps, advantages, mean_reward, uniform = rollout
                 ids, labels = collate_mlx(rows, max_length, fixed=fixed)
                 old = mx.array(grpo.collate_old_logps(rows, action_logps, ids.shape[1]))
                 if reference is not None:
@@ -1773,6 +1790,10 @@ def _posttrain(
     model_type = source_config.get("model_type")
     is_external_mlx = backend_name == "mlx" and model_type in EXTERNAL_MLX_ARCHITECTURES
     is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
+    if is_external_torch and backend_name == "cuda":
+        launched_distributed = torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1
+        if launched_distributed or (devices != "auto" and int(devices) != 1):
+            raise ValueError("External CUDA post-training requires a single device")
     options["base_sha256"] = (weight_signature if is_external_torch else _sha256_file)(checkpoint_path)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
     if autotune_external:
@@ -1844,8 +1865,8 @@ def _posttrain(
     memory_guard = None
     model_budget_mib = None
     if is_external_mlx:
-        if method == "grpo":
-            raise ValueError("GRPO currently supports native Telos checkpoints; use sft, dpo or distill for external checkpoints")
+        if method == "grpo" and is_mlx_moe:
+            raise ValueError("External MLX GRPO currently requires a dense checkpoint")
         if finetune == "full":
             raise ValueError("External MLX checkpoints require --finetune lora or qlora")
         separate_teacher = bool(options.get("distill", {}).get("teacher"))
