@@ -86,3 +86,19 @@ Each tool has structured controls and a results panel. Troubleshooting
 output is available under **Details** and saved under
 `.telos/desktop-tools/` in the selected workspace. The app runs one local
 task at a time; switching tabs preserves its latest results.
+
+Open a workspace from **+**, close it with **×**, drag tabs to reorder, or
+use the tab menu to rename the selected tab. Desktop remembers the tab
+strip and retains form and blueprint drafts independently while the app
+is open.
+
+Open **Accounts** to sign in with email and password or use an existing
+Télos CLI session, view verification status, and manage consumer API
+keys. Provider sign-in and account creation are available through **Open
+web account**. Desktop and CLI share the local hosting session.
+
+Open **Endpoints** to see owned models, reserve a name, copy an API base
+URL, check connectivity, change sharing, or send a short prompt to an
+online endpoint. **Serve from this computer** opens a Serve tab with the
+model ID and reserved tunnel name filled in. Select your local checkpoint
+before starting it.

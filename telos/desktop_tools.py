@@ -87,6 +87,8 @@ def tool_args(name, values):
     if values.keys() - fields.keys():
         raise ValueError("Unknown form field")
     args = tool["argv"].copy()
+    if name == "serve" and os.environ.get("TELOS_ACCOUNT_URL"):
+        args.append("--account-url=" + os.environ["TELOS_ACCOUNT_URL"])
     for key, item in fields.items():
         value = values.get(key, item["default"])
         if not isinstance(value, str) or (item["required"] and not value.strip()):

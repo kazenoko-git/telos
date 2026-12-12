@@ -7,13 +7,18 @@
   <link rel="stylesheet" href="studio.css">
   <script src="studio.js" defer></script>
   <script src="tools.js" defer></script>
+  <script src="workspace-tabs.js" defer></script>
+  <script src="hosting.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <img class="logo" src="telos-logo.png" alt="Télos">
-    <span class="product">Desktop</span>
-    <nav id="workspace-tabs" aria-label="Workspaces"></nav>
+    <nav id="workspace-tabs" aria-label="Workspace tabs" role="tablist"></nav>
+    <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)">+</button>
+    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab">•••</button>
   </header>
+  <main id="launcher" class="launcher" hidden><div><h1>New tab</h1><div id="launcher-tools"></div></div></main>
+  <dialog id="tab-name-dialog"><form method="dialog"><label for="tab-name">Tab name</label><input id="tab-name" maxlength="32"><div class="task-actions"><button value="cancel">Cancel</button><button value="apply" class="accent">Rename</button></div></form></dialog>
   <main id="blueprints-view" hidden>
     <aside class="library" aria-label="Operator library">
       <label for="template">Blueprint</label>
@@ -58,6 +63,11 @@
         <details id="task-log-section" hidden><summary>Details</summary><pre id="task-log"></pre><p id="task-log-path"></p></details>
       </section>
     </div>
+  </main>
+  <main id="hosting-view" class="hosting-view" hidden>
+    <header class="task-title"><div><h1 id="hosting-heading">Accounts</h1><p id="hosting-description"></p></div><button id="hosting-refresh">Refresh</button></header>
+    <p id="hosting-status" class="hosting-status" role="status"></p>
+    <div id="hosting-body" class="hosting-body"></div>
   </main>
 </body>
 </html>

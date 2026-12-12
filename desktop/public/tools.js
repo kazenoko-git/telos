@@ -1,10 +1,11 @@
 const toolResults = new Map();
 const forms = new Map();
-const workspaces = ["Generate", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "Verification", "Blueprints"];
 let desktopTools;
 let activeView = "Generate";
 let activeTool = "generate";
 let runningTool;
+let runningTab;
+const formKey = tool => `${currentTab}:${tool}`;
 let busy = false;
 
 function metric(label, value) {
@@ -141,9 +142,9 @@ function visualization(run) {
 }
 
 function taskResult() {
-  const run = toolResults.get(activeTool);
+  const run = toolResults.get(formKey(activeTool));
   const result = $("task-result");
-  const running = activeTool === runningTool;
+  const running = activeTool === runningTool && currentTab === runningTab;
   $("task-run").disabled = Boolean(runningTool) || busy;
   $("task-stop").hidden = !running;
   $("task-stop").disabled = run?.status === "Stopping";
@@ -164,6 +165,7 @@ function taskResult() {
 }
 
 function taskField(tool, spec, values) {
+  const key = formKey(tool);
   const row = element("div", undefined, `task-field ${spec.kind === "textarea" ? "full" : ""}`);
   const label = element("label", spec.label);
   const input = element(spec.choices.length ? "select" : spec.kind === "textarea" ? "textarea" : "input");
@@ -176,7 +178,7 @@ function taskField(tool, spec, values) {
   if (spec.kind === "number") { input.min = "1"; input.step = "1"; }
   input.required = spec.required;
   input.value = values[spec.key] ?? spec.default;
-  input.addEventListener("input", () => { forms.get(tool)[spec.key] = input.value; });
+  input.addEventListener("input", () => { forms.get(key)[spec.key] = input.value; });
   row.append(label, input);
   if (spec.kind === "path") {
     const browse = element("div", undefined, "browse");
@@ -184,7 +186,7 @@ function taskField(tool, spec, values) {
       browse.append(button(label, async () => {
         try {
           const path = await invoke("pick_tool_path", { folder });
-          if (path) { input.value = path; forms.get(tool)[spec.key] = path; }
+          if (path) { input.value = path; forms.get(key)[spec.key] = path; }
         } catch (error) { $("task-state").textContent = String(error); }
       }));
     }
@@ -196,9 +198,15 @@ function taskField(tool, spec, values) {
 function showTool(name) {
   activeTool = name;
   const tool = desktopTools[name];
-  if (!forms.has(name)) forms.set(name, {});
+  const tab = browserTabs.find(item => item.id === currentTab);
+  if (tab && tab.tool !== name) {
+    tab.tool = name;
+    persistTabs();
+  }
+  const key = formKey(name);
+  if (!forms.has(key)) forms.set(key, {});
   $("task-description").textContent = tool.description;
-  $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(name, spec, forms.get(name))));
+  $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(name, spec, forms.get(key))));
   $("task-form-title").textContent = tool.label;
   $("task-run").textContent = name === "generate" ? "Generate response" :
     name === "serve" ? "Start server" : name === "test" ? "Run checks" : tool.label;
@@ -211,29 +219,34 @@ function showTool(name) {
   taskResult();
 }
 
+function hideWorkspace() {
+  activeView = undefined;
+  for (const id of ["blueprints-view", "task-view", "hosting-view"]) $(id).hidden = true;
+}
+
 function showWorkspace(view) {
   activeView = view;
   const blueprint = view === "Blueprints";
   $("blueprints-view").hidden = !blueprint;
-  $("task-view").hidden = blueprint;
-  for (const item of $("workspace-tabs").children) {
-    const current = item.textContent === view;
-    item.classList.toggle("active", current);
-    item.setAttribute("aria-current", current ? "page" : "false");
-  }
+  if (activeView !== "Accounts") $("hosting-body").replaceChildren();
+  const hosting = view === "Accounts" || view === "Endpoints";
+  $("hosting-view").hidden = !hosting;
+  $("task-view").hidden = blueprint || hosting;
+  if (hosting) { void showHostingView(view); return; }
   if (blueprint) { renderGraph(true); return; }
   $("task-heading").textContent = view;
   const candidates = Object.entries(desktopTools).filter(([, tool]) => tool.view === view);
-  showTool(candidates.find(([key]) => key === activeTool)?.[0] ?? candidates[0][0]);
+  const selectedTool = browserTabs.find(tab => tab.id === currentTab)?.tool;
+  showTool(candidates.find(([key]) => key === selectedTool)?.[0] ?? candidates[0][0]);
 }
 
 async function pollTool() {
   try {
     const run = await invoke("tool_status");
     if (!run) return;
-    toolResults.set(run.name, run);
+    toolResults.set(`${runningTab}:${run.name}`, run);
     runningTool = ["Running", "Stopping"].includes(run.status) ? run.name : undefined;
-    if (activeView !== "Blueprints") taskResult();
+    if (!$("task-view").hidden) taskResult();
     if (runningTool) setTimeout(pollTool, 400);
   } catch (error) {
     runningTool = undefined;
@@ -244,28 +257,30 @@ async function pollTool() {
 
 function installDesktopTools(tools) {
   desktopTools = tools;
-  $("workspace-tabs").replaceChildren(...workspaces.map(view => button(view, () => showWorkspace(view), "tab")));
   $("task-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (busy || runningTool) return;
     const name = activeTool;
+    const tab = currentTab;
+    const key = formKey(name);
     busy = true;
     taskResult();
     try {
-      await invoke("start_tool", { name, fields: forms.get(name) });
+      await invoke("start_tool", { name, fields: forms.get(key) });
       runningTool = name;
-      toolResults.set(name, { name, status: "Running", output: "" });
+      runningTab = tab;
+      toolResults.set(key, { name, status: "Running", output: "" });
       void pollTool();
     } catch (error) {
-      toolResults.set(name, { name, status: "Failed", output: String(error) });
+      toolResults.set(key, { name, status: "Failed", output: String(error) });
     } finally {
       busy = false;
-      if (activeView !== "Blueprints") taskResult();
+      if (!$("task-view").hidden) taskResult();
     }
   });
   $("task-stop").onclick = async () => {
     try { await invoke("stop_tool"); }
     catch (error) { $("task-state").textContent = String(error); }
   };
-  showWorkspace("Generate");
+  installBrowserTabs();
 }

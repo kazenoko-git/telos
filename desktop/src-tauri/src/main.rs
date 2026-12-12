@@ -13,7 +13,7 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
     let python = env::var_os("TELOS_PYTHON").unwrap_or_else(|| "python3".into());
     let mut command = Command::new(python);
     command
-        .args(["-m", "telos", "blueprint"])
+        .arg("-m")
         .args(args)
         .stdin(if input.is_some() {
             Stdio::piped()
@@ -48,7 +48,7 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
 
 #[tauri::command]
 async fn studio() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(|| run_python(&["studio"], None))
+    tauri::async_runtime::spawn_blocking(|| run_python(&["telos", "blueprint", "studio"], None))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -57,14 +57,39 @@ async fn studio() -> Result<Value, String> {
 async fn inspect(source: String, trusted: bool) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let args = if trusted {
-            vec!["inspect", "-", "--trusted-python"]
+            vec!["telos", "blueprint", "inspect", "-", "--trusted-python"]
         } else {
-            vec!["inspect", "-"]
+            vec!["telos", "blueprint", "inspect", "-"]
         };
         run_python(&args, Some(&source))
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn hosting(action: String, fields: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(
+            &["telos.desktop_hosting", &action],
+            Some(&fields.to_string()),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn confirm_hosting(app: AppHandle, message: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .message(message)
+            .title("Télos Hosting")
+            .buttons(MessageDialogButtons::OkCancel)
+            .blocking_show()
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -129,6 +154,8 @@ fn main() {
             studio,
             inspect,
             confirm_python,
+            hosting,
+            confirm_hosting,
             open_blueprint,
             save_blueprint,
             tools::start_tool,
