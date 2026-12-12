@@ -58,13 +58,13 @@ class HostingClient:
             raise HostingError("Sign in to the selected account service first.")
         return cls(url, value["token"])
 
-    def request(self, method, path, data=None):
+    def request(self, method, path, data=None, *, timeout=25):
         payload = None if data is None else json.dumps(data).encode()
         headers = {"Content-Type": "application/json", "User-Agent": "telos-ml/" + __version__}
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         try:
-            with build_opener(_NoRedirect).open(Request(self.url + path, data=payload, headers=headers, method=method), timeout=25) as response:
+            with build_opener(_NoRedirect).open(Request(self.url + path, data=payload, headers=headers, method=method), timeout=timeout) as response:
                 return json.load(response)
         except HTTPError as exc:
             try:
