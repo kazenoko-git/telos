@@ -307,3 +307,11 @@ dialog::backdrop { background: #0a102350; }
   content: ""; position: absolute; right: 12px; top: 35px; width: 5px; height: 5px;
   border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(45deg); pointer-events: none;
 }
+
+.hosting-providers { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+#google-signin { width: min(440px, 90vw); }
+#google-signin h2 { font: 400 27px/1.2 var(--serif); }
+#google-signin-code:not(:empty) {
+  display: block; width: fit-content; padding: 8px 12px; background: var(--tint);
+  color: var(--accent-dark); font: 700 20px ui-monospace, monospace; letter-spacing: .12em;
+}

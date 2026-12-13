@@ -1,6 +1,7 @@
 let hostingGeneration = 0;
 let hostingSession;
 let hostingAuthBusy = false;
+let googleSignInPending = false;
 let renderedHostingView;
 let hostingTabs = new WeakMap();
 
@@ -116,6 +117,65 @@ function hostForm(title, actionLabel, listener, canSubmit = () => true) {
   return [form, submit];
 }
 
+async function signInWithGoogle(context) {
+  if (googleSignInPending) return;
+  googleSignInPending = true;
+  const dialog = $("google-signin");
+  const status = $("google-signin-status");
+  const code = $("google-signin-code");
+  const open = $("google-signin-open");
+  let fields;
+  let cancelled = false;
+  let approved = false;
+  const cancel = () => {
+    cancelled = true;
+    if (fields) void hosting("google_cancel", fields).catch(() => {});
+    dialog.close();
+  };
+  $("google-signin-cancel").onclick = cancel;
+  dialog.oncancel = event => { event.preventDefault(); cancel(); };
+  open.disabled = true;
+  code.textContent = "";
+  status.textContent = "Preparing your sign-in code…";
+  dialog.showModal();
+  try {
+    const attempt = await hosting("google_start");
+    fields = { id: attempt.id };
+    if (cancelled) return;
+    code.textContent = attempt.user_code;
+    status.textContent = "Open the browser, sign in with Google, then enter this code on the Télos approval page.";
+    open.disabled = false;
+    open.onclick = async () => {
+      try {
+        if (!(await hosting("google_open", fields)).opened) throw new Error("Could not open the browser.");
+        status.textContent = "Waiting for approval in your browser…";
+      } catch (error) { status.textContent = String(error); }
+    };
+    const deadline = Date.now() + attempt.expires_in * 1000;
+    while (!cancelled && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, attempt.interval * 1000));
+      if (cancelled) return;
+      const result = await hosting("google_poll", fields);
+      if (result.status === "pending") continue;
+      approved = result.status === "approved";
+      break;
+    }
+    if (cancelled && !approved) return;
+    if (!approved) throw new Error("Google sign-in expired or was declined. Try again for a new code.");
+    dialog.close();
+    setHostingSession(undefined);
+    if (activeView === "Accounts" || activeView === "Endpoints") await showHostingView(activeView);
+  } catch (error) {
+    if (!cancelled) {
+      dialog.close();
+      if (hostingViewIsCurrent(context)) hostingStatus(String(error));
+    }
+  } finally {
+    if (fields && !approved) await hosting("google_cancel", fields).catch(() => {});
+    googleSignInPending = false;
+  }
+}
+
 function accountSignIn(context) {
   const [form, submit] = hostForm("Sign in to Télos", "Sign in", async fields => {
     form.elements.password.value = "";
@@ -126,6 +186,9 @@ function accountSignIn(context) {
   const password = hostField(form, "password", "Password", { type: "password", limit: 512 });
   password.autocomplete = "current-password";
   form.append(submit, openWebAccount(context));
+  const providers = element("div", undefined, "hosting-providers");
+  providers.append(hostingButton(context, "Continue with Google", () => signInWithGoogle(context)));
+  form.prepend(providers);
   return form;
 }
 

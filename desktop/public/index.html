@@ -22,6 +22,15 @@
       <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
     </button>
   </header>
+  <dialog id="google-signin" aria-labelledby="google-signin-title">
+    <h2 id="google-signin-title">Continue with Google</h2>
+    <p id="google-signin-status" role="status"></p>
+    <output id="google-signin-code" aria-label="Desktop sign-in code"></output>
+    <div class="task-actions">
+      <button id="google-signin-open" class="accent" disabled>Open browser</button>
+      <button id="google-signin-cancel">Cancel</button>
+    </div>
+  </dialog>
   <dialog id="preferences" aria-labelledby="appearance-title">
     <form method="dialog">
       <h2 id="appearance-title">Appearance</h2>

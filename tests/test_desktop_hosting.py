@@ -104,3 +104,39 @@ def test_desktop_can_sign_in_when_the_saved_service_or_credential_changes(tmp_pa
     for invalid in ("{", "null", '{"url":"https://telos.wingit.tech"}'):
         path.write_text(invalid)
         assert hosting_action("session", {}) == {"account": None}
+
+
+def test_google_sign_in_hides_device_and_session_tokens(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    credentials = tmp_path / "hosting.json"
+    monkeypatch.setenv("TELOS_HOSTING_CREDENTIALS", str(credentials))
+    origin = "https://account.example"
+    token = "tls_session_" + "c" * 64
+    requests = {}
+    states = iter(("pending", "approved"))
+    opened = []
+
+    def request(client, method, path, data, *, timeout):
+        requests[path] = data
+        if path.endswith("/start"):
+            return {"verification_uri": origin + "/api/desktop/google/verify",
+                    "user_code": "ABCD-1234", "expires_in": 600, "interval": 5}
+        return {"status": next(states), "token": token}
+
+    monkeypatch.setattr(HostingClient, "request", request)
+    monkeypatch.setattr("telos.desktop_hosting.webbrowser.open", lambda url: not opened.append(url))
+    start = hosting_action("google_start", {}, origin)
+    assert set(start) == {"id", "user_code", "expires_in", "interval"}
+    assert start["user_code"] == "ABCD-1234"
+    fields = {"id": start["id"]}
+    assert hosting_action("google_open", fields, origin) == {"opened": True}
+    assert opened == [origin + "/api/desktop/google/verify"]
+    assert hosting_action("google_poll", fields, origin) == {"status": "pending"}
+    assert not credentials.exists()
+    assert hosting_action("google_poll", fields, origin) == {"status": "approved"}
+    assert HostingClient.saved(origin).token == token
+    assert credentials.stat().st_mode & 0o077 == 0
+    device_code = requests["/api/desktop/google/poll"]["device_code"]
+    assert requests["/api/desktop/google/start"]["device_hash"] == sha256(device_code.encode()).hexdigest()
+    assert hosting_action("google_poll", fields, origin) == {"status": "closed"}
