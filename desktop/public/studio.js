@@ -432,7 +432,12 @@ function renderLibrary() {
   $("operators").replaceChildren(...Object.entries(catalog).filter(([key, spec]) =>
     `${key} ${spec.label}`.toLowerCase().includes(query)).map(([key, spec]) => {
     const item = button("", () => createNode(key), "operator");
-    item.append(element("span", key.slice(0, 2)), element("strong", spec.label));
+    const glyph = { linear: "Wx", gelu: "Φ", relu: "⌞", layer_norm: "σ", embedding: "E",
+      conv2d: "⊛", max_pool2d: "⊞", flatten: "≡", reshape: "⤢", attention: "QK",
+      gru: "↻", dropout: "⋯", add: "+", concat: "∥", custom: "{}" };
+    const symbol = element("span", glyph[key] || "◇");
+    symbol.setAttribute("aria-hidden", "true");
+    item.append(symbol, element("strong", spec.label));
     return item;
   }));
 }
