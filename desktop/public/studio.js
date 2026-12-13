@@ -9,6 +9,7 @@ let pendingPreview;
 let undoHistory = [];
 let redoHistory = [];
 let undoButton, redoButton, historyControls;
+let templateKey = "residual";
 const historyLimit = 50;
 const sizes = { width: 210, height: 75 };
 const coordinates = [[35, 125], [35, 223], [35, 321], [278, 321], [278, 419]];
@@ -352,7 +353,7 @@ function changed() {
 }
 
 function graphSnapshot() {
-  return { graph: clone(graph), selected };
+  return { graph: clone(graph), selected, templateKey };
 }
 
 function editGraph(apply, refreshInspector = false) {
@@ -383,6 +384,7 @@ function moveHistory(from, to, message) {
   const snapshot = from.pop();
   graph = snapshot.graph;
   selected = snapshot.selected;
+  templateKey = snapshot.templateKey;
   cancelSourcePick();
   refreshGraph();
   status(message);
@@ -390,6 +392,7 @@ function moveHistory(from, to, message) {
 
 function refreshGraph() {
   $("name").value = graph.name ?? "Untitled architecture";
+  $("template").value = templateKey;
   changed();
   renderInspector();
   updateHistoryControls();
@@ -465,13 +468,14 @@ function readGraph(value) {
   return result;
 }
 
-function setGraph(value) {
+function setGraph(value, template = "") {
   const next = readGraph(value);
   if (jsonEdited) clearPreview();
   jsonEdited = false;
   const load = () => {
     graph = next;
     selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
+    templateKey = template;
   };
   if (graph) editGraph(load, true);
   else {
@@ -479,6 +483,7 @@ function setGraph(value) {
     refreshGraph();
   }
   $("name").value = graph.name ?? "Untitled architecture";
+  $("template").value = templateKey;
   syncGraphDraft();
   renderGraph(true);
 }
@@ -526,13 +531,14 @@ function renderReport(report) {
 
 function captureBlueprintWorkspace() {
   if (!graph) return;
+  commitGraphName();
   if (pickingSource) status("Ready");
   cancelSourcePick();
   cancelPendingPreview();
   return {
     graph, selected, zoom, report: lastReport, language, drafts: { ...drafts },
     jsonEdited,
-    undoHistory, redoHistory, code: !$("code-view").hidden, template: $("template").value,
+    undoHistory, redoHistory, code: !$("code-view").hidden, templateKey,
     status: $("status").textContent, failed: $("status").classList.contains("failed"),
   };
 }
@@ -543,7 +549,7 @@ function restoreBlueprintWorkspace(saved) {
   zoom = saved?.zoom ?? 1;
   undoHistory = saved?.undoHistory ?? [];
   redoHistory = saved?.redoHistory ?? [];
-  $("template").value = saved?.template ?? "residual";
+  templateKey = saved?.templateKey ?? "residual";
   drafts.json = saved?.drafts.json ?? JSON.stringify(graph, null, 2);
   drafts.python = saved?.drafts.python ?? pythonStarter;
   jsonEdited = Boolean(saved?.jsonEdited);
@@ -563,8 +569,14 @@ function visibleSource() {
   };
 }
 
+function commitGraphName() {
+  const name = $("name").value;
+  if (name !== (graph.name ?? "Untitled architecture")) editGraph(() => { graph.name = name; });
+}
+
 async function testForwardPass() {
   if (pendingPreview) return;
+  commitGraphName();
   const { source, python } = visibleSource();
   const request = { generation };
   const current = () => request === pendingPreview && request.generation === generation;
@@ -603,14 +615,17 @@ function installHandlers() {
   redoButton.title = "Redo graph edit (⌘⇧Z or Ctrl+Shift+Z)";
   historyControls.append(undoButton, redoButton);
   $("graph-view").after(historyControls);
-  $("template").addEventListener("change", event => setGraph(templates[event.target.value]));
+  $("template").addEventListener("change", event => {
+    const key = event.target.value;
+    setGraph(templates[key], key);
+  });
   $("new").onclick = () => setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
   $("filter").addEventListener("input", renderLibrary);
   $("add-input").onclick = () => editGraph(() => {
     selected = nextId("input", [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
     graph.inputs[selected] = { shape: [2, 64], dtype: "float32" };
   }, true);
-  $("name").addEventListener("change", event => editGraph(() => { graph.name = event.target.value; }));
+  $("name").addEventListener("change", commitGraphName);
   $("fit").onclick = () => renderGraph(true);
   $("code-tab").onclick = () => { if ($("code-view").hidden) showCode(true); };
   $("graph-tab").onclick = () => showCode(false);
@@ -645,6 +660,7 @@ function installHandlers() {
     } catch (error) { if (request === generation) status(String(error), true); }
   };
   $("save").onclick = async () => {
+    commitGraphName();
     const request = generation;
     try {
       if (await invoke("save_blueprint", visibleSource()) && request === generation) {
@@ -681,6 +697,10 @@ async function init() {
     const schema = await invoke("studio");
     catalog = schema.operators;
     templates = schema.examples;
+    const placeholder = element("option", "Choose a template");
+    placeholder.value = "";
+    placeholder.disabled = true;
+    $("template").append(placeholder);
     for (const [key, blueprint] of Object.entries(templates)) {
       const option = element("option", blueprint.name);
       option.value = key;
@@ -688,7 +708,7 @@ async function init() {
     }
     installHandlers();
     renderLibrary();
-    setGraph(templates.residual);
+    setGraph(templates.residual, "residual");
     installDesktopTools(schema.tools);
     status("Ready");
   } catch (error) { status(String(error), true); $("task-description").textContent = String(error); }
