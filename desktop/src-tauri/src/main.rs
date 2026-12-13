@@ -140,7 +140,32 @@ async fn save_blueprint(app: AppHandle, source: String, python: bool) -> Result<
     .map_err(|error| error.to_string())?
 }
 
+// Finder launches local debug bundles without the CLI's interpreter and workspace.
+#[cfg(all(debug_assertions, target_os = "macos"))]
+fn configure_local_bundle() {
+    if env::var_os("TELOS_PYTHON").is_some() || env::var_os("TELOS_WORKSPACE").is_some() {
+        return;
+    }
+    let desktop = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let Ok(executable) = env::current_exe() else {
+        return;
+    };
+    if !executable.starts_with(desktop.join("target/debug/bundle/macos")) {
+        return;
+    }
+    let Some(project) = desktop.parent().and_then(|path| path.parent()) else {
+        return;
+    };
+    let python = project.join(".venv/bin/python");
+    if python.is_file() && project.join("telos/desktop.py").is_file() {
+        env::set_var("TELOS_PYTHON", python);
+        env::set_var("TELOS_WORKSPACE", project);
+    }
+}
+
 fn main() {
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    configure_local_bundle();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(tools::ToolSession::default())
