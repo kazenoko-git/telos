@@ -34,8 +34,21 @@ function showResearch(tab) {
   if (tab.research) return $("research-view").replaceChildren(tab.research);
   const root = tab.research = element("div");
   $("research-view").replaceChildren(root);
-  root.append(element("h1", "Research assistant"), element("p",
-    "Compare local JSON or JSONL snapshots. Files stay in this tab. Reload a log to check newer steps."));
+  root.append(element("h1", "Research assistant"));
+  const controls = element("nav", "", "research-nav");
+  const compare = element("section");
+  compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this tab."));
+  const panels = { "Live run": livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
+  root.append(controls, ...Object.values(panels));
+  for (const [title,panel] of Object.entries(panels)) {
+    const choice = button(title, () => {
+      for (const other of Object.values(panels)) other.hidden = other !== panel;
+      for (const item of controls.children) item.setAttribute("aria-pressed", item === choice);
+      panel.refresh?.();
+    });
+    controls.append(choice);
+  }
+  controls.firstChild.click();
   const grid = element("section", "", "trials");
   const report = element("section");
   report.setAttribute("aria-live", "polite");
@@ -101,6 +114,155 @@ function showResearch(tab) {
     card.append(element("h2", title),file,output);
     grid.append(card);
   }
-  root.append(grid, report, budget);
+  compare.append(grid, report, budget);
   update();
 }
+
+function researchField(parent, name, initial, type = "number") {
+  const label = element("label", name);
+  const input = element("input");
+  input.type = type;
+  input.value = initial;
+  label.append(input);
+  parent.append(label);
+  return input;
+}
+
+function hardwarePanel() {
+  const panel = element("section", "", "research-budget");
+  panel.append(element("h2", "Dense transformer · full training"));
+  const size = researchField(panel, "Target parameters", "50M", "text");
+  const context = researchField(panel, "Context tokens", 512);
+  const batch = researchField(panel, "Effective batch", 16);
+  const vocab = researchField(panel, "Vocabulary", 8192);
+  const result = element("p");
+  result.setAttribute("role", "status");
+  const gib = bytes => (bytes / 2**30).toFixed(1);
+  const plan = button("Recommend hardware", async () => {
+    plan.disabled = true;
+    result.textContent = "Checking local capacity…";
+    try {
+      const r = await invoke("hardware_advice", {request: {size:size.value, context:context.valueAsNumber,
+        batch:batch.valueAsNumber, vocab:vocab.valueAsNumber}});
+      result.textContent = `Detected ${r.device} · ${gib(r.memory)} GiB. ${r.params.toLocaleString()} parameters.\n` +
+        (r.choice ? `Recommended: ${r.choice} · microbatch ${r.batch_size} × ${r.grad_accum} accumulation = ${r.effective_batch}. Checkpointing ${r.checkpointing ? "on" : "off"}.\nEstimated peak ${gib(r.estimated_peak_bytes)} GiB of ${gib(r.allocation_budget_bytes)} GiB allocation budget.`
+          : "No tested single device fits through 512 GiB. Reduce context or model size.");
+    } catch (error) { result.textContent = String(error); }
+    finally { plan.disabled = false; }
+  }, "accent");
+  panel.oninput = () => { result.textContent = ""; };
+  panel.append(plan,result,element("p","Capacity estimate using the MLX memory model, a 60% ceiling and 1 GiB reserve. Other devices are approximate. Verify throughput with Benchmarks."));
+  return panel;
+}
+
+function budgetPanel() {
+  const panel = element("section", "", "research-budget");
+  panel.append(element("h2","Shared Desktop session limit"));
+  const rate = researchField(panel,"USD per hour","");
+  const limit = researchField(panel,"Total USD","");
+  const meter = element("p");
+  const message = element("p");
+  message.setAttribute("role","status");
+  async function change(action) {
+    try {
+      const data = await invoke("research_budget", {action,rate:rate.valueAsNumber || null,limit:limit.valueAsNumber || null});
+      meter.textContent = budgetSummary(data);
+      message.textContent = action === "set" ? "New limit active." : "Limit removed.";
+    } catch (error) { message.textContent = String(error); }
+  }
+  panel.refresh = async () => {
+    try { meter.textContent = budgetSummary(await invoke("research_budget",{action:"status"})); }
+    catch (error) { meter.textContent = String(error); }
+  };
+  panel.append(button("Set / reset limit",()=>change("set"),"accent"),meter,
+    element("p","Applies across local jobs launched from Desktop tool forms until app exit. At the cutoff the process is killed immediately. Unsaved progress can be lost. External logs, hosted endpoints and independently billed resources are outside this limit."),
+    button("Remove limit",()=>change("clear")),message);
+  return panel;
+}
+
+function budgetSummary(data) {
+  return data ? `$${(data.rate*data.seconds/3600).toFixed(4)} left of $${data.limit} at $${data.rate}/h · ${Math.floor(data.seconds)} s remaining` : "No session limit";
+}
+
+function liveRows(text) {
+  const rows = [];
+  for (const line of text.split(/[\r\n]+/)) {
+    if (line.trimStart().startsWith("{")) {
+      try { rows.push(JSON.parse(line)); } catch { /* partial record */ }
+      continue;
+    }
+    const row = {};
+    for (const [key, pattern] of Object.entries({
+      step:/\bstep\s*[:=]?\s*(\d+)/i, loss:/\bloss\s*[:=]\s*([-+.\deE]+)/i,
+      tokens_per_second:/([\d,.]+)\s*tok\/s/i, zero_advantage_fraction:/zero_advantage_fraction\s*[:=]\s*([.\d]+)/i
+    })) {
+      const match = line.match(pattern);
+      if (match) row[key] = Number(match[1].replaceAll(",",""));
+    }
+    if (Object.keys(row).length) rows.push(row);
+  }
+  return rows;
+}
+
+function livePanel() {
+  const panel = element("section", "", "live-panel");
+  const heading = element("h2");
+  const meter = element("p");
+  const metrics = element("div","","live-metrics");
+  const notes = element("p");
+  const tail = element("pre");
+  const error = element("p");
+  const actions = element("div","","research-nav");
+  const back = button("Follow Desktop",()=>refresh("close"));
+  actions.append(button("Follow log…",()=>refresh("open")),back);
+  panel.append(heading,meter,metrics,notes,actions,error,tail);
+  let revision = 0;
+  async function refresh(action="status") {
+    const version = ++revision;
+    try {
+      const watched = await invoke("research_log",{action});
+      if (action === "open" && !watched) return;
+      const run = watched || await invoke("tool_status",{knownLength:null});
+      const budget = await invoke("research_budget",{action:"status"});
+      if (version !== revision) return;
+      error.textContent = "";
+      meter.textContent = budgetSummary(budget);
+      back.hidden = !watched;
+      heading.textContent = run ? run.name + " · " + run.status : "Waiting for a run";
+      tail.textContent = run ? run.output.slice(-1800) : "Start a Desktop tool or select a growing JSONL or text log. All Research tabs follow the same source.";
+      tail.scrollTop = tail.scrollHeight;
+      const rows = liveRows(run?.output || "");
+      metrics.replaceChildren();
+      notes.textContent = "";
+      for (const [key,label] of [["step","Step"],["loss","Loss"],["tokens_per_second","Tokens / s"],["zero_advantage_fraction","Zero advantage"]]) {
+        const values = rows.map(row=>row[key]).filter(Number.isFinite).slice(-48);
+        if (!values.length) continue;
+        const box = element("div",label);
+        box.append(element("strong",String(values.at(-1))));
+        const min = Math.min(...values), span = Math.max(...values)-min || 1;
+        const bars = element("div","","live-bars");
+        for (const value of values) {
+          const bar = element("i");
+          bar.style.height = (10 + 90*(value-min)/span) + "%";
+          bar.title = String(value);
+          bars.append(bar);
+        }
+        box.append(bars);
+        metrics.append(box);
+      }
+      if (rows.some(row=>Number.isFinite(row.loss) || Number.isFinite(row.zero_advantage_fraction)))
+        notes.textContent = readTrial(JSON.stringify(rows)).notes.join(" ");
+      if (/\bloss\s*[:=]\s*[-+]?(nan|inf)|out of memory/i.test(run?.output || ""))
+        notes.textContent += " Check the log for non-finite loss or exhausted memory.";
+    } catch (e) { error.textContent = String(e); }
+  }
+  panel.refresh = refresh;
+  return panel;
+}
+
+// One poller for the visible workspace, regardless of open or closed tab count.
+setInterval(() => {
+  if (activeView === "Research assistant") {
+    $("research-view").querySelector("section:not([hidden])")?.refresh?.();
+  }
+}, 1200);
