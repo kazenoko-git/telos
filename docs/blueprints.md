@@ -102,3 +102,29 @@ URL, check connectivity, change sharing, or send a short prompt to an
 online endpoint. **Serve from this computer** opens a Serve tab with the
 model ID and reserved tunnel name filled in. Select your local checkpoint
 before starting it.
+
+## Research assistant
+
+Open **+ → Research assistant**. The four panels share the current Desktop session.
+
+- **Live run** follows Desktop tool output. Choose **Follow log** to monitor a
+  local JSONL or text file instead. Choose **Follow Desktop** to release it.
+  All Research tabs use the same source. The visible monitor samples the last
+  90 KB about every 1.2 seconds and plots up to 48 values per metric. Reopen
+  the file if the writer replaces it. Two consecutive loss increases or a
+  zero-advantage fraction of at least 0.5 trigger review suggestions.
+- **Hardware** estimates full training for a dense transformer with tied
+  embeddings. It tests local capacity first and then single-device memory
+  tiers. The MLX estimate reserves at least 1 GiB below a 60% memory ceiling
+  and preserves effective batch through accumulation. Use Benchmarks to
+  measure performance before committing to hardware.
+- **Compare** imports two snapshots and estimates four trials in A/B/B/A
+  order. Its forecast does not set a limit.
+- **Budget** sets a shared time allowance for subsequent Desktop tool jobs
+  based on total USD divided by USD per hour. Idle time does not count.
+  The native watchdog stops the job without waiting for a checkpoint,
+  reserving 100 ms for shutdown. Less than one second left blocks new jobs.
+  Resetting replaces the allowance. Changes require an idle runner. Exiting
+  Desktop clears the allowance. The limit does not control external jobs,
+  hosted API charges, billing minimums or charges for an allocated machine
+  that remains online. Use provider controls for those costs.
