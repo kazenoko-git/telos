@@ -105,7 +105,10 @@ before starting it.
 
 ## Research assistant
 
-Open **+ → Research assistant**. The four panels share the current Desktop session.
+Use **Research** in the top toolbar to open the optional side panel beside
+any workspace. It follows the active tab. Close it with **×** or the same
+toolbar button to reclaim the full window. Closing the panel leaves the
+job and session limit running.
 
 - **Live run** follows Desktop tool output. Choose **Follow log** to monitor a
   local JSONL or text file instead. Choose **Follow Desktop** to release it.

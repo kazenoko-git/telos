@@ -238,17 +238,21 @@ function taskField(spec, state) {
   return row;
 }
 
-function showTool(name) {
+function refreshTaskBudget() {
   const budget = $("task-budget");
   budget.hidden = true;
   invoke("research_budget", {action: "status"}).then(data => {
     if (!data) return;
-    budget.textContent = "Session limit at open · " + budgetSummary(data) + ". Jobs stop immediately at the cutoff.";
+    budget.textContent = "Session limit · " + budgetSummary(data) + ". Jobs stop immediately at the cutoff.";
     budget.hidden = false;
   }).catch(() => {
     budget.textContent = "Unable to read the session limit. Check Research assistant → Budget.";
     budget.hidden = false;
   });
+}
+
+function showTool(name) {
+  refreshTaskBudget();
   activeTool = name;
   const tool = desktopTools[name];
   const tab = browserTabs.find(item => item.id === currentTab);
@@ -303,6 +307,7 @@ function updateRunningTask(task, run) {
   if (!["Starting", "Running", "Stopping"].includes(run.status)) {
     state.finishedAt = performance.now();
     runningTask = undefined;
+    refreshTaskBudget();
     state.notice = undefined;
   }
   refreshTabActivity(task.tab);

@@ -180,6 +180,7 @@ function budgetPanel() {
     try {
       const data = await invoke("research_budget", {action,rate:rate.valueAsNumber || null,limit:limit.valueAsNumber || null});
       meter.textContent = budgetSummary(data);
+      refreshTaskBudget();
       message.textContent = action === "set" ? "New limit active." : "Limit removed.";
     } catch (error) { message.textContent = String(error); }
   }
