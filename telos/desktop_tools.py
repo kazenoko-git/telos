@@ -38,7 +38,10 @@ TOOLS = {
     },
     "pretrain": {
         "label": "Pretrain", "view": "Training", "description": "Start a model pretraining run and inspect its progress.",
-        "fields": [field("config", "Training configuration", kind="path", required=True), ENGINE],
+        "fields": [field("config", "Training configuration", kind="path", required=True), ENGINE,
+                   field("mlx-log-every", "MLX diagnostics interval (steps)", kind="number"),
+                   field("warmup-steps", "Warmup steps", kind="number"),
+                   field("max-steps", "Step limit", kind="number")],
         "argv": ["pretrain"],
     },
     "posttrain": {

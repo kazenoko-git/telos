@@ -244,6 +244,11 @@ def train(
         if value and Path(value).is_file():
             cfg["data"][key] = str(Path(value).resolve())
 
+    if kwargs.get("mlx_log_every") is not None:
+        if cfg["_backend"] != "mlx" or kwargs["mlx_log_every"] < 1:
+            raise ValueError("MLX diagnostics require MLX and a positive interval")
+        cfg["training"]["mlx_log_every"] = kwargs["mlx_log_every"]
+
     backend = cfg["_backend"]
     device = cfg["_device"]
     dev_count = cfg.get("_device_count", 1)
@@ -477,6 +482,7 @@ def main():
     # Training Dynamics & Checkpoints
     parser.add_argument("--seq-len", type=int, default=512, help="Context sequence length")
     parser.add_argument("--max-steps", type=int, default=None, help="Maximum training steps override")
+    parser.add_argument("--mlx-log-every", type=int, help="Log MLX metrics every N steps, including MDLM timestep weights")
     parser.add_argument("--max-lr", type=float, default=None, help="Peak learning rate override")
     parser.add_argument("--min-lr", type=float, default=None, help="Floor learning rate override")
     parser.add_argument("--warmup-steps", type=int, default=None, help="Warmup steps override")
@@ -559,6 +565,7 @@ def main():
             hardware=args.hardware,
             devices=args.devices,
             max_steps=args.max_steps,
+            mlx_log_every=args.mlx_log_every,
             max_lr=args.max_lr,
             min_lr=args.min_lr,
             warmup_steps=args.warmup_steps,

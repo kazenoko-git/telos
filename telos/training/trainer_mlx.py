@@ -612,7 +612,10 @@ class UnifiedMLXTrainer:
         from .benchmark_timing import BenchmarkTimer
         benchmark_timer = BenchmarkTimer(mx.synchronize) if benchmark else None
 
+        diagnostic_interval = self.t_cfg.get("mlx_log_every")
         for step in range(resume_step + 1, max_steps + 1):
+            log_step = step % (diagnostic_interval or 50) == 0 or step in (1, max_steps)
+            diagnostic_times = [] if diagnostic_interval and log_step and self.paradigm == "mdlm" else None
             if benchmark_timer is not None:
                 benchmark_timer.begin()
 
@@ -649,6 +652,8 @@ class UnifiedMLXTrainer:
                     batch_seqs = mx.array(batch_slice, dtype=mx.int32)
                     if self.paradigm in ["mdlm", "undlm"]:
                         t_vals = self._sample_beta_timesteps(bs)
+                        if diagnostic_times is not None:
+                            diagnostic_times.append(t_vals)
                         yield (batch_seqs, t_vals)
                     elif self.paradigm == "corosred" and (getattr(self, "is_unified", False) or self.phase == "UNIFIED"):
                         yield (batch_seqs, alpha_mx, beta_mx, gamma_mx, blend_mx)
@@ -669,7 +674,7 @@ class UnifiedMLXTrainer:
                                                  benchmark_timer.latencies, bs, grad_accum)
                     return
 
-            if step % 50 == 0 or step == 1 or step == max_steps or (benchmark and step % 10 == 0):
+            if log_step or (benchmark and step % 10 == 0):
                 training_step.synchronize()
                 avg_loss_val = accum_loss.item() / grad_accum
                 avg_ce_val = accum_ce.item() / grad_accum
@@ -688,6 +693,9 @@ class UnifiedMLXTrainer:
                     log_msg = f"  [{self.paradigm.upper()}] Step {step:>6d}/{max_steps} | Loss: {avg_loss_val:>6.4f} | CE: {avg_ce_val:>5.3f} | LR: {lr:.2e} | {sps:>5.1f} st/s | {tps:>9,.0f} tok/s | {mem_str}"
                 if not benchmark:
                     log_msg += f" | ETA: {eta_mins:>4.1f}m"
+                if diagnostic_times:
+                    weights = 1.0 / mx.clip(mx.concatenate(diagnostic_times), 1e-3, 1.0)
+                    log_msg += f" | Mean 1/t: {mx.mean(weights).item():.4f} | Max 1/t: {mx.max(weights).item():.4f}"
                 print(log_msg, flush=True)
 
             save_interval = self.c_cfg.get("save_every_steps", 1000)
