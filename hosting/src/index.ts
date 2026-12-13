@@ -4,6 +4,7 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { account, body, hash, inferenceAccount, limitAuth, now, passwordHash, sameOrigin, secret, text, requireVerified, issueSession, type AppEnv } from "./auth";
 import { connect, originHost, ownedHost, type Host } from "./tunnels";
 
+import { desktopGoogle } from "./desktop-google";
 import { oauth } from "./oauth";
 import { recovery, sendAction } from "./recovery";
 
@@ -64,6 +65,7 @@ for (const action of ["signup", "login"]) {
 
 app.route("/api", recovery);
 app.route("/api/auth", oauth);
+app.route("/api/desktop/google", desktopGoogle);
 
 app.use("/api/*", async (c, next) => {
   c.set("account", await account(c));

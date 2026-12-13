@@ -2,6 +2,7 @@ import { SignJWT, generateKeyPair, exportJWK } from "jose";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, afterEach, expect, it, vi } from "vitest";
 import app from "../src/index";
+import desktopSchema from "../migrations/0005_desktop_google.sql?raw";
 import oauthSchema from "../migrations/0004_social_signin.sql?raw";
 import recoverySchema from "../migrations/0003_account_recovery.sql?raw";
 import schema from "../migrations/0001_accounts.sql?raw";
@@ -32,14 +33,14 @@ async function createKey(token: string) {
 let googlePrivate: CryptoKey;
 let googleJwk: Record<string, unknown>;
 beforeAll(async () => {
-  await env.DB.exec((schema + recoverySchema + oauthSchema).replace(/\n/g, " "));
+  await env.DB.exec((schema + recoverySchema + oauthSchema + desktopSchema).replace(/\n/g, " "));
   const keys = await generateKeyPair("RS256", { extractable: true });
   googlePrivate = keys.privateKey;
   googleJwk = { ...await exportJWK(keys.publicKey), kid: "fixture-google", alg: "RS256", use: "sig" };
 });
 beforeEach(async () => {
   vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "fixture-email" });
-  await env.DB.batch(["oauth_flows", "oauth_identities", "account_actions", "sessions", "api_keys", "hosts", "accounts", "auth_limits"].map(table => env.DB.prepare("DELETE FROM " + table)));
+  await env.DB.batch(["desktop_google_flows", "oauth_flows", "oauth_identities", "account_actions", "sessions", "api_keys", "hosts", "accounts", "auth_limits"].map(table => env.DB.prepare("DELETE FROM " + table)));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -538,4 +539,47 @@ it("serves the Télos logo from the account asset path", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get("Content-Type")).toBe("image/png");
   expect(assets).toHaveBeenCalledOnce();
+});
+
+it("exchanges Google browser approval for exactly one Desktop session", async () => {
+  const base = "/api/desktop/google";
+  const device_code = "a".repeat(64);
+  const device_hash = await hash(device_code);
+  const started = await call(base + "/start", "POST", { device_hash });
+  expect(started.status).toBe(200);
+  const { user_code, verification_uri } = await started.json<{user_code: string; verification_uri: string}>();
+  expect(verification_uri).toBe(origin + base + "/verify");
+  const poll = (code = device_code) => call(base + "/poll", "POST", { device_code: code });
+  expect(await (await poll()).json()).toEqual({ status: "pending" });
+  expect(await (await poll(device_hash)).json()).toEqual({ status: "expired" });
+
+  const flow = await startOAuth("google", undefined, "desktop");
+  await googleMock(flow);
+  const callback = await callbackOAuth("google", flow);
+  expect(callback.headers.get("location")).toBe(base + "/verify");
+  const browserToken = sessionFrom(callback);
+  const proof = callback.headers.get("set-cookie")!.match(/__Host-telos_desktop_google=([^;,\s]+)/)![1];
+  const cookie = "__Host-telos_session=" + browserToken;
+  const approve = (headers: Record<string, string>) => app.fetch(new Request(origin + base + "/approve", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ user_code }),
+  }), env);
+  expect((await approve({Cookie: cookie})).status).toBe(401);
+  const approvedCookie = cookie + "; __Host-telos_desktop_google=" + proof;
+  expect((await approve({Cookie: approvedCookie, Origin: "https://other.invalid"})).status).toBe(403);
+  expect((await approve({Cookie: approvedCookie})).status).toBe(200);
+  const results = await Promise.all([poll(), poll()]);
+  const payloads = await Promise.all(results.map(response => response.json<{status:string; token?:string}>()));
+  expect(payloads.map(result => result.status).sort()).toEqual(["approved", "expired"]);
+  const token = payloads.find(result => result.status === "approved")!.token!;
+  expect(token).not.toBe(browserToken);
+  expect(await (await call("/api/me", "GET", undefined, token)).json()).toMatchObject({email:"fixture@gmail.com"});
+});
+
+it("cancels a Desktop Google request with the device secret", async () => {
+  const base = "/api/desktop/google";
+  const device_code = "b".repeat(64);
+  expect((await call(base + "/start", "POST", { device_hash: await hash(device_code) })).status).toBe(200);
+  expect(await (await call(base + "/cancel", "POST", { device_code })).json()).toEqual({status:"cancelled"});
+  expect(await (await call(base + "/poll", "POST", { device_code })).json()).toEqual({status:"expired"});
 });

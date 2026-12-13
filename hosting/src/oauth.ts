@@ -3,11 +3,12 @@ import { HTTPException } from "hono/http-exception";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { account, body, hash, issueSession, limitAuth, now, sameOrigin, secret, type AppEnv } from "./auth";
+import { desktopGoogleCookie } from "./desktop-google";
 import { sendAction } from "./recovery";
 
 type Provider = "google" | "github";
 type Identity = { subject: string; email: string; verified: boolean };
-type Flow = { provider: Provider; verifier: string; nonce: string; account_id: string | null; session_hash: string | null; credential_salt: string | null };
+type Flow = { desktop: number; provider: Provider; verifier: string; nonce: string; account_id: string | null; session_hash: string | null; credential_salt: string | null };
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const flowCookie = "__Host-telos_oauth";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "Lax" as const, path: "/", maxAge: 600 };
@@ -75,7 +76,8 @@ oauth.post("/:provider/start", async c => {
   const kind = provider(c.req.param("provider"));
   const { id, callback } = config(c.env, kind);
   const data = await body(c);
-  if (data.intent !== "login" && data.intent !== "link") throw new HTTPException(400, { message: "Choose login or link." });
+  const desktop = data.intent === "desktop" && kind === "google";
+  if (data.intent !== "login" && data.intent !== "link" && !desktop) throw new HTTPException(400, { message: "Choose login or link." });
   let accountId: string | null = null, sessionHash: string | null = null, salt: string | null = null;
   if (data.intent === "link") {
     const owner = await account(c);
@@ -90,8 +92,8 @@ oauth.post("/:provider/start", async c => {
   // Expired state rows contain short-lived PKCE material; remove them on each new flow.
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM oauth_flows WHERE expires_at<=?").bind(now()),
-    c.env.DB.prepare("INSERT INTO oauth_flows(state_hash,browser_hash,provider,verifier,nonce,account_id,session_hash,credential_salt,expires_at) VALUES(?,?,?,?,?,?,?,?,?)")
-      .bind(await hash(state), await hash(browser), kind, verifier, nonce, accountId, sessionHash, salt, now()+600),
+    c.env.DB.prepare("INSERT INTO oauth_flows(state_hash,browser_hash,provider,verifier,nonce,account_id,session_hash,credential_salt,expires_at,desktop) VALUES(?,?,?,?,?,?,?,?,?,?)")
+      .bind(await hash(state), await hash(browser), kind, verifier, nonce, accountId, sessionHash, salt, now()+600, Number(desktop)),
   ]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   const challenge = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -106,7 +108,7 @@ oauth.get("/:provider/callback", async c => {
   const state = c.req.query("state") || "";
   const browser = getCookie(c, flowCookie) || "";
   if (!/^[a-f0-9]{64}$/.test(state) || !/^[a-f0-9]{64}$/.test(browser)) return c.redirect("/account#auth_error=invalid_state");
-  const flow = await c.env.DB.prepare("DELETE FROM oauth_flows WHERE state_hash=? AND browser_hash=? AND provider=? AND expires_at>? RETURNING provider,verifier,nonce,account_id,session_hash,credential_salt")
+  const flow = await c.env.DB.prepare("DELETE FROM oauth_flows WHERE state_hash=? AND browser_hash=? AND provider=? AND expires_at>? RETURNING provider,verifier,nonce,account_id,session_hash,credential_salt,desktop")
     .bind(await hash(state), await hash(browser), kind, now()).first<Flow>();
   if (!flow) return c.redirect("/account#auth_error=invalid_state");
   deleteCookie(c, flowCookie, { secure: true, path: "/" });
@@ -134,10 +136,7 @@ oauth.get("/:provider/callback", async c => {
       await issueSession(c, flow.account_id);
       return c.redirect("/account#auth_success=linked");
     }
-    if (linked) {
-      await issueSession(c, linked.account_id);
-      return c.redirect("/account#auth_success=signed_in");
-    }
+    if (linked) return await completeLogin(c, linked.account_id, flow.desktop);
     const collision = await c.env.DB.prepare("SELECT id FROM accounts WHERE email=?").bind(identity.email).first();
     if (collision) return c.redirect("/account#auth_error=sign_in_to_link");
     const accountId = crypto.randomUUID(); const salt = secret("");
@@ -147,11 +146,18 @@ oauth.get("/:provider/callback", async c => {
       c.env.DB.prepare("INSERT INTO oauth_identities(provider,subject,account_id,created_at) VALUES(?,?,?,?)")
         .bind(kind, identity.subject, accountId, now()),
     ]);
-    await issueSession(c, accountId);
     if (!identity.verified) await sendAction(c.env, { id: accountId, email: identity.email, salt }, "verify");
-    return c.redirect("/account#auth_success=signed_in");
+    return await completeLogin(c, accountId, flow.desktop);
   } catch {
     // Provider responses, authorization codes, ID tokens and access tokens stay out of logs.
     return c.redirect("/account#auth_error=provider_failed");
   }
 });
+
+
+async function completeLogin(c: Parameters<typeof issueSession>[0], accountId: string, desktop: number) {
+  const session = await issueSession(c, accountId);
+  if (!desktop) return c.redirect("/account#auth_success=signed_in");
+  setCookie(c, desktopGoogleCookie, await hash(session), { ...cookieOptions, sameSite: "Strict" });
+  return c.redirect("/api/desktop/google/verify");
+}
