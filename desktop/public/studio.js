@@ -5,6 +5,7 @@ let catalog, templates, graph, selected, lastReport;
 let zoom = 1;
 let generation = 0;
 let pickingSource;
+let pendingPreview;
 let undoHistory = [];
 let redoHistory = [];
 let undoButton, redoButton, historyControls;
@@ -34,6 +35,7 @@ def build_model():
 `;
 const drafts = { json: "", python: pythonStarter };
 let language = "json";
+let jsonEdited = false;
 
 function element(tag, text, classes) {
   const item = document.createElement(tag);
@@ -316,10 +318,31 @@ function renderInspector() {
   }
 }
 
-function changed() {
+function cancelPendingPreview() {
   generation++;
+  if (!pendingPreview) return;
+  pendingPreview = undefined;
+  $("preview").disabled = false;
+  status("Ready");
+}
+
+function clearPreview() {
+  cancelPendingPreview();
+  if (lastReport) status("Ready");
   lastReport = undefined;
   $("results").hidden = true;
+}
+
+function syncGraphDraft() {
+  if (jsonEdited) return;
+  drafts.json = JSON.stringify(graph, null, 2);
+  if (language === "json") $("source").value = drafts.json;
+  $("apply").textContent = "Apply graph";
+}
+
+function changed() {
+  clearPreview();
+  syncGraphDraft();
   const count = (length, noun) => `${length} ${noun}${length === 1 ? "" : "s"}`;
   $("meta").textContent = [
     count(graph.nodes.length, "operator"), count(Object.keys(graph.inputs).length, "input"),
@@ -444,6 +467,8 @@ function readGraph(value) {
 
 function setGraph(value) {
   const next = readGraph(value);
+  if (jsonEdited) clearPreview();
+  jsonEdited = false;
   const load = () => {
     graph = next;
     selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
@@ -454,15 +479,15 @@ function setGraph(value) {
     refreshGraph();
   }
   $("name").value = graph.name ?? "Untitled architecture";
+  syncGraphDraft();
   renderGraph(true);
 }
 
-function showCode(show, clearJson = true) {
+function showCode(show) {
+  const wasShowingCode = !$("code-view").hidden;
+  if (show !== wasShowingCode) clearPreview();
+  if (pickingSource) status("Ready");
   cancelSourcePick();
-  if (show && clearJson) {
-    drafts.json = JSON.stringify(graph, null, 2);
-    if (language === "json") $("source").value = drafts.json;
-  }
   $("graph-view").hidden = show;
   $("code-view").hidden = !show;
   $("fit").hidden = show;
@@ -475,10 +500,12 @@ function showCode(show, clearJson = true) {
 }
 
 function showLanguage(value) {
+  if (language !== value) clearPreview();
   language = value;
   $("language").value = value;
   $("source").value = drafts[value];
   $("apply").hidden = value === "python";
+  $("apply").textContent = jsonEdited ? "Apply edits" : "Apply graph";
 }
 
 function renderReport(report) {
@@ -499,10 +526,12 @@ function renderReport(report) {
 
 function captureBlueprintWorkspace() {
   if (!graph) return;
+  if (pickingSource) status("Ready");
   cancelSourcePick();
-  generation++;
+  cancelPendingPreview();
   return {
     graph, selected, zoom, report: lastReport, language, drafts: { ...drafts },
+    jsonEdited,
     undoHistory, redoHistory, code: !$("code-view").hidden, template: $("template").value,
     status: $("status").textContent, failed: $("status").classList.contains("failed"),
   };
@@ -517,12 +546,53 @@ function restoreBlueprintWorkspace(saved) {
   $("template").value = saved?.template ?? "residual";
   drafts.json = saved?.drafts.json ?? JSON.stringify(graph, null, 2);
   drafts.python = saved?.drafts.python ?? pythonStarter;
+  jsonEdited = Boolean(saved?.jsonEdited);
   refreshGraph();
   showLanguage(saved?.language ?? "json");
-  showCode(Boolean(saved?.code), false);
+  showCode(Boolean(saved?.code));
   if (saved?.report) renderReport(saved.report);
   if (!saved) renderGraph(true);
   status(saved?.status ?? "Ready", saved?.failed);
+}
+
+function visibleSource() {
+  const code = !$("code-view").hidden;
+  return {
+    source: code ? $("source").value : JSON.stringify(graph, null, 2),
+    python: code && language === "python",
+  };
+}
+
+async function testForwardPass() {
+  if (pendingPreview) return;
+  const { source, python } = visibleSource();
+  const request = { generation };
+  const current = () => request === pendingPreview && request.generation === generation;
+  pendingPreview = request;
+  $("preview").disabled = true;
+  try {
+    const blueprint = python ? undefined : JSON.parse(source);
+    const trusted = python || Array.isArray(blueprint?.nodes) && blueprint.nodes.some(node => node?.op === "custom");
+    if (trusted) {
+      status("Waiting for Python confirmation…");
+      const approved = await invoke("confirm_python");
+      if (!current()) return;
+      if (!approved) { status("Forward pass cancelled"); return; }
+    }
+    status("Building operators and running example tensors…");
+    const report = await invoke("inspect", { source, trusted });
+    if (current()) {
+      renderReport(report);
+      status("Forward pass completed");
+    }
+  } catch (error) {
+    if (current()) status(String(error), true);
+  } finally {
+    if (current()) {
+      pendingPreview = undefined;
+      $("preview").disabled = false;
+    }
+  }
 }
 
 function installHandlers() {
@@ -545,51 +615,44 @@ function installHandlers() {
   $("code-tab").onclick = () => { if ($("code-view").hidden) showCode(true); };
   $("graph-tab").onclick = () => showCode(false);
   $("language").addEventListener("change", event => showLanguage(event.target.value));
-  $("source").addEventListener("input", event => { drafts[language] = event.target.value; });
+  $("source").addEventListener("input", event => {
+    drafts[language] = event.target.value;
+    if (language === "json") {
+      jsonEdited = drafts.json !== JSON.stringify(graph, null, 2);
+      $("apply").textContent = jsonEdited ? "Apply edits" : "Apply graph";
+    }
+    clearPreview();
+  });
   $("apply").onclick = () => {
     try { setGraph(JSON.parse($("source").value)); showCode(false); status("Applied architecture graph"); }
     catch (error) { status(String(error), true); }
   };
   $("open").onclick = async () => {
+    const request = generation;
     try {
       const file = await invoke("open_blueprint");
-      if (!file) return;
+      if (!file || request !== generation) return;
       if (file.python) {
+        clearPreview();
         drafts.python = file.source;
         showLanguage("python");
-        showCode(true, false);
+        showCode(true);
       } else {
         setGraph(JSON.parse(file.source));
         showCode(false);
       }
       status(`Opened ${file.name}`);
-    } catch (error) { status(String(error), true); }
+    } catch (error) { if (request === generation) status(String(error), true); }
   };
   $("save").onclick = async () => {
-    const code = !$("code-view").hidden;
+    const request = generation;
     try {
-      if (await invoke("save_blueprint", { source: code ? $("source").value : JSON.stringify(graph, null, 2), python: code && language === "python" })) {
+      if (await invoke("save_blueprint", visibleSource()) && request === generation) {
         status("Architecture saved");
       }
-    } catch (error) { status(String(error), true); }
+    } catch (error) { if (request === generation) status(String(error), true); }
   };
-  $("preview").onclick = async () => {
-    const code = !$("code-view").hidden;
-    const source = code ? $("source").value : JSON.stringify(graph);
-    const trusted = code && language === "python" || /"op"\s*:\s*"custom"/.test(source);
-    if (trusted && !await invoke("confirm_python")) return;
-    const request = generation;
-    $("preview").disabled = true;
-    status("Building operators and running example tensors…");
-    try {
-      const report = await invoke("inspect", { source, trusted });
-      if (generation === request) {
-        renderReport(report);
-        status("Forward pass completed");
-      }
-    } catch (error) { status(String(error), true); }
-    finally { $("preview").disabled = false; }
-  };
+  $("preview").onclick = testForwardPass;
   window.addEventListener("resize", () => renderGraph(true));
   window.addEventListener("keydown", event => {
     if ($("blueprints-view").hidden || $("graph-view").hidden || event.defaultPrevented) return;
