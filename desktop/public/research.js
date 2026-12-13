@@ -140,6 +140,7 @@ function hardwarePanel() {
   const gib = bytes => (bytes / 2**30).toFixed(1);
   const plan = button("Recommend hardware", async () => {
     plan.disabled = true;
+    for (const field of [size,context,batch,vocab]) field.disabled = true;
     result.textContent = "Checking local capacity…";
     try {
       const r = await invoke("hardware_advice", {request: {size:size.value, context:context.valueAsNumber,
@@ -148,7 +149,10 @@ function hardwarePanel() {
         (r.choice ? `Recommended: ${r.choice} · microbatch ${r.batch_size} × ${r.grad_accum} accumulation = ${r.effective_batch}. Checkpointing ${r.checkpointing ? "on" : "off"}.\nEstimated peak ${gib(r.estimated_peak_bytes)} GiB of ${gib(r.allocation_budget_bytes)} GiB allocation budget.`
           : "No tested single device fits through 512 GiB. Reduce context or model size.");
     } catch (error) { result.textContent = String(error); }
-    finally { plan.disabled = false; }
+    finally {
+      plan.disabled = false;
+      for (const field of [size,context,batch,vocab]) field.disabled = false;
+    }
   }, "accent");
   panel.oninput = () => { result.textContent = ""; };
   panel.append(plan,result,element("p","Capacity estimate using the MLX memory model, a 60% ceiling and 1 GiB reserve. Other devices are approximate. Verify throughput with Benchmarks."));

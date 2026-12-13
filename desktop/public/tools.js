@@ -239,6 +239,16 @@ function taskField(spec, state) {
 }
 
 function showTool(name) {
+  const budget = $("task-budget");
+  budget.hidden = true;
+  invoke("research_budget", {action: "status"}).then(data => {
+    if (!data) return;
+    budget.textContent = "Session limit at open · " + budgetSummary(data) + ". Jobs stop immediately at the cutoff.";
+    budget.hidden = false;
+  }).catch(() => {
+    budget.textContent = "Unable to read the session limit. Check Research assistant → Budget.";
+    budget.hidden = false;
+  });
   activeTool = name;
   const tool = desktopTools[name];
   const tab = browserTabs.find(item => item.id === currentTab);
