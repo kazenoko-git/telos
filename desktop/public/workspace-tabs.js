@@ -13,11 +13,19 @@ const icons = {
 };
 const taskViews = Object.keys(icons);
 const LAUNCHER = "New tab";
-const blueprintTabs = new Map();
 const tabId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join("-");
 let browserTabs = [];
 let currentTab;
 let draggedTab;
+let renameTarget;
+let lastClosedTab;
+
+function tabPanel(view) {
+  if (view === LAUNCHER) return "launcher";
+  if (view === "Blueprints") return "blueprints-view";
+  if (view === "Accounts" || view === "Endpoints") return "hosting-view";
+  return "task-view";
+}
 
 function tabIcon(view) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -31,40 +39,106 @@ function tabIcon(view) {
 }
 
 function persistTabs() {
-  try { localStorage.setItem(TAB_STORAGE, JSON.stringify({ browserTabs, currentTab })); }
+  const layout = browserTabs.map(({ id, view, title, tool }) => ({ id, view, title, tool }));
+  try { localStorage.setItem(TAB_STORAGE, JSON.stringify({ browserTabs: layout, currentTab })); }
   catch { /* The current window still works if storage is unavailable. */ }
+}
+
+function focusBrowserTab() {
+  $("workspace-tabs").querySelector(".selected .browser-select")?.focus();
+}
+
+function moveBrowserTab(id, index, focus = false) {
+  const source = browserTabs.findIndex(tab => tab.id === id);
+  if (source < 0 || index < 0 || index >= browserTabs.length || source === index) return;
+  browserTabs.splice(index, 0, browserTabs.splice(source, 1)[0]);
+  persistTabs();
+  renderBrowserTabs();
+  if (focus) focusBrowserTab();
+}
+
+function refreshTabActivity(tab) {
+  const select = $(`workspace-tab-${tab.id}`);
+  if (!select) return;
+  if (tab.runStatus) {
+    select.parentElement.dataset.runState = tab.runStatus;
+    select.setAttribute("aria-description", `Task status: ${tab.runStatus}`);
+  } else {
+    delete select.parentElement.dataset.runState;
+    select.removeAttribute("aria-description");
+  }
+}
+
+function handleTabKeys(event, tab) {
+  const index = browserTabs.indexOf(tab);
+  if (event.key === "Delete") {
+    event.preventDefault();
+    closeBrowserTab(tab.id, true);
+    return;
+  }
+  if (event.key === "F2") {
+    event.preventDefault();
+    renameBrowserTab(tab);
+    return;
+  }
+  const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+  if (step && event.altKey) {
+    event.preventDefault();
+    moveBrowserTab(tab.id, index + step, true);
+    return;
+  }
+  const target = step ? (index + step + browserTabs.length) % browserTabs.length :
+    event.key === "Home" ? 0 : event.key === "End" ? browserTabs.length - 1 : -1;
+  if (target < 0) return;
+  event.preventDefault();
+  selectBrowserTab(browserTabs[target].id, true);
 }
 
 function renderBrowserTabs() {
   $("workspace-tabs").replaceChildren(...browserTabs.map(tab => {
-    const wrapper = element("div", undefined, `browser-tab ${tab.id === currentTab ? "selected" : ""}`);
+    const selected = tab.id === currentTab;
+    const label = tab.title || tab.view;
+    const wrapper = element("div", undefined, selected ? "browser-tab selected" : "browser-tab");
     wrapper.draggable = true;
     wrapper.dataset.id = tab.id;
-    const select = button("", () => selectBrowserTab(tab.id), "browser-select");
+    const select = button("", () => selectBrowserTab(tab.id, true), "browser-select");
+    select.id = `workspace-tab-${tab.id}`;
+    select.title = label;
+    select.tabIndex = selected ? 0 : -1;
     select.setAttribute("role", "tab");
-    select.setAttribute("aria-selected", String(tab.id === currentTab));
-    select.append(tabIcon(tab.view), element("span", tab.title || tab.view));
-    const close = button("×", () => closeBrowserTab(tab.id), "browser-close");
-    close.setAttribute("aria-label", `Close ${tab.title || tab.view}`);
+    select.setAttribute("aria-selected", String(selected));
+    select.setAttribute("aria-controls", tabPanel(tab.view));
+    select.append(tabIcon(tab.view), element("span", label));
+    select.onkeydown = event => handleTabKeys(event, tab);
+    select.ondblclick = () => renameBrowserTab(tab);
+    const close = button("×", () => closeBrowserTab(tab.id, true), "browser-close");
+    close.tabIndex = selected ? 0 : -1;
+    close.setAttribute("aria-label", `Close ${label}`);
     wrapper.append(select, close);
     wrapper.ondragstart = event => {
       draggedTab = tab.id;
       event.dataTransfer.setData("text/plain", tab.id);
       event.dataTransfer.effectAllowed = "move";
     };
-    wrapper.ondragover = event => event.preventDefault();
+    wrapper.ondragend = () => { draggedTab = undefined; };
+    wrapper.ondragover = event => {
+      if (draggedTab) event.preventDefault();
+    };
     wrapper.ondrop = event => {
       event.preventDefault();
       const source = browserTabs.findIndex(item => item.id === draggedTab);
       const target = browserTabs.findIndex(item => item.id === tab.id);
       if (source < 0 || source === target) return;
-      browserTabs.splice(target, 0, browserTabs.splice(source, 1)[0]);
-      persistTabs();
-      renderBrowserTabs();
+      const bounds = wrapper.getBoundingClientRect();
+      const insertion = target + Number(event.clientX > bounds.left + bounds.width / 2);
+      moveBrowserTab(draggedTab, insertion - Number(source < insertion));
+      draggedTab = undefined;
     };
     return wrapper;
   }));
+  browserTabs.forEach(refreshTabActivity);
   $("rename-tab").disabled = !browserTabs.some(tab => tab.id === currentTab);
+  $("reopen-tab").hidden = !lastClosedTab;
   $("workspace-tabs").querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
@@ -74,88 +148,139 @@ function openBrowserTab(view, defaults) {
   const tab = previous || { id: tabId(), view };
   tab.view = view;
   if (!previous) browserTabs.push(tab);
-  if (defaults) forms.set(`${tab.id}:serve`, defaults);
-  selectBrowserTab(tab.id);
+  if (defaults) Object.assign(taskState(tab, "serve").fields, defaults);
+  selectBrowserTab(tab.id, view !== LAUNCHER, true);
 }
 
-function selectBrowserTab(id) {
-  if (activeView === "Blueprints" && currentTab && graph) {
-    blueprintTabs.set(currentTab, { graph, selected, report: lastReport, language,
-      drafts: { ...drafts }, code: !$("code-view").hidden });
+function selectBrowserTab(id, focus = false, refresh = false, previous) {
+  if (id === currentTab && !refresh) {
+    if (focus) focusBrowserTab();
+    return;
   }
+  previous ??= browserTabs.find(tab => tab.id === currentTab);
+  if (activeView === "Blueprints" && previous) previous.blueprint = captureBlueprintWorkspace();
   if (activeView === "Accounts") $("hosting-body").replaceChildren();
   currentTab = id;
   persistTabs();
   renderBrowserTabs();
-  const view = browserTabs.find(tab => tab.id === id)?.view;
-  $("launcher").hidden = Boolean(view && view !== LAUNCHER);
-  if (view && view !== LAUNCHER) {
-    showWorkspace(view);
-    if (view === "Blueprints") {
-      const saved = blueprintTabs.get(id);
-      setGraph(saved?.graph || templates.residual);
-      if (saved) {
-        select(saved.selected);
-        if (saved.report) renderReport(saved.report);
-      }
-      drafts.json = saved?.drafts.json || JSON.stringify(graph, null, 2);
-      drafts.python = saved?.drafts.python || pythonStarter;
-      showLanguage(saved?.language || "json");
-      showCode(Boolean(saved?.code), false);
-    }
+  const tab = browserTabs.find(item => item.id === id);
+  const view = tab?.view ?? LAUNCHER;
+  const panel = $(tabPanel(view));
+  if (tab) {
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", `workspace-tab-${tab.id}`);
+  } else {
+    panel.removeAttribute("role");
+    panel.removeAttribute("aria-labelledby");
   }
-  else {
+  $("launcher").hidden = view !== LAUNCHER;
+  if (view === LAUNCHER) {
     hideWorkspace();
-    $("launcher-tools").querySelector("button")?.focus();
+    if (!focus || !tab) $("workspace-search").focus();
+  } else {
+    showWorkspace(view);
+    if (view === "Blueprints") restoreBlueprintWorkspace(tab.blueprint);
+  }
+  if (focus && tab) focusBrowserTab();
+}
+
+function closeBrowserTab(id, focus = false) {
+  const index = browserTabs.findIndex(tab => tab.id === id);
+  if (index < 0) return;
+  if (id === runningTask?.tab.id) {
+    selectBrowserTab(id, focus);
+    if (activeTool !== runningTask.name) showTool(runningTask.name);
+    taskNotice(runningTask.state, "Stop the current task before closing its tab.");
+    return;
+  }
+  const tab = browserTabs[index];
+  lastClosedTab = { index, tab };
+  browserTabs.splice(index, 1);
+  if (id === currentTab) selectBrowserTab(browserTabs[Math.min(index, browserTabs.length - 1)]?.id, focus, false, tab);
+  else {
+    persistTabs();
+    renderBrowserTabs();
+    if (focus) focusBrowserTab();
   }
 }
 
-function closeBrowserTab(id) {
-  const index = browserTabs.findIndex(tab => tab.id === id);
-  if (index < 0) return;
-  if (id === runningTab && runningTool) {
-    selectBrowserTab(id);
-    $("task-state").textContent = "Stop the current task before closing its tab.";
-    return;
-  }
-  browserTabs.splice(index, 1);
-  if (id === currentTab) selectBrowserTab(browserTabs[Math.min(index, browserTabs.length - 1)]?.id);
-  else { persistTabs(); renderBrowserTabs(); }
-  blueprintTabs.delete(id);
+function reopenBrowserTab() {
+  if (!lastClosedTab) return;
+  const { index, tab } = lastClosedTab;
+  lastClosedTab = undefined;
+  browserTabs.splice(index, 0, tab);
+  selectBrowserTab(tab.id, true);
+}
+
+function renameBrowserTab(tab) {
+  if (!tab) return;
+  renameTarget = tab.id;
+  $("tab-name-dialog").returnValue = "";
+  $("tab-name").value = tab.title || tab.view;
+  $("reopen-tab-menu").hidden = !lastClosedTab;
+  $("tab-name-dialog").showModal();
+  $("tab-name").select();
 }
 
 function installBrowserTabs() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(TAB_STORAGE)); } catch {}
   if (Array.isArray(saved?.browserTabs)) {
-    browserTabs = saved.browserTabs.filter(tab => typeof tab.id === "string" && (taskViews.includes(tab.view) || tab.view === LAUNCHER));
+    const ids = new Set();
+    for (const tab of saved.browserTabs) {
+      if (typeof tab?.id !== "string" || !tab.id || ids.has(tab.id)) continue;
+      if (!taskViews.includes(tab.view) && tab.view !== LAUNCHER) continue;
+      const title = typeof tab.title === "string" ? tab.title.trim().slice(0, 32) : undefined;
+      browserTabs.push({ id: tab.id, view: tab.view, title, tool: tab.tool });
+      ids.add(tab.id);
+    }
   } else browserTabs = ["Generate", "Blueprints"].map(view => ({ id: tabId(), view }));
   $("launcher-tools").replaceChildren(...taskViews.map(view => {
     const choice = button("", () => openBrowserTab(view), "launcher-choice");
     choice.append(tabIcon(view), element("span", view));
     return choice;
   }));
+  installLauncher();
   $("new-tab").onclick = () => openBrowserTab(LAUNCHER);
-  $("rename-tab").onclick = () => {
-    const tab = browserTabs.find(item => item.id === currentTab);
-    if (!tab) return;
-    $("tab-name-dialog").returnValue = "";
-    $("tab-name").value = tab.title || tab.view;
-    $("tab-name-dialog").showModal();
-    $("tab-name").select();
+  $("reopen-tab").onclick = reopenBrowserTab;
+  const reopen = button("Reopen last closed tab", () => {
+    $("tab-name-dialog").close();
+    reopenBrowserTab();
+  });
+  reopen.id = "reopen-tab-menu";
+  $("tab-name-dialog").querySelector("form").append(reopen);
+  $("rename-tab").onclick = () => renameBrowserTab(browserTabs.find(item => item.id === currentTab));
+  $("tab-name").onkeydown = event => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    $("tab-name-dialog").close("apply");
   };
   $("tab-name-dialog").onclose = () => {
     if ($("tab-name-dialog").returnValue !== "apply") return;
-    const tab = browserTabs.find(item => item.id === currentTab);
+    const tab = browserTabs.find(item => item.id === renameTarget);
     if (!tab) return;
-    tab.title = $("tab-name").value.trim() || undefined;
+    const title = $("tab-name").value.trim();
+    tab.title = title && title !== tab.view ? title : undefined;
     persistTabs();
     renderBrowserTabs();
+    focusBrowserTab();
   };
   window.addEventListener("keydown", event => {
+    if ($("tab-name-dialog").open) return;
+    if (event.ctrlKey && event.key === "Tab" && browserTabs.length > 1) {
+      event.preventDefault();
+      const index = browserTabs.findIndex(tab => tab.id === currentTab);
+      const step = event.shiftKey ? -1 : 1;
+      selectBrowserTab(browserTabs[(index + step + browserTabs.length) % browserTabs.length].id, true);
+      return;
+    }
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    if (event.key.toLowerCase() === "t") { event.preventDefault(); openBrowserTab(LAUNCHER); }
-    if (event.key.toLowerCase() === "w" && currentTab) { event.preventDefault(); closeBrowserTab(currentTab); }
+    if (event.key.toLowerCase() === "t") {
+      event.preventDefault();
+      if (event.shiftKey) reopenBrowserTab();
+      else openBrowserTab(LAUNCHER);
+    }
+    if (event.key.toLowerCase() === "w" && currentTab) { event.preventDefault(); closeBrowserTab(currentTab, true); }
   });
-  selectBrowserTab(browserTabs.find(tab => tab.id === saved?.currentTab)?.id ?? browserTabs[0]?.id);
+  selectBrowserTab(browserTabs.find(tab => tab.id === saved?.currentTab)?.id ?? browserTabs[0]?.id, false, true);
 }
