@@ -104,7 +104,10 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
 }
 
 #[tauri::command]
-pub fn tool_status(session: State<ToolSession>) -> Result<Value, String> {
+pub fn tool_status(
+    session: State<ToolSession>,
+    known_length: Option<u64>,
+) -> Result<Value, String> {
     let mut active = session.0.lock().map_err(failure)?;
     let Some(task) = active.as_mut() else {
         return Ok(Value::Null);
@@ -114,6 +117,10 @@ pub fn tool_status(session: State<ToolSession>) -> Result<Value, String> {
     }
     let mut file = File::open(&task.log).map_err(failure)?;
     let length = file.metadata().map_err(failure)?.len();
+    // The child only appends. Always read the final snapshot after exit.
+    if task.exit.is_none() && !task.stopping && known_length == Some(length) {
+        return Ok(json!({"name":task.name, "unchanged":true}));
+    }
     let offset = length.saturating_sub(90_000);
     file.seek(SeekFrom::Start(offset)).map_err(failure)?;
     let mut bytes = Vec::new();
@@ -127,7 +134,7 @@ pub fn tool_status(session: State<ToolSession>) -> Result<Value, String> {
     };
     Ok(
         json!({"name":task.name,"status":status,"output":String::from_utf8_lossy(&bytes),
-        "log":task.log, "truncated": offset > 0}),
+        "log":task.log, "length":length, "truncated": offset > 0}),
     )
 }
 

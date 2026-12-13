@@ -164,7 +164,16 @@ function refreshTaskControls(state) {
   $("task-stop").disabled = current && state.run.status === "Stopping";
 }
 
+function showElapsed(state) {
+  const elapsed = $("elapsed");
+  elapsed.hidden = state.startedAt === undefined;
+  if (elapsed.hidden) return;
+  const seconds = Math.floor(((state.finishedAt ?? performance.now()) - state.startedAt) / 1000);
+  elapsed.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
 function taskResult(state) {
+  showElapsed(state);
   const run = state.run;
   const result = $("task-result");
   refreshTaskControls(state);
@@ -177,6 +186,8 @@ function taskResult(state) {
     details.open = Boolean(state.details);
   }
   details.hidden = !run?.output && !run?.log;
+  $("copy-log").hidden = !run?.output;
+  $("copy-log").textContent = run?.truncated ? "Copy recent output" : "Copy output";
   $("task-log").textContent = run?.output ?? "";
   $("task-log-path").textContent = run?.log ?? "";
   const blocks = run ? visualization(run, state) : [];
@@ -279,6 +290,7 @@ function updateRunningTask(task, run) {
   state.run = run;
   task.tab.runStatus = run.status;
   if (!["Starting", "Running", "Stopping"].includes(run.status)) {
+    state.finishedAt = performance.now();
     runningTask = undefined;
     state.notice = undefined;
   }
@@ -289,14 +301,19 @@ function updateRunningTask(task, run) {
 
 async function pollTool(task) {
   try {
-    const run = await invoke("tool_status");
+    const run = await invoke("tool_status", { knownLength: task.state.run.length ?? null });
     if (runningTask !== task) return;
     if (!run || run.name !== task.name) {
       updateRunningTask(task, { name: task.name, status: "Failed", output: "The desktop task is no longer available." });
       return;
     }
-    if (task.stopRequested && run.status === "Running") run.status = "Stopping";
-    updateRunningTask(task, run);
+    if (run.unchanged) {
+      if (task.state.pollError) updateRunningTask(task, task.state.run);
+    } else {
+      if (task.stopRequested && run.status === "Running") run.status = "Stopping";
+      updateRunningTask(task, run);
+    }
+    if (task.state === currentTaskState()) showElapsed(task.state);
   } catch (error) {
     if (runningTask !== task) return;
     const message = `Could not read task progress. Retrying… ${error}`;
@@ -317,6 +334,8 @@ function installDesktopTools(tools) {
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
     const task = { tab, name, state };
+    state.startedAt = performance.now();
+    state.finishedAt = undefined;
     runningTask = task;
     state.notice = undefined;
     $("task-log-section").open = false;
@@ -329,6 +348,16 @@ function installDesktopTools(tools) {
       updateRunningTask(task, { name, status: "Failed", output: String(error) });
     }
   });
+  $("copy-log").onclick = async () => {
+    const state = currentTaskState();
+    if (!state?.run?.output) return;
+    try {
+      await navigator.clipboard.writeText(state.run.output);
+      taskNotice(state, "Output copied.");
+    } catch {
+      taskNotice(state, "Select the output in Details and copy it manually.");
+    }
+  };
   $("task-stop").onclick = async () => {
     const task = runningTask;
     if (!task || task.state !== currentTaskState() || task.state.run.status !== "Running") return;

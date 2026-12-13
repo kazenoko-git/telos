@@ -96,9 +96,9 @@
         <div class="task-actions"><button type="submit" id="task-run" class="accent" disabled>Run</button><button type="button" id="task-stop" hidden>Stop</button></div>
       </form>
       <section class="task-result" aria-labelledby="task-result-heading">
-        <div class="task-result-head"><h2 id="task-result-heading">Results</h2><span id="task-state" role="status">Ready</span></div>
+        <div class="task-result-head"><h2 id="task-result-heading">Results</h2><span id="elapsed" hidden></span><span id="task-state" role="status">Ready</span></div>
         <div id="task-result"></div>
-        <details id="task-log-section" hidden><summary>Details</summary><pre id="task-log"></pre><p id="task-log-path"></p></details>
+        <details id="task-log-section" hidden><summary>Details</summary><button id="copy-log" type="button">Copy output</button><pre id="task-log"></pre><p id="task-log-path"></p></details>
       </section>
     </div>
   </main>
