@@ -1,218 +1,385 @@
 let hostingGeneration = 0;
+let hostingSession;
+let hostingAuthBusy = false;
+let renderedHostingView;
+let hostingTabs = new WeakMap();
 
 function hosting(action, fields = {}) { return invoke("hosting", { action, fields }); }
 
 function hostingStatus(message) { $("hosting-status").textContent = message; }
 
-async function openWebAccount() {
-  const tab = currentTab;
-  try {
-    const result = await hosting("web");
-    if (!result.opened && currentTab === tab) hostingStatus("Could not open the account page.");
-  } catch (error) { if (currentTab === tab) hostingStatus(String(error)); }
+function hostingViewIsCurrent({ tab, view }) {
+  return currentTab === tab && activeView === view;
 }
 
-function hostField(form, name, label, type = "text", placeholder = "") {
+function hostingContextIsCurrent(context) {
+  return hostingViewIsCurrent(context) && context.session === hostingSession && !hostingAuthBusy;
+}
+
+function setHostingSession(session) {
+  if (hostingSession === session) return;
+  hostingSession = session;
+  hostingTabs = new WeakMap();
+}
+
+function hostingTabState(tabId) {
+  const tab = browserTabs.find(item => item.id === tabId);
+  if (!tab) return;
+  if (!hostingTabs.has(tab)) hostingTabs.set(tab, { reserve: {}, prompts: new Map() });
+  return hostingTabs.get(tab);
+}
+
+function scopedHosting(context, action, fields = {}) {
+  return hosting(action, { ...fields, session: context.session });
+}
+
+async function changeHostingSession(context, action, fields = {}) {
+  if (!hostingContextIsCurrent(context)) return;
+  hostingAuthBusy = true;
+  void showHostingView(context.view);
+  let failure;
+  try {
+    if (action === "login") await hosting(action, fields);
+    else await scopedHosting(context, action, fields);
+    setHostingSession(undefined);
+  } catch (error) {
+    failure = String(error);
+  } finally {
+    hostingAuthBusy = false;
+    if (activeView === "Accounts" || activeView === "Endpoints") await showHostingView(activeView);
+    if (failure && hostingViewIsCurrent(context)) hostingStatus(failure);
+  }
+}
+
+function hostingButton(context, label, listener, classes) {
+  const control = button(label, async () => {
+    if (control.disabled || !hostingContextIsCurrent(context)) return;
+    control.disabled = true;
+    try { await listener(); }
+    catch (error) { if (hostingContextIsCurrent(context)) hostingStatus(String(error)); }
+    finally { control.disabled = false; }
+  }, classes);
+  return control;
+}
+
+function openWebAccount(context) {
+  return hostingButton(context, "Open web account", async () => {
+    const result = await hosting("web");
+    if (!result.opened) throw new Error("Could not open the account page.");
+  });
+}
+
+async function copyHostingText(context, source, value, label) {
+  try {
+    await navigator.clipboard.writeText(value);
+    if (source.isConnected && hostingContextIsCurrent(context)) hostingStatus(label + " copied.");
+  } catch {
+    if (!source.isConnected || !hostingContextIsCurrent(context)) return;
+    if (source instanceof HTMLInputElement) source.select();
+    else {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    hostingStatus("Use your system copy shortcut to copy the selected text.");
+  }
+}
+
+function hostField(form, name, label, { type = "text", placeholder = "", limit } = {}) {
   const row = element("label", label, "hosting-field");
   const input = element("input");
   input.name = name;
   input.type = type;
   input.placeholder = placeholder;
+  input.maxLength = limit;
   input.required = true;
   row.append(input);
   form.append(row);
   return input;
 }
 
-function hostForm(title, actionLabel, listener) {
+function hostForm(title, actionLabel, listener, canSubmit = () => true) {
   const form = element("form", undefined, "hosting-card host-form");
-  form.append(element("h2", title));
+  if (title) form.append(element("h2", title));
+  const submit = element("button", actionLabel, "accent");
+  submit.type = "submit";
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const submit = form.querySelector("button[type='submit']");
+    if (submit.disabled || !canSubmit()) return;
     submit.disabled = true;
-    hostingStatus("");
     try { await listener(Object.fromEntries(new FormData(form))); }
-    catch (error) { if (form.isConnected) hostingStatus(String(error)); }
-    finally { submit.disabled = false; }
+    catch (error) { if (canSubmit()) hostingStatus(String(error)); }
+    finally { submit.disabled = !canSubmit(); }
   });
-  return [form, () => {
-    const action = element("button", actionLabel, "accent");
-    action.type = "submit";
-    form.append(action);
-  }];
+  return [form, submit];
 }
 
-function accountSignIn() {
-  const [form, finish] = hostForm("Sign in to Télos", "Sign in", async fields => {
-    try { await hosting("login", fields); }
-    finally { form.elements.password.value = ""; }
-    await showHostingView("Accounts");
-  });
-  const email = hostField(form, "email", "Email", "email");
+function accountSignIn(context) {
+  const [form, submit] = hostForm("Sign in to Télos", "Sign in", async fields => {
+    form.elements.password.value = "";
+    await changeHostingSession(context, "login", fields);
+  }, () => hostingContextIsCurrent(context));
+  const email = hostField(form, "email", "Email", { type: "email", limit: 254 });
   email.autocomplete = "username";
-  const password = hostField(form, "password", "Password", "password");
+  const password = hostField(form, "password", "Password", { type: "password", limit: 512 });
   password.autocomplete = "current-password";
-  finish();
-  form.append(button("Open web account", openWebAccount));
+  form.append(submit, openWebAccount(context));
   return form;
 }
 
-function revealKey(container, result) {
-  const box = element("div", undefined, "hosting-card secret-box");
+function revealKey(context) {
+  const box = element("section", undefined, "hosting-card secret-box");
   const key = element("input");
-  key.value = result.key;
+  key.value = context.state.key;
   key.readOnly = true;
+  key.autocomplete = "off";
   key.setAttribute("aria-label", "New API key");
-  box.append(element("h2", "Save your new API key"), key,
-    button("Copy key", async () => {
-      try { await navigator.clipboard.writeText(key.value); hostingStatus("API key copied"); }
-      catch { key.select(); hostingStatus("Select and copy the key from the field."); }
-    }),
-    button("Done", () => { key.value = ""; box.remove(); }));
-  container.prepend(box);
+  box.append(element("h2", "Save your new API key"),
+    element("p", "Copy this key before dismissing it. The account service shows it only once."), key,
+    hostingButton(context, "Copy key", () => copyHostingText(context, key, key.value, "API key")),
+    button("Done", () => {
+      context.state.key = undefined;
+      key.value = "";
+      box.remove();
+      hostingStatus("");
+    }));
+  $("hosting-body").prepend(box);
 }
 
-function showAccount(value) {
+async function changeHostingKey(context, action, fields, confirmation) {
+  if (context.state.key) {
+    hostingStatus("Save and dismiss the displayed API key first.");
+    return;
+  }
+  if (context.state.keyBusy) return;
+  context.state.keyBusy = true;
+  hostingStatus("");
+  try {
+    if (confirmation && !await invoke("confirm_hosting", { message: confirmation })) return;
+    if (!hostingContextIsCurrent(context)) return;
+    const result = await scopedHosting(context, action, fields);
+    if (result.key) context.state.key = result.key;
+    if (hostingContextIsCurrent(context)) {
+      if (result.key) revealKey(context);
+      await showHostingView("Accounts");
+    }
+  } finally { context.state.keyBusy = false; }
+}
+
+function showAccount(value, context) {
   const body = $("hosting-body");
-  if (!value.account) { body.replaceChildren(accountSignIn()); return; }
   const account = element("section", undefined, "hosting-card");
+  const verified = Boolean(value.account.email_verified_at);
   account.append(element("h2", value.account.email),
-    element("p", value.account.email_verified_at ? "Email verified" : "Email verification required to create keys and reserve endpoints"),
-    button("Sign out", async () => {
-      try { await hosting("logout"); await showHostingView("Accounts"); }
-      catch (error) { hostingStatus(String(error)); }
-    }), button("Open web account", openWebAccount));
-  const [create, finish] = hostForm("Create an API key", "Create key", async fields => {
-    const tab = currentTab;
-    const key = await hosting("key_create", fields);
-    await showHostingView("Accounts");
-    if (currentTab === tab) revealKey($("hosting-body"), key);
-  });
-  hostField(create, "name", "Key name");
-  finish();
+    element("p", verified ? "Email verified" : "Verify your email before creating API keys or reserving endpoints."),
+    openWebAccount(context),
+    hostingButton(context, "Sign out", () => changeHostingSession(context, "logout")));
   const keys = element("section", undefined, "hosting-card");
   keys.append(element("h2", "API keys"));
   if (!value.keys?.length) keys.append(element("p", "No API keys yet."));
   for (const key of value.keys || []) {
     const row = element("div", undefined, "host-key");
-    const text = element("div");
-    text.append(element("strong", key.name), element("small", (key.prefix || "") + (key.revoked_at ? " · Revoked" : "…")));
-    row.append(text);
+    const description = element("div");
+    description.append(element("strong", key.name), element("small", (key.prefix || "") + (key.revoked_at ? " · Revoked" : "…")));
+    row.append(description);
     if (!key.revoked_at) {
-      row.append(button("Rotate", async () => {
-        const tab = currentTab;
-        if (!await invoke("confirm_hosting", { message: "Rotate this API key? Clients using the old value will lose access." })) return;
-        try {
-          const result = await hosting("key_rotate", { id: key.id });
-          await showHostingView("Accounts");
-          if (currentTab === tab) revealKey($("hosting-body"), result);
-        } catch (error) { hostingStatus(String(error)); }
-      }), button("Revoke", async () => {
-        if (!await invoke("confirm_hosting", { message: "Revoke this API key? Clients using it will need a replacement." })) return;
-        try { await hosting("key_revoke", { id: key.id }); await showHostingView("Accounts"); }
-        catch (error) { hostingStatus(String(error)); }
-      }));
+      row.append(hostingButton(context, "Rotate", () =>
+        changeHostingKey(context, "key_rotate", { id: key.id }, "Rotate this API key? Clients using the old value will lose access.")),
+      hostingButton(context, "Revoke", () =>
+        changeHostingKey(context, "key_revoke", { id: key.id }, "Revoke this API key? Clients using it will need a replacement.")));
     }
     keys.append(row);
   }
-  body.replaceChildren(account, create, keys);
+  body.replaceChildren(account, keys);
+  if (verified) {
+    const [create, submit] = hostForm("Create an API key", "Create key",
+      fields => changeHostingKey(context, "key_create", fields), () => hostingContextIsCurrent(context));
+    hostField(create, "name", "Key name", { limit: 80 });
+    create.append(submit);
+    account.after(create);
+  }
+  if (context.state.key) revealKey(context);
 }
 
-function endpointCard(host) {
+function endpointPrompt(context, host, isOnline) {
+  const prompts = context.state.prompts;
+  if (!prompts.has(host.slug)) prompts.set(host.slug, { draft: "", answer: "", status: "", open: false, pending: false });
+  const state = prompts.get(host.slug);
+  const details = element("details", undefined, "host-prompt");
+  details.open = state.open;
+  details.addEventListener("toggle", () => { if (details.isConnected) state.open = details.open; });
+  const canSubmit = () => isOnline() && !state.pending && hostingContextIsCurrent(context);
+  const [form, submit] = hostForm(undefined, "Send prompt", async ({ prompt }) => {
+    state.pending = true;
+    state.status = "Waiting for the model…";
+    state.answer = "";
+    state.render();
+    try {
+      const result = await scopedHosting(context, "prompt", { slug: host.slug, prompt });
+      const answer = result.choices?.[0]?.text;
+      if (typeof answer === "string" && answer.trim()) state.answer = answer;
+      else state.status = "The model returned an empty response.";
+    } catch (error) { state.status = String(error); }
+    finally {
+      state.pending = false;
+      if (state.answer) state.status = "";
+      state.render();
+    }
+  }, canSubmit);
+  form.classList.remove("hosting-card");
+  const label = element("label", "Text completion");
+  const field = element("textarea");
+  field.name = "prompt";
+  field.required = true;
+  field.maxLength = 2000;
+  field.value = state.draft;
+  field.addEventListener("input", () => { state.draft = field.value; });
+  label.append(field);
+  form.append(label, submit);
+  const status = element("p");
+  status.setAttribute("role", "status");
+  const answer = element("div", "", "generated-answer");
+  answer.setAttribute("aria-live", "polite");
+  const copy = hostingButton(context, "Copy response", () => copyHostingText(context, answer, state.answer, "Response"));
+  state.render = () => {
+    submit.disabled = !canSubmit();
+    status.textContent = state.status || (!isOnline() ? "Connect the model server before sending a prompt." : "");
+    status.hidden = !status.textContent;
+    answer.textContent = state.answer;
+    answer.hidden = copy.hidden = !state.answer;
+  };
+  details.append(element("summary", "Try a prompt"), form, status, answer, copy);
+  state.render();
+  return { details, render: state.render };
+}
+
+function endpointCard(host, context) {
   const card = element("article", undefined, "hosting-card");
   const row = element("div", undefined, "host-title");
   const title = element("div");
   title.append(element("h2", host.slug), element("p", host.model));
-  const state = host.status || (Number(host.last_seen) > Date.now() / 1000 - 90 ? "online" : "offline");
-  row.append(title, element("span", state, `badge ${state === "online" ? "pass" : ""}`));
-  card.append(row);
+  let state = host.status || (Number(host.last_seen) > Date.now() / 1000 - 90 ? "online" : "offline");
+  let shared = Boolean(host.shared);
+  const badges = element("div", undefined, "host-badges");
+  const visibility = element("span", "", "badge host-visibility");
+  const health = element("span", "", "badge");
+  badges.append(visibility, health);
+  row.append(title, badges);
   const url = host.public_url || `https://tls.wingit.tech/${encodeURIComponent(host.slug)}/v1`;
   const address = element("div", undefined, "host-address");
-  address.append(element("code", url), button("Copy URL", async () => {
-    try { await navigator.clipboard.writeText(url); hostingStatus("API base URL copied"); }
-    catch { hostingStatus("Select the API URL to copy it."); }
-  }));
+  const code = element("code", url);
+  address.append(code, hostingButton(context, "Copy URL", () => copyHostingText(context, code, url, "API base URL")));
   const actions = element("div", undefined, "host-actions");
-  actions.append(button("Check connection", async () => {
-    try {
-      const result = await hosting("connection", { slug: host.slug });
-      hostingStatus(result.reachable ? "Model server is reachable." : "Model server did not respond.");
-    } catch (error) { hostingStatus(String(error)); }
-  }), button(host.shared ? "Make private" : "Share with pool", async () => {
-    if (!host.shared && !await invoke("confirm_hosting", { message: "Allow other Télos accounts to send prompts to this endpoint?" })) return;
-    try {
-      await hosting("visibility", { slug: host.slug, shared: !host.shared });
-      await showHostingView("Endpoints");
-    } catch (error) { hostingStatus(String(error)); }
-  }), button("Serve from this computer", () => openBrowserTab("Serve", { "model-name": host.model, tunnel: host.slug })));
-  card.append(address, actions);
-  if (state === "online") {
-    const details = element("details", undefined, "host-prompt");
-    details.append(element("summary", "Try a prompt"));
-    const [form, finish] = hostForm("Prompt", "Send", async fields => {
-      answer.textContent = "Waiting for the model…";
-      try {
-        const result = await hosting("prompt", { slug: host.slug, prompt: fields.prompt });
-        answer.textContent = result.choices?.[0]?.text || "The model returned an empty response.";
-      } catch (error) { answer.textContent = String(error); }
-    });
-    form.classList.remove("hosting-card");
-    const label = element("label", "Text completion");
-    const field = element("textarea");
-    field.name = "prompt";
-    field.required = true;
-    field.maxLength = 2000;
-    label.append(field);
-    form.append(label);
-    finish();
-    const answer = element("div", "", "generated-answer");
-    answer.setAttribute("role", "status");
-    details.append(form, answer);
-    card.append(details);
+  const connection = element("p", "", "host-connection");
+  connection.setAttribute("role", "status");
+  connection.hidden = true;
+  const prompt = endpointPrompt(context, host, () => state === "online");
+  const sharing = hostingButton(context, "", async () => {
+    if (!shared && !await invoke("confirm_hosting", { message: "Allow other Télos accounts to send prompts to this endpoint?" })) return;
+    if (!hostingContextIsCurrent(context)) return;
+    const result = await scopedHosting(context, "visibility", { slug: host.slug, shared: !shared });
+    shared = result.shared;
+    renderEndpoint();
+  });
+  actions.append(hostingButton(context, "Check connection", async () => {
+    const result = await scopedHosting(context, "connection", { slug: host.slug });
+    state = result.status || state;
+    connection.textContent = result.reachable ? "Model server is reachable." : "Model server did not respond.";
+    connection.hidden = false;
+    renderEndpoint();
+  }), sharing,
+  hostingButton(context, "Serve from this computer", () => openBrowserTab("Serve", { "model-name": host.model, tunnel: host.slug })));
+  function renderEndpoint() {
+    health.textContent = state[0].toUpperCase() + state.slice(1);
+    health.classList.toggle("pass", state === "online");
+    visibility.textContent = shared ? "Shared with pool" : "Private";
+    sharing.textContent = shared ? "Make private" : "Share with pool";
+    prompt.render();
   }
+  card.append(row, address, actions, connection, prompt.details);
+  renderEndpoint();
   return card;
 }
 
-function showEndpoints(value) {
-  const [reserve, finish] = hostForm("Reserve an endpoint", "Reserve endpoint", async fields => {
-    await hosting("reserve", fields);
-    await showHostingView("Endpoints");
-  });
-  hostField(reserve, "slug", "Endpoint name", "text", "my-model");
-  hostField(reserve, "model", "Model ID", "text", "my-model");
-  finish();
-  $("hosting-body").replaceChildren(reserve, ...value.map(endpointCard));
+function showEndpoints(value, context, account) {
+  const sections = [];
+  if (account.email_verified_at) {
+    const [reserve, submit] = hostForm("Reserve an endpoint", "Reserve endpoint", async fields => {
+      if (context.state.reserving) return;
+      context.state.reserving = true;
+      try {
+        await scopedHosting(context, "reserve", fields);
+        context.state.reserve = {};
+        if (hostingContextIsCurrent(context)) await showHostingView("Endpoints");
+      } finally { context.state.reserving = false; }
+    }, () => hostingContextIsCurrent(context));
+    const slug = hostField(reserve, "slug", "Endpoint name", { placeholder: "my-model", limit: 40 });
+    slug.pattern = "[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,38}[A-Za-z0-9])?";
+    slug.title = "Use letters, digits, and internal hyphens.";
+    const model = hostField(reserve, "model", "Model ID", { placeholder: "my-model", limit: 200 });
+    for (const input of [slug, model]) {
+      input.value = context.state.reserve[input.name] ?? "";
+      input.addEventListener("input", () => { context.state.reserve[input.name] = input.value; });
+    }
+    reserve.append(submit);
+    sections.push(reserve);
+  } else {
+    const verify = element("section", undefined, "hosting-card host-empty");
+    verify.append(element("p", "Verify your email to reserve endpoints."), openWebAccount(context));
+    sections.push(verify);
+  }
+  if (!value.length) {
+    const empty = element("section", undefined, "hosting-card host-empty");
+    empty.append(element("h2", "No endpoints reserved"), element("p", "Reserve a name and model ID, then start your server from the Serve workspace."));
+    sections.push(empty);
+  }
+  $("hosting-body").replaceChildren(...sections, ...value.map(host => endpointCard(host, context)));
 }
 
 async function showHostingView(view) {
   if (activeView !== view) return;
   const request = ++hostingGeneration;
-  const tab = currentTab;
+  const target = { tab: currentTab, view };
+  const body = $("hosting-body");
+  const refresh = $("hosting-refresh");
+  const accounts = view === "Accounts";
+  const isCurrent = () => request === hostingGeneration && hostingViewIsCurrent(target);
+  let preserve = renderedHostingView?.tab === target.tab && renderedHostingView?.view === view && body.hasChildNodes();
   $("hosting-heading").textContent = view;
-  $("hosting-description").textContent = view === "Accounts"
+  $("hosting-description").textContent = accounts
     ? "Manage your Télos session and consumer API keys." : "Reserve, test, and connect to your hosted models.";
   hostingStatus("");
-  $("hosting-body").replaceChildren(element("p", "Loading…"));
-  $("hosting-refresh").onclick = () => void showHostingView(view);
+  refresh.onclick = () => void showHostingView(view);
+  refresh.disabled = hostingAuthBusy;
+  if (hostingAuthBusy) {
+    renderedHostingView = undefined;
+    body.replaceChildren(element("p", "Updating your Télos session…"));
+    return;
+  }
+  if (!preserve) body.replaceChildren(element("p", "Loading…"));
   try {
-    if (view === "Accounts") {
-      const data = await hosting("account");
-      if (request === hostingGeneration && currentTab === tab) showAccount(data);
-    } else {
-      const data = await hosting("session");
-      if (request !== hostingGeneration || currentTab !== tab) return;
-      if (!data.account) {
-        $("hosting-body").replaceChildren(element("p", "Sign in to see your endpoints."),
-          button("Open Accounts", () => openBrowserTab("Accounts"), "accent"));
-        return;
-      }
-      const endpoints = await hosting("endpoints");
-      if (request === hostingGeneration && currentTab === tab) showEndpoints(endpoints);
+    const data = await hosting(accounts ? "account" : "session");
+    if (!isCurrent()) return;
+    const changedSession = data.session !== hostingSession;
+    setHostingSession(data.session);
+    if (changedSession) {
+      preserve = false;
+      body.replaceChildren(element("p", "Loading…"));
     }
+    const context = { ...target, session: data.session, state: hostingTabState(target.tab) };
+    if (!data.account) renderSignedOut(context);
+    else if (accounts) showAccount(data, context);
+    else {
+      const endpoints = await scopedHosting(context, "endpoints");
+      if (!isCurrent()) return;
+      showEndpoints(endpoints, context, data.account);
+    }
+    renderedHostingView = target;
   } catch (error) {
-    if (request !== hostingGeneration || currentTab !== tab) return;
-    $("hosting-body").replaceChildren();
+    if (!isCurrent()) return;
+    if (!preserve) body.replaceChildren();
     hostingStatus(String(error));
   }
 }
