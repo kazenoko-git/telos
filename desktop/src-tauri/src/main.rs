@@ -47,6 +47,19 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn ask_research(request: Value) -> Result<Value, String> {
+    static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = BUSY
+            .try_lock()
+            .map_err(|_| "Another question is being answered.".to_string())?;
+        run_python(&["telos.desktop_assistant"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn hardware_advice(request: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         run_python(&["telos.desktop_research"], Some(&request.to_string()))
@@ -193,6 +206,7 @@ fn main() {
             confirm_hosting,
             open_blueprint,
             save_blueprint,
+            ask_research,
             hardware_advice,
             tools::research_budget,
             tools::research_log,
