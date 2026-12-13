@@ -5,6 +5,10 @@ let catalog, templates, graph, selected, lastReport;
 let zoom = 1;
 let generation = 0;
 let pickingSource;
+let undoHistory = [];
+let redoHistory = [];
+let undoButton, redoButton, historyControls;
+const historyLimit = 50;
 const sizes = { width: 210, height: 75 };
 const coordinates = [[35, 125], [35, 223], [35, 321], [278, 321], [278, 419]];
 const pythonStarter = `import torch
@@ -51,23 +55,23 @@ function status(message, failed = false) {
 }
 
 function positions() {
-  graph.layout ??= {};
-  const placements = {};
+  const place = (id, fallback) => Object.hasOwn(graph.layout, id) ? graph.layout[id] : fallback;
+  const placements = Object.create(null);
   Object.keys(graph.inputs).forEach((id, index) => {
-    placements[id] = graph.layout[id] ?? [35 + index * 245, 27];
+    placements[id] = place(id, [35 + index * 245, 27]);
   });
   graph.nodes.forEach((node, index) => {
-    placements[node.id] = graph.layout[node.id] ?? coordinates[index] ?? [278, 419 + (index - 4) * 98];
+    placements[node.id] = place(node.id, coordinates[index] ?? [278, 419 + (index - 4) * 98]);
   });
   const bottom = Math.max(125, ...Object.values(placements).map(([, y]) => y)) + 98;
-  placements["$outputs"] = graph.layout["$outputs"] ?? [278, bottom];
+  placements["$outputs"] = place("$outputs", [278, bottom]);
   return placements;
 }
 
 function formatTensor(value) {
   if (!value) return "";
   if (Array.isArray(value)) return value.map(formatTensor).join(" · ");
-  return value.shape ? `[${value.shape.join(" × ")}]` : value.type || "";
+  return Array.isArray(value.shape) ? `[${value.shape.join(" × ")}]` : value.type || "";
 }
 
 function connections() {
@@ -113,14 +117,16 @@ function drawWires(placements, bounds) {
 }
 
 function renderGraph(fit = false) {
-  if (!graph || $("graph-view").hidden) return;
+  const view = $("graph-view");
+  if (!graph || view.hidden || $("blueprints-view").hidden) return;
   const placements = positions();
   const bounds = {
     width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 28)),
     height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + 26)),
   };
   if (fit) {
-    zoom = Math.min(1, $("graph-view").clientWidth / bounds.width, $("graph-view").clientHeight / bounds.height);
+    zoom = Math.min(1, view.clientWidth / bounds.width, view.clientHeight / bounds.height) || 1;
+    view.scrollTo(0, 0);
   }
   const board = $("board");
   board.style.width = `${bounds.width}px`;
@@ -128,22 +134,27 @@ function renderGraph(fit = false) {
   board.style.transform = `scale(${zoom || 1})`;
   const cards = [
     ...Object.entries(graph.inputs).map(([id, input]) => [id, "Input tensor", id, formatTensor(input)]),
-    ...graph.nodes.map(node => [node.id, catalog[node.op]?.label || node.op, node.id, formatTensor(lastReport?.nodes[node.id])]),
+    ...graph.nodes.map(node => [node.id, catalog[node.op]?.label || node.op, node.id,
+      formatTensor(Object.hasOwn(lastReport?.nodes || {}, node.id) ? lastReport.nodes[node.id] : undefined)]),
     ["$outputs", "Outputs", "Model outputs", Object.keys(graph.outputs).join(" · ")],
   ];
-  $("nodes").replaceChildren(...cards.map(([id, type, title, shape]) => {
+  const focused = document.activeElement?.classList.contains("node") && document.activeElement.dataset.id;
+  const items = cards.map(([id, type, title, shape]) => {
     const item = button("", () => {
-      if (pickingSource && id !== "$outputs") {
-        pickingSource(id);
-        pickingSource = undefined;
-        $("graph-view").classList.remove("wiring");
-        changed();
-        renderInspector();
+      if (pickingSource) {
+        if (!pickingSource.choices.has(id)) {
+          status(`${title} cannot connect to this port. Choose another source.`, true);
+          return;
+        }
+        const { apply } = pickingSource;
+        cancelSourcePick();
+        editGraph(() => apply(id), true);
         status(`Connected ${id}`);
       } else select(id);
-    }, `node ${selected === id ? "selected" : ""} ${graph.inputs[id] || id === "$outputs" ? "io" : ""}`);
+    }, `node ${selected === id ? "selected" : ""} ${Object.hasOwn(graph.inputs, id) || id === "$outputs" ? "io" : ""}`);
     item.dataset.id = id;
     item.setAttribute("aria-label", `${type} ${title}`);
+    item.setAttribute("aria-pressed", String(selected === id));
     item.append(element("span", type, "type"), element("strong", title), element("small", shape));
     const [x, y] = placements[id];
     item.style.left = `${x}px`;
@@ -158,19 +169,24 @@ function renderGraph(fit = false) {
         if (!dragging && Math.hypot(dx, dy) < 4) return;
         dragging = true;
         const next = [Math.max(8, x + dx), Math.max(8, y + dy)];
-        graph.layout[id] = placements[id] = next;
+        placements[id] = next;
         item.style.left = `${next[0]}px`;
         item.style.top = `${next[1]}px`;
         drawWires(placements, bounds);
       };
       item.onpointerup = () => {
         item.onpointermove = null;
-        if (dragging) setTimeout(() => renderGraph(), 0);
+        if (dragging) editGraph(() => { graph.layout = { ...graph.layout, [id]: placements[id] }; });
       };
-      item.onpointercancel = () => { item.onpointermove = null; };
+      item.onpointercancel = () => {
+        item.onpointermove = null;
+        if (dragging) renderGraph();
+      };
     });
     return item;
-  }));
+  });
+  $("nodes").replaceChildren(...items);
+  if (focused) items.find(item => item.dataset.id === focused)?.focus({ preventScroll: true });
   drawWires(placements, bounds);
 }
 
@@ -189,24 +205,49 @@ function field(label, value, onChange, choices) {
     input.append(option);
   }
   input.value = value;
+  let current = value;
   input.addEventListener("change", () => {
     try {
-      onChange(input.value);
-      changed();
-    } catch (error) { status(String(error), true); }
+      editGraph(() => onChange(input.value));
+      current = input.value;
+    } catch (error) {
+      input.value = current;
+      status(String(error), true);
+    }
   });
   row.append(input);
   return row;
 }
 
-function pickSource(apply) {
-  pickingSource = apply;
+function pickSource(choices, apply) {
+  pickingSource = { choices: new Set(choices), apply };
   $("graph-view").classList.add("wiring");
   status("Click a source tensor or operator to connect it. Esc cancels.");
 }
 
+function cancelSourcePick() {
+  pickingSource = undefined;
+  $("graph-view").classList.remove("wiring");
+}
+
 function inputRefs(exclude) {
-  return ["", ...Object.keys(graph.inputs), ...graph.nodes.filter(node => node.id !== exclude).flatMap(node =>
+  const dependents = new Map();
+  for (const node of graph.nodes) {
+    for (const ref of node.inputs) {
+      const source = ref.split(":")[0];
+      if (!dependents.has(source)) dependents.set(source, []);
+      dependents.get(source).push(node.id);
+    }
+  }
+  const blocked = new Set();
+  const pending = exclude ? [exclude] : [];
+  while (pending.length) {
+    const id = pending.pop();
+    if (blocked.has(id)) continue;
+    blocked.add(id);
+    pending.push(...(dependents.get(id) || []));
+  }
+  return ["", ...Object.keys(graph.inputs), ...graph.nodes.filter(node => !blocked.has(node.id)).flatMap(node =>
     node.op === "gru" ? [node.id, `${node.id}:0`, `${node.id}:1`] : [node.id])];
 }
 
@@ -214,20 +255,21 @@ function renderInspector() {
   const body = $("inspector-body");
   body.replaceChildren();
   const node = graph?.nodes.find(node => node.id === selected);
-  const input = graph?.inputs[selected];
+  const input = Object.hasOwn(graph?.inputs || {}, selected) ? graph.inputs[selected] : undefined;
   $("kind").textContent = node ? node.op : input ? "input" : selected === "$outputs" ? "output" : "";
   if (node) {
-    const spec = catalog[node.op];
+    const spec = Object.hasOwn(catalog, node.op) ? catalog[node.op] : undefined;
     body.append(element("h3", node.id), element("div", "Connections", "subhead"));
     node.inputs.forEach((ref, index) => {
       const choices = inputRefs(node.id);
-      if (ref && !choices.includes(ref)) choices.push(ref);
-      const connection = field(spec?.ports[index] ?? `Input ${index + 1}`, ref, value => { node.inputs[index] = value; }, choices);
-      connection.append(button("Pick on graph", () => pickSource(id => { node.inputs[index] = id; }), "pick"));
-      body.append(connection);
+      body.append(field(spec?.ports[index] ?? `Input ${index + 1}`, ref, value => {
+        node.inputs[index] = value;
+        renderInspector();
+      }, ref && !choices.includes(ref) ? [...choices, ref] : choices));
+      body.append(button("Pick on graph", () => pickSource(choices, id => { node.inputs[index] = id; }), "pick"));
     });
     if (node.op === "custom") {
-      body.append(button("+ Input port", () => { node.inputs.push(""); changed(); renderInspector(); }));
+      body.append(button("+ Input port", () => editGraph(() => { node.inputs.push(""); }, true)));
     }
     const params = { ...spec?.defaults, ...node.params };
     if (Object.keys(params).length) body.append(element("div", "Parameters", "subhead"));
@@ -241,12 +283,19 @@ function renderInspector() {
         const params = JSON.parse(value);
         if (!params || Array.isArray(params) || typeof params !== "object") throw Error("Use a JSON object.");
         node.params = params;
+        renderInspector();
       }));
     }
     body.append(button("Remove operator", () => remove(selected), "danger"));
   } else if (input) {
     body.append(element("h3", selected),
-      field("Shape", JSON.stringify(input.shape), value => { input.shape = JSON.parse(value); }),
+      field("Shape", JSON.stringify(input.shape), value => {
+        const shape = JSON.parse(value);
+        if (!Array.isArray(shape) || !shape.length || !shape.every(size => Number.isInteger(size) && size > 0)) {
+          throw Error("Use a list of positive dimensions, such as [2, 64].");
+        }
+        input.shape = shape;
+      }),
       field("Dtype", input.dtype, value => { input.dtype = value; }, ["float32", "float64", "int64"]),
       button("Remove input", () => remove(selected), "danger"));
   } else if (selected === "$outputs") {
@@ -255,14 +304,13 @@ function renderInspector() {
       const choices = inputRefs();
       if (ref && !choices.includes(ref)) choices.push(ref);
       body.append(field(name, ref, value => { graph.outputs[name] = value; }, choices));
-      body.append(button(`Remove ${name}`, () => { delete graph.outputs[name]; changed(); renderInspector(); }, "danger"));
+      body.append(button("Pick on graph", () => pickSource(choices, id => { graph.outputs[name] = id; }), "pick"));
+      body.append(button(`Remove ${name}`, () => editGraph(() => { delete graph.outputs[name]; }, true), "danger"));
     }
-    body.append(button("+ Output tensor", () => {
+    body.append(button("+ Output tensor", () => editGraph(() => {
       const id = nextId("output", Object.keys(graph.outputs));
       graph.outputs[id] = inputRefs().at(-1) || "";
-      changed();
-      renderInspector();
-    }));
+    }, true)));
   } else {
     body.append(element("p", "Select a tensor or operator to edit it."));
   }
@@ -280,6 +328,50 @@ function changed() {
   renderGraph();
 }
 
+function graphSnapshot() {
+  return { graph: clone(graph), selected };
+}
+
+function editGraph(apply, refreshInspector = false) {
+  const before = graphSnapshot();
+  apply();
+  if (JSON.stringify(graph) === JSON.stringify(before.graph)) {
+    if (selected !== before.selected) renderGraph();
+    if (refreshInspector) renderInspector();
+    return;
+  }
+  undoHistory.push(before);
+  if (undoHistory.length > historyLimit) undoHistory.shift();
+  redoHistory.length = 0;
+  cancelSourcePick();
+  changed();
+  updateHistoryControls();
+  if (refreshInspector) renderInspector();
+}
+
+function updateHistoryControls() {
+  undoButton.disabled = !undoHistory.length;
+  redoButton.disabled = !redoHistory.length;
+}
+
+function moveHistory(from, to, message) {
+  if (!from.length) return;
+  to.push(graphSnapshot());
+  const snapshot = from.pop();
+  graph = snapshot.graph;
+  selected = snapshot.selected;
+  cancelSourcePick();
+  refreshGraph();
+  status(message);
+}
+
+function refreshGraph() {
+  $("name").value = graph.name ?? "Untitled architecture";
+  changed();
+  renderInspector();
+  updateHistoryControls();
+}
+
 function nextId(prefix, occupied) {
   let candidate = prefix;
   let index = 2;
@@ -290,23 +382,23 @@ function nextId(prefix, occupied) {
 function createNode(op) {
   const id = nextId(op, [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
   const from = selected && selected !== "$outputs" ? selected : graph.nodes.at(-1)?.id || Object.keys(graph.inputs)[0] || "";
-  graph.nodes.push({ id, op, inputs: catalog[op].ports.map((_, index) => index ? "" : from), params: clone(catalog[op].defaults) });
-  selected = id;
-  changed();
-  renderInspector();
+  editGraph(() => {
+    graph.nodes.push({ id, op, inputs: catalog[op].ports.map((_, index) => index ? "" : from), params: clone(catalog[op].defaults) });
+    selected = id;
+  }, true);
 }
 
 function remove(id) {
-  graph.nodes = graph.nodes.filter(node => node.id !== id);
-  delete graph.inputs[id];
-  delete graph.layout[id];
-  for (const node of graph.nodes) node.inputs = node.inputs.map(ref => ref.split(":")[0] === id ? "" : ref);
-  for (const name of Object.keys(graph.outputs)) {
-    if (graph.outputs[name].split(":")[0] === id) graph.outputs[name] = "";
-  }
-  selected = undefined;
-  changed();
-  renderInspector();
+  editGraph(() => {
+    graph.nodes = graph.nodes.filter(node => node.id !== id);
+    delete graph.inputs[id];
+    delete graph.layout[id];
+    for (const node of graph.nodes) node.inputs = node.inputs.map(ref => ref.split(":")[0] === id ? "" : ref);
+    for (const name of Object.keys(graph.outputs)) {
+      if (graph.outputs[name].split(":")[0] === id) graph.outputs[name] = "";
+    }
+    selected = undefined;
+  }, true);
 }
 
 function renderLibrary() {
@@ -319,19 +411,54 @@ function renderLibrary() {
   }));
 }
 
-function setGraph(value) {
-  if (!value || value.version !== 1 || !value.inputs || !Array.isArray(value.nodes) || !value.outputs) {
-    throw Error("This file is not a version 1 architecture graph.");
+function readGraph(value) {
+  const object = value => value && typeof value === "object" && !Array.isArray(value);
+  if (!object(value) || value.version !== 1 || !object(value.inputs) || !Array.isArray(value.nodes) || !object(value.outputs)) {
+    throw Error("Use a version 1 architecture graph with inputs, nodes, and outputs.");
   }
-  graph = clone(value);
-  $("name").value = graph.name || "Untitled architecture";
-  selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
-  changed();
-  renderInspector();
+  const result = clone(value);
+  const ids = new Set(Object.keys(result.inputs));
+  if (ids.has("$outputs")) throw Error("$outputs is reserved for the graph's output card.");
+  for (const [id, input] of Object.entries(result.inputs)) {
+    if (!object(input) || !Array.isArray(input.shape)) throw Error(`${id} needs a tensor shape.`);
+    input.dtype ??= "float32";
+  }
+  for (const node of result.nodes) {
+    if (!object(node) || typeof node.id !== "string" || !node.id || node.id === "$outputs" || ids.has(node.id)) {
+      throw Error("Operators need unique identifiers.");
+    }
+    if (typeof node.op !== "string" || !Array.isArray(node.inputs) || !node.inputs.every(input => typeof input === "string")) {
+      throw Error(`${node.id} needs an operator and string input references.`);
+    }
+    node.params ??= {};
+    if (!object(node.params)) throw Error(`${node.id} parameters need a JSON object.`);
+    ids.add(node.id);
+  }
+  if (!Object.values(result.outputs).every(output => typeof output === "string")) {
+    throw Error("Output references need to be strings.");
+  }
+  result.layout = Object.fromEntries(Object.entries(object(result.layout) ? result.layout : {}).filter(([, point]) =>
+    Array.isArray(point) && point.length === 2 && point.every(value => Number.isFinite(value) && value >= 0)));
+  return result;
+}
+
+function setGraph(value) {
+  const next = readGraph(value);
+  const load = () => {
+    graph = next;
+    selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
+  };
+  if (graph) editGraph(load, true);
+  else {
+    load();
+    refreshGraph();
+  }
+  $("name").value = graph.name ?? "Untitled architecture";
   renderGraph(true);
 }
 
 function showCode(show, clearJson = true) {
+  cancelSourcePick();
   if (show && clearJson) {
     drafts.json = JSON.stringify(graph, null, 2);
     if (language === "json") $("source").value = drafts.json;
@@ -339,11 +466,12 @@ function showCode(show, clearJson = true) {
   $("graph-view").hidden = show;
   $("code-view").hidden = !show;
   $("fit").hidden = show;
+  historyControls.hidden = show;
   $("graph-tab").classList.toggle("active", !show);
   $("code-tab").classList.toggle("active", show);
   $("graph-tab").setAttribute("aria-pressed", String(!show));
   $("code-tab").setAttribute("aria-pressed", String(show));
-  if (!show) renderGraph(true);
+  if (!show) renderGraph();
 }
 
 function showLanguage(value) {
@@ -358,7 +486,7 @@ function renderReport(report) {
   $("results").hidden = false;
   const list = element("dl");
   list.append(element("dt", "Parameters"), element("dd", report.parameters.toLocaleString()));
-  if (report.outputs.shape || Array.isArray(report.outputs)) {
+  if (Array.isArray(report.outputs.shape) || Array.isArray(report.outputs) || typeof report.outputs.type === "string") {
     list.append(element("dt", "Output"), element("dd", formatTensor(report.outputs)));
   } else {
     for (const [name, value] of Object.entries(report.outputs)) {
@@ -369,17 +497,50 @@ function renderReport(report) {
   renderGraph();
 }
 
+function captureBlueprintWorkspace() {
+  if (!graph) return;
+  cancelSourcePick();
+  generation++;
+  return {
+    graph, selected, zoom, report: lastReport, language, drafts: { ...drafts },
+    undoHistory, redoHistory, code: !$("code-view").hidden, template: $("template").value,
+    status: $("status").textContent, failed: $("status").classList.contains("failed"),
+  };
+}
+
+function restoreBlueprintWorkspace(saved) {
+  graph = saved?.graph ?? readGraph(templates.residual);
+  selected = saved ? saved.selected : graph.nodes[0]?.id;
+  zoom = saved?.zoom ?? 1;
+  undoHistory = saved?.undoHistory ?? [];
+  redoHistory = saved?.redoHistory ?? [];
+  $("template").value = saved?.template ?? "residual";
+  drafts.json = saved?.drafts.json ?? JSON.stringify(graph, null, 2);
+  drafts.python = saved?.drafts.python ?? pythonStarter;
+  refreshGraph();
+  showLanguage(saved?.language ?? "json");
+  showCode(Boolean(saved?.code), false);
+  if (saved?.report) renderReport(saved.report);
+  if (!saved) renderGraph(true);
+  status(saved?.status ?? "Ready", saved?.failed);
+}
+
 function installHandlers() {
+  historyControls = element("div", undefined, "graph-history");
+  undoButton = button("Undo", () => moveHistory(undoHistory, redoHistory, "Undid graph edit"));
+  redoButton = button("Redo", () => moveHistory(redoHistory, undoHistory, "Redid graph edit"));
+  undoButton.title = "Undo graph edit (⌘Z or Ctrl+Z)";
+  redoButton.title = "Redo graph edit (⌘⇧Z or Ctrl+Shift+Z)";
+  historyControls.append(undoButton, redoButton);
+  $("graph-view").after(historyControls);
   $("template").addEventListener("change", event => setGraph(templates[event.target.value]));
   $("new").onclick = () => setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
   $("filter").addEventListener("input", renderLibrary);
-  $("add-input").onclick = () => {
+  $("add-input").onclick = () => editGraph(() => {
     selected = nextId("input", [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
     graph.inputs[selected] = { shape: [2, 64], dtype: "float32" };
-    changed();
-    renderInspector();
-  };
-  $("name").addEventListener("input", event => { graph.name = event.target.value; });
+  }, true);
+  $("name").addEventListener("change", event => editGraph(() => { graph.name = event.target.value; }));
   $("fit").onclick = () => renderGraph(true);
   $("code-tab").onclick = () => { if ($("code-view").hidden) showCode(true); };
   $("graph-tab").onclick = () => showCode(false);
@@ -431,11 +592,24 @@ function installHandlers() {
   };
   window.addEventListener("resize", () => renderGraph(true));
   window.addEventListener("keydown", event => {
+    if ($("blueprints-view").hidden || $("graph-view").hidden || event.defaultPrevented) return;
     if (event.key === "Escape" && pickingSource) {
-      pickingSource = undefined;
-      $("graph-view").classList.remove("wiring");
+      cancelSourcePick();
       status("Connection cancelled");
     }
+    if (event.target.closest?.("input, textarea, select, [contenteditable], dialog")) return;
+    const key = event.key.toLowerCase();
+    const target = event.target.matches?.("#nodes .node") ? event.target.dataset.id : selected;
+    if (["delete", "backspace"].includes(key) && !event.metaKey && !event.ctrlKey && event.target.matches?.("#graph-view, #nodes .node") && target && target !== "$outputs") {
+      event.preventDefault();
+      remove(target);
+      $("graph-view").focus({ preventScroll: true });
+      return;
+    }
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || !["z", "y"].includes(key)) return;
+    event.preventDefault();
+    if (event.shiftKey || key === "y") redoButton.click();
+    else undoButton.click();
   });
 }
 
