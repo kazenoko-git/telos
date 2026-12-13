@@ -1,3 +1,8 @@
+window.addEventListener("error", event => {
+  const description = document.getElementById("task-description");
+  if (description && !document.querySelector(".browser-tab")) description.textContent = event.message;
+});
+
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const rootStyle = document.documentElement;
 

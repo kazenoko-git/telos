@@ -693,8 +693,13 @@ function installHandlers() {
 }
 
 async function init() {
+  $("task-description").textContent = "Reading tool catalog…";
   try {
-    const schema = await invoke("studio");
+    const schema = await Promise.race([
+      invoke("studio"),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("The local runtime took too long to respond.")), 8000)),
+    ]);
+    $("task-description").textContent = "Restoring workspaces…";
     catalog = schema.operators;
     templates = schema.examples;
     const placeholder = element("option", "Choose a template");
@@ -711,7 +716,10 @@ async function init() {
     setGraph(templates.residual, "residual");
     installDesktopTools(schema.tools);
     status("Ready");
-  } catch (error) { status(String(error), true); $("task-description").textContent = String(error); }
+  } catch (error) {
+    $("task-description").textContent = String(error);
+    $("task-run").replaceWith(button("Retry", () => location.reload(), "accent"));
+  }
 }
 
-window.addEventListener("DOMContentLoaded", init, { once: true });
+window.addEventListener("load", init, { once: true });
