@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Télos Desktop</title>
   <link rel="stylesheet" href="studio.css">
+  <script src="appearance.js" defer></script>
   <script src="studio.js" defer></script>
   <script src="tools.js" defer></script>
   <script src="workspace-tabs.js" defer></script>
@@ -16,8 +17,34 @@
     <nav id="workspace-tabs" aria-label="Workspace tabs" role="tablist"></nav>
     <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)">+</button>
     <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab">•••</button>
+    <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">
+      <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+    </button>
   </header>
-  <main id="launcher" class="launcher" hidden><div><h1>New tab</h1><div id="launcher-tools"></div></div></main>
+  <dialog id="preferences" aria-labelledby="appearance-title">
+    <form method="dialog">
+      <h2 id="appearance-title">Appearance</h2>
+      <label>Theme
+        <select id="theme"><option value="light">Paper</option><option value="system">System</option><option value="dark">Dark</option></select>
+      </label>
+      <label>Accent
+        <select id="accent"><option value="clay">Clay</option><option value="blue">Cobalt</option><option value="green">Jade</option><option value="purple">Violet</option><option value="orange">Ember</option></select>
+      </label>
+      <label>Spacing
+        <select id="density"><option value="normal">Comfortable</option><option value="compact">Compact</option></select>
+      </label>
+      <button class="accent">Done</button>
+    </form>
+  </dialog>
+  <main id="launcher" class="launcher" hidden>
+    <div>
+      <h1>Open a workspace</h1>
+      <input type="search" id="workspace-search" aria-label="Find a workspace" placeholder="Search tools and workflows" autocomplete="off">
+      <button id="reopen-tab" hidden>Reopen last closed tab</button>
+      <div id="launcher-tools"></div>
+      <p id="no-workspaces" role="status" hidden>No matching workspaces. Try another search.</p>
+    </div>
+  </main>
   <dialog id="tab-name-dialog"><form method="dialog"><label for="tab-name">Tab name</label><input id="tab-name" maxlength="32"><div class="task-actions"><button value="cancel">Cancel</button><button value="apply" class="accent">Rename</button></div></form></dialog>
   <main id="blueprints-view" hidden>
     <aside class="library" aria-label="Operator library">

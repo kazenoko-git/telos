@@ -1,0 +1,130 @@
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+const rootStyle = document.documentElement;
+
+function applyAppearance() {
+  const theme = document.getElementById("theme").value;
+  rootStyle.dataset.theme = theme === "system" ? (systemDark.matches ? "dark" : "light") : theme;
+  rootStyle.dataset.accent = document.getElementById("accent").value;
+  rootStyle.dataset.density = document.getElementById("density").value;
+}
+
+for (const setting of document.querySelectorAll("#preferences select")) {
+  const key = "telos.appearance." + setting.id;
+  try {
+    const saved = localStorage.getItem(key);
+    if ([...setting.options].some(option => option.value === saved)) setting.value = saved;
+  } catch { /* Appearance can still change during this session. */ }
+  setting.onchange = () => {
+    applyAppearance();
+    try { localStorage.setItem(key, setting.value); } catch {}
+  };
+}
+systemDark.addEventListener("change", applyAppearance);
+document.getElementById("appearance").onclick = () => document.getElementById("preferences").showModal();
+applyAppearance();
+
+function installLauncher() {
+  const descriptions = {
+    Generate: "Prompt a local model",
+    Serve: "Start a model server",
+    Datasets: "Prepare training data",
+    Training: "Pretrain or fine-tune",
+    Evaluation: "Score a checkpoint",
+    Benchmarks: "Measure model performance",
+    Verification: "Run installation checks",
+    Blueprints: "Design a neural network",
+    Accounts: "Sign in and manage API keys",
+    Endpoints: "Manage and prompt hosted models",
+  };
+  const search = $("workspace-search");
+  const choices = [...$("launcher-tools").children];
+  for (const choice of choices) {
+    const name = choice.textContent.trim();
+    choice.append(element("small", descriptions[name]));
+    choice.dataset.search = [choice.textContent, ...Object.values(desktopTools)
+      .filter(tool => tool.view === name).map(tool => tool.label)].join(" ").toLowerCase();
+  }
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    for (const choice of choices) choice.hidden = !choice.dataset.search.includes(query);
+    $("no-workspaces").hidden = choices.some(choice => !choice.hidden);
+  }
+  search.oninput = filter;
+  search.onfocus = () => search.select();
+  search.onkeydown = event => {
+    if (event.key === "Enter") choices.find(choice => !choice.hidden)?.click();
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      choices.find(choice => !choice.hidden)?.focus();
+    }
+  };
+  $("launcher-tools").addEventListener("click", () => {
+    search.value = "";
+    filter();
+  });
+}
+
+function renderSignedOut(context) {
+  const endpoints = context.view === "Endpoints";
+  const intro = element("section", undefined, "connection-intro");
+  const title = element("h1", endpoints ? "Connect to " : "Your Télos ");
+  title.append(element("em", endpoints ? "your models." : "account."));
+  intro.append(title, element("p", endpoints
+    ? "Reserve an endpoint, try a prompt, and share a model running on your computer."
+    : "Manage your API keys and hosted models from the same account you use in the CLI."));
+  const form = accountSignIn(context);
+  form.querySelector("h2")?.remove();
+  form.setAttribute("aria-label", "Sign in to Télos");
+  intro.append(form);
+  const local = element("aside", undefined, "local-note");
+  const diagram = document.createElement("canvas");
+  diagram.width = 720;
+  diagram.height = 290;
+  diagram.setAttribute("aria-hidden", "true");
+  drawConnection(diagram);
+  local.append(diagram, element("h2", "Working locally?"),
+    element("p", "Serve a checkpoint on this computer without signing in. Connect any OpenAI-compatible client to the local URL."),
+    button("Open Serve ↗", () => openBrowserTab("Serve")));
+  $("hosting-body").replaceChildren(intro, local);
+}
+
+// A small notebook sketch of a model sending its output to a client.
+function drawConnection(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.strokeStyle = ctx.fillStyle = "#453d55";
+  ctx.lineWidth = 1.4;
+  ctx.lineJoin = ctx.lineCap = "round";
+  const layers = [[28, [55, 93]], [78, [30, 73, 116]], [128, [54, 92]]];
+  for (const [index, [x, ys]] of layers.entries()) {
+    for (const y of ys) {
+      if (index) for (const prev of layers[index - 1][1]) {
+        ctx.beginPath();
+        ctx.moveTo(x - 43, prev);
+        ctx.lineTo(x - 7, y);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = index === 1 ? "#dac9f1" : "#fffdf8";
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.stroke(new Path2D("M137 54 Q150 55 158 72 Q150 92 137 92 M158 72 C181 72 186 49 217 62 M211 53 L219 63 207 67"));
+  ctx.save();
+  ctx.translate(285, 73);
+  ctx.rotate(0.055);
+  ctx.fillStyle = "#fffdf8";
+  ctx.beginPath();
+  ctx.roundRect(-50,-38,100,76,6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.stroke(new Path2D("M-50 -22 H50 M-35 -4 L-27 3 -35 10 M-20 11 H-7 M-32 24 H22"));
+  for (const x of [-40,-33,-26]) {
+    ctx.beginPath();
+    ctx.arc(x,-30,1.5,0,2*Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
