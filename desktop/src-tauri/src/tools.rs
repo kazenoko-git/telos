@@ -344,3 +344,51 @@ mod tests {
         assert!(budget.lock().unwrap().as_ref().unwrap().check().is_err());
     }
 }
+
+// Retain the chosen file handle, never accept arbitrary read paths from the webview.
+#[derive(Default)]
+pub struct LogWatch(Mutex<Option<(String, File)>>);
+
+#[tauri::command]
+pub async fn research_log(app: AppHandle, action: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<LogWatch>();
+        if action == "open" {
+            let Some(path) = app
+                .dialog()
+                .file()
+                .add_filter("Run log", &["log", "jsonl", "txt"])
+                .blocking_pick_file()
+            else {
+                return Ok(Value::Null);
+            };
+            let path = path.into_path().map_err(failure)?;
+            if !path.is_file() {
+                return Err("Select a regular log file.".into());
+            }
+            let file = File::open(&path).map_err(failure)?;
+            *state.0.lock().map_err(failure)? = Some((
+                path.file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_string(),
+                file,
+            ));
+        }
+        let mut watch = state.0.lock().map_err(failure)?;
+        if action == "close" {
+            *watch = None;
+        }
+        let Some((name, file)) = watch.as_mut() else {
+            return Ok(Value::Null);
+        };
+        let length = file.metadata().map_err(failure)?.len();
+        file.seek(SeekFrom::Start(length.saturating_sub(90000)))
+            .map_err(failure)?;
+        let mut bytes = Vec::new();
+        file.take(90000).read_to_end(&mut bytes).map_err(failure)?;
+        Ok(json!({"name":name,"status":"Following file","output":String::from_utf8_lossy(&bytes)}))
+    })
+    .await
+    .map_err(failure)?
+}

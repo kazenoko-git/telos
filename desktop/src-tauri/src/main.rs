@@ -47,6 +47,15 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn hardware_advice(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_research"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn studio() -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(|| run_python(&["telos.desktop_schema"], None))
         .await
@@ -169,6 +178,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(tools::ToolSession::default())
+        .manage(tools::LogWatch::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 window.show()?;
@@ -183,7 +193,9 @@ fn main() {
             confirm_hosting,
             open_blueprint,
             save_blueprint,
+            hardware_advice,
             tools::research_budget,
+            tools::research_log,
             tools::start_tool,
             tools::tool_status,
             tools::stop_tool,
