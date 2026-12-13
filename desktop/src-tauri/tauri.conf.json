@@ -5,7 +5,7 @@
   "build": { "frontendDist": "../public" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Télos Desktop", "width": 1200, "height": 800, "minWidth": 780, "minHeight": 570, "titleBarStyle": "Overlay", "hiddenTitle": true, "trafficLightPosition": { "x": 16, "y": 18 } }],
+    "windows": [{ "title": "Télos Desktop", "width": 1200, "height": 800, "minWidth": 780, "minHeight": 570, "titleBarStyle": "Overlay", "hiddenTitle": true, "trafficLightPosition": { "x": 16, "y": 36 } }],
     "security": { "capabilities": [{ "identifier": "desktop-header", "windows": ["main"], "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"] }], "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'" }
   },
   "bundle": { "active": true, "targets": ["app"], "icon": ["icons/icon.png"] }
