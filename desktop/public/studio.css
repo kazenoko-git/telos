@@ -350,3 +350,11 @@ aside:is(.library,.inspector) select {
 .inspector .input-row :is(input,select) { min-width: 0; margin: 0; font-family: ui-monospace, monospace; }
 .inspector .input-row:has(select) { grid-template-columns: 1fr; gap: 4px; }
 .inspector .danger { color: var(--danger); }
+
+.trials, .research-budget { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 24px; }
+.trials article, .research-budget { padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.trials input { margin: 16px 0; width: 100%; }
+.trials strong { color: var(--accent); display: block; }
+.research-budget { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.research-budget :is(h2,p) { grid-column: 1/-1; }
+.research-budget input { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
