@@ -316,3 +316,8 @@ dialog::backdrop { background: #0a102350; }
 
 #elapsed { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 #copy-log { margin-top: 10px; font-size: 12px; }
+
+/* Keep the toolbar on the native macOS titlebar centerline. */
+.macos body { grid-template-rows: 32px minmax(0, 1fr); }
+.macos .topbar { padding-left: 84px; border: 0; box-shadow: inset 0 -1px var(--line); }
+.macos .browser-tab { height: 26px; }
