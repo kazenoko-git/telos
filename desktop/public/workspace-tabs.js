@@ -6,7 +6,6 @@ const icons = {
   Training: "M3 19h18 M5 15l4-4 4 2 6-7",
   Evaluation: "M6 4h12v16H6z M9 9h6 M9 13h6 M9 16h4",
   Benchmarks: "M4 19h16 M7 15V9 M12 15V5 M17 15v-4",
-  "Research assistant": "M10 3h4 M11 3v7L4 20h16l-7-10V3 M8 15h8",
   Verification: "M12 3l7 3v6c0 4-4 7-7 9-3-2-7-5-7-9V6z M9 12l2 2 4-4",
   Blueprints: "M3 4h6v5H3z M15 4h6v5h-6z M9 15h6v5H9z M6 9v3h12V9 M12 12v3",
   Accounts: "M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 20v-2a7 7 0 0 1 14 0v2",
@@ -22,7 +21,6 @@ let renameTarget;
 let lastClosedTab;
 
 function tabPanel(view) {
-  if (view === "Research assistant") return "research-view";
   if (view === LAUNCHER) return "launcher";
   if (view === "Blueprints") return "blueprints-view";
   if (view === "Accounts" || view === "Endpoints") return "hosting-view";
@@ -183,6 +181,7 @@ function selectBrowserTab(id, focus = false, refresh = false, previous) {
     showWorkspace(view);
     if (view === "Blueprints") restoreBlueprintWorkspace(tab.blueprint);
   }
+  refreshResearch();
   if (focus && tab) focusBrowserTab();
 }
 

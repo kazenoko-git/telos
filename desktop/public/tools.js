@@ -273,7 +273,7 @@ function showTool(name) {
 
 function hideWorkspace() {
   activeView = undefined;
-  for (const id of ["research-view", "blueprints-view", "task-view", "hosting-view"]) $(id).hidden = true;
+  for (const id of ["blueprints-view", "task-view", "hosting-view"]) $(id).hidden = true;
 }
 
 function showWorkspace(view) {
@@ -283,10 +283,7 @@ function showWorkspace(view) {
   if (activeView !== "Accounts") $("hosting-body").replaceChildren();
   const hosting = view === "Accounts" || view === "Endpoints";
   $("hosting-view").hidden = !hosting;
-  const research = view === "Research assistant";
-  $("research-view").hidden = !research;
-  $("task-view").hidden = blueprint || hosting || research;
-  if (research) return showResearch(browserTabs.find(tab => tab.id === currentTab));
+  $("task-view").hidden = blueprint || hosting;
   if (hosting) { void showHostingView(view); return; }
   if (blueprint) return;
   $("task-heading").textContent = view;

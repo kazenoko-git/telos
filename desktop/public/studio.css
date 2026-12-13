@@ -370,3 +370,26 @@ aside:is(.library,.inspector) select {
 .live-metrics strong { display:block; font:500 21px ui-monospace,monospace; color:var(--ink); margin:8px 0; }
 .live-bars { height:42px; display:flex; align-items:end; gap:2px; }
 .live-bars i { flex:1; max-width:12px; background:var(--accent); border-radius:2px; }
+
+#research-toggle { display:flex; align-items:center; gap:5px; padding:4px 7px; border:0; background:transparent; color:var(--muted); font-size:12px; font-weight:500; }
+#research-toggle:is(:hover,[aria-expanded=true]) { background:var(--tint); color:var(--accent-dark); }
+body:has(#research-view:not([hidden])) { grid-template-columns:minmax(0,1fr) clamp(324px,30vw,420px); }
+.topbar { grid-column:1/-1; }
+#research-view { grid-column:2; grid-row:2; overflow:auto; min-width:0; padding:0 16px 20px; border-left:1px solid var(--line); background:var(--surface); font-size:12px; overflow-wrap:anywhere; }
+.research-heading { display:flex; align-items:center; justify-content:space-between; padding:14px 0; }
+.research-heading h2 { font:500 20px var(--serif); }
+.research-heading button { border:0; font:18px/1 system-ui; padding:4px 7px; }
+#research-context { background:var(--bg); border-radius:9px; padding:12px; color:var(--muted); }
+#research-context strong { display:block; margin-bottom:4px; color:var(--ink); }
+#research-context button { margin-top:8px; padding:4px 8px; }
+#research-view .research-nav { flex-wrap:wrap; gap:2px; margin:12px 0; }
+#research-view .research-nav button { padding:6px; font-size:11px; }
+#research-view :is(.trials,.research-budget) { grid-template-columns:minmax(0,1fr); margin-top:12px; gap:10px; }
+#research-view .research-budget { border:0; padding:4px 0; }
+#research-view .live-metrics { gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#research-view .live-metrics > div { padding:10px; }
+#research-view pre { background:var(--bg); font-size:11px; padding:10px; }
+@media(max-width:1100px) {
+  body:has(#research-view:not([hidden])) :is(.task-body,.hosting-grid,#launcher-tools) { grid-template-columns:minmax(0,1fr); }
+  body:has(#research-view:not([hidden])) #blueprints-view { overflow:auto; grid-template-columns:160px minmax(340px,1fr) 210px; }
+}

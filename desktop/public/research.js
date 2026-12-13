@@ -1,4 +1,4 @@
-// Keep imported research data in the owning tab, outside persisted workspace metadata.
+// Keep imported research data in the side panel, outside persisted workspace metadata.
 function readTrial(text) {
   let rows;
   try {
@@ -30,21 +30,25 @@ function readTrial(text) {
   return { speed, loss, score, zero, notes, conditions, count: rows.length };
 }
 
-function showResearch(tab) {
-  if (tab.research) return $("research-view").replaceChildren(tab.research);
-  const root = tab.research = element("div");
-  $("research-view").replaceChildren(root);
-  root.append(element("h1", "Research assistant"));
+function buildResearch() {
+  const root = $("research-view");
+  const header = element("div", "", "research-heading");
+  const close = button("×", toggleResearch);
+  close.setAttribute("aria-label", "Close research assistant");
+  header.append(element("h2", "Research assistant"), close);
+  const context = element("div");
+  context.id = "research-context";
+  root.append(header,context);
   const controls = element("nav", "", "research-nav");
   const compare = element("section");
-  compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this tab."));
+  compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this panel."));
   const panels = { "Live run": livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
   root.append(controls, ...Object.values(panels));
   for (const [title,panel] of Object.entries(panels)) {
     const choice = button(title, () => {
       for (const other of Object.values(panels)) other.hidden = other !== panel;
       for (const item of controls.children) item.setAttribute("aria-pressed", item === choice);
-      panel.refresh?.();
+      if (!root.hidden) panel.refresh?.();
     });
     controls.append(choice);
   }
@@ -155,7 +159,12 @@ function hardwarePanel() {
     }
   }, "accent");
   panel.oninput = () => { result.textContent = ""; };
-  panel.append(plan,result,element("p","Capacity estimate using the MLX memory model, a 60% ceiling and 1 GiB reserve. Other devices are approximate. Verify throughput with Benchmarks."));
+  const useSize = button("Use benchmark size", () => {
+    size.value = $("task-input-params").value;
+    result.textContent = "";
+  });
+  useSize.id = "research-use-size";
+  panel.append(useSize,plan,result,element("p","Capacity estimate using the MLX memory model, a 60% ceiling and 1 GiB reserve. Other devices are approximate. Verify throughput with Benchmarks."));
   return panel;
 }
 
@@ -233,7 +242,7 @@ function livePanel() {
       meter.textContent = budgetSummary(budget);
       back.hidden = !watched;
       heading.textContent = run ? run.name + " · " + run.status : "Waiting for a run";
-      tail.textContent = run ? run.output.slice(-1800) : "Start a Desktop tool or select a growing JSONL or text log. All Research tabs follow the same source.";
+      tail.textContent = run ? run.output.slice(-1800) : "Start a Desktop tool or select a growing JSONL or text log. The monitor follows you across tabs.";
       tail.scrollTop = tail.scrollHeight;
       const rows = liveRows(run?.output || "");
       metrics.replaceChildren();
@@ -264,9 +273,58 @@ function livePanel() {
   return panel;
 }
 
-// One poller for the visible workspace, regardless of open or closed tab count.
-setInterval(() => {
-  if (activeView === "Research assistant") {
-    $("research-view").querySelector("section:not([hidden])")?.refresh?.();
+
+function researchContext() {
+  const root = $("research-context");
+  const tab = browserTabs.find(t => t.id === currentTab);
+  const view = activeView;
+  const tool = view && !$("task-view").hidden ? desktopTools[activeTool] : null;
+  const size = $("task-input-params");
+  $("research-use-size").hidden = !(tool && activeTool === "bench" && size);
+  let detail = "Select a workspace to get started.";
+  let action;
+  if (tool) {
+    const missing = tool.fields.find(field => field.required && !$("task-input-" + field.key)?.value.trim());
+    const state = currentTaskState();
+    const selected = tool.fields.filter(field => field.choices.length || field.kind === "number")
+      .map(field => field.label + " " + $("task-input-" + field.key)?.value);
+    detail = [tool.label, state?.run?.status, ...selected].filter(Boolean).join(" · ");
+    if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
+    else if (state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
+  } else if (view === "Blueprints") {
+    detail = [graph?.name, (graph?.nodes?.length || 0) + " operators",
+      lastReport?.parameters != null ? lastReport.parameters.toLocaleString() + " parameters" : "Forward pass pending"].filter(Boolean).join(" · ");
+    action = button("Test forward pass", () => $("preview").click());
+  } else if (view === "Accounts" || view === "Endpoints") {
+    detail = hostingAuthBusy ? "Signing in…" : hostingSession ? "Connected" : "No active session";
+    action = button("Refresh " + view, () => $("hosting-refresh").click());
   }
-}, 1200);
+  const signature = JSON.stringify([currentTab,tab?.title,view,activeTool,detail,action?.textContent]);
+  if (root.dataset.signature === signature) return;
+  root.dataset.signature = signature;
+  root.replaceChildren(element("strong",tab?.title || view || "New tab"),element("div",detail));
+  if (action) root.append(action);
+}
+
+function refreshResearch() {
+  const root = $("research-view");
+  if (root.hidden) return;
+  researchContext();
+  root.querySelector(":scope > section:not([hidden])")?.refresh?.();
+}
+
+function toggleResearch() {
+  const root = $("research-view");
+  const toggle = $("research-toggle");
+  if (!root.firstChild) buildResearch();
+  root.hidden = !root.hidden;
+  toggle.setAttribute("aria-expanded",String(!root.hidden));
+  if (root.hidden) toggle.focus();
+  else refreshResearch();
+}
+
+$("research-toggle").onclick = toggleResearch;
+$("research-view").addEventListener("keydown", event => {
+  if (event.key === "Escape") toggleResearch();
+});
+setInterval(refreshResearch,1200);

@@ -38,7 +38,6 @@ function installLauncher() {
     Training: "Pretrain or fine-tune",
     Evaluation: "Score a checkpoint",
     Benchmarks: "Measure model performance",
-    "Research assistant": "Diagnose logs, compare trials and estimate spend",
     Verification: "Run installation checks",
     Blueprints: "Design a neural network",
     Accounts: "Sign in and manage API keys",

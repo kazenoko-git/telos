@@ -18,6 +18,7 @@
     <nav id="workspace-tabs" aria-label="Workspace tabs" role="tablist"></nav>
     <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
     <div class="drag-space" data-tauri-drag-region></div>
+    <button id="research-toggle" aria-label="Research assistant" title="Research assistant" aria-controls="research-view" aria-expanded="false"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16M17 9h1M17 12h1"/></svg>Research</button>
     <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg></button>
     <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">
       <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
@@ -109,6 +110,6 @@
     <p id="hosting-status" class="hosting-status" role="status"></p>
     <div id="hosting-body" class="hosting-body"></div>
   </main>
-  <main id="research-view" class="launcher" hidden></main>
+  <aside id="research-view" aria-label="Research assistant" hidden></aside>
 </body>
 </html>
