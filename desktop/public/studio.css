@@ -95,7 +95,7 @@ h2 { margin: 0; font-size: 13px; }
 #blueprints-view .document-head { flex-wrap: wrap; align-content: center; gap: 4px 8px; }
 #blueprints-view .document-head > div { min-width: 130px; }
 #blueprints-view .utilities button { padding-inline: 7px; font-size: 11px; }
-.task-view { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; background: var(--bg); overflow: auto; }
+.task-view { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--bg); overflow: auto; }
 .task-title { background: var(--bg); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 16px clamp(17px, 4vw, 46px); }
 .task-title h1 { margin: 0; font: 400 32px/1.1 var(--serif); letter-spacing: -.035em; }
 .task-title p { margin: 6px 0 0; color: var(--muted); }
@@ -142,40 +142,37 @@ h2 { margin: 0; font-size: 13px; }
 .score-table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
 .score-table td { border-bottom: 1px solid var(--line); padding: 7px; white-space: nowrap; }
 
-/* Browser-style workspace tabs. */
+/* Window controls, workspaces and actions share one draggable strip. */
 .topbar {
-  display: flex; align-items: end; gap: 8px; padding: 0 13px;
-  border-bottom: 1px solid var(--line); background: var(--strip);
+  display: flex; align-items: center; gap: 4px; padding: 0 14px; user-select: none;
+  background: var(--bg); border-bottom: 1px solid var(--line); min-width: 0;
 }
-.topbar .logo { width: 68px; height: auto; margin: 0 9px 12px 0; mix-blend-mode: multiply; }
+.macos .topbar { padding-left: 96px; }
+.topbar .logo { width: 60px; height: auto; margin-right: 14px; mix-blend-mode: multiply; }
+.drag-space { flex: 1; min-width: 32px; height: 100%; }
 #workspace-tabs {
-  display: flex; flex: 1; align-items: end; gap: 3px; padding: 0 2px;
-  overflow-x: auto; scrollbar-width: thin; min-width: 0; white-space: nowrap;
+  display: flex; align-items: center; gap: 3px; padding: 0 2px; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none; min-width: 0; white-space: nowrap;
 }
 .browser-tab {
-  display: flex; align-items: center; height: 39px; min-width: 110px; max-width: 190px;
-  border: 1px solid transparent; border-bottom: 0; border-radius: 9px 9px 0 0; padding-right: 5px;
+  display: flex; align-items: center; height: 32px; min-width: 104px; max-width: 190px;
+  border-radius: 7px; padding: 0 4px 0 9px; color: var(--muted);
 }
-.browser-tab:hover { background: var(--tint); }
-.browser-tab.selected { background: var(--surface); border-color: var(--line); }
+.browser-tab:hover { background: var(--strip); }
+.browser-tab.selected { background: var(--tint); color: var(--accent-dark); }
 .browser-select {
-  display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 6px 7px 10px;
-  background: transparent; border: 0; text-align: left; color: var(--muted); font-size: 12px;
+  display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 4px 0 0;
+  background: transparent; border: 0; text-align: left; font-size: 12px; font-weight: 500;
 }
 .browser-select span { overflow: hidden; text-overflow: ellipsis; }
-.browser-tab.selected .browser-select { color: var(--ink); }
 .browser-select:hover { background: transparent; }
-.browser-close {
-  width: 22px; height: 22px; display: grid; place-items: center; padding: 0; font-size: 16px;
-  line-height: 1; border: 0; background: transparent; color: var(--muted);
+.browser-close, .new-tab, .tab-menu {
+  display: grid; place-items: center; padding: 0; background: transparent; border: 0;
+  width: 30px; height: 30px; flex-shrink: 0; color: var(--muted);
 }
-.new-tab, .tab-menu {
-  flex-shrink: 0; padding: 3px 8px; margin-bottom: 6px; border: 0; background: transparent;
-  font-size: 15px; color: var(--muted);
-}
-.new-tab { font-size: 20px; }
+.browser-close { width: 17px; height: 17px; font: 400 15px/1 system-ui; opacity: 0; }
+.browser-tab:is(:hover, :focus-within, .selected) .browser-close { opacity: 1; }
 .workspace-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.browser-tab.selected .workspace-icon { color: var(--accent); }
 .launcher, .hosting-view { display: block; min-height: 0; overflow: auto; background: var(--bg); }
 .launcher > div { max-width: 850px; margin: clamp(16px, 7vh, 88px) auto; padding: 0 24px 24px; }
 .launcher h1 { font: 400 40px/1.1 var(--serif); letter-spacing: -.035em; }
@@ -224,7 +221,7 @@ h2 { margin: 0; font-size: 13px; }
 
 #appearance {
   display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0;
-  margin-bottom: 4px; padding: 0; color: var(--muted); border: 0; background: transparent;
+  margin: 0; padding: 0; color: var(--muted); border: 0; background: transparent;
 }
 #appearance:hover, .new-tab:hover, .tab-menu:hover, .browser-close:hover { background: var(--surface); color: var(--ink); }
 dialog { background: var(--surface); color: var(--ink); padding: 22px; border: 1px solid var(--line); border-radius: 14px; }
@@ -298,3 +295,15 @@ dialog::backdrop { background: #0a102350; }
 .launcher-choice:nth-child(3n+1) .workspace-icon { color: #423a5d; background: #e9e7f0; }
 .launcher-choice:nth-child(3n+2) .workspace-icon { color: #734b21; background: #f3e5cf; }
 .launcher-choice:nth-child(3n) .workspace-icon { color: #255e4c; background: #deede6; }
+
+
+.task-form .task-title { background: transparent; padding: 0; border: 0; margin: 0 0 18px; }
+#task-form-title { display: none; }
+.task-form .task-variants { width: fit-content; background: var(--strip); margin-bottom: 14px; }
+.task-variants .tab { font-size: 12px; padding: 5px 12px; }
+.task-field select { appearance: none; min-height: 36px; padding-right: 22px; background: var(--surface); }
+.task-field:has(select) { position: relative; }
+.task-field:has(select)::after {
+  content: ""; position: absolute; right: 12px; top: 35px; width: 5px; height: 5px;
+  border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(45deg); pointer-events: none;
+}

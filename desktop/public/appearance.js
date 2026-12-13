@@ -1,6 +1,8 @@
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const rootStyle = document.documentElement;
 
+if (navigator.platform.startsWith("Mac")) rootStyle.classList.add("macos");
+
 function applyAppearance() {
   const theme = document.getElementById("theme").value;
   rootStyle.dataset.theme = theme === "system" ? (systemDark.matches ? "dark" : "light") : theme;

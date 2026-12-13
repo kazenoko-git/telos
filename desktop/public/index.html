@@ -12,11 +12,12 @@
   <script src="hosting.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <img class="logo" src="telos-logo.png" alt="Télos">
+  <header class="topbar" data-tauri-drag-region>
+    <img class="logo" src="telos-logo.png" alt="Télos" draggable="false" data-tauri-drag-region>
     <nav id="workspace-tabs" aria-label="Workspace tabs" role="tablist"></nav>
-    <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)">+</button>
-    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab">•••</button>
+    <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+    <div class="drag-space" data-tauri-drag-region></div>
+    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg></button>
     <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">
       <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
     </button>
@@ -77,9 +78,10 @@
     </aside>
   </main>
   <main id="task-view" class="task-view">
-    <header class="task-title"><div><h1 id="task-heading">Télos Desktop</h1><p id="task-description" role="status">Loading local tools…</p></div><div id="task-variants" class="task-variants" aria-label="Tool mode"></div></header>
     <div class="task-body">
       <form id="task-form" class="task-form">
+        <header class="task-title"><div><h1 id="task-heading">Télos Desktop</h1><p id="task-description" role="status">Loading local tools…</p></div></header>
+        <div id="task-variants" class="task-variants" aria-label="Tool mode"></div>
         <h2 id="task-form-title">Configuration</h2>
         <div id="task-fields"></div>
         <div class="task-actions"><button type="submit" id="task-run" class="accent" disabled>Run</button><button type="button" id="task-stop" hidden>Stop</button></div>
