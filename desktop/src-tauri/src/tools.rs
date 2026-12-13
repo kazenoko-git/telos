@@ -5,14 +5,105 @@ use std::{
     io::{Read, Seek, SeekFrom},
     path::PathBuf,
     process::{Child, Command, ExitStatus, Stdio},
-    sync::Mutex,
-    time::{SystemTime, UNIX_EPOCH},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
-pub struct ToolSession(Mutex<Option<Task>>);
+pub struct ToolSession(Arc<Mutex<Option<Task>>>, Arc<Mutex<Option<Budget>>>);
+
+struct Budget {
+    rate: f64,
+    limit: f64,
+    remaining: Duration,
+}
+
+impl Budget {
+    fn new(rate: f64, limit: f64) -> Result<Self, String> {
+        let seconds = limit / rate * 3600.;
+        if !(rate > 0. && limit > 0. && (1.0..=31_536_000.).contains(&seconds)) {
+            return Err("Enter positive USD values covering one second to one year.".into());
+        }
+        Ok(Self {
+            rate,
+            limit,
+            remaining: Duration::from_secs_f64(seconds),
+        })
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.remaining < Duration::from_secs(1) {
+            return Err("Research budget exhausted. Set a new budget before launching.".into());
+        }
+        Ok(())
+    }
+}
+
+// Always lock the task before the shared budget. Charge across successive tools.
+fn refresh(task: &mut Task) -> Result<(), String> {
+    if task.exit.is_some() {
+        return Ok(());
+    }
+    task.exit = task.child.try_wait().map_err(failure)?;
+    let shared = task.budget.clone();
+    let mut guard = shared.lock().map_err(failure)?;
+    if let Some(budget) = guard.as_mut() {
+        let now = Instant::now();
+        budget.remaining = budget.remaining.saturating_sub(now - task.charged);
+        task.charged = now;
+        if task.exit.is_none() && budget.remaining <= Duration::from_millis(100) {
+            budget.remaining = Duration::ZERO;
+            force_stop(task)?;
+        }
+    }
+    Ok(())
+}
+
+fn force_stop(task: &mut Task) -> Result<(), String> {
+    #[cfg(unix)]
+    if unsafe { libc::kill(-(task.child.id() as i32), libc::SIGKILL) } != 0 {
+        task.child.kill().map_err(failure)?;
+    }
+    #[cfg(not(unix))]
+    task.child.kill().map_err(failure)?;
+    task.stopping = true;
+    task.exhausted = true;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn research_budget(
+    session: State<ToolSession>,
+    action: String,
+    rate: Option<f64>,
+    limit: Option<f64>,
+) -> Result<Value, String> {
+    let mut active = session.0.lock().map_err(failure)?;
+    if let Some(task) = active.as_mut() {
+        refresh(task)?;
+        if action != "status" && task.exit.is_none() {
+            return Err("Wait for the active tool to finish before changing the budget.".into());
+        }
+    }
+    let mut guard = session.1.lock().map_err(failure)?;
+    match action.as_str() {
+        "set" => {
+            *guard = Some(Budget::new(
+                rate.unwrap_or_default(),
+                limit.unwrap_or_default(),
+            )?)
+        }
+        "clear" => *guard = None,
+        "status" => (),
+        _ => return Err("Unknown budget action".into()),
+    }
+    Ok(guard
+        .as_ref()
+        .map(|b| json!({"rate":b.rate,"limit":b.limit,"seconds":b.remaining.as_secs_f64()}))
+        .unwrap_or(Value::Null))
+}
 
 struct Task {
     child: Child,
@@ -20,6 +111,9 @@ struct Task {
     name: String,
     exit: Option<ExitStatus>,
     stopping: bool,
+    exhausted: bool,
+    charged: Instant,
+    budget: Arc<Mutex<Option<Budget>>>,
 }
 
 fn failure(error: impl ToString) -> String {
@@ -32,11 +126,33 @@ fn workspace() -> Result<PathBuf, String> {
         .map_or_else(|| env::current_dir().map_err(failure), Ok)
 }
 
+// Start under the launch lock so a failed watchdog spawn cannot leave an unguarded child.
+fn watch(active: Arc<Mutex<Option<Task>>>, log: PathBuf) -> Result<(), String> {
+    std::thread::Builder::new()
+        .spawn(move || loop {
+            {
+                let mut guard = active.lock().unwrap_or_else(|e| e.into_inner());
+                let Some(task) = guard.as_mut().filter(|t| t.log == log) else {
+                    return;
+                };
+                if refresh(task).is_err() {
+                    let _ = force_stop(task);
+                }
+                if task.exit.is_some() {
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        })
+        .map_err(failure)?;
+    Ok(())
+}
+
 fn terminate(task: &mut Task) -> Result<(), String> {
     if task.exit.is_some() || task.stopping {
         return Ok(());
     }
-    task.exit = task.child.try_wait().map_err(failure)?;
+    refresh(task)?;
     if task.exit.is_some() {
         return Ok(());
     }
@@ -60,11 +176,17 @@ fn terminate(task: &mut Task) -> Result<(), String> {
 pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> Result<(), String> {
     let mut active = session.0.lock().map_err(failure)?;
     if let Some(task) = active.as_mut() {
-        task.exit = task.child.try_wait().map_err(failure)?;
+        refresh(task)?;
         if task.exit.is_none() {
             return Err("Stop the current task before starting another.".into());
         }
     }
+    let capped = if let Some(b) = session.1.lock().map_err(failure)?.as_ref() {
+        b.check()?;
+        true
+    } else {
+        false
+    };
     let workspace = workspace()?;
     let logs = workspace.join(".telos").join("desktop-tools");
     fs::create_dir_all(&logs).map_err(failure)?;
@@ -92,6 +214,10 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
         use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
+    if capped {
+        watch(session.0.clone(), path.clone())?;
+    }
+    let charged = Instant::now();
     let child = command.spawn().map_err(failure)?;
     *active = Some(Task {
         child,
@@ -99,6 +225,9 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
         name,
         exit: None,
         stopping: false,
+        exhausted: false,
+        charged,
+        budget: session.1.clone(),
     });
     Ok(())
 }
@@ -113,7 +242,7 @@ pub fn tool_status(
         return Ok(Value::Null);
     };
     if task.exit.is_none() {
-        task.exit = task.child.try_wait().map_err(failure)?;
+        refresh(task)?;
     }
     let mut file = File::open(&task.log).map_err(failure)?;
     let length = file.metadata().map_err(failure)?.len();
@@ -128,6 +257,7 @@ pub fn tool_status(
     let status = match task.exit {
         None if task.stopping => "Stopping",
         None => "Running",
+        Some(_) if task.exhausted => "Budget exhausted",
         Some(_) if task.stopping => "Stopped",
         Some(exit) if exit.success() => "Complete",
         Some(_) => "Failed",
@@ -168,5 +298,49 @@ pub async fn pick_tool_path(app: AppHandle, folder: bool) -> Result<Option<Strin
 }
 
 pub fn on_exit(app: &AppHandle) {
-    let _ = stop_tool(app.state::<ToolSession>());
+    let session = app.state::<ToolSession>();
+    if let Ok(mut active) = session.0.lock() {
+        if let Some(task) = active.as_mut() {
+            if task.exit.is_none() && task.budget.lock().is_ok_and(|b| b.is_some()) {
+                let _ = force_stop(task);
+            } else {
+                let _ = terminate(task);
+            }
+        }
+    };
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::process::CommandExt;
+    #[test]
+    fn budget_kills_without_frontend_polling() {
+        assert!(Budget::new(0., 1.).is_err());
+        assert!(Budget::new(10., -1.).is_err());
+        let budget = Arc::new(Mutex::new(Some(Budget::new(3600., 1.).unwrap())));
+        let log = PathBuf::from("test");
+        let child = Command::new("sleep")
+            .arg("10")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let task = Task {
+            child,
+            log: log.clone(),
+            name: "test".into(),
+            exit: None,
+            stopping: false,
+            charged: Instant::now(),
+            budget: budget.clone(),
+            exhausted: false,
+        };
+        let active = Arc::new(Mutex::new(Some(task)));
+        watch(active.clone(), log).unwrap();
+        std::thread::sleep(Duration::from_millis(1500));
+        let mut guard = active.lock().unwrap();
+        let task = guard.as_mut().unwrap();
+        assert!(task.exhausted && !task.exit.unwrap().success());
+        assert!(budget.lock().unwrap().as_ref().unwrap().check().is_err());
+    }
 }

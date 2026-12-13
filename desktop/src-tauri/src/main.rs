@@ -183,6 +183,7 @@ fn main() {
             confirm_hosting,
             open_blueprint,
             save_blueprint,
+            tools::research_budget,
             tools::start_tool,
             tools::tool_status,
             tools::stop_tool,

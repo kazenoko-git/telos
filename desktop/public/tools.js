@@ -194,6 +194,7 @@ function taskResult(state) {
   const message = !run ? "Run this tool to see its results here." :
     run.status === "Failed" ? "This run failed. Open Details for the error." :
     run.status === "Complete" ? "Finished. Open Details for the full output." :
+    run.status === "Budget exhausted" ? "The session budget stopped this job. Check the last saved checkpoint." :
     run.status === "Stopped" ? "This run was stopped." :
     run.status === "Starting" ? "Starting the task…" : "Waiting for the first result…";
   if (!blocks.length) blocks.push(element("p", message, "empty-result"));
