@@ -2,7 +2,7 @@
 
 import argparse
 from contextlib import redirect_stdout
-from dataclasses import dataclass
+from dataclasses import replace
 import importlib
 import json
 import math
@@ -12,13 +12,7 @@ import sys
 import torch
 from torch import nn
 
-
-@dataclass(frozen=True)
-class Operator:
-    label: str
-    factory: object
-    defaults: dict
-    ports: tuple[str, ...] = ("input",)
+from .desktop_schema import OPERATORS as SPECS, Operator, examples, studio_schema
 
 
 class Merge(nn.Module):
@@ -48,71 +42,19 @@ class Reshape(nn.Module):
         return x.reshape(x.shape[0], *self.shape)
 
 
-OPERATORS = {
-    "linear": Operator("Linear", nn.Linear, {"in_features": 64, "out_features": 64}),
-    "gelu": Operator("GELU", nn.GELU, {}),
-    "relu": Operator("ReLU", nn.ReLU, {}),
-    "layer_norm": Operator("Layer norm", nn.LayerNorm, {"normalized_shape": 64}),
-    "embedding": Operator("Embedding", nn.Embedding, {"num_embeddings": 256, "embedding_dim": 64}),
-    "conv2d": Operator("Convolution 2D", nn.Conv2d, {
-        "in_channels": 3, "out_channels": 16, "kernel_size": 3, "padding": 1,
-    }),
-    "max_pool2d": Operator("Max pool 2D", nn.MaxPool2d, {"kernel_size": 2}),
-    "flatten": Operator("Flatten", nn.Flatten, {"start_dim": 1}),
-    "reshape": Operator("Reshape", Reshape, {"shape": [8, 8]}),
-    "attention": Operator("Self-attention", SelfAttention, {"embed_dim": 64, "num_heads": 4}),
-    "gru": Operator("GRU", nn.GRU, {"input_size": 64, "hidden_size": 64, "batch_first": True}),
-    "dropout": Operator("Dropout", nn.Dropout, {"p": 0.1}),
-    "add": Operator("Add", Merge, {}, ("left", "right")),
-    "concat": Operator("Concatenate", Merge, {"dim": -1}, ("left", "right")),
-    "custom": Operator("Custom Python module", None, {"factory": "my_layers:create"}, ("input",)),
-}
+def _runtime_operator(spec):
+    if spec.factory is None:
+        return spec
+    if spec.factory.startswith("nn."):
+        factory = getattr(nn, spec.factory[3:])
+    else:
+        factory = {"Merge": Merge, "SelfAttention": SelfAttention, "Reshape": Reshape}[spec.factory]
+    return replace(spec, factory=factory)
+
+
+OPERATORS = {key: _runtime_operator(spec) for key, spec in SPECS.items()}
 DTYPES = {"float32": torch.float32, "float64": torch.float64, "int64": torch.int64}
 MAX_EXAMPLE_ELEMENTS = 2_000_000
-
-
-def examples():
-    def node(id, op, inputs, **params):
-        return {"id": id, "op": op, "inputs": inputs, "params": params}
-
-    return {
-        "residual": {
-            "version": 1, "name": "Residual MLP",
-            "inputs": {"features": {"shape": [2, 64], "dtype": "float32"}},
-            "nodes": [
-                node("expand", "linear", ["features"], in_features=64, out_features=128),
-                node("activate", "gelu", ["expand"]),
-                node("compress", "linear", ["activate"], in_features=128, out_features=64),
-                node("residual", "add", ["compress", "features"]),
-                node("head", "linear", ["residual"], in_features=64, out_features=10),
-            ],
-            "outputs": {"logits": "head", "representation": "residual"},
-        },
-        "transformer": {
-            "version": 1, "name": "Transformer Encoder",
-            "inputs": {"tokens": {"shape": [2, 16], "dtype": "int64"}},
-            "nodes": [
-                node("embedding", "embedding", ["tokens"], num_embeddings=256, embedding_dim=64),
-                node("attention", "attention", ["embedding"], embed_dim=64, num_heads=4),
-                node("residual", "add", ["attention", "embedding"]),
-                node("normalized", "layer_norm", ["residual"], normalized_shape=64),
-                node("head", "linear", ["normalized"], in_features=64, out_features=32),
-            ],
-            "outputs": {"scores": "head"},
-        },
-        "vision": {
-            "version": 1, "name": "Convolutional Classifier",
-            "inputs": {"image": {"shape": [2, 3, 16, 16], "dtype": "float32"}},
-            "nodes": [
-                node("conv", "conv2d", ["image"], in_channels=3, out_channels=16, kernel_size=3, padding=1),
-                node("activation", "relu", ["conv"]),
-                node("pool", "max_pool2d", ["activation"], kernel_size=2),
-                node("flat", "flatten", ["pool"], start_dim=1),
-                node("head", "linear", ["flat"], in_features=1024, out_features=10),
-            ],
-            "outputs": {"logits": "head"},
-        },
-    }
 
 
 def sample_inputs(spec):
@@ -295,14 +237,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "studio":
-            from telos.desktop_tools import TOOLS
-
-            data = {
-                "operators": {key: {"label": op.label, "defaults": op.defaults, "ports": op.ports}
-                              for key, op in OPERATORS.items()},
-                "examples": examples(),
-                "tools": TOOLS,
-            }
+            data = studio_schema()
         else:
             path = None if args.source == "-" else Path(args.source).resolve()
             source = sys.stdin.read() if path is None else path.read_text(encoding="utf-8")

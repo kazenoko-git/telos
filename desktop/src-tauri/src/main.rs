@@ -48,7 +48,7 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
 
 #[tauri::command]
 async fn studio() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(|| run_python(&["telos", "blueprint", "studio"], None))
+    tauri::async_runtime::spawn_blocking(|| run_python(&["telos.desktop_schema"], None))
         .await
         .map_err(|error| error.to_string())?
 }
