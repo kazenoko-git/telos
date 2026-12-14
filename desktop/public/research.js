@@ -10,20 +10,20 @@ function readTrial(text) {
   if (!Array.isArray(rows) || !rows.length || rows.some(row => !row || typeof row !== "object"))
     throw Error("Choose a JSON record, array of records or JSONL training log.");
   const series = key => rows.map(row => row[key]).filter(Number.isFinite);
-  const speeds = series("tokens_per_second").filter(n => n > 0).sort((a,b) => a-b);
+  const speeds = series("tokens_per_second").filter(n => n > 0).sort((a, b) => a - b);
   const mid = Math.floor(speeds.length / 2);
-  const speed = speeds.length ? (speeds[mid] + speeds[Math.floor((speeds.length-1)/2)]) / 2 : null;
+  const speed = speeds.length ? (speeds[mid] + speeds[Math.floor((speeds.length - 1) / 2)]) / 2 : null;
   const losses = series("loss");
   const loss = losses.at(-1);
   const zero = series("zero_advantage_fraction").at(-1);
   const score = series("accuracy").at(-1);
   if ([speed, loss, zero, score].every(n => n == null)) throw Error("No supported metrics found.");
   const notes = [];
-  if (zero >= .5) notes.push(`${(100*zero).toFixed(1)}% zero advantages. Check reward variation across each rollout group.`);
+  if (zero >= .5) notes.push(`${(100 * zero).toFixed(1)}% zero advantages. Check reward variation across each rollout group.`);
   if (losses.length >= 3 && loss > losses.at(-2) && losses.at(-2) > losses.at(-3))
     notes.push("Loss rose twice in succession. Inspect batch composition and learning rate before changing settings.");
   const conditions = {};
-  for (const key of ["model","tokenizer","batch_size","grad_accum","seq_len","hardware"]) {
+  for (const key of ["model", "tokenizer", "batch_size", "grad_accum", "seq_len", "hardware"]) {
     const values = new Set(rows.map(row => row[key]));
     if (values.size === 1 && rows[0][key] != null) conditions[key] = JSON.stringify(rows[0][key]);
   }
@@ -35,19 +35,19 @@ function buildResearch() {
   const header = element("div", "", "research-heading");
   const close = button("×", toggleResearch);
   close.setAttribute("aria-label", "Close research assistant");
-  header.append(element("h2", "Research assistant"), close);
+  header.append(element("h2", "Research"), close);
   const context = element("div");
   context.id = "research-context";
   root.append(header);
   const controls = element("nav", "", "research-nav");
   const compare = element("section");
   compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this panel."));
-  const panels = { Ask: assistantPanel(), Live: livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
-  root.append(controls,context, ...Object.values(panels));
-  for (const [title,panel] of Object.entries(panels)) {
+  const panels = { Ask: assistantPanel(), Live: livePanel(), Hardware: hardwarePanel(), Compare: compare, Budget: budgetPanel() };
+  root.append(controls, context, ...Object.values(panels));
+  for (const [title, panel] of Object.entries(panels)) {
     const choice = button(title, () => {
       for (const other of Object.values(panels)) other.hidden = other !== panel;
-      for (const item of controls.children) item.setAttribute("aria-pressed", item === choice);
+      for (const item of controls.children) item.setAttribute("aria-pressed", String(item === choice));
       if (!root.hidden) panel.refresh?.();
     });
     controls.append(choice);
@@ -73,26 +73,26 @@ function buildResearch() {
   const estimate = element("p");
   budget.append(estimate);
   function update() {
-    const [a,b] = trials;
+    const [a, b] = trials;
     budget.hidden = !(a?.speed && b?.speed);
     report.replaceChildren();
     estimate.textContent = "Load two throughput samples and enter positive values to estimate four runs. No jobs will start.";
     if (!a || !b) return;
-    const unknown = ["model","tokenizer","batch_size","grad_accum","seq_len","hardware"]
+    const unknown = ["model", "tokenizer", "batch_size", "grad_accum", "seq_len", "hardware"]
       .filter(key => !a.conditions[key] || a.conditions[key] !== b.conditions[key]);
     report.append(element("p", unknown.length ? "Different, variable or missing settings — " + unknown.join(", ") :
       "Recorded settings match. Check warmup, power mode and evaluation data separately."));
     if (a.score != null && b.score != null)
-      report.append(element("p", "Accuracy change (B − A)  " + (b.score-a.score).toFixed(4)));
+      report.append(element("p", "Accuracy change (B − A)  " + (b.score - a.score).toFixed(4)));
     if (!a.speed || !b.speed) return;
-    report.append(element("p", "Observed throughput B / A  " + (b.speed/a.speed).toFixed(3) + "×. This ratio alone does not establish a win."));
-    const [tokens,rate,cap] = fields.map(input => input.valueAsNumber);
-    if (![tokens,rate,cap].every(n => n > 0)) return;
-    const hours = 2*tokens*(1/a.speed+1/b.speed)/3600;
-    const cost = hours*rate;
-    estimate.textContent = `Estimated ${(60*hours).toFixed(1)} min · $${cost.toFixed(3)} · ${cost > cap ? "Over budget" : "Within budget"} before startup, retries and billing minimums. Budget is advisory.`;
+    report.append(element("p", "Observed throughput B / A  " + (b.speed / a.speed).toFixed(3) + "×. This ratio alone does not establish a win."));
+    const [tokens, rate, cap] = fields.map(input => input.valueAsNumber);
+    if (![tokens, rate, cap].every(n => n > 0)) return;
+    const hours = 2 * tokens * (1 / a.speed + 1 / b.speed) / 3600;
+    const cost = hours * rate;
+    estimate.textContent = `Estimated ${(60 * hours).toFixed(1)} min · $${cost.toFixed(3)} · ${cost > cap ? "Over budget" : "Within budget"} before startup, retries and billing minimums. Budget is advisory.`;
   }
-  for (const [i,title] of ["A · Baseline","B · Candidate"].entries()) {
+  for (const [i, title] of ["A · Baseline", "B · Candidate"].entries()) {
     const card = element("article");
     const file = element("input");
     file.type = "file";
@@ -108,18 +108,18 @@ function buildResearch() {
       update();
       file.disabled = true;
       try {
-        if (!selected || selected.size > 8*1024*1024) throw Error("Choose a file up to 8 MiB.");
+        if (!selected || selected.size > 8 * 1024 * 1024) throw Error("Choose a file up to 8 MiB.");
         const trial = trials[i] = readTrial(await selected.text());
         output.replaceChildren(element("p", selected.name + " · " + trial.count + " records"));
-        for (const [label,value] of [["Median tok/s",trial.speed],["Latest loss",trial.loss],
-          ["Latest accuracy",trial.score],["Zero advantage fraction",trial.zero]]) {
+        for (const [label, value] of [["Median tok/s", trial.speed], ["Latest loss", trial.loss],
+          ["Latest accuracy", trial.score], ["Zero advantage fraction", trial.zero]]) {
           if (value != null) output.append(element("p", label + "   " + Number(value.toPrecision(6))));
         }
         for (const note of trial.notes) output.append(element("strong", note));
       } catch (error) { output.textContent = error.message; }
       finally { file.disabled = false; file.value = ""; update(); }
     };
-    card.append(element("h2", title),choose,file,output);
+    card.append(element("h2", title), choose, file, output);
     grid.append(card);
   }
   compare.append(grid, report, budget);
@@ -138,28 +138,32 @@ function researchField(parent, name, initial, type = "number") {
 
 function hardwarePanel() {
   const panel = element("section", "", "research-budget");
-  panel.append(element("h2", "Full transformer training"));
+  panel.append(element("h2", "Memory estimate"));
   const size = researchField(panel, "Target parameters", "50M", "text");
   const context = researchField(panel, "Context tokens", 512);
   const batch = researchField(panel, "Effective batch", 16);
   const vocab = researchField(panel, "Vocabulary", 8192);
   const result = element("p");
   result.setAttribute("role", "status");
-  const gib = bytes => (bytes / 2**30).toFixed(1);
-  const plan = button("Recommend hardware", async () => {
+  const gib = bytes => (bytes / 2 ** 30).toFixed(1);
+  const plan = button("Estimate hardware", async () => {
     plan.disabled = true;
-    for (const field of [size,context,batch,vocab]) field.disabled = true;
+    for (const field of [size, context, batch, vocab]) field.disabled = true;
     result.textContent = "Checking local capacity…";
     try {
-      const r = await invoke("hardware_advice", {request: {size:size.value, context:context.valueAsNumber,
-        batch:batch.valueAsNumber, vocab:vocab.valueAsNumber}});
+      const r = await invoke("hardware_advice", {
+        request: {
+          size: size.value, context: context.valueAsNumber,
+          batch: batch.valueAsNumber, vocab: vocab.valueAsNumber
+        }
+      });
       result.textContent = `Detected ${r.device} · ${gib(r.memory)} GiB. ${r.params.toLocaleString()} parameters.\n` +
         (r.choice ? `Recommended: ${r.choice} · microbatch ${r.batch_size} × ${r.grad_accum} accumulation = ${r.effective_batch}. Checkpointing ${r.checkpointing ? "on" : "off"}.\nEstimated peak ${gib(r.estimated_peak_bytes)} GiB of ${gib(r.allocation_budget_bytes)} GiB allocation budget.`
           : "No tested single device fits through 512 GiB. Reduce context or model size.");
     } catch (error) { result.textContent = String(error); }
     finally {
       plan.disabled = false;
-      for (const field of [size,context,batch,vocab]) field.disabled = false;
+      for (const field of [size, context, batch, vocab]) field.disabled = false;
     }
   }, "accent");
   panel.oninput = () => { result.textContent = ""; };
@@ -168,38 +172,38 @@ function hardwarePanel() {
     result.textContent = "";
   });
   useSize.id = "research-use-size";
-  panel.append(useSize,plan,result,element("p","MLX estimate with a 60% memory ceiling and 1 GiB reserve. Other devices are approximate."));
+  panel.append(useSize, plan, result, element("p", "Estimate only (MLX 60% memory ceiling + 1 GiB reserve). Not a live benchmark."));
   return panel;
 }
 
 function budgetPanel() {
   const panel = element("section", "", "research-budget");
-  panel.append(element("h2","Session budget"));
-  const rate = researchField(panel,"USD per hour","");
-  const limit = researchField(panel,"Total USD","");
+  panel.append(element("h2", "Local job limit"));
+  const rate = researchField(panel, "USD per hour", "");
+  const limit = researchField(panel, "Total USD", "");
   const meter = element("p");
   const message = element("p");
-  message.setAttribute("role","status");
+  message.setAttribute("role", "status");
   async function change(action) {
     try {
-      const data = await invoke("research_budget", {action,rate:rate.valueAsNumber || null,limit:limit.valueAsNumber || null});
+      const data = await invoke("research_budget", { action, rate: rate.valueAsNumber || null, limit: limit.valueAsNumber || null });
       meter.textContent = budgetSummary(data);
       refreshTaskBudget();
-      message.textContent = action === "set" ? "New limit active." : "Limit removed.";
+      message.textContent = action === "set" ? "New local job limit active." : "Limit removed.";
     } catch (error) { message.textContent = String(error); }
   }
   panel.refresh = async () => {
-    try { meter.textContent = budgetSummary(await invoke("research_budget",{action:"status"})); }
+    try { meter.textContent = budgetSummary(await invoke("research_budget", { action: "status" })); }
     catch (error) { meter.textContent = String(error); }
   };
-  panel.append(button("Set session limit",()=>change("set"),"accent"),meter,
-    element("p","Covers local Desktop jobs until you quit. Reaching the limit immediately stops the job and can lose unsaved progress. External logs, hosted endpoints and provider charges are excluded."),
-    button("Remove limit",()=>change("clear")),message);
+  panel.append(button("Set local job limit", () => change("set"), "accent"), meter,
+    element("p", "Applies only to local Desktop jobs until you quit; jobs stop immediately at the cutoff. Assistant provider billing and hosted endpoints are billed separately."),
+    button("Remove limit", () => change("clear")), message);
   return panel;
 }
 
 function budgetSummary(data) {
-  return data ? `$${(data.rate*data.seconds/3600).toFixed(4)} left of $${data.limit} at $${data.rate}/h · ${Math.floor(data.seconds)} s remaining` : "No session limit";
+  return data ? `$${(data.rate * data.seconds / 3600).toFixed(4)} left of $${data.limit} at $${data.rate}/h · ${Math.floor(data.seconds)} s remaining` : "No local job limit";
 }
 
 function liveRows(text) {
@@ -211,11 +215,11 @@ function liveRows(text) {
     }
     const row = {};
     for (const [key, pattern] of Object.entries({
-      step:/\bstep\s*[:=]?\s*(\d+)/i, loss:/\bloss\s*[:=]\s*([-+.\deE]+)/i,
-      tokens_per_second:/([\d,.]+)\s*tok\/s/i, zero_advantage_fraction:/zero_advantage_fraction\s*[:=]\s*([.\d]+)/i
+      step: /\bstep\s*[:=]?\s*(\d+)/i, loss: /\bloss\s*[:=]\s*([-+.\deE]+)/i,
+      tokens_per_second: /([\d,.]+)\s*tok\/s/i, zero_advantage_fraction: /zero_advantage_fraction\s*[:=]\s*([.\d]+)/i
     })) {
       const match = line.match(pattern);
-      if (match) row[key] = Number(match[1].replaceAll(",",""));
+      if (match) row[key] = Number(match[1].replaceAll(",", ""));
     }
     if (Object.keys(row).length) rows.push(row);
   }
@@ -226,22 +230,22 @@ function livePanel() {
   const panel = element("section", "", "live-panel");
   const heading = element("h2");
   const meter = element("p");
-  const metrics = element("div","","live-metrics");
+  const metrics = element("div", "", "live-metrics");
   const notes = element("p");
   const tail = element("pre");
   const error = element("p");
-  const actions = element("div","","research-nav");
-  const back = button("Follow Desktop",()=>refresh("close"));
-  actions.append(button("Follow log…",()=>refresh("open")),back);
-  panel.append(heading,meter,metrics,notes,actions,error,tail);
+  const actions = element("div", "", "research-nav");
+  const back = button("Follow Desktop", () => refresh("close"));
+  actions.append(button("Follow log…", () => refresh("open")), back);
+  panel.append(heading, meter, metrics, notes, actions, error, tail);
   let revision = 0;
-  async function refresh(action="status") {
+  async function refresh(action = "status") {
     const version = ++revision;
     try {
-      const watched = await invoke("research_log",{action});
+      const watched = await invoke("research_log", { action });
       if (action === "open" && !watched) return;
-      const run = watched || await invoke("tool_status",{knownLength:null});
-      const budget = await invoke("research_budget",{action:"status"});
+      const run = watched || await invoke("tool_status", { knownLength: null });
+      const budget = await invoke("research_budget", { action: "status" });
       if (version !== revision) return;
       error.textContent = "";
       meter.textContent = budgetSummary(budget);
@@ -253,23 +257,23 @@ function livePanel() {
       const rows = liveRows(run?.output || "");
       metrics.replaceChildren();
       notes.textContent = "";
-      for (const [key,label] of [["step","Step"],["loss","Loss"],["tokens_per_second","Tokens / s"],["zero_advantage_fraction","Zero advantage"]]) {
-        const values = rows.map(row=>row[key]).filter(Number.isFinite).slice(-48);
+      for (const [key, label] of [["step", "Step"], ["loss", "Loss"], ["tokens_per_second", "Tokens / s"], ["zero_advantage_fraction", "Zero advantage"]]) {
+        const values = rows.map(row => row[key]).filter(Number.isFinite).slice(-48);
         if (!values.length) continue;
-        const box = element("div",label);
-        box.append(element("strong",String(values.at(-1))));
-        const min = Math.min(...values), span = Math.max(...values)-min || 1;
-        const bars = element("div","","live-bars");
+        const box = element("div", label);
+        box.append(element("strong", String(values.at(-1))));
+        const min = Math.min(...values), span = Math.max(...values) - min || 1;
+        const bars = element("div", "", "live-bars");
         for (const value of values) {
           const bar = element("i");
-          bar.style.height = (10 + 90*(value-min)/span) + "%";
+          bar.style.height = (10 + 90 * (value - min) / span) + "%";
           bar.title = String(value);
           bars.append(bar);
         }
         box.append(bars);
         metrics.append(box);
       }
-      if (rows.some(row=>Number.isFinite(row.loss) || Number.isFinite(row.zero_advantage_fraction)))
+      if (rows.some(row => Number.isFinite(row.loss) || Number.isFinite(row.zero_advantage_fraction)))
         notes.textContent = readTrial(JSON.stringify(rows)).notes.join(" ");
       if (/\bloss\s*[:=]\s*[-+]?(nan|inf)|out of memory/i.test(run?.output || ""))
         notes.textContent += " Check the log for non-finite loss or exhausted memory.";
@@ -278,7 +282,6 @@ function livePanel() {
   panel.refresh = refresh;
   return panel;
 }
-
 
 function researchContext() {
   $("research-chat").refresh();
@@ -295,24 +298,25 @@ function researchContext() {
     const state = currentTaskState();
     const selected = tool.fields.filter(field => field.choices.length || (field.kind === "number" && $("task-input-" + field.key)?.value))
       .map(field => field.label + " " + $("task-input-" + field.key)?.value);
-    detail = [tool.label === (tab?.title || view) ? null : tool.label, state?.run?.status, ...selected].filter(Boolean).join(" · ");
+    const label = tool.label === (tab?.title || view) ? null : tool.label;
+    detail = [label, state?.run?.status, ...selected].filter(Boolean).join(" · ") || tool.label;
     if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
     else if (state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
   } else if (view === "Blueprints") {
-    detail = [graph?.name, (graph?.nodes?.length || 0) + " operators",
-      lastReport?.parameters != null ? lastReport.parameters.toLocaleString() + " parameters" : "Forward pass pending"].filter(Boolean).join(" · ");
+    detail = [graph?.name, (graph?.nodes?.length || 0) + " ops",
+      lastReport?.parameters != null ? lastReport.parameters.toLocaleString() + " params" : "Forward pass pending"].filter(Boolean).join(" · ");
     action = button("Test forward pass", () => $("preview").click());
   } else if (view === "Accounts" || view === "Endpoints") {
-    detail = hostingAuthBusy ? "Signing in…" : hostingSession ? "Connected" : "No active session";
+    detail = hostingAuthBusy ? "Signing in…" : hostingSession ? "Connected" : "Signed out";
     action = button("Refresh " + view, () => $("hosting-refresh").click());
   }
-  const signature = JSON.stringify([currentTab,tab?.title,view,activeTool,detail,action?.textContent]);
+  const signature = JSON.stringify([currentTab, view, activeTool, detail, action?.textContent]);
   if (root.dataset.signature === signature) return;
   root.dataset.signature = signature;
-  root.replaceChildren(element("strong",tab?.title || view || "New tab"),element("div",detail));
+  root.replaceChildren(element("div", detail, "context-detail"));
   if (action) {
     action.title = action.textContent;
-    action.setAttribute("aria-label",action.title);
+    action.setAttribute("aria-label", action.title);
     action.replaceChildren(uiIcon("arrow"));
     root.append(action);
   }
@@ -330,13 +334,17 @@ function toggleResearch() {
   const toggle = $("research-toggle");
   if (!root.firstChild) buildResearch();
   root.hidden = !root.hidden;
-  toggle.setAttribute("aria-expanded",String(!root.hidden));
+  toggle.setAttribute("aria-expanded", String(!root.hidden));
+  if (typeof syncBlueprintPanels === "function") {
+    syncBlueprintPanels();
+    renderGraph(false);
+  }
   if (root.hidden) toggle.focus();
   else refreshResearch();
 }
 
 $("research-toggle").onclick = toggleResearch;
 $("research-view").addEventListener("keydown", event => {
-  if (event.key === "Escape") toggleResearch();
+  if (event.key === "Escape" && !event.defaultPrevented) toggleResearch();
 });
-setInterval(refreshResearch,1200);
+setInterval(refreshResearch, 1200);

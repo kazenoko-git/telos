@@ -22,7 +22,7 @@
     <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
     <div class="drag-space" data-tauri-drag-region></div>
     <button id="research-toggle" aria-label="Research assistant" title="Research assistant" aria-controls="research-view" aria-expanded="false"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16M17 9h1M17 12h1"/></svg>Research</button>
-    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg></button>
+    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab (F2)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg></button>
     <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">
       <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
     </button>
@@ -39,13 +39,13 @@
   <dialog id="preferences" aria-labelledby="appearance-title">
     <form method="dialog">
       <h2 id="appearance-title">Appearance</h2>
-      <label>Theme
+      <label for="theme">Theme
         <select id="theme"><option value="light">Paper</option><option value="system">System</option><option value="dark">Dark</option></select>
       </label>
-      <label>Accent
+      <label for="accent">Accent
         <select id="accent"><option value="clay">Clay</option><option value="blue">Cobalt</option><option value="green">Jade</option><option value="purple">Violet</option><option value="orange">Ember</option></select>
       </label>
-      <label>Spacing
+      <label for="density">Spacing
         <select id="density"><option value="normal">Comfortable</option><option value="compact">Compact</option></select>
       </label>
       <button class="accent">Done</button>
@@ -62,8 +62,23 @@
   </main>
   <dialog id="tab-name-dialog"><form method="dialog"><label for="tab-name">Tab name</label><input id="tab-name" maxlength="32"><div class="task-actions"><button value="cancel">Cancel</button><button value="apply" class="accent">Rename</button></div></form></dialog>
   <main id="blueprints-view" hidden>
-    <aside class="library" aria-label="Operator library">
-      <label for="template">Blueprint</label>
+    <aside class="operator-rail" aria-label="Operator rail">
+      <button id="operators-toggle" type="button" class="rail-btn rail-primary" aria-label="Open operator library" aria-expanded="false" aria-controls="operator-library" title="Operators & blueprints (A)">
+        <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <div id="rail-quick-ops" class="rail-quick-ops" aria-label="Quick operators"></div>
+      <button id="library-pin" type="button" class="rail-btn rail-pin" aria-label="Pin operator library" aria-pressed="false" title="Pin operator library">
+        <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-3 3 1 5-4-4-5 5-1-1 5-5-4-4 5 1 3-3Z"/></svg>
+      </button>
+    </aside>
+    <aside id="operator-library" class="library" aria-label="Operator library" hidden>
+      <div class="library-top">
+        <label for="template">Blueprint</label>
+        <div class="panel-controls">
+          <button id="library-pin-inline" type="button" class="icon-btn" aria-label="Pin operator library" aria-pressed="false" title="Pin library"></button>
+          <button id="library-close" type="button" class="icon-btn" aria-label="Close operator library" title="Close">×</button>
+        </div>
+      </div>
       <select id="template" aria-label="Architecture template"></select>
       <button id="new" class="new">New architecture</button>
       <div class="library-head"><h2>Operators</h2><button id="add-input" title="Add an input tensor">+ Input</button></div>
@@ -72,9 +87,24 @@
     </aside>
     <section class="workbench" aria-label="Architecture workspace">
       <div class="document-head">
-        <div><input id="name" aria-label="Architecture name"><p id="meta"></p></div>
+        <div class="doc-identity"><input id="name" aria-label="Architecture name"><p id="meta"></p></div>
         <nav class="blueprint-tabs" aria-label="Blueprint view"><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
-        <div class="utilities"><button id="open">Open</button><button id="save">Save</button><button id="fit" title="Fit graph">Fit</button><button id="preview" class="accent">Test forward pass</button></div>
+        <div class="utilities">
+          <button id="preview" class="accent">Test forward pass</button>
+          <button id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-panel" title="Toggle node inspector (I)">Inspector</button>
+          <div class="menu-anchor">
+            <button id="blueprint-menu-toggle" type="button" class="icon-btn" aria-label="File and view actions" aria-haspopup="menu" aria-expanded="false" aria-controls="blueprint-menu" title="File & view actions">
+              <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <div id="blueprint-menu" class="popover-menu" role="menu" hidden>
+              <button id="open" type="button" role="menuitem">Open blueprint…</button>
+              <button id="save" type="button" role="menuitem">Save blueprint…</button>
+              <div class="menu-sep" role="separator"></div>
+              <button id="fit" type="button" role="menuitem">Fit graph to view</button>
+              <button id="zoom-actual" type="button" role="menuitem">Actual size (100%)</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div id="graph-view" class="graph-view" tabindex="0" aria-label="Architecture graph">
         <div id="board" class="board"><canvas id="wires" aria-hidden="true"></canvas><div id="nodes"></div></div>
@@ -85,8 +115,14 @@
       </div>
       <div class="status" id="status" role="status">Loading the Télos runtime…</div>
     </section>
-    <aside class="inspector" aria-label="Inspector">
-      <div class="inspector-heading"><h2>Inspector</h2><span id="kind"></span></div>
+    <aside id="inspector-panel" class="inspector" aria-label="Inspector" hidden>
+      <div class="inspector-heading">
+        <div><h2>Inspector</h2><span id="kind"></span></div>
+        <div class="panel-controls">
+          <button id="inspector-pin" type="button" class="icon-btn" aria-label="Pin inspector" aria-pressed="false" title="Pin inspector"></button>
+          <button id="inspector-close" type="button" class="icon-btn" aria-label="Close inspector" title="Close (Esc)">×</button>
+        </div>
+      </div>
       <div id="inspector-body"></div>
       <section id="results" hidden><h2>Forward pass</h2><div id="result-body"></div></section>
     </aside>

@@ -8,11 +8,17 @@ let pickingSource;
 let pendingPreview;
 let undoHistory = [];
 let redoHistory = [];
-let undoButton, redoButton, historyControls;
+let undoButton, redoButton, zoomReadout, historyControls;
 let templateKey = "residual";
 const historyLimit = 50;
 const sizes = { width: 210, height: 75 };
 const coordinates = [[35, 125], [35, 223], [35, 321], [278, 321], [278, 419]];
+const opGlyphs = {
+  linear: "Wx", gelu: "Φ", relu: "⌞", layer_norm: "σ", embedding: "E",
+  conv2d: "⊛", max_pool2d: "⊞", flatten: "≡", reshape: "⤢", attention: "QK",
+  gru: "↻", dropout: "⋯", add: "+", concat: "∥", custom: "{}",
+};
+const quickOpOrder = ["linear", "gelu", "layer_norm", "attention", "add", "concat"];
 const pythonStarter = `import torch
 from torch import nn
 
@@ -38,6 +44,12 @@ const drafts = { json: "", python: pythonStarter };
 let language = "json";
 let jsonEdited = false;
 
+// Panel disclosure state (preserved across tab switches and resizes)
+let libraryOpen = false;
+let libraryPinned = false;
+let inspectorOpen = false;
+let inspectorPinned = false;
+
 function element(tag, text, classes) {
   const item = document.createElement(tag);
   if (text !== undefined) item.textContent = text;
@@ -55,6 +67,105 @@ function button(text, fn, classes) {
 function status(message, failed = false) {
   $("status").textContent = message;
   $("status").classList.toggle("failed", failed);
+}
+
+function researchIsOpen() {
+  const panel = $("research-view");
+  return Boolean(panel && !panel.hidden);
+}
+
+function availableBlueprintWidth() {
+  const view = $("blueprints-view");
+  if (!view || view.hidden) return window.innerWidth - (researchIsOpen() ? 336 : 0);
+  return view.clientWidth || (window.innerWidth - (researchIsOpen() ? 336 : 0));
+}
+
+function canPinLibrary() {
+  // Keep canvas >= 50% of window width (at least 600px at 1200px)
+  const minCanvas = Math.max(520, window.innerWidth * 0.5);
+  const inspWidth = (inspectorOpen && inspectorPinned) ? 256 : 0;
+  return availableBlueprintWidth() - 208 - inspWidth >= minCanvas;
+}
+
+function canPinInspector() {
+  const minCanvas = Math.max(520, window.innerWidth * 0.5);
+  const libWidth = (libraryOpen && libraryPinned) ? 208 : 50;
+  return availableBlueprintWidth() - libWidth - 256 >= minCanvas;
+}
+
+function syncBlueprintPanels() {
+  const root = $("blueprints-view");
+  if (!root) return;
+  const libDocked = libraryOpen && libraryPinned && canPinLibrary();
+  const inspDocked = inspectorOpen && inspectorPinned && canPinInspector();
+
+  const lib = $("operator-library");
+  const insp = $("inspector-panel");
+  if (lib) {
+    lib.hidden = !libraryOpen;
+    lib.classList.toggle("is-docked", libDocked);
+    lib.classList.toggle("is-popover", libraryOpen && !libDocked);
+  }
+  if (insp) {
+    insp.hidden = !inspectorOpen;
+    insp.classList.toggle("is-docked", inspDocked);
+    insp.classList.toggle("is-overlay", inspectorOpen && !inspDocked);
+  }
+
+  root.classList.toggle("has-docked-library", libDocked);
+  root.classList.toggle("has-docked-inspector", inspDocked);
+
+  $("operators-toggle")?.setAttribute("aria-expanded", String(libraryOpen));
+  $("inspector-toggle")?.setAttribute("aria-expanded", String(inspectorOpen));
+
+  for (const pinBtn of [$("library-pin"), $("library-pin-inline")]) {
+    if (!pinBtn) continue;
+    pinBtn.setAttribute("aria-pressed", String(libraryPinned));
+    pinBtn.classList.toggle("is-pinned", libraryPinned);
+    pinBtn.title = libraryPinned ? "Unpin operator library" : (canPinLibrary() ? "Pin operator library" : "Pin library (opens as overlay when space is tight)");
+  }
+  const inspPin = $("inspector-pin");
+  if (inspPin) {
+    inspPin.setAttribute("aria-pressed", String(inspectorPinned));
+    inspPin.classList.toggle("is-pinned", inspectorPinned);
+    inspPin.title = inspectorPinned ? "Unpin inspector" : (canPinInspector() ? "Pin inspector" : "Pin inspector (opens as overlay when space is tight)");
+  }
+  updateInspectorToggleLabel();
+}
+
+function updateInspectorToggleLabel() {
+  const btn = $("inspector-toggle");
+  if (!btn) return;
+  const label = selected === "$outputs" ? "outputs" : selected;
+  btn.textContent = label ? `Inspector · ${label}` : "Inspector";
+  btn.classList.toggle("active", inspectorOpen);
+}
+
+function setLibraryOpen(open, { focusFilter = false } = {}) {
+  libraryOpen = open;
+  syncBlueprintPanels();
+  if (open && focusFilter) {
+    $("filter")?.focus();
+    $("filter")?.select();
+  }
+}
+
+function setInspectorOpen(open) {
+  inspectorOpen = open;
+  syncBlueprintPanels();
+}
+
+function toggleBlueprintMenu(force) {
+  const menu = $("blueprint-menu");
+  const btn = $("blueprint-menu-toggle");
+  if (!menu || !btn) return;
+  const next = force !== undefined ? force : menu.hidden;
+  menu.hidden = !next;
+  btn.setAttribute("aria-expanded", String(next));
+  if (next) {
+    const first = menu.querySelector("button:not([hidden]):not(:disabled)");
+    first?.focus();
+  }
 }
 
 function positions() {
@@ -92,12 +203,12 @@ function drawWires(placements, bounds) {
   const context = canvas.getContext("2d");
   context.scale(resolution, resolution);
   context.strokeStyle = getComputedStyle(canvas).color;
-  context.lineWidth = 1.5;
+  context.lineWidth = 1.65;
   context.fillStyle = context.strokeStyle;
   for (const [from, to] of connections()) {
     if (!placements[from] || !placements[to]) continue;
     const [xa, ya] = placements[from], [xb, yb] = placements[to];
-    const side = xb > xa + sizes.width;
+    const side = xb > xa + sizes.width + 8;
     const x1 = side ? xa + sizes.width : xa + sizes.width / 2;
     const y1 = side ? ya + sizes.height / 2 : ya + sizes.height;
     const x2 = side ? xb : xb + sizes.width / 2;
@@ -113,10 +224,20 @@ function drawWires(placements, bounds) {
     }
     context.stroke();
     context.beginPath();
-    context.arc(x1, y1, 3, 0, Math.PI * 2);
-    context.arc(x2, y2, 3, 0, Math.PI * 2);
+    context.arc(x1, y1, 3.2, 0, Math.PI * 2);
+    context.arc(x2, y2, 3.2, 0, Math.PI * 2);
     context.fill();
   }
+}
+
+function updateZoomReadout() {
+  if (zoomReadout) zoomReadout.textContent = `${Math.round((zoom || 1) * 100)}%`;
+}
+
+function setZoom(nextZoom) {
+  const clamped = Math.max(0.45, Math.min(1.5, Number(nextZoom) || 1));
+  zoom = Math.round(clamped * 100) / 100;
+  renderGraph(false);
 }
 
 function renderGraph(fit = false) {
@@ -124,13 +245,17 @@ function renderGraph(fit = false) {
   if (!graph || view.hidden || $("blueprints-view").hidden) return;
   const placements = positions();
   const bounds = {
-    width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 28)),
-    height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + 26)),
+    width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 36)),
+    height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + 64)),
   };
   if (fit) {
-    zoom = Math.min(1, view.clientWidth / bounds.width, view.clientHeight / bounds.height) || 1;
+    const padX = 24, padY = 24;
+    const availW = Math.max(200, view.clientWidth - padX);
+    const availH = Math.max(200, view.clientHeight - padY);
+    zoom = Math.max(0.5, Math.min(1, availW / bounds.width, availH / bounds.height)) || 1;
     view.scrollTo(0, 0);
   }
+  updateZoomReadout();
   const board = $("board");
   board.style.width = `${bounds.width}px`;
   board.style.height = `${bounds.height}px`;
@@ -153,7 +278,11 @@ function renderGraph(fit = false) {
         cancelSourcePick();
         editGraph(() => apply(id), true);
         status(`Connected ${id}`);
-      } else select(id);
+      } else {
+        const wasSelected = selected === id;
+        select(id);
+        if (wasSelected && !inspectorOpen) setInspectorOpen(true);
+      }
     }, `node ${selected === id ? "selected" : ""} ${Object.hasOwn(graph.inputs, id) || id === "$outputs" ? "io" : ""}`);
     item.dataset.id = id;
     item.setAttribute("aria-label", `${type} ${title}`);
@@ -162,6 +291,10 @@ function renderGraph(fit = false) {
     const [x, y] = placements[id];
     item.style.left = `${x}px`;
     item.style.top = `${y}px`;
+    item.addEventListener("dblclick", () => {
+      select(id);
+      setInspectorOpen(true);
+    });
     item.addEventListener("pointerdown", event => {
       if (event.button !== 0 || pickingSource) return;
       let dragging = false;
@@ -195,6 +328,7 @@ function renderGraph(fit = false) {
 
 function select(id) {
   selected = id;
+  updateInspectorToggleLabel();
   renderGraph();
   renderInspector();
 }
@@ -202,10 +336,13 @@ function select(id) {
 function field(label, value, onChange, choices) {
   const row = element("label", label, "input-row");
   const input = element(choices ? "select" : "input");
-  if (choices) for (const choice of choices) {
-    const option = element("option", choice || "Select a source");
-    option.value = choice;
-    input.append(option);
+  if (choices) {
+    input.setAttribute("aria-label", label);
+    for (const choice of choices) {
+      const option = element("option", choice || "Select a source");
+      option.value = choice;
+      input.append(option);
+    }
   }
   input.value = value;
   let current = value;
@@ -215,10 +352,12 @@ function field(label, value, onChange, choices) {
       current = input.value;
     } catch (error) {
       input.value = current;
+      if (choices) refreshSelect(input);
       status(String(error), true);
     }
   });
   row.append(input);
+  if (choices && typeof enhanceSelect === "function") enhanceSelect(input, { compact: true });
   return row;
 }
 
@@ -315,8 +454,9 @@ function renderInspector() {
       graph.outputs[id] = inputRefs().at(-1) || "";
     }, true)));
   } else {
-    body.append(element("p", "Select a tensor or operator to edit it."));
+    body.append(element("p", "Select a tensor or operator on the canvas to inspect and edit it."));
   }
+  updateInspectorToggleLabel();
 }
 
 function cancelPendingPreview() {
@@ -393,6 +533,7 @@ function moveHistory(from, to, message) {
 function refreshGraph() {
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
+  refreshSelect($("template"));
   changed();
   renderInspector();
   updateHistoryControls();
@@ -412,6 +553,8 @@ function createNode(op) {
     graph.nodes.push({ id, op, inputs: catalog[op].ports.map((_, index) => index ? "" : from), params: clone(catalog[op].defaults) });
     selected = id;
   }, true);
+  if (!libraryPinned) setLibraryOpen(false);
+  setInspectorOpen(true);
 }
 
 function remove(id) {
@@ -427,15 +570,30 @@ function remove(id) {
   }, true);
 }
 
+function renderRailQuickOps() {
+  const rail = $("rail-quick-ops");
+  if (!rail || !catalog) return;
+  const keys = quickOpOrder.filter(key => Object.hasOwn(catalog, key));
+  rail.replaceChildren(...keys.map(key => {
+    const spec = catalog[key];
+    const btn = button(opGlyphs[key] || "◇", () => createNode(key), "rail-btn rail-op");
+    btn.title = `Add ${spec.label}`;
+    btn.setAttribute("aria-label", `Add ${spec.label}`);
+    return btn;
+  }));
+}
+
 function renderLibrary() {
   const query = $("filter").value.toLowerCase();
-  $("operators").replaceChildren(...Object.entries(catalog).filter(([key, spec]) =>
-    `${key} ${spec.label}`.toLowerCase().includes(query)).map(([key, spec]) => {
+  const matches = Object.entries(catalog).filter(([key, spec]) =>
+    `${key} ${spec.label}`.toLowerCase().includes(query));
+  if (!matches.length) {
+    $("operators").replaceChildren(element("p", "No matching operators.", "library-empty"));
+    return;
+  }
+  $("operators").replaceChildren(...matches.map(([key, spec]) => {
     const item = button("", () => createNode(key), "operator");
-    const glyph = { linear: "Wx", gelu: "Φ", relu: "⌞", layer_norm: "σ", embedding: "E",
-      conv2d: "⊛", max_pool2d: "⊞", flatten: "≡", reshape: "⤢", attention: "QK",
-      gru: "↻", dropout: "⋯", add: "+", concat: "∥", custom: "{}" };
-    const symbol = element("span", glyph[key] || "◇");
+    const symbol = element("span", opGlyphs[key] || "◇");
     symbol.setAttribute("aria-hidden", "true");
     item.append(symbol, element("strong", spec.label));
     return item;
@@ -489,6 +647,7 @@ function setGraph(value, template = "") {
   }
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
+  refreshSelect($("template"));
   syncGraphDraft();
   renderGraph(true);
 }
@@ -501,6 +660,7 @@ function showCode(show) {
   $("graph-view").hidden = show;
   $("code-view").hidden = !show;
   $("fit").hidden = show;
+  $("zoom-actual").hidden = show;
   historyControls.hidden = show;
   $("graph-tab").classList.toggle("active", !show);
   $("code-tab").classList.toggle("active", show);
@@ -513,6 +673,7 @@ function showLanguage(value) {
   if (language !== value) clearPreview();
   language = value;
   $("language").value = value;
+  refreshSelect($("language"));
   $("source").value = drafts[value];
   $("apply").hidden = value === "python";
   $("apply").textContent = jsonEdited ? "Apply edits" : "Apply graph";
@@ -531,6 +692,7 @@ function renderReport(report) {
     }
   }
   $("result-body").replaceChildren(list);
+  setInspectorOpen(true);
   renderGraph();
 }
 
@@ -540,8 +702,13 @@ function captureBlueprintWorkspace() {
   if (pickingSource) status("Ready");
   cancelSourcePick();
   cancelPendingPreview();
+  const view = $("graph-view");
   return {
-    graph, selected, zoom, report: lastReport, language, drafts: { ...drafts },
+    graph, selected, zoom,
+    scrollLeft: view?.scrollLeft ?? 0,
+    scrollTop: view?.scrollTop ?? 0,
+    libraryOpen, libraryPinned, inspectorOpen, inspectorPinned,
+    report: lastReport, language, drafts: { ...drafts },
     jsonEdited,
     undoHistory, redoHistory, code: !$("code-view").hidden, templateKey,
     status: $("status").textContent, failed: $("status").classList.contains("failed"),
@@ -552,17 +719,27 @@ function restoreBlueprintWorkspace(saved) {
   graph = saved?.graph ?? readGraph(templates.residual);
   selected = saved ? saved.selected : graph.nodes[0]?.id;
   zoom = saved?.zoom ?? 1;
+  libraryOpen = saved?.libraryOpen ?? false;
+  libraryPinned = saved?.libraryPinned ?? false;
+  inspectorOpen = saved?.inspectorOpen ?? (!researchIsOpen() && availableBlueprintWidth() >= 960);
+  inspectorPinned = saved?.inspectorPinned ?? (!researchIsOpen() && availableBlueprintWidth() >= 960);
   undoHistory = saved?.undoHistory ?? [];
   redoHistory = saved?.redoHistory ?? [];
   templateKey = saved?.templateKey ?? "residual";
   drafts.json = saved?.drafts.json ?? JSON.stringify(graph, null, 2);
   drafts.python = saved?.drafts.python ?? pythonStarter;
   jsonEdited = Boolean(saved?.jsonEdited);
+  syncBlueprintPanels();
   refreshGraph();
   showLanguage(saved?.language ?? "json");
   showCode(Boolean(saved?.code));
   if (saved?.report) renderReport(saved.report);
   if (!saved) renderGraph(true);
+  else {
+    renderGraph(false);
+    const view = $("graph-view");
+    if (view) view.scrollTo(saved.scrollLeft ?? 0, saved.scrollTop ?? 0);
+  }
   status(saved?.status ?? "Ready", saved?.failed);
 }
 
@@ -618,20 +795,92 @@ function installHandlers() {
   redoButton = button("Redo", () => moveHistory(redoHistory, undoHistory, "Redid graph edit"));
   undoButton.title = "Undo graph edit (⌘Z or Ctrl+Z)";
   redoButton.title = "Redo graph edit (⌘⇧Z or Ctrl+Shift+Z)";
-  historyControls.append(undoButton, redoButton);
+  const fitPill = button("Fit", () => renderGraph(true), "history-fit");
+  fitPill.title = "Fit graph to view";
+  const zoomOutBtn = button("−", () => setZoom(zoom - 0.1), "history-zoom");
+  zoomOutBtn.setAttribute("aria-label", "Zoom out");
+  zoomReadout = button("100%", () => setZoom(1), "history-zoom-readout");
+  zoomReadout.title = "Reset zoom to 100%";
+  const zoomInBtn = button("+", () => setZoom(zoom + 0.1), "history-zoom");
+  zoomInBtn.setAttribute("aria-label", "Zoom in");
+  historyControls.append(undoButton, redoButton, element("span", "", "history-sep"), fitPill, zoomOutBtn, zoomReadout, zoomInBtn);
   $("graph-view").after(historyControls);
+
+  // Pin icons
+  $("library-pin-inline")?.append(uiIcon("pin"));
+  $("inspector-pin")?.append(uiIcon("pin"));
+
+  // Rail & panel controls
+  $("operators-toggle").onclick = () => setLibraryOpen(!libraryOpen, { focusFilter: !libraryOpen });
+  $("library-close").onclick = () => { setLibraryOpen(false); $("operators-toggle").focus(); };
+  const toggleLibPin = () => {
+    libraryPinned = !libraryPinned;
+    if (libraryPinned) libraryOpen = true;
+    syncBlueprintPanels();
+    renderGraph(false);
+  };
+  $("library-pin").onclick = toggleLibPin;
+  $("library-pin-inline").onclick = toggleLibPin;
+
+  $("inspector-toggle").onclick = () => setInspectorOpen(!inspectorOpen);
+  $("inspector-close").onclick = () => { setInspectorOpen(false); $("inspector-toggle").focus(); };
+  $("inspector-pin").onclick = () => {
+    inspectorPinned = !inspectorPinned;
+    if (inspectorPinned) inspectorOpen = true;
+    syncBlueprintPanels();
+    renderGraph(false);
+  };
+
+  // Blueprint overflow menu
+  $("blueprint-menu-toggle").onclick = () => toggleBlueprintMenu();
+  $("blueprint-menu").addEventListener("keydown", event => {
+    const items = [...$("blueprint-menu").querySelectorAll("button:not([hidden]):not(:disabled)")];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      toggleBlueprintMenu(false);
+      $("blueprint-menu-toggle").focus();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    }
+  });
+  window.addEventListener("pointerdown", event => {
+    const menu = $("blueprint-menu");
+    if (menu && !menu.hidden && !menu.contains(event.target) && !$("blueprint-menu-toggle").contains(event.target)) {
+      toggleBlueprintMenu(false);
+    }
+    const lib = $("operator-library");
+    if (lib && !lib.hidden && lib.classList.contains("is-popover") &&
+        !lib.contains(event.target) && !$("operators-toggle").contains(event.target) &&
+        !event.target.closest?.(".picker-menu")) {
+      setLibraryOpen(false);
+    }
+  });
+
   $("template").addEventListener("change", event => {
     const key = event.target.value;
     setGraph(templates[key], key);
   });
-  $("new").onclick = () => setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
+  $("new").onclick = () => {
+    setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
+    if (!libraryPinned) setLibraryOpen(false);
+  };
   $("filter").addEventListener("input", renderLibrary);
-  $("add-input").onclick = () => editGraph(() => {
-    selected = nextId("input", [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
-    graph.inputs[selected] = { shape: [2, 64], dtype: "float32" };
-  }, true);
+  $("add-input").onclick = () => {
+    editGraph(() => {
+      selected = nextId("input", [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
+      graph.inputs[selected] = { shape: [2, 64], dtype: "float32" };
+    }, true);
+    if (!libraryPinned) setLibraryOpen(false);
+    setInspectorOpen(true);
+  };
   $("name").addEventListener("change", commitGraphName);
-  $("fit").onclick = () => renderGraph(true);
+  $("fit").onclick = () => { toggleBlueprintMenu(false); renderGraph(true); };
+  $("zoom-actual").onclick = () => { toggleBlueprintMenu(false); setZoom(1); };
   $("code-tab").onclick = () => { if ($("code-view").hidden) showCode(true); };
   $("graph-tab").onclick = () => showCode(false);
   $("language").addEventListener("change", event => showLanguage(event.target.value));
@@ -648,6 +897,7 @@ function installHandlers() {
     catch (error) { status(String(error), true); }
   };
   $("open").onclick = async () => {
+    toggleBlueprintMenu(false);
     const request = generation;
     try {
       const file = await invoke("open_blueprint");
@@ -665,6 +915,7 @@ function installHandlers() {
     } catch (error) { if (request === generation) status(String(error), true); }
   };
   $("save").onclick = async () => {
+    toggleBlueprintMenu(false);
     commitGraphName();
     const request = generation;
     try {
@@ -674,15 +925,60 @@ function installHandlers() {
     } catch (error) { if (request === generation) status(String(error), true); }
   };
   $("preview").onclick = testForwardPass;
-  window.addEventListener("resize", () => renderGraph(true));
+
+  // Observe graph container resize without destroying zoom/pan/selection
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(() => {
+      syncBlueprintPanels();
+      renderGraph(false);
+    });
+    observer.observe($("blueprints-view"));
+    observer.observe($("graph-view"));
+  }
+  window.addEventListener("resize", () => {
+    syncBlueprintPanels();
+    renderGraph(false);
+  });
+
   window.addEventListener("keydown", event => {
-    if ($("blueprints-view").hidden || $("graph-view").hidden || event.defaultPrevented) return;
-    if (event.key === "Escape" && pickingSource) {
-      cancelSourcePick();
-      status("Connection cancelled");
+    if ($("blueprints-view").hidden || event.defaultPrevented) return;
+    if (event.key === "Escape") {
+      if (pickingSource) {
+        cancelSourcePick();
+        status("Connection cancelled");
+        return;
+      }
+      if (libraryOpen && !libraryPinned) {
+        setLibraryOpen(false);
+        $("operators-toggle").focus();
+        return;
+      }
+      if (inspectorOpen && !inspectorPinned) {
+        setInspectorOpen(false);
+        $("inspector-toggle").focus();
+        return;
+      }
     }
+    if ($("graph-view").hidden) return;
     if (event.target.closest?.("input, textarea, select, [contenteditable], dialog")) return;
     const key = event.key.toLowerCase();
+    if (!event.metaKey && !event.ctrlKey && !event.altKey) {
+      if (key === "a") {
+        event.preventDefault();
+        setLibraryOpen(!libraryOpen, { focusFilter: !libraryOpen });
+        return;
+      }
+      if (key === "i") {
+        event.preventDefault();
+        setInspectorOpen(!inspectorOpen);
+        return;
+      }
+      if (key === "0") {
+        event.preventDefault();
+        renderGraph(true);
+        return;
+      }
+    }
     const target = event.target.matches?.("#nodes .node") ? event.target.dataset.id : selected;
     if (["delete", "backspace"].includes(key) && !event.metaKey && !event.ctrlKey && event.target.matches?.("#graph-view, #nodes .node") && target && target !== "$outputs") {
       event.preventDefault();
@@ -716,9 +1012,13 @@ async function init() {
       option.value = key;
       $("template").append(option);
     }
+    enhanceSelect($("template"), { compact: true });
+    enhanceSelect($("language"), { compact: true });
     installHandlers();
+    renderRailQuickOps();
     renderLibrary();
     setGraph(templates.residual, "residual");
+    syncBlueprintPanels();
     installDesktopTools(schema.tools);
     status("Ready");
   } catch (error) {
