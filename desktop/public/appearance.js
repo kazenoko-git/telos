@@ -26,9 +26,20 @@ for (const setting of document.querySelectorAll("#preferences select")) {
     applyAppearance();
     try { localStorage.setItem(key, setting.value); } catch {}
   };
+  if (typeof enhanceSelect === "function") enhanceSelect(setting, { compact: true });
 }
 systemDark.addEventListener("change", applyAppearance);
-document.getElementById("appearance").onclick = () => document.getElementById("preferences").showModal();
+
+const prefsDialog = document.getElementById("preferences");
+const appearanceBtn = document.getElementById("appearance");
+appearanceBtn.onclick = () => {
+  prefsDialog.showModal();
+  for (const setting of prefsDialog.querySelectorAll("select")) refreshSelect(setting);
+};
+prefsDialog.addEventListener("close", () => {
+  closeOpenPicker?.(false);
+  appearanceBtn.focus();
+});
 applyAppearance();
 
 function installLauncher() {
@@ -125,13 +136,13 @@ function drawConnection(canvas) {
   ctx.rotate(0.055);
   ctx.fillStyle = "#fffdf8";
   ctx.beginPath();
-  ctx.roundRect(-50,-38,100,76,6);
+  ctx.roundRect(-50, -38, 100, 76, 6);
   ctx.fill();
   ctx.stroke();
   ctx.stroke(new Path2D("M-50 -22 H50 M-35 -4 L-27 3 -35 10 M-20 11 H-7 M-32 24 H22"));
-  for (const x of [-40,-33,-26]) {
+  for (const x of [-40, -33, -26]) {
     ctx.beginPath();
-    ctx.arc(x,-30,1.5,0,2*Math.PI);
+    ctx.arc(x, -30, 1.5, 0, 2 * Math.PI);
     ctx.stroke();
   }
   ctx.restore();

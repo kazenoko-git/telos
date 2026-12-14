@@ -195,12 +195,19 @@ function accountSignIn(context) {
 function revealKey(context) {
   const box = element("section", undefined, "hosting-card secret-box");
   const key = element("input");
+  key.type = "password";
   key.value = context.state.key;
   key.readOnly = true;
   key.autocomplete = "off";
   key.setAttribute("aria-label", "New API key");
+  const toggleReveal = button("Reveal", () => {
+    const masked = key.type === "password";
+    key.type = masked ? "text" : "password";
+    toggleReveal.textContent = masked ? "Hide" : "Reveal";
+  });
   box.append(element("h2", "Save your new API key"),
     element("p", "Copy this key before dismissing it. The account service shows it only once."), key,
+    toggleReveal,
     hostingButton(context, "Copy key", () => copyHostingText(context, key, key.value, "API key")),
     button("Done", () => {
       context.state.key = undefined;

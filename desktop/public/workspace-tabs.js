@@ -18,6 +18,7 @@ let browserTabs = [];
 let currentTab;
 let draggedTab;
 let renameTarget;
+let renameReturnFocus;
 let lastClosedTab;
 
 function tabPanel(view) {
@@ -95,9 +96,21 @@ function handleTabKeys(event, tab) {
 }
 
 function renderBrowserTabs() {
+  const labelCounts = new Map();
+  for (const tab of browserTabs) {
+    const base = tab.title || tab.view;
+    labelCounts.set(base, (labelCounts.get(base) || 0) + 1);
+  }
+  const seenCounts = new Map();
+
   $("workspace-tabs").replaceChildren(...browserTabs.map(tab => {
     const selected = tab.id === currentTab;
-    const label = tab.title || tab.view;
+    const base = tab.title || tab.view;
+    const duplicate = (labelCounts.get(base) || 0) > 1;
+    const seen = (seenCounts.get(base) || 0) + 1;
+    seenCounts.set(base, seen);
+    const label = duplicate ? `${base} (${seen})` : base;
+
     const wrapper = element("div", undefined, selected ? "browser-tab selected" : "browser-tab");
     wrapper.draggable = true;
     wrapper.dataset.id = tab.id;
@@ -217,6 +230,7 @@ function reopenBrowserTab() {
 function renameBrowserTab(tab) {
   if (!tab) return;
   renameTarget = tab.id;
+  renameReturnFocus = document.activeElement;
   $("tab-name-dialog").returnValue = "";
   $("tab-name").value = tab.title || tab.view;
   $("reopen-tab-menu").hidden = !lastClosedTab;
@@ -258,14 +272,20 @@ function installBrowserTabs() {
     $("tab-name-dialog").close("apply");
   };
   $("tab-name-dialog").onclose = () => {
-    if ($("tab-name-dialog").returnValue !== "apply") return;
-    const tab = browserTabs.find(item => item.id === renameTarget);
-    if (!tab) return;
-    const title = $("tab-name").value.trim();
-    tab.title = title && title !== tab.view ? title : undefined;
-    persistTabs();
-    renderBrowserTabs();
-    focusBrowserTab();
+    const applied = $("tab-name-dialog").returnValue === "apply";
+    if (applied) {
+      const tab = browserTabs.find(item => item.id === renameTarget);
+      if (tab) {
+        const title = $("tab-name").value.trim();
+        tab.title = title && title !== tab.view ? title : undefined;
+        persistTabs();
+        renderBrowserTabs();
+      }
+      focusBrowserTab();
+    } else if (renameReturnFocus?.isConnected) {
+      renameReturnFocus.focus();
+    }
+    renameReturnFocus = undefined;
   };
   window.addEventListener("keydown", event => {
     if ($("tab-name-dialog").open) return;

@@ -39,7 +39,7 @@ function chart(rows) {
   canvas.height = 110;
   canvas.setAttribute("aria-label", `Loss over ${rows.length} reported updates`);
   const plot = canvas.getContext("2d");
-  plot.strokeStyle = "#2855ce";
+  plot.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#994e32";
   plot.lineWidth = 2;
   plot.beginPath();
   values.forEach((y, i) => {
@@ -73,9 +73,9 @@ function visualization(run, state) {
       progress.setAttribute("aria-label", "Training progress");
       const cards = element("div", undefined, "metrics");
       cards.append(metric("Steps", `${latest.step} / ${latest.total}`), metric("Loss", latest.loss.toFixed(4)));
-      if (latest.speed) cards.append(metric("Training throughput", latest.speed + " tok/s"));
+      if (latest.speed) cards.append(metric("Throughput", latest.speed + " tok/s"));
       const checkpoint = lines.findLast(line => /saved .*checkpoint|saved .*artifact/i.test(line));
-      return [cards, progress, ...(rows.length > 1 ? [chart(rows)] : []), ...(checkpoint ? [element("p", checkpoint)] : [])];
+      return [cards, progress, ...(rows.length > 1 ? [chart(rows)] : []), ...(checkpoint ? [element("p", checkpoint, "path")] : [])];
     }
   }
   if (view === "Verification") {
@@ -84,16 +84,25 @@ function visualization(run, state) {
       return match ? [match.slice(1)] : [];
     });
     if (checks.length) {
+      const counts = { PASS: 0, FAIL: 0, SKIP: 0 };
+      for (const [s] of checks) counts[s] = (counts[s] || 0) + 1;
+      const summary = element("div", undefined, "verify-summary");
+      summary.append(
+        element("span", `${counts.PASS} passed`, "badge pass"),
+        element("span", `${counts.FAIL} failed`, counts.FAIL ? "badge fail" : "badge"),
+        element("span", `${counts.SKIP} skipped`, "badge skip")
+      );
       const list = element("ul", undefined, "result-list");
-      for (const [state, name] of checks) {
+      for (const [st, name] of checks) {
         const row = element("li");
-        row.append(element("span", name), element("strong", state, `badge ${state.toLowerCase()}`));
+        row.append(element("span", name), element("strong", st, `badge ${st.toLowerCase()}`));
         list.append(row);
       }
-      return [list];
+      return [summary, list];
     }
   }
   if (view === "Evaluation") {
+    const blocks = [];
     const scores = lines.map(line => line.match(/^(.+?)\s*\|\s*(.+?)\s*\|\s*(\d+)\/(\d+)\s*\|\s*coverage\s*(\d+)\/(\d+)/i)).filter(Boolean);
     if (scores.length) {
       const list = element("ul", undefined, "result-list");
@@ -101,19 +110,27 @@ function visualization(run, state) {
         const row = element("li");
         const labels = element("div");
         labels.append(element("strong", model), element("small", `${track} · ${observed}/${total} coverage`));
-        row.append(labels, element("strong", `${passed}/${count}`, "badge"));
+        row.append(labels, element("strong", `${passed}/${count}`, Number(passed) === Number(count) ? "badge pass" : "badge"));
         list.append(row);
       }
-      return [list];
+      blocks.push(list);
+    } else {
+      const table = element("table", undefined, "score-table");
+      const rendered = table.createTBody();
+      for (const line of lines) {
+        if (!line.includes("|") || !/^(\s*model|.*?\|\s*(?:MLX|HF|Native|API|Torch|CPU|CUDA)\s*\|)/i.test(line)) continue;
+        const row = rendered.insertRow();
+        for (const value of line.split("|")) row.insertCell().textContent = value.trim();
+      }
+      if (rendered.rows.length) blocks.push(table);
     }
-    const table = element("table", undefined, "score-table");
-    const rendered = table.createTBody();
-    for (const line of lines) {
-      if (!line.includes("|") || !/^(\s*model|.*?\|\s*(?:MLX|HF|Native|API|Torch|CPU|CUDA)\s*\|)/i.test(line)) continue;
-      const row = rendered.insertRow();
-      for (const value of line.split("|")) row.insertCell().textContent = value.trim();
+    const reportPath = state.fields.output || desktopTools[run.name].fields.find(f => f.key === "output")?.default;
+    const htmlPath = state.fields["html-report"] || desktopTools[run.name].fields.find(f => f.key === "html-report")?.default;
+    if (blocks.length && (reportPath || htmlPath)) {
+      const loc = [reportPath && `JSON: ${reportPath}`, htmlPath && `HTML: ${htmlPath}`].filter(Boolean).join(" · ");
+      blocks.push(element("p", loc, "path"));
     }
-    if (rendered.rows.length) return [table];
+    return blocks;
   }
   if (view === "Datasets") {
     const result = output.match(/Total tokens:\s*([\d,]+)\s*\|\s*File size:\s*([\d.]+ MB)\s*\|\s*Path:\s*(.+)/);
@@ -128,18 +145,26 @@ function visualization(run, state) {
     if (listening && run.status === "Running") {
       const base = listening[1] + "/v1";
       const card = element("div", undefined, "endpoint-result");
-      card.append(heading("Listening"), element("code", base), button("Copy API base URL", async () => {
+      card.append(heading("Listening · OpenAI-compatible API"), element("code", base), button("Copy API base URL", async () => {
         try {
           await navigator.clipboard.writeText(base);
-          taskNotice(state, "URL copied.");
+          taskNotice(state, "API base URL copied.");
         } catch (error) { taskNotice(state, String(error)); }
-      }));
+      }, "accent"));
       return [card];
     }
   }
   if (view === "Benchmarks") {
     const results = lines.map(line => line.match(/^\s*(?:\|\s*)?([^:|]*(?:latency|throughput|tokens\/s|steps\/s|memory|p95|p50)[^:|]*)\s*:\s*(.+?)\s*$/i)).filter(Boolean);
     if (results.length) {
+      const contextBar = element("div", undefined, "bench-context");
+      const hw = (state.fields.hardware || "auto").toUpperCase();
+      const params = state.fields.params || "12M";
+      const paradigm = optionLabels[state.fields.paradigm || "ar"] || "AR";
+      contextBar.append(
+        element("span", "Measured", "badge pass"),
+        element("small", `${paradigm} · ${params} · ${hw}`)
+      );
       const cards = element("div", undefined, "metrics");
       for (const [, title, value] of results.slice(-12)) {
         if (/latency/i.test(title) && value.includes("|")) {
@@ -149,7 +174,7 @@ function visualization(run, state) {
           }
         } else cards.append(metric(title.trim(), value.replaceAll("|", "·")));
       }
-      return [cards];
+      return [contextBar, cards];
     }
   }
   return [];
@@ -195,7 +220,7 @@ function taskResult(state) {
   const message = !run ? "Run this tool to see its results here." :
     run.status === "Failed" ? "This run failed. Open Details for the error." :
     run.status === "Complete" ? "Finished. Open Details for the full output." :
-    run.status === "Budget exhausted" ? "The session budget stopped this job. Check the last saved checkpoint." :
+    run.status === "Budget exhausted" ? "The local job limit stopped this job. Check the last saved checkpoint." :
     run.status === "Stopped" ? "This run was stopped." :
     run.status === "Starting" ? "Starting the task…" : "Waiting for the first result…";
   if (!blocks.length) blocks.push(element("p", message, "empty-result"));
@@ -208,21 +233,23 @@ function taskResult(state) {
 }
 
 const optionLabels = {
-  auto:"Automatic", telos_native:"Télos native", openai_api:"OpenAI API", huggingface:"Hugging Face",
-  mlx_lm:"MLX LM", sft:"Supervised (SFT)", dpo:"Preference (DPO)", grpo:"Reward (GRPO)",
-  distill:"Distillation", full:"All weights", lora:"LoRA", qlora:"QLoRA",
-  document512:"Document 512", humaneval:"HumanEval", ar:"Autoregressive", corosred:"COROSred",
+  auto: "Automatic", telos_native: "Télos native", openai_api: "OpenAI API", huggingface: "Hugging Face",
+  mlx_lm: "MLX LM", sft: "Supervised (SFT)", dpo: "Preference (DPO)", grpo: "Reward (GRPO)",
+  distill: "Distillation", full: "All weights", lora: "LoRA", qlora: "QLoRA",
+  document512: "Document 512", humaneval: "HumanEval", ar: "Autoregressive", corosred: "COROSred",
 };
 
 function taskField(spec, state) {
   const row = element("div", undefined, `task-field ${spec.kind === "textarea" ? "full" : ""}`);
-  const label = element("label", spec.key === "mlx-log-every" ? "Log interval" : spec.label);
+  row.dataset.fieldKey = spec.key;
+  const label = element("label", spec.key === "mlx-log-every" ? "Log interval (steps)" : spec.label);
   if (spec.key === "mlx-log-every") label.title = spec.label;
   const input = element(spec.choices.length ? "select" : spec.kind === "textarea" ? "textarea" : "input");
   input.id = "task-input-" + spec.key;
   label.htmlFor = input.id;
   input.name = spec.key;
   if (spec.choices.length) {
+    input.setAttribute("aria-label", spec.label);
     for (const value of spec.choices) {
       input.append(new Option(optionLabels[value] ?? value.toUpperCase(), value));
     }
@@ -230,58 +257,71 @@ function taskField(spec, state) {
   if (spec.kind === "number") { input.min = "1"; input.step = "1"; }
   input.required = spec.required;
   input.value = state.fields[spec.key] ?? spec.default;
-  input.addEventListener("input", () => { state.fields[spec.key] = input.value; });
+  input.addEventListener("input", () => {
+    state.fields[spec.key] = input.value;
+    const err = row.querySelector(".field-error");
+    if (err) err.hidden = true;
+  });
   if (spec.kind === "number") {
     input.placeholder = spec.key === "mlx-log-every" ? "Every 50 steps" : "From config";
   }
   const hints = {
-    prompt:"Write a prompt…", dataset:"Organization / dataset", model:"Model ID or local path",
-    "model-name":"Optional model alias", tunnel:"Optional tunnel name",
+    prompt: "Write a prompt…", dataset: "Organization / dataset (e.g. HuggingFaceFW/fineweb)",
+    model: "Model ID or local path", "model-name": "Optional model alias", tunnel: "Optional reserved tunnel name",
   };
   if (hints[spec.key]) input.placeholder = hints[spec.key];
-  if ((spec.key === "output" && ["eval","dataprep"].includes(activeTool))
-      || (spec.key === "hardware" && activeTool === "posttrain")) row.classList.add("full");
+  if ((spec.key === "output" && ["eval", "dataprep"].includes(activeTool))
+      || (spec.key === "hardware" && activeTool === "posttrain")
+      || (spec.key === "dataset" && activeTool === "dataprep")) row.classList.add("full");
   row.append(label, input);
   if (spec.choices.includes("auto") && spec.choices.includes("mlx") && spec.choices.length <= 5) {
     const group = element("div", "", "device-options");
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", spec.label);
-    const names = {auto:"Auto", cpu:"CPU", mlx:"MLX", cuda:"CUDA", xla:"XLA"};
+    const names = { auto: "Auto", cpu: "CPU", mlx: "MLX", cuda: "CUDA", xla: "XLA" };
     for (const value of spec.choices) {
       const item = button(names[value] ?? value, () => {
         input.value = value;
-        input.dispatchEvent(new Event("input", {bubbles:true}));
-        input.dispatchEvent(new Event("change", {bubbles:true}));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
       });
       item.type = "button";
       item.dataset.value = value;
       group.append(item);
     }
     const sync = () => {
-      for (const item of group.children) item.setAttribute("aria-pressed", item.dataset.value === input.value);
+      for (const item of group.children) item.setAttribute("aria-pressed", String(item.dataset.value === input.value));
     };
     input.addEventListener("input", sync);
     input.hidden = true;
     label.htmlFor = group.firstChild.id = input.id + "-first";
     row.append(group);
     sync();
+  } else if (spec.choices.length && typeof enhanceSelect === "function") {
+    enhanceSelect(input);
   }
   if (spec.kind === "path") {
-    row.classList.add("full","path-field");
+    row.classList.add("full", "path-field");
     input.placeholder = spec.key === "config" ? "Choose a YAML file or paste its path" : "Choose or paste a path";
     const browse = element("div", undefined, "browse");
-    for (const [label, folder] of [["File…", false], ["Folder…", true]]) {
+    for (const [, folder] of [["File…", false], ["Folder…", true]]) {
       if (folder && spec.key === "config") continue;
       const picker = button("", async () => {
         try {
           const path = await invoke("pick_tool_path", { folder });
           if (!path) return;
           state.fields[spec.key] = path;
-          if (state === currentTaskState()) $(input.id).value = path;
+          if (state === currentTaskState()) {
+            const el = $(input.id);
+            if (el) {
+              el.value = path;
+              el.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          }
         } catch (error) { taskNotice(state, String(error)); }
       });
       picker.title = "Choose " + (folder ? "folder" : "file");
-      picker.setAttribute("aria-label",picker.title + " for " + spec.label);
+      picker.setAttribute("aria-label", picker.title + " for " + spec.label);
       picker.append(uiIcon(folder ? "folder" : "file"));
       if (spec.key === "config") picker.append("Browse");
       browse.append(picker);
@@ -294,14 +334,57 @@ function taskField(spec, state) {
 function refreshTaskBudget() {
   const budget = $("task-budget");
   budget.hidden = true;
-  invoke("research_budget", {action: "status"}).then(data => {
+  invoke("research_budget", { action: "status" }).then(data => {
     if (!data) return;
-    budget.textContent = "Session limit · " + budgetSummary(data) + ". Jobs stop immediately at the cutoff.";
+    budget.textContent = "Local job limit · " + budgetSummary(data) + ". Jobs stop immediately at the cutoff.";
     budget.hidden = false;
   }).catch(() => {
-    budget.textContent = "Unable to read the session limit. Check Research assistant → Budget.";
+    budget.textContent = "Unable to read the local job limit. Check Research → Budget.";
     budget.hidden = false;
   });
+}
+
+function buildOptionalSection(title, fieldNodes, openByDefault = false) {
+  const details = element("details", undefined, "optional-fields");
+  details.open = openByDefault;
+  const summary = element("summary", title);
+  const grid = element("div", undefined, "optional-grid");
+  grid.append(...fieldNodes);
+  details.append(summary, grid);
+  return details;
+}
+
+function renderDataprepFields(tool, state) {
+  const fieldsByKey = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
+  state.sourceMode ??= state.fields.dataset && !state.fields.corpus ? "huggingface" : "local";
+
+  const modeWrap = element("div", undefined, "task-field full source-mode-field");
+  modeWrap.append(element("label", "Source type"));
+  const seg = element("div", undefined, "device-options");
+  seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", "Dataset source type");
+
+  const errNote = element("p", "", "field-error");
+  errNote.setAttribute("role", "alert");
+  errNote.hidden = true;
+  errNote.id = "dataprep-source-error";
+
+  const localBtn = button("Local corpus", () => setMode("local"));
+  const hfBtn = button("Hugging Face dataset", () => setMode("huggingface"));
+  seg.append(localBtn, hfBtn);
+  modeWrap.append(seg);
+
+  function setMode(mode) {
+    state.sourceMode = mode;
+    localBtn.setAttribute("aria-pressed", String(mode === "local"));
+    hfBtn.setAttribute("aria-pressed", String(mode === "huggingface"));
+    fieldsByKey.corpus.hidden = mode !== "local";
+    fieldsByKey.dataset.hidden = mode !== "huggingface";
+    errNote.hidden = true;
+  }
+
+  setMode(state.sourceMode);
+  return [modeWrap, fieldsByKey.corpus, fieldsByKey.dataset, errNote, fieldsByKey["text-key"], fieldsByKey.tokenizer, fieldsByKey.output];
 }
 
 function showTool(name) {
@@ -316,13 +399,40 @@ function showTool(name) {
   const state = taskState(tab, name);
   $("task-view").dataset.tool = name;
   $("task-description").textContent = ({
-    pretrain:"Train from scratch with a YAML configuration.",
-    dataprep:"Choose a local corpus or a Hugging Face dataset.",
-    serve:"Serve a local model through an OpenAI-compatible API.",
-    test:"Run the unified suite and review the results here.",
-    bench:"Measure training throughput and latency.",
+    pretrain: "Train from scratch with a YAML configuration.",
+    dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
+    serve: "Serve a local checkpoint through an OpenAI-compatible API.",
+    test: "Run the unified verification suite across architecture, attention, loss, training and sampling.",
+    bench: "Measure training throughput and latency on your selected hardware.",
+    eval: "Evaluate a live model checkpoint or API endpoint against a benchmark suite.",
+    document_replay: "Recompute grades offline from packaged document evaluation results.",
   })[name] ?? tool.description;
-  $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(spec, state)));
+
+  let rendered;
+  if (name === "generate") {
+    // Prioritize prompt first, then checkpoint + device + token controls
+    const order = ["prompt", "checkpoint", "device", "max-new-tokens"];
+    const specs = [...tool.fields].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    rendered = specs.map(spec => taskField(spec, state));
+  } else if (name === "serve") {
+    const requiredKeys = new Set(["checkpoint", "device"]);
+    const primary = tool.fields.filter(s => requiredKeys.has(s.key)).map(s => taskField(s, state));
+    const optional = tool.fields.filter(s => !requiredKeys.has(s.key)).map(s => taskField(s, state));
+    const hasOptional = Boolean(state.fields["model-name"] || state.fields.tunnel || (state.fields.port && state.fields.port !== "8000"));
+    rendered = [...primary, buildOptionalSection("Hosting & tunnel options", optional, hasOptional)];
+  } else if (name === "pretrain") {
+    const primaryKeys = new Set(["config", "hardware"]);
+    const primary = tool.fields.filter(s => primaryKeys.has(s.key)).map(s => taskField(s, state));
+    const optional = tool.fields.filter(s => !primaryKeys.has(s.key)).map(s => taskField(s, state));
+    const hasOverrides = Boolean(state.fields["mlx-log-every"] || state.fields["warmup-steps"] || state.fields["max-steps"]);
+    rendered = [...primary, buildOptionalSection("Optional training overrides", optional, hasOverrides)];
+  } else if (name === "dataprep") {
+    rendered = renderDataprepFields(tool, state);
+  } else {
+    rendered = tool.fields.map(spec => taskField(spec, state));
+  }
+
+  $("task-fields").replaceChildren(...rendered);
   if (name === "test") {
     const list = element("dl", "", "verification-plan");
     for (const [title, detail] of [
@@ -331,7 +441,12 @@ function showTool(name) {
       ["Loss", "PyTorch and MLX formulations"],
       ["Training", "Live updates across paradigms"],
       ["Sampling", "Iterative diffusion samplers"],
-    ]) list.append(element("dt", title), element("dd", detail));
+    ]) {
+      const dt = element("dt", title);
+      const dd = element("dd");
+      dd.append(element("span", detail), element("span", "Pending", "badge"));
+      list.append(dt, dd);
+    }
     $("task-fields").append(list);
   }
   $("task-form-title").textContent = tool.label;
@@ -341,7 +456,7 @@ function showTool(name) {
   $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
-    const item = button(({eval:"Model", document_replay:"Replay"})[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
+    const item = button(({ eval: "Model evaluation", document_replay: "Offline replay" })[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
     item.setAttribute("aria-pressed", String(key === name));
     return item;
   }) : []));
@@ -422,6 +537,24 @@ function installDesktopTools(tools) {
     const name = activeTool;
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
+    const submitted = { ...state.fields };
+    if (name === "dataprep") {
+      const mode = state.sourceMode || "local";
+      const activeKey = mode === "local" ? "corpus" : "dataset";
+      const inactiveKey = mode === "local" ? "dataset" : "corpus";
+      submitted[inactiveKey] = "";
+      if (!submitted[activeKey]?.trim()) {
+        const err = $("dataprep-source-error");
+        if (err) {
+          err.textContent = mode === "local"
+            ? "Choose or paste a local corpus path before preparing data."
+            : "Enter a Hugging Face dataset ID (e.g. org/dataset) before preparing data.";
+          err.hidden = false;
+        }
+        $("task-input-" + activeKey)?.focus();
+        return;
+      }
+    }
     const task = { tab, name, state };
     state.startedAt = performance.now();
     state.finishedAt = undefined;
@@ -430,7 +563,7 @@ function installDesktopTools(tools) {
     $("task-log-section").open = false;
     updateRunningTask(task, { name, status: "Starting", output: "" });
     try {
-      await invoke("start_tool", { name, fields: { ...state.fields } });
+      await invoke("start_tool", { name, fields: submitted });
       updateRunningTask(task, { name, status: "Running", output: "" });
       void pollTool(task);
     } catch (error) {
