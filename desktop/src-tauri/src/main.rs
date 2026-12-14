@@ -46,8 +46,37 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
         .map_err(|error| format!("Invalid response from Télos Python: {error}"))
 }
 
+#[derive(Default)]
+struct AssistantKeys(std::sync::Mutex<std::collections::HashMap<String, String>>);
+
 #[tauri::command]
-async fn ask_research(request: Value) -> Result<Value, String> {
+fn set_assistant_key(
+    keys: tauri::State<AssistantKeys>,
+    provider: String,
+    key: String,
+) -> Result<(), String> {
+    let mut session = keys.0.lock().map_err(|_| "Session unavailable")?;
+    if key.is_empty() {
+        session.remove(&provider);
+    } else {
+        session.insert(provider, key);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn ask_research(
+    mut request: Value,
+    keys: tauri::State<'_, AssistantKeys>,
+) -> Result<Value, String> {
+    let provider = request["provider"].as_str().ok_or("Missing provider")?;
+    let secret = keys
+        .0
+        .lock()
+        .map_err(|_| "Session unavailable")?
+        .get(provider)
+        .cloned();
+    request["key"] = serde_json::json!(secret);
     static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = BUSY
@@ -190,6 +219,7 @@ fn main() {
     configure_local_bundle();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(AssistantKeys::default())
         .manage(tools::ToolSession::default())
         .manage(tools::LogWatch::default())
         .setup(|app| {
@@ -206,6 +236,7 @@ fn main() {
             confirm_hosting,
             open_blueprint,
             save_blueprint,
+            set_assistant_key,
             ask_research,
             hardware_advice,
             tools::research_budget,
