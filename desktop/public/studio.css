@@ -393,3 +393,19 @@ body:has(#research-view:not([hidden])) { grid-template-columns:minmax(0,1fr) cla
   body:has(#research-view:not([hidden])) :is(.task-body,.hosting-grid,#launcher-tools) { grid-template-columns:minmax(0,1fr); }
   body:has(#research-view:not([hidden])) #blueprints-view { overflow:auto; grid-template-columns:160px minmax(340px,1fr) 210px; }
 }
+
+#research-chat textarea { width:100%; resize:vertical; margin:12px 0 4px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+#research-chat small { color:var(--muted); }
+#research-chat button { font-size:12px; padding:6px 9px; }
+.assistant-actions { display:flex; gap:6px; margin-top:8px; }
+.assistant-actions .accent { margin-left:auto; }
+.assistant-thread { white-space:pre-wrap; line-height:1.55; }
+.assistant-question { padding:9px 12px; margin-left:12%; background:var(--tint); border-radius:12px 12px 2px 12px; }
+.assistant-evidence { border-left:2px solid var(--accent); padding-left:10px; font-variant-numeric:tabular-nums; }
+.assistant-edit { padding:12px; border:1px solid var(--line); border-radius:10px; margin-top:12px; }
+.assistant-edit p { margin:4px 0 10px; }
+.assistant-edit button + button { margin-left:6px; }
+.assistant-provider { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:12px 0; }
+.assistant-provider :is(input,select,small) { grid-column:1/-1; min-width:0; }
+.assistant-provider :is(input,select) { padding:7px; border-radius:7px; border:1px solid var(--line); background:var(--bg); }
+.assistant-provider small { line-height:1.45; }

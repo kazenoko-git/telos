@@ -42,7 +42,7 @@ function buildResearch() {
   const controls = element("nav", "", "research-nav");
   const compare = element("section");
   compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this panel."));
-  const panels = { "Live run": livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
+  const panels = { Ask: assistantPanel(), Live: livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
   root.append(controls, ...Object.values(panels));
   for (const [title,panel] of Object.entries(panels)) {
     const choice = button(title, () => {
@@ -276,6 +276,7 @@ function livePanel() {
 
 
 function researchContext() {
+  $("research-chat").refresh();
   const root = $("research-context");
   const tab = browserTabs.find(t => t.id === currentTab);
   const view = activeView;
@@ -287,7 +288,7 @@ function researchContext() {
   if (tool) {
     const missing = tool.fields.find(field => field.required && !$("task-input-" + field.key)?.value.trim());
     const state = currentTaskState();
-    const selected = tool.fields.filter(field => field.choices.length || field.kind === "number")
+    const selected = tool.fields.filter(field => field.choices.length || (field.kind === "number" && $("task-input-" + field.key)?.value))
       .map(field => field.label + " " + $("task-input-" + field.key)?.value);
     detail = [tool.label, state?.run?.status, ...selected].filter(Boolean).join(" · ");
     if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
