@@ -130,16 +130,6 @@ def proposed_change(tool, question, evidence, previous, fields):
 
 
 def messages_for(request, evidence, proposal):
-    from .assistant_agents import AGENTS, query
-
-    provider = request.get("provider")
-    if request.get("listModels"):
-        if provider not in ("Codex ACP", "agy ACP"):
-            return dict(error="Select an ACP provider.")
-        try:
-            return query(provider)
-        except ValueError as error:
-            return dict(error=str(error))
     context = request["context"]
     allowed = OPTIONS.get(context.get("tool"), {})
     system = (

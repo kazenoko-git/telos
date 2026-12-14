@@ -409,3 +409,4 @@ body:has(#research-view:not([hidden])) { grid-template-columns:minmax(0,1fr) cla
 .assistant-provider :is(input,select,small) { grid-column:1/-1; min-width:0; }
 .assistant-provider :is(input,select) { padding:7px; border-radius:7px; border:1px solid var(--line); background:var(--bg); }
 .assistant-provider small { line-height:1.45; }
+.assistant-provider button { grid-column:1/-1; }

@@ -57,7 +57,8 @@ function reviewEdit(target, proposal, answer, conversation) {
   answer.append(review);
 }
 
-const researchProviders = ["OpenAI","Anthropic","Gemini","OpenRouter","Groq","DeepSeek"];
+const agentProviders = new Set(["Codex ACP","agy ACP","Codex CLI"]);
+const researchProviders = [...agentProviders,"OpenAI","Anthropic","Gemini","OpenRouter","Groq","DeepSeek"];
 const assistantKeys = new Set();
 const assistantModels = new Map();
 
@@ -94,13 +95,51 @@ function providerPicker() {
   }
   const save = button("Use session key",()=>changeKey(false));
   const forget = button("Forget key",()=>changeKey(true));
+  const choices = element("select");
+  choices.setAttribute("aria-label","Agent model");
+  const catalogs = new Map();
+  const connect = button("Load agent models",async () => {
+    const name = provider.value;
+    connect.disabled = true;
+    status.textContent = "Checking agent capabilities…";
+    try {
+      const result = await invoke("ask_research",{request:{provider:name,listModels:true}});
+      if (result.error || !result.models?.length) throw Error(result.error || "No models available.");
+      catalogs.set(name,result);
+      const last = assistantModels.get(name);
+      assistantModels.set(name,result.models.includes(last) ? last :
+        result.models.includes(result.current) ? result.current : result.models[0]);
+      if (name === provider.value) {
+        render();
+        refreshResearch();
+      }
+    } catch (error) {
+      if (name === provider.value) status.textContent = String(error);
+    } finally { connect.disabled = false; }
+  });
+  choices.onchange = () => {
+    assistantModels.set(provider.value,choices.value);
+    refreshResearch();
+  };
   function render() {
     const name = provider.value;
+    const agent = agentProviders.has(name);
+    const acp = name.endsWith(" ACP");
+    const catalog = catalogs.get(name);
     const configured = assistantKeys.has(name);
-    key.hidden = save.hidden = configured;
-    forget.hidden = !configured;
-    status.textContent = (configured ? "Session key set. " : "Session key required. ") +
-      "Sends your question, recent conversation, tab settings and metric summary. Provider fees are outside the job budget.";
+    key.hidden = save.hidden = agent || configured;
+    forget.hidden = agent || !configured;
+    model.hidden = acp;
+    connect.hidden = !acp;
+    choices.hidden = !acp || !catalog;
+    if (catalog) {
+      choices.replaceChildren(...catalog.models.map(id => element("option",id)));
+      choices.value = assistantModels.get(name);
+    }
+    connect.textContent = catalog ? "Refresh models" : "Load agent models";
+    const auth = agent ? "Agent sign-in · " + (name === "agy ACP" ? "plan" : "read-only") + ". " :
+      configured ? "Session key set. " : "Session key required. ";
+    status.textContent = auth + "Shares your question, recent chat, tab settings and metric summary. Usage is outside the job budget.";
   }
   provider.onchange = () => {
     key.value = "";
@@ -112,7 +151,7 @@ function providerPicker() {
     assistantModels.set(provider.value, model.value.trim());
     refreshResearch();
   };
-  box.append(provider,model,key,save,forget,status);
+  box.append(provider,model,choices,connect,key,save,forget,status);
   render();
   return {box,provider,model};
 }
@@ -160,10 +199,10 @@ function conversationView(owner, provider, model) {
     const target = assistantTarget();
     if (!question || send.disabled || !target || target.tab !== owner.tab || target.tool !== owner.tool) return;
     if (!model) {
-      source.textContent = "Enter a model ID first.";
+      source.textContent = provider.endsWith(" ACP") ? "Load agent models first." : "Enter a model ID first.";
       return;
     }
-    if (!assistantKeys.has(provider)) {
+    if (!agentProviders.has(provider) && !assistantKeys.has(provider)) {
       source.textContent = "Set a session key before sending.";
       return;
     }
@@ -217,6 +256,10 @@ function assistantPanel() {
     const views = conversations.get(target.tab);
     const id = assistantModels.get(provider.value) || "";
     const route = JSON.stringify([target.tool, provider.value, id]);
+    if (!id) {
+      body.replaceChildren();
+      return;
+    }
     if (!views.has(route)) views.set(route,conversationView(target,provider.value,id));
     const root = views.get(route);
     if (body.firstChild !== root) body.replaceChildren(root);
