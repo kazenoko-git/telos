@@ -13,6 +13,7 @@ function applyAppearance() {
   rootStyle.dataset.theme = theme === "system" ? (systemDark.matches ? "dark" : "light") : theme;
   rootStyle.dataset.accent = document.getElementById("accent").value;
   rootStyle.dataset.density = document.getElementById("density").value;
+  if (document.getElementById("graph-view")?.offsetWidth && typeof renderGraph === "function" && typeof graph !== "undefined" && graph) renderGraph();
 }
 
 for (const setting of document.querySelectorAll("#preferences select")) {

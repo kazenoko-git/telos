@@ -239,8 +239,8 @@ function taskField(spec, state) {
     "model-name":"Optional model alias", tunnel:"Optional tunnel name",
   };
   if (hints[spec.key]) input.placeholder = hints[spec.key];
-  if (["output", "model"].includes(spec.key) && ["eval","dataprep"].includes(activeTool)
-      || spec.key === "hardware" && activeTool === "posttrain") row.classList.add("full");
+  if ((spec.key === "output" && ["eval","dataprep"].includes(activeTool))
+      || (spec.key === "hardware" && activeTool === "posttrain")) row.classList.add("full");
   row.append(label, input);
   if (spec.choices.includes("auto") && spec.choices.includes("mlx") && spec.choices.length <= 5) {
     const group = element("div", "", "device-options");

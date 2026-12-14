@@ -91,9 +91,9 @@ function drawWires(placements, bounds) {
   canvas.style.height = `${bounds.height}px`;
   const context = canvas.getContext("2d");
   context.scale(resolution, resolution);
-  context.strokeStyle = "#7891c2";
+  context.strokeStyle = getComputedStyle(canvas).color;
   context.lineWidth = 1.5;
-  context.fillStyle = "#7891c2";
+  context.fillStyle = context.strokeStyle;
   for (const [from, to] of connections()) {
     if (!placements[from] || !placements[to]) continue;
     const [xa, ya] = placements[from], [xb, yb] = placements[to];
