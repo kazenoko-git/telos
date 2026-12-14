@@ -54,7 +54,7 @@ def complete(provider, model, key, messages):
             answer = data["choices"][0]["message"]["content"]
         if not isinstance(answer, str):
             answer = ""
-        answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()
+        answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL).strip()
         if not answer or "<think>" in answer:
             raise ValueError(
                 "No final text returned. Try a different model or reasoning setting."

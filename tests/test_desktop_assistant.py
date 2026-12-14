@@ -22,13 +22,13 @@ def test_grounding_and_approval_payload(monkeypatch):
 
     monkeypatch.setattr(assistant_agents, "query", agent)
     result = desktop_assistant.respond(
-        dict(
-            provider="Codex ACP",
-            model="test",
-            question="Loss spike at step 150?",
-            log=LOG,
-            context=dict(tool="pretrain", fields={"hardware": "mlx"}),
-        )
+        {
+            "provider": "Codex ACP",
+            "model": "test",
+            "question": "Loss spike at step 150?",
+            "log": LOG,
+            "context": {"tool": "pretrain", "fields": {"hardware": "mlx"}},
+        }
     )
     assert result["answer"] == "Check noise weighting."
     assert result["proposal"] == {"key": "mlx-log-every", "value": "5"}
@@ -88,7 +88,7 @@ def test_provider_format_without_external_requests(name, monkeypatch):
             name,
             "model",
             "private-token",
-            [dict(role="system", content="instructions")],
+            [{"role": "system", "content": "instructions"}],
         )
         == "answer"
     )
@@ -107,10 +107,10 @@ def test_acp_denies_requests_and_only_returns_final_text():
             self.sent = []
             self.replies = iter(
                 [
-                    dict(id=1, result={"protocolVersion": 1}),
-                    dict(
-                        id=2,
-                        result={
+                    {"id": 1, "result": {"protocolVersion": 1}},
+                    {
+                        "id": 2,
+                        "result": {
                             "sessionId": "s",
                             "modes": {"availableModes": [{"id": "plan"}]},
                             "configOptions": [
@@ -121,24 +121,24 @@ def test_acp_denies_requests_and_only_returns_final_text():
                                 }
                             ],
                         },
-                    ),
-                    dict(id=3, result={}),
-                    dict(id=11, method="session/request_permission"),
-                    dict(id=12, method="fs/write_text_file"),
+                    },
+                    {"id": 3, "result": {}},
+                    {"id": 11, "method": "session/request_permission"},
+                    {"id": 12, "method": "fs/write_text_file"},
                     *[
-                        dict(
-                            method="session/update",
-                            params={
+                        {
+                            "method": "session/update",
+                            "params": {
                                 "sessionId": "s",
                                 "update": {
                                     "sessionUpdate": kind,
                                     "content": {"type": "text", "text": kind},
                                 },
                             },
-                        )
+                        }
                         for kind in ("agent_thought_chunk", "agent_message_chunk")
                     ],
-                    dict(id=4, result={"stopReason": "end_turn"}),
+                    {"id": 4, "result": {"stopReason": "end_turn"}},
                 ]
             )
 

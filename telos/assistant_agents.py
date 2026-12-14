@@ -3,10 +3,10 @@
 import asyncio
 import json
 import os
-from pathlib import Path
 import shutil
 import signal
 import tempfile
+from pathlib import Path
 
 AGENTS = {"Codex ACP", "agy ACP", "Codex CLI"}
 
@@ -40,7 +40,7 @@ class Client:
 
     async def rpc(self, method, **params):
         self.serial += 1
-        await self.send(dict(id=self.serial, method=method, params=params))
+        await self.send({"id": self.serial, "method": method, "params": params})
         while True:
             line = await self.process.stdout.readline()
             if not line:
@@ -50,14 +50,14 @@ class Client:
                 if "id" in message:
                     # Never serve files, spawn terminals, or grant agent permissions.
                     reply = (
-                        dict(result={"outcome": {"outcome": "cancelled"}})
+                        {"result": {"outcome": {"outcome": "cancelled"}}}
                         if message["method"] == "session/request_permission"
-                        else dict(
-                            error={
+                        else {
+                            "error": {
                                 "code": -32601,
                                 "message": "Unsupported client method",
                             }
-                        )
+                        }
                     )
                     await self.send(dict(id=message["id"], **reply))
                 elif (
@@ -97,7 +97,7 @@ async def acp(process, cwd, provider, model, prompt):
     )
     models = [o["value"] for o in options.get("options", []) if "value" in o]
     if prompt is None:
-        return dict(models=models, current=options.get("currentValue"), mode=mode)
+        return {"models": models, "current": options.get("currentValue"), "mode": mode}
     if not model or model not in models:
         raise ValueError("Refresh models and select an available agent model.")
     if model != options.get("currentValue"):
