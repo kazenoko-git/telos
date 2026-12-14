@@ -59,7 +59,7 @@ def observations(log):
     return rows
 
 
-def investigate(rows, question, selected=None):
+def investigate(rows, question):
     if len(rows) < 2:
         return "Need at least two logged steps with loss. Run training here or attach a training log."
     step = re.search(r"\bstep\s*#?\s*(\d+)", question, re.I)
@@ -73,8 +73,6 @@ def investigate(rows, question, selected=None):
         )
         if rows[i]["loss"] <= rows[i - 1]["loss"]:
             return f"No loss increase across {len(rows)} logged steps. Loss went from {rows[0]['loss']:g} to {rows[-1]['loss']:g}."
-    if selected is not None:
-        selected.append(i)
     a, b = rows[i - 1 : i + 1]
     lines = [f"Steps {a['step']:g} → {b['step']:g}"]
     for key, label in (
@@ -135,7 +133,7 @@ def messages_for(request, evidence, proposal):
     context = request["context"]
     allowed = OPTIONS.get(context.get("tool"), {})
     system = (
-        "You are the local Télos ML assistant. Answer the user's question concisely in plain text. "
+        "You are the Télos ML assistant. Answer the user's question concisely in plain text. "
         "Explain uncertainty. Do not invent metrics, causes or actions. No commands. "
         "You cannot execute changes. Only the user can approve the proposed form edit. "
         "Suggest one discriminating test and explain why. Context: "
@@ -182,9 +180,8 @@ def respond(request):
     tool, fields = context.get("tool"), context.get("fields", {})
     question = request["question"]
     rows = observations(request.get("log", "")[-90000:])
-    selected = []
     evidence = (
-        investigate(rows, question, selected)
+        investigate(rows, question)
         if rows or re.search(r"loss|spik", question, re.I)
         else ""
     )
@@ -195,62 +192,26 @@ def respond(request):
     if key and 1 <= value <= 1000000 and str(value) != fields.get(key):
         if key != "mlx-log-every" or fields.get("hardware") in ("auto", "mlx"):
             proposal = {"key": key, "value": str(value)}
-    provider = request.get("provider", "Diagnostics")
-    if provider != "Diagnostics":
-        from .assistant_providers import complete
+    provider = request.get("provider")
+    from .assistant_providers import complete
 
-        model = request.get("model", "").strip()
-        try:
-            answer = complete(
-                provider,
-                model,
-                request.get("key"),
-                messages_for(request, evidence, proposal),
-            )
-        except (KeyError, ValueError) as error:
-            return dict(error=str(error))
-        answer, edit = parse_edit(answer, tool, fields)
-        return dict(
-            answer=answer or "Review the proposed change.",
-            evidence=evidence,
-            proposal=edit,
-            samples=len(rows),
-            source=f"{provider} · {model}",
+    model = request.get("model", "").strip()
+    try:
+        answer = complete(
+            provider,
+            model,
+            request.get("key"),
+            messages_for(request, evidence, proposal),
         )
-    diagnostic = bool(re.search(r"loss|spik|diagnos", question, re.I))
-    if diagnostic and evidence:
-        answer = "I can’t isolate a cause from these samples alone."
-        if selected:
-            i = selected[0]
-            a, b = rows[i - 1], rows[i]
-            if i + 1 < len(rows) and rows[i + 1]["loss"] <= a["loss"] < b["loss"]:
-                answer = "The jump reversed by the next logged step. I’d check batch variation before changing the learning rate."
-            if (
-                b["mdlm"]
-                and b["loss"] > a["loss"]
-                and a.get("ce", 0) > 0
-                and b.get("ce", 0) > 0
-                and a["loss"] > 0
-            ):
-                if b["loss"] / a["loss"] > b["ce"] / a["ce"]:
-                    answer += " Weighted loss rose faster than raw cross-entropy. Compare mean and maximum 1/t against CE on the same batches."
-            if proposal and proposal["key"] == "mlx-log-every":
-                answer += f" On the next MLX run, log every {value} steps. This adds synchronization overhead."
-        return dict(
-            answer=answer,
-            evidence=evidence,
-            proposal=proposal,
-            samples=len(rows),
-            source="Log analysis",
-        )
+    except (KeyError, ValueError) as error:
+        return dict(error=str(error))
+    answer, edit = parse_edit(answer, tool, fields)
     return dict(
-        answer="Review the proposed form change."
-        if proposal
-        else "Choose a provider and model for conversation. Diagnostics mode only analyzes loss samples and explicit numeric changes.",
+        answer=answer or "Review the proposed change.",
         evidence=evidence,
-        proposal=proposal,
+        proposal=edit,
         samples=len(rows),
-        source="Local diagnostics",
+        source=f"{provider} · {model}",
     )
 
 

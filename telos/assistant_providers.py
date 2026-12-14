@@ -11,35 +11,26 @@ ROUTES = {
     "OpenRouter": ("openrouter.ai", "/api/v1/chat/completions"),
     "Groq": ("api.groq.com", "/openai/v1/chat/completions"),
     "DeepSeek": ("api.deepseek.com", "/chat/completions"),
-    "LM Studio": ("127.0.0.1:1234", "/v1/chat/completions"),
-    "Ollama": ("127.0.0.1:11434", "/v1/chat/completions"),
 }
 
 
 def complete(provider, model, key, messages):
     host, path = ROUTES[provider]
-    local = host.startswith("127.0.0.1:")
     if not model or len(model) > 256:
         raise ValueError("Enter a model ID.")
     headers = {"Content-Type": "application/json"}
     body = {"model": model, "messages": messages}
-    if local:
-        connection = http.client.HTTPConnection(host, timeout=120)
-        body["max_tokens"] = 2048
+    if not key or not re.fullmatch(r"[!-~]+", key):
+        raise ValueError("Set a session key for this provider.")
+    connection = http.client.HTTPSConnection(host, timeout=90)
+    if provider == "Anthropic":
+        headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+        body.update(
+            system=messages[0]["content"], messages=messages[1:], max_tokens=2048
+        )
     else:
-        if not key or not re.fullmatch(r"[!-~]+", key):
-            raise ValueError("Set a session key for this provider.")
-        connection = http.client.HTTPSConnection(host, timeout=90)
-        if provider == "Anthropic":
-            headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
-            body.update(
-                system=messages[0]["content"], messages=messages[1:], max_tokens=2048
-            )
-        else:
-            headers["Authorization"] = "Bearer " + key
-            body["max_completion_tokens" if provider == "OpenAI" else "max_tokens"] = (
-                2048
-            )
+        headers["Authorization"] = "Bearer " + key
+        body["max_completion_tokens" if provider == "OpenAI" else "max_tokens"] = 2048
     try:
         connection.request("POST", path, json.dumps(body), headers)
         response = connection.getresponse()
