@@ -108,3 +108,24 @@ input[type=number]::-webkit-inner-spin-button { appearance:none; }
 #task-view .task-form { background:transparent; }
 #research-view #research-context { background:transparent; }
 .device-options button:hover { color:var(--accent); }
+
+/* Keep setup and results readable when the assistant shares the window. */
+.task-form .task-title p { max-width:56ch; text-wrap:pretty; }
+.task-form .task-title h1 { font-size:34px; }
+.task-form .task-field textarea { min-height:130px; line-height:1.55; resize:vertical; }
+.task-field :is(input,textarea)::placeholder { color:var(--muted); opacity:.85; }
+.task-field .device-options { max-width:100%; }
+#task-view[data-tool=posttrain] .device-options { max-width:375px; }
+#task-view[data-tool=dataprep] .path-field:first-child::after {
+  content:"or"; display:block; position:absolute; top:100%; margin:2px 0; color:var(--muted); font:italic 15px var(--serif);
+}
+#task-view[data-tool=dataprep] .path-field:first-child { margin-bottom:8px; }
+.verification-plan { grid-column:1/-1; display:grid; grid-template-columns:auto 1fr; margin:0; }
+.verification-plan :is(dt,dd) { padding:14px 0; border-top:1px solid var(--line); }
+.verification-plan dt { font-weight:550; padding-right:24px; }
+.verification-plan dd { margin:0; color:var(--muted); }
+#task-view[data-tool=test] .task-actions { margin-top:0; }
+@container (max-width: 675px) {
+  .task-form .task-title h1 { font-size:28px; }
+  #task-fields:has(.device-options) { grid-template-columns:minmax(0,1fr); }
+}

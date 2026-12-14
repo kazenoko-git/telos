@@ -207,6 +207,13 @@ function taskResult(state) {
   result.replaceChildren(...notices, ...blocks);
 }
 
+const optionLabels = {
+  auto:"Automatic", telos_native:"Télos native", openai_api:"OpenAI API", huggingface:"Hugging Face",
+  mlx_lm:"MLX LM", sft:"Supervised (SFT)", dpo:"Preference (DPO)", grpo:"Reward (GRPO)",
+  distill:"Distillation", full:"All weights", lora:"LoRA", qlora:"QLoRA",
+  document512:"Document 512", humaneval:"HumanEval", ar:"Autoregressive", corosred:"COROSred",
+};
+
 function taskField(spec, state) {
   const row = element("div", undefined, `task-field ${spec.kind === "textarea" ? "full" : ""}`);
   const label = element("label", spec.key === "mlx-log-every" ? "Log interval" : spec.label);
@@ -216,7 +223,9 @@ function taskField(spec, state) {
   label.htmlFor = input.id;
   input.name = spec.key;
   if (spec.choices.length) {
-    for (const option of spec.choices) input.append(element("option", option));
+    for (const value of spec.choices) {
+      input.append(new Option(optionLabels[value] ?? value.toUpperCase(), value));
+    }
   } else if (input.tagName === "INPUT") input.type = spec.kind === "number" ? "number" : "text";
   if (spec.kind === "number") { input.min = "1"; input.step = "1"; }
   input.required = spec.required;
@@ -225,7 +234,13 @@ function taskField(spec, state) {
   if (spec.kind === "number") {
     input.placeholder = spec.key === "mlx-log-every" ? "Every 50 steps" : "From config";
   }
-  if (spec.key === "prompt") input.placeholder = "Write a prompt…";
+  const hints = {
+    prompt:"Write a prompt…", dataset:"Organization / dataset", model:"Model ID or local path",
+    "model-name":"Optional model alias", tunnel:"Optional tunnel name",
+  };
+  if (hints[spec.key]) input.placeholder = hints[spec.key];
+  if (["output", "model"].includes(spec.key) && ["eval","dataprep"].includes(activeTool)
+      || spec.key === "hardware" && activeTool === "posttrain") row.classList.add("full");
   row.append(label, input);
   if (spec.choices.includes("auto") && spec.choices.includes("mlx") && spec.choices.length <= 5) {
     const group = element("div", "", "device-options");
@@ -300,8 +315,25 @@ function showTool(name) {
   }
   const state = taskState(tab, name);
   $("task-view").dataset.tool = name;
-  $("task-description").textContent = name === "pretrain" ? "Train a model from scratch using a YAML configuration." : tool.description;
+  $("task-description").textContent = ({
+    pretrain:"Train from scratch with a YAML configuration.",
+    dataprep:"Choose a local corpus or a Hugging Face dataset.",
+    serve:"Serve a local model through an OpenAI-compatible API.",
+    test:"Run the unified suite and review the results here.",
+    bench:"Measure training throughput and latency.",
+  })[name] ?? tool.description;
   $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(spec, state)));
+  if (name === "test") {
+    const list = element("dl", "", "verification-plan");
+    for (const [title, detail] of [
+      ["Architecture", "Model contracts and parameter counts"],
+      ["Attention", "Causality and directionality"],
+      ["Loss", "PyTorch and MLX formulations"],
+      ["Training", "Live updates across paradigms"],
+      ["Sampling", "Iterative diffusion samplers"],
+    ]) list.append(element("dt", title), element("dd", detail));
+    $("task-fields").append(list);
+  }
   $("task-form-title").textContent = tool.label;
   $("task-run").textContent = name === "generate" ? "Generate response" :
     name === "serve" ? "Start server" : name === "test" ? "Run checks" : tool.label;
@@ -309,7 +341,7 @@ function showTool(name) {
   $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
-    const item = button(spec.label, () => showTool(key), key === name ? "tab active" : "tab");
+    const item = button(({eval:"Model", document_replay:"Replay"})[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
     item.setAttribute("aria-pressed", String(key === name));
     return item;
   }) : []));
