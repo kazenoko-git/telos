@@ -130,6 +130,16 @@ def proposed_change(tool, question, evidence, previous, fields):
 
 
 def messages_for(request, evidence, proposal):
+    from .assistant_agents import AGENTS, query
+
+    provider = request.get("provider")
+    if request.get("listModels"):
+        if provider not in ("Codex ACP", "agy ACP"):
+            return dict(error="Select an ACP provider.")
+        try:
+            return query(provider)
+        except ValueError as error:
+            return dict(error=str(error))
     context = request["context"]
     allowed = OPTIONS.get(context.get("tool"), {})
     system = (
@@ -176,6 +186,16 @@ def parse_edit(answer, tool, fields):
 
 
 def respond(request):
+    from .assistant_agents import AGENTS, query
+
+    provider = request.get("provider")
+    if request.get("listModels"):
+        if provider not in ("Codex ACP", "agy ACP"):
+            return dict(error="Select an ACP provider.")
+        try:
+            return query(provider)
+        except ValueError as error:
+            return dict(error=str(error))
     context = request["context"]
     tool, fields = context.get("tool"), context.get("fields", {})
     question = request["question"]
@@ -192,17 +212,15 @@ def respond(request):
     if key and 1 <= value <= 1000000 and str(value) != fields.get(key):
         if key != "mlx-log-every" or fields.get("hardware") in ("auto", "mlx"):
             proposal = {"key": key, "value": str(value)}
-    provider = request.get("provider")
     from .assistant_providers import complete
 
     model = request.get("model", "").strip()
     try:
-        answer = complete(
-            provider,
-            model,
-            request.get("key"),
-            messages_for(request, evidence, proposal),
-        )
+        messages = messages_for(request, evidence, proposal)
+        if provider in AGENTS:
+            answer = query(provider, model, messages)
+        else:
+            answer = complete(provider, model, request.get("key"), messages)
     except (KeyError, ValueError) as error:
         return dict(error=str(error))
     answer, edit = parse_edit(answer, tool, fields)
