@@ -38,12 +38,12 @@ function buildResearch() {
   header.append(element("h2", "Research assistant"), close);
   const context = element("div");
   context.id = "research-context";
-  root.append(header,context);
+  root.append(header);
   const controls = element("nav", "", "research-nav");
   const compare = element("section");
   compare.append(element("p", "Compare local JSON or JSONL snapshots. Imports stay in this panel."));
   const panels = { Ask: assistantPanel(), Live: livePanel(), "Hardware": hardwarePanel(), "Compare": compare, "Budget": budgetPanel() };
-  root.append(controls, ...Object.values(panels));
+  root.append(controls,context, ...Object.values(panels));
   for (const [title,panel] of Object.entries(panels)) {
     const choice = button(title, () => {
       for (const other of Object.values(panels)) other.hidden = other !== panel;
@@ -74,6 +74,7 @@ function buildResearch() {
   budget.append(estimate);
   function update() {
     const [a,b] = trials;
+    budget.hidden = !(a?.speed && b?.speed);
     report.replaceChildren();
     estimate.textContent = "Load two throughput samples and enter positive values to estimate four runs. No jobs will start.";
     if (!a || !b) return;
@@ -97,7 +98,10 @@ function buildResearch() {
     file.type = "file";
     file.accept = ".json,.jsonl";
     file.setAttribute("aria-label", title);
-    const output = element("div", "Supported fields include tokens_per_second, loss, accuracy and zero_advantage_fraction.");
+    file.hidden = true;
+    const choose = button("Import…", () => file.click());
+    choose.setAttribute("aria-label", "Import " + title);
+    const output = element("div");
     file.onchange = async () => {
       const selected = file.files[0];
       trials[i] = null;
@@ -115,7 +119,7 @@ function buildResearch() {
       } catch (error) { output.textContent = error.message; }
       finally { file.disabled = false; file.value = ""; update(); }
     };
-    card.append(element("h2", title),file,output);
+    card.append(element("h2", title),choose,file,output);
     grid.append(card);
   }
   compare.append(grid, report, budget);
@@ -164,7 +168,7 @@ function hardwarePanel() {
     result.textContent = "";
   });
   useSize.id = "research-use-size";
-  panel.append(useSize,plan,result,element("p","Capacity estimate using the MLX memory model, a 60% ceiling and 1 GiB reserve. Other devices are approximate. Verify throughput with Benchmarks."));
+  panel.append(useSize,plan,result,element("p","MLX estimate with a 60% memory ceiling and 1 GiB reserve. Other devices are approximate."));
   return panel;
 }
 
@@ -290,7 +294,7 @@ function researchContext() {
     const state = currentTaskState();
     const selected = tool.fields.filter(field => field.choices.length || (field.kind === "number" && $("task-input-" + field.key)?.value))
       .map(field => field.label + " " + $("task-input-" + field.key)?.value);
-    detail = [tool.label, state?.run?.status, ...selected].filter(Boolean).join(" · ");
+    detail = [tool.label === (tab?.title || view) ? null : tool.label, state?.run?.status, ...selected].filter(Boolean).join(" · ");
     if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
     else if (state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
   } else if (view === "Blueprints") {
@@ -305,7 +309,12 @@ function researchContext() {
   if (root.dataset.signature === signature) return;
   root.dataset.signature = signature;
   root.replaceChildren(element("strong",tab?.title || view || "New tab"),element("div",detail));
-  if (action) root.append(action);
+  if (action) {
+    action.title = action.textContent;
+    action.setAttribute("aria-label",action.title);
+    action.replaceChildren(uiIcon("arrow"));
+    root.append(action);
+  }
 }
 
 function refreshResearch() {

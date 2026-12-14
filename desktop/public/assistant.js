@@ -48,7 +48,7 @@ function reviewEdit(target, proposal, answer, conversation) {
     input.value = value;
     input.dispatchEvent(new Event("input", {bubbles:true}));
     finish("Applied to the form. Takes effect on the next run.");
-    input.focus();
+    (input.parentElement.querySelector(".device-options [aria-pressed=true]") ?? input).focus();
     researchContext();
   }, "accent");
   review.append(element("strong",spec.label),
@@ -91,6 +91,7 @@ function providerPicker() {
       if (remove) assistantKeys.delete(name);
       else assistantKeys.add(name);
       render();
+      box.closest("details").open = remove;
     } catch { status.textContent = "Could not update the session key."; }
   }
   const save = button("Use session key",()=>changeKey(false));
@@ -157,7 +158,7 @@ function providerPicker() {
 }
 
 function conversationView(owner, provider, model) {
-  const root = element("div");
+  const root = element("div","","conversation");
   const thread = element("div","","assistant-thread");
   thread.setAttribute("aria-live","polite");
   const form = element("form");
@@ -166,19 +167,23 @@ function conversationView(owner, provider, model) {
   input.setAttribute("aria-label","Ask the research assistant");
   input.maxLength = 1600;
   input.rows = 3;
-  const send = element("button", "Send to " + provider,"accent");
+  const send = element("button", "","accent");
+  send.title = "Send to " + provider;
+  send.setAttribute("aria-label",send.title);
+  send.append(uiIcon("send"));
   send.type = "submit";
   const file = element("input");
   file.type = "file";
   file.accept = ".log,.jsonl,.txt";
   file.hidden = true;
   const attach = button("Attach log",()=>file.click());
+  attach.prepend(uiIcon("attach"));
   const source = element("small");
   const conversation = {history:[], root};
   const clear = button("Remove",()=>{ file.value = ""; syncFile(); });
   function syncFile() {
     clear.hidden = !file.files.length;
-    source.textContent = file.files[0]?.name || (owner.tool ? "Using this tab’s run" : "Using this tab’s context");
+    source.textContent = file.files[0]?.name || "";
     conversation.pending?.finish("Log changed. Ask again.");
   }
   file.onchange = syncFile;
@@ -191,8 +196,16 @@ function conversationView(owner, provider, model) {
       form.requestSubmit();
     }
   };
-  const example = owner.tool === "pretrain" || owner.tool === "posttrain" ? "Why did loss spike?" : "What should I check before running this?";
-  const hint = button(example,()=>{ input.value=example; input.focus(); });
+  const training = owner.context.view === "Training";
+  const hint = element("div","","ask-starters");
+  hint.append(uiIcon("spark"),element("h3",training ? "Plan your run" : "Explore this tab"));
+  const examples = training ? ["Check my training settings","How should I choose a batch size?","Investigate a loss spike"] :
+    ["Explain these settings","What should I check first?"];
+  for (const example of examples) {
+    const item = button(example,()=>{ input.value=example; input.focus(); });
+    item.append(uiIcon("arrow"));
+    hint.append(item);
+  }
   form.onsubmit = async event => {
     event.preventDefault();
     const question = input.value.trim();
@@ -244,8 +257,16 @@ function assistantPanel() {
   const panel = element("section");
   panel.id = "research-chat";
   const {box,provider,model} = providerPicker();
-  const body = element("div");
-  panel.append(box,body);
+  const body = element("div","","chat-body");
+  const settings = element("details","","model-setup");
+  settings.open = true;
+  const summary = element("summary");
+  const name = element("span");
+  summary.append(uiIcon("settings"),name);
+  settings.append(summary,box);
+  const note = element("small","Sends recent chat, settings and a metric summary. Provider usage is billed separately.","chat-note");
+  panel.append(settings,body,note);
+  let previousRoute;
   panel.refresh = () => {
     const target = assistantTarget();
     if (!target || !activeView) {
@@ -256,6 +277,11 @@ function assistantPanel() {
     const views = conversations.get(target.tab);
     const id = assistantModels.get(provider.value) || "";
     const route = JSON.stringify([target.tool, provider.value, id]);
+    if (route !== previousRoute) {
+      previousRoute = route;
+      name.textContent = id ? provider.value + "  ·  " + id : "Connect a model";
+      settings.open = !id || (!agentProviders.has(provider.value) && !assistantKeys.has(provider.value));
+    }
     if (!id) {
       body.replaceChildren();
       return;

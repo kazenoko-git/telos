@@ -176,6 +176,7 @@ function taskResult(state) {
   showElapsed(state);
   const run = state.run;
   const result = $("task-result");
+  result.closest(".task-result").hidden = !run && !state.notice && !state.pollError;
   refreshTaskControls(state);
   $("task-state").textContent = run?.status || "Ready";
   $("task-state").dataset.state = run?.status || "Ready";
@@ -208,7 +209,8 @@ function taskResult(state) {
 
 function taskField(spec, state) {
   const row = element("div", undefined, `task-field ${spec.kind === "textarea" ? "full" : ""}`);
-  const label = element("label", spec.label);
+  const label = element("label", spec.key === "mlx-log-every" ? "Log interval" : spec.label);
+  if (spec.key === "mlx-log-every") label.title = spec.label;
   const input = element(spec.choices.length ? "select" : spec.kind === "textarea" ? "textarea" : "input");
   input.id = "task-input-" + spec.key;
   label.htmlFor = input.id;
@@ -220,18 +222,54 @@ function taskField(spec, state) {
   input.required = spec.required;
   input.value = state.fields[spec.key] ?? spec.default;
   input.addEventListener("input", () => { state.fields[spec.key] = input.value; });
+  if (spec.kind === "number") {
+    input.placeholder = spec.key === "mlx-log-every" ? "Every 50 steps" : "From config";
+  }
+  if (spec.key === "prompt") input.placeholder = "Write a prompt…";
   row.append(label, input);
+  if (spec.choices.includes("auto") && spec.choices.includes("mlx") && spec.choices.length <= 5) {
+    const group = element("div", "", "device-options");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", spec.label);
+    const names = {auto:"Auto", cpu:"CPU", mlx:"MLX", cuda:"CUDA", xla:"XLA"};
+    for (const value of spec.choices) {
+      const item = button(names[value] ?? value, () => {
+        input.value = value;
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+        input.dispatchEvent(new Event("change", {bubbles:true}));
+      });
+      item.type = "button";
+      item.dataset.value = value;
+      group.append(item);
+    }
+    const sync = () => {
+      for (const item of group.children) item.setAttribute("aria-pressed", item.dataset.value === input.value);
+    };
+    input.addEventListener("input", sync);
+    input.hidden = true;
+    label.htmlFor = group.firstChild.id = input.id + "-first";
+    row.append(group);
+    sync();
+  }
   if (spec.kind === "path") {
+    row.classList.add("full","path-field");
+    input.placeholder = spec.key === "config" ? "Choose a YAML file or paste its path" : "Choose or paste a path";
     const browse = element("div", undefined, "browse");
     for (const [label, folder] of [["File…", false], ["Folder…", true]]) {
-      browse.append(button(label, async () => {
+      if (folder && spec.key === "config") continue;
+      const picker = button("", async () => {
         try {
           const path = await invoke("pick_tool_path", { folder });
           if (!path) return;
           state.fields[spec.key] = path;
           if (state === currentTaskState()) $(input.id).value = path;
         } catch (error) { taskNotice(state, String(error)); }
-      }));
+      });
+      picker.title = "Choose " + (folder ? "folder" : "file");
+      picker.setAttribute("aria-label",picker.title + " for " + spec.label);
+      picker.append(uiIcon(folder ? "folder" : "file"));
+      if (spec.key === "config") picker.append("Browse");
+      browse.append(picker);
     }
     row.append(browse);
   }
@@ -261,11 +299,14 @@ function showTool(name) {
     persistTabs();
   }
   const state = taskState(tab, name);
-  $("task-description").textContent = tool.description;
+  $("task-view").dataset.tool = name;
+  $("task-description").textContent = name === "pretrain" ? "Train a model from scratch using a YAML configuration." : tool.description;
   $("task-fields").replaceChildren(...tool.fields.map(spec => taskField(spec, state)));
   $("task-form-title").textContent = tool.label;
   $("task-run").textContent = name === "generate" ? "Generate response" :
     name === "serve" ? "Start server" : name === "test" ? "Run checks" : tool.label;
+  if (activeView === "Training") $("task-run").textContent = "Start training";
+  $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
     const item = button(spec.label, () => showTool(key), key === name ? "tab active" : "tab");
