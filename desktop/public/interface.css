@@ -55,7 +55,7 @@ input[type=number]::-webkit-inner-spin-button { appearance:none; }
 #research-view > .research-nav button { background:none; padding:8px 2px 10px; border:none; font-size:12px; border-radius:0; }
 #research-view > .research-nav button[aria-pressed=true] { color:var(--ink); box-shadow:0 2px var(--accent); }
 #research-context { display:flex; gap:7px; font-size:11px; flex:none; align-items:center; margin:12px 0; padding:0; }
-#research-context strong { margin:0; }
+#research-context strong { margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:42%; flex:none; }
 #research-context div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #research-context button { margin:0 0 0 auto; padding:2px; display:flex; background:none; border:none; }
 #research-chat,.chat-body,.conversation { display:flex; flex-direction:column; flex:1; min-height:0; }
@@ -67,7 +67,7 @@ input[type=number]::-webkit-inner-spin-button { appearance:none; }
 .model-setup summary::after { content:""; margin-left:auto; width:5px; height:5px; border:solid var(--muted); border-width:0 1px 1px 0; transform:rotate(45deg); }
 .model-setup[open] summary::after { transform:rotate(225deg); }
 .assistant-provider :is(input,select),#research-view .research-budget input { background:var(--surface); border:1px solid var(--stroke); height:35px; padding-inline:10px; }
-.assistant-provider select,.hosting-view select,dialog select { appearance:none; padding-right:26px; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-repeat:no-repeat; background-position:right 14px center,right 10px center; background-size:4px 4px; }
+.assistant-provider select,.hosting-view select,dialog select,#preferences select { appearance:none; padding-right:26px; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-repeat:no-repeat; background-position:right 14px center,right 10px center; background-size:4px 4px; }
 .assistant-thread { overflow:auto; padding:4px 0; flex:1; }
 .assistant-thread:empty { display:none; }
 .ask-starters { margin:auto 0; padding:24px 0; }
@@ -161,7 +161,7 @@ input[type=number]::-webkit-inner-spin-button { appearance:none; }
 .hosting-view { container-type:inline-size; }
 .connection-intro .hosting-providers button { width:100%; margin:0; }
 .connection-intro .host-form input { max-width:none; border-radius:8px; }
-.hosting-view .hosting-card { padding:20px; border-radius:12px; }
+.hosting-view .hosting-card:not(.host-form) { padding:20px; border-radius:12px; }
 .hosting-view .hosting-card h2 { font:400 21px/1.25 var(--serif); }
 .hosting-view .host-form label { font-weight:500; }
 .hosting-view .host-form :is(input,textarea) { border-radius:8px; padding:9px 11px; }
@@ -172,3 +172,26 @@ input[type=number]::-webkit-inner-spin-button { appearance:none; }
   .local-note canvas { display:none; }
   .host-form:has(input[name=slug]) { grid-template-columns:1fr; }
 }
+
+#research-view :is(.live-panel,.research-budget) > h2 { font:400 20px/1.3 var(--serif); margin:0 0 4px; }
+#research-view .research-budget p:empty, .live-panel p:empty { display:none; }
+#research-view .live-panel { padding-top:10px; }
+#research-view .live-panel pre { background:var(--bg); }
+#research-view .live-panel pre.waiting { font:inherit; color:var(--muted); line-height:1.6; }
+#research-view .live-panel .research-nav button { padding:7px 12px; border:1px solid var(--line); color:var(--ink); }
+#research-view .research-budget button { border-radius:8px; min-height:35px; }
+#research-view .research-budget input { font-variant-numeric:tabular-nums; }
+
+/* Retain the current title and icon targets when the strip is busy. */
+@media (max-width:1400px) {
+  #workspace-tabs:has(> :nth-child(8)) .browser-tab:not(.selected) {
+    min-width:0; padding:0 3px; gap:1px;
+  }
+  #workspace-tabs:has(> :nth-child(8)) .browser-tab:not(.selected) .browser-select {
+    height:100%; padding:0 6px;
+  }
+  #workspace-tabs:has(> :nth-child(8)) .browser-tab:not(.selected) .browser-select span { display:none; }
+}
+[data-density=compact] .path-field input { padding-right:92px; }
+[data-density=compact] .path-field .browse { bottom:3px; }
+[data-density=compact] .task-field select { padding-right:28px; }

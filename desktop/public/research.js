@@ -138,7 +138,7 @@ function researchField(parent, name, initial, type = "number") {
 
 function hardwarePanel() {
   const panel = element("section", "", "research-budget");
-  panel.append(element("h2", "Dense transformer · full training"));
+  panel.append(element("h2", "Full transformer training"));
   const size = researchField(panel, "Target parameters", "50M", "text");
   const context = researchField(panel, "Context tokens", 512);
   const batch = researchField(panel, "Effective batch", 16);
@@ -174,7 +174,7 @@ function hardwarePanel() {
 
 function budgetPanel() {
   const panel = element("section", "", "research-budget");
-  panel.append(element("h2","Shared Desktop session limit"));
+  panel.append(element("h2","Session budget"));
   const rate = researchField(panel,"USD per hour","");
   const limit = researchField(panel,"Total USD","");
   const meter = element("p");
@@ -192,8 +192,8 @@ function budgetPanel() {
     try { meter.textContent = budgetSummary(await invoke("research_budget",{action:"status"})); }
     catch (error) { meter.textContent = String(error); }
   };
-  panel.append(button("Set / reset limit",()=>change("set"),"accent"),meter,
-    element("p","Applies across local jobs launched from Desktop tool forms until app exit. At the cutoff the process is killed immediately. Unsaved progress can be lost. External logs, hosted endpoints and independently billed resources are outside this limit."),
+  panel.append(button("Set session limit",()=>change("set"),"accent"),meter,
+    element("p","Covers local Desktop jobs until you quit. Reaching the limit immediately stops the job and can lose unsaved progress. External logs, hosted endpoints and provider charges are excluded."),
     button("Remove limit",()=>change("clear")),message);
   return panel;
 }
@@ -247,7 +247,8 @@ function livePanel() {
       meter.textContent = budgetSummary(budget);
       back.hidden = !watched;
       heading.textContent = run ? run.name + " · " + run.status : "Waiting for a run";
-      tail.textContent = run ? run.output.slice(-1800) : "Start a Desktop tool or select a growing JSONL or text log. The monitor follows you across tabs.";
+      tail.classList.toggle("waiting", !run);
+      tail.textContent = run ? run.output.slice(-1800) : "Start a job in any tab or follow a JSONL or text log to see live metrics.";
       tail.scrollTop = tail.scrollHeight;
       const rows = liveRows(run?.output || "");
       metrics.replaceChildren();

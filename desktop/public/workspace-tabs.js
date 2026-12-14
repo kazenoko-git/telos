@@ -104,6 +104,7 @@ function renderBrowserTabs() {
     const select = button("", () => selectBrowserTab(tab.id, true), "browser-select");
     select.id = `workspace-tab-${tab.id}`;
     select.title = label;
+    select.setAttribute("aria-label", label);
     select.tabIndex = selected ? 0 : -1;
     select.setAttribute("role", "tab");
     select.setAttribute("aria-selected", String(selected));
