@@ -110,9 +110,16 @@ any workspace. It follows the active tab. Close it with **×** or the same
 toolbar button to reclaim the full window. Closing the panel leaves the
 job and session limit running.
 
-- **Live run** follows Desktop tool output. Choose **Follow log** to monitor a
+- **Ask** uses a hosted model through an agent or a provider key. Choose
+  **Codex ACP** or **agy ACP** and click **Load agent models** to discover
+  available models. Codex uses read-only mode and agy uses plan mode.
+  **Codex CLI** takes a hosted model ID directly. Sign in with the agent first.
+  For BYOK choose OpenAI, Anthropic, Gemini, OpenRouter, Groq or DeepSeek,
+  enter the model ID and use **Use session key**. Forget the key from the
+  same menu or quit the app. No local inference fallback runs.
+- **Live** follows Desktop tool output. Choose **Follow log** to monitor a
   local JSONL or text file instead. Choose **Follow Desktop** to release it.
-  All Research tabs use the same source. The visible monitor samples the last
+  The Live source follows you across tabs. The visible monitor samples the last
   90 KB about every 1.2 seconds and plots up to 48 values per metric. Reopen
   the file if the writer replaces it. Two consecutive loss increases or a
   zero-advantage fraction of at least 0.5 trigger review suggestions.
@@ -131,3 +138,31 @@ job and session limit running.
   Desktop clears the allowance. The limit does not control external jobs,
   hosted API charges, billing minimums or charges for an allocated machine
   that remains online. Use provider controls for those costs.
+
+
+### Asking about a run
+
+Ask reads the active tool's most recent output or a log selected with
+**Attach log**. The Live file selection stays independent. For example, ask
+“Why did loss spike at step 150?” Desktop compares adjacent observations in
+the last 90 KB and extracts numeric evidence on your Mac. Send shares your
+question, up to three recent turns from the same tab, tool and model, a
+summary of settings and the extracted evidence. Raw logs and credentials
+do not enter the prompt. Text you type is sent as written. Agent and
+provider usage falls outside the Desktop job budget.
+
+Review the proposed value before choosing **Apply**. This changes one
+numeric form field for the next launch. It does not write YAML, launch
+training or alter a running optimizer. Edits cover MLX diagnostics,
+warmup, step limits, evaluation case limits, benchmark duration and
+generation length. If the active configuration has changed, ask again.
+
+Each agent turn starts in a temporary directory. The ACP client declines
+permission requests and offers no filesystem or terminal capabilities.
+Use an installed `agy` with ACP support or a `codex-acp` executable on PATH.
+For the adapter version tested on macOS, install it for the current user
+with the following command.
+
+```sh
+npm install --prefix "$HOME/.local/share/telos/agents" --ignore-scripts --save-exact @agentclientprotocol/codex-acp@2.14.1
+```
