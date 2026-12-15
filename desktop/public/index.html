@@ -142,6 +142,7 @@
       <section id="blueprint-dock" aria-label="Train and run">
         <div class="run-strip">
           <select id="blueprint-dataset" aria-label="Dataset"></select>
+          <small id="dataset-hint"></small>
           <button id="blueprint-dataset-browse">Import…</button>
           <button id="blueprint-run-open" aria-expanded="false">Settings</button>
           <button id="blueprint-train" title="Train from scratch">Train</button>
@@ -197,7 +198,7 @@
           </details>
           </section>
         <label id="blueprint-trust-label"><input type="checkbox" id="blueprint-trust"> Allow this Blueprint to run local Python</label>
-        <div><p id="blueprint-training-result" hidden></p><p id="blueprint-run-status" role="status" aria-live="polite"></p></div>
+        <div><section id="blueprint-training-result" hidden></section><p id="blueprint-run-status" role="status" aria-live="polite"></p></div>
         <figure id="blueprint-image">
           <div id="blueprint-image-empty">Trained predictions and generated outputs appear here.</div>
           <canvas aria-label="Generated RGB image" role="img" hidden></canvas>

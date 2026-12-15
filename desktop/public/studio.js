@@ -1430,6 +1430,7 @@ async function init() {
     $("task-description").textContent = "Restoring workspaces…";
     catalog = schema.operators;
     templates = schema.examples;
+    workspaceDatasets = schema.datasets || {};
     const placeholder = element("option", "Choose a template");
     placeholder.value = "";
     placeholder.disabled = true;

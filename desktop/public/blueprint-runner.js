@@ -19,6 +19,7 @@ function toggleSettings(open) {
 }
 $("blueprint-run-open").onclick = () => toggleSettings($("run-settings").hidden);
 
+let workspaceDatasets = {};
 const datasets = {
   image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
   graph: "Graphs", sequence_classifier: "Sequences", tabular: "Sample table",
@@ -36,9 +37,21 @@ function populateDatasets(path) {
   }
   select.replaceChildren(new Option(datasets[adapter] || "Example data", ""));
   for (const p of recent) select.add(new Option(p.split(/[\\/]/).slice(-2).join("/"), p));
+  for (const p of workspaceDatasets[adapter] || []) {
+    if (!recent.includes(p)) select.add(new Option("Workspace · " + p.split("/").slice(-2).join("/"), p));
+  }
   select.value = path || "";
+  refreshSelect(select);
   $("blueprint-dataset-browse").hidden = !["image","text","tabular","sequence","audio","video","paired"].includes(adapter);
   select.title = {audio:"16-bit PCM WAV",video:"Animated GIF",sequence:"Numeric CSV",paired:"NPZ with input and target_<output> arrays"}[adapter] || "Dataset";
+  select.onchange = () => {
+    const hint = $("dataset-hint");
+    const types = {image:"PNG, JPEG or WebP folder",text:"Plain text file",tabular:"CSV with labels last"};
+    hint.textContent = select.value ? select.value.split("/").at(-1) :
+      types[adapter] || (select.title === "Dataset" ? "Built-in example" : select.title);
+    hint.title = select.value;
+  };
+  select.onchange();
 }
 
 $("blueprint-image-copy").onclick = async () => {
@@ -130,6 +143,8 @@ function syncBlueprintRun(saved) {
       $("blueprint-" + key).value = saved[key];
     }
     refreshSelect($("blueprint-optimizer"));
+    refreshSelect($("blueprint-dataset"));
+    $("blueprint-dataset").onchange();
   } else $("blueprint-prompt").value = "";
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
@@ -148,6 +163,47 @@ for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint"
       blueprintRunStatus.textContent = String(error);
     }
   });
+}
+
+function metricTable(entries) {
+  const table = element("dl", "", "run-metrics");
+  for (const [label, value] of entries) table.append(element("dt",label), element("dd",value));
+  return table;
+}
+
+function renderTraining(result) {
+  const summary = $("blueprint-training-result");
+  const curve = element("canvas");
+  curve.width = 420;
+  curve.height = 108;
+  const points = result.loss_history;
+  const low = Math.min(...points), high = Math.max(...points);
+  const pen = curve.getContext("2d");
+  pen.strokeStyle = getComputedStyle(summary).getPropertyValue("--accent").trim();
+  pen.lineWidth = 3;
+  pen.lineJoin = "round";
+  pen.beginPath();
+  points.forEach((v,i) => {
+    const x = 4 + 412 * i / Math.max(1, points.length - 1);
+    const y = 101 - 94 * (v-low) / (high-low || 1);
+    pen.lineTo(x,y);
+  });
+  pen.stroke();
+  curve.setAttribute("aria-label", "Training loss from " + points[0] + " to " + points.at(-1));
+  const header = element("div", "", "loss-header");
+  header.append(element("strong","Training loss"),element("span",points[0].toFixed(4) + " → " + result.last_loss.toFixed(4)));
+  const rows = [
+    ["Best loss", result.best_loss.toFixed(4) + " · step " + result.best_step],
+    ["Updates", result.steps.toLocaleString()],
+    ["Examples", result.samples.toLocaleString()],
+    ["Run time", result.elapsed_seconds.toFixed(2) + " s"],
+    ["Throughput", result.updates_per_second.toFixed(1) + " steps/s"],
+    ["Trainable weights", result.trainable.toLocaleString()],
+    ["Checkpoint", (result.checkpoint_bytes/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + " KiB"],
+  ];
+  if (result.metrics?.accuracy !== undefined) rows.push(["Training accuracy", (result.metrics.accuracy * 100).toFixed(1) + "%"]);
+  summary.replaceChildren(header,curve,metricTable(rows));
+  summary.hidden = false;
 }
 
 async function runBlueprintAction(action) {
@@ -201,16 +257,7 @@ async function runBlueprintAction(action) {
     }
     if (action === "train") {
       $("blueprint-checkpoint").value = result.checkpoint;
-      const summary = $("blueprint-training-result");
-      summary.hidden = false;
-      const parts = [
-        `${result.steps} updates`,
-        `${result.samples ?? result.images} samples`,
-        `Loss ${result.initial_loss.toFixed(4)} → ${result.final_loss.toFixed(4)}`,
-      ];
-      if (result.metrics?.accuracy !== undefined) parts.push(`Acc ${(result.metrics.accuracy * 100).toFixed(1)}%`);
-      summary.textContent = parts.join(" · ");
-
+      renderTraining(result);
       const out = $("blueprint-preview-output");
       if (result.routing_utilization || result.param_ownership) {
         out.replaceChildren();
@@ -253,11 +300,10 @@ async function runBlueprintAction(action) {
 
     out.replaceChildren();
     if (result.kind === "audio") {
-      const play = element("button", "▶ Play denoised audio");
-      play.onclick = () => {
+      function play(samples) {
         const context = new AudioContext();
         const clip = context.createBuffer(1, result.samples.length, result.rate);
-        clip.getChannelData(0).set(result.samples);
+        clip.getChannelData(0).set(samples);
         const player = context.createBufferSource();
         player.buffer = clip;
         player.connect(context.destination);
@@ -276,7 +322,12 @@ async function runBlueprintAction(action) {
         const top = Math.max(...slice), bottom = Math.min(...slice);
         ctx.fillRect(i, 64 - top * 60, 1, Math.max(1, (top - bottom) * 60));
       }
-      out.append(wave, play);
+      const controls = element("div", "", "audio-controls");
+      controls.append(button("▶ Noisy", () => play(result.noisy)), button("▶ Denoised", () => play(result.samples)));
+      out.append(element("strong", "Training example"), wave, controls, metricTable([
+        ["Mean squared error", result.input_mse.toFixed(4) + " → " + result.output_mse.toFixed(4)],
+        ["Clip", (1000 * result.samples.length / result.rate).toFixed(0) + " ms · " + result.rate/1000 + " kHz"],
+      ]));
     } else if (result.kind === "text") {
       out.append(element("strong", "Generated text"), element("div", result.text, "preview-text"));
     } else if (result.kind === "probabilities") {

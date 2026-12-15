@@ -305,3 +305,20 @@
 .library-buttons button, #archive-confirm button { padding: 4px 6px; flex: 1; font-size: 11px; }
 #archive-delete, #archive-remove { color: var(--danger); }
 #archive-question { font-size: 12px; overflow-wrap: anywhere; }
+
+.run-strip .picker-wrap, #dataset-hint { grid-column: 1/-1; min-width: 0; flex: 1 1 120px; }
+#dataset-hint { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#blueprint-dock #blueprint-training-result {
+  font: 12px/1.4 var(--sans, system-ui);
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-bottom: 10px;
+}
+.loss-header, .audio-controls { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.loss-header span { color: var(--accent); font-variant-numeric: tabular-nums; }
+#blueprint-training-result canvas { display: block; width: 100%; max-height: 68px; margin: 8px 0; }
+.run-metrics { display: grid; grid-template-columns: auto 1fr; gap: 5px; margin: 0; width: 100%; font-size: 11px; }
+.run-metrics dt { color: var(--muted); }
+.run-metrics dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; font-weight: 550; }
+.audio-controls button { flex: 1; font-size: 11px; padding-inline: 4px; }
+#blueprint-run-status { color: var(--muted); }
