@@ -25,3 +25,20 @@ def test_ddpm_blueprint_trains_and_exports_rgb(extension, tmp_path, monkeypatch)
         assert any(lo < hi for lo, hi in png.getextrema())
     with pytest.raises(ValueError, match="different Blueprint source"):
         run({**request, "source": source + "\n"})
+
+
+def test_inline_function_training_and_reload_require_approval(tmp_path, monkeypatch):
+    import json
+    from telos.desktop_schema import examples
+
+    monkeypatch.chdir(tmp_path)
+    graph = examples()["audio"]
+    graph["nodes"][1].update(op="function", params={"source": "def forward(x): return torch.relu(x)"})
+    request = dict(source=json.dumps(graph), action="train", steps=2)
+    with pytest.raises(ValueError, match="trusted"):
+        run(request)
+    trained = run(dict(request, trusted_python=True))
+    request.update(action="sample", checkpoint=trained["checkpoint"])
+    with pytest.raises(ValueError, match="trusted"):
+        run(request)
+    assert run(dict(request, trusted_python=True))["kind"] == "audio"
