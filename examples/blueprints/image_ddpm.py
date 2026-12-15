@@ -35,6 +35,8 @@ class ImageDDPM(nn.Module):
         for name, value in {
             "betas": betas, "alphas": alphas, "cumulative": cumulative,
             "variance": betas * (1 - previous) / (1 - cumulative),
+            "clean_weight": betas * previous.sqrt() / (1 - cumulative),
+            "noisy_weight": (1 - previous) * alphas.sqrt() / (1 - cumulative),
         }.items():
             self.register_buffer(name, value)
 
@@ -72,8 +74,9 @@ class ImageDDPM(nn.Module):
         for index in range(len(self.betas) - 1, -1, -1):
             step = torch.full((count,), index, device=image.device, dtype=torch.long)
             noise = self.predict_noise(image, step)
-            image = (image - self.betas[index] * noise / (1 - self.cumulative[index]).sqrt())
-            image = image / self.alphas[index].sqrt()
+            cumulative = self.cumulative[index]
+            clean = ((image - (1 - cumulative).sqrt() * noise) / cumulative.sqrt()).clamp(-1, 1)
+            image = self.clean_weight[index] * clean + self.noisy_weight[index] * image
             if index:
                 innovation = torch.randn(image.shape, device=image.device, generator=generator)
                 image = image + self.variance[index].sqrt() * innovation

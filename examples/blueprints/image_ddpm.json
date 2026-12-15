@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "RGB image DDPM",
+  "inputs": {"images": {"shape": [2, 3, 32, 32], "dtype": "float32"}},
+  "nodes": [{
+    "id": "diffusion",
+    "op": "custom",
+    "inputs": ["images"],
+    "output_ports": ["loss", "predicted_noise"],
+    "params": {"factory": "examples.blueprints.image_ddpm:build_model"}
+  }],
+  "outputs": {"loss": "diffusion:loss", "predicted_noise": "diffusion:predicted_noise"}
+}

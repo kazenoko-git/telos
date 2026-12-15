@@ -1,0 +1,27 @@
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from telos.blueprint_runner import run
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "blueprints"
+
+
+@pytest.mark.parametrize("extension", ["py", "json"])
+def test_ddpm_blueprint_trains_and_exports_rgb(extension, tmp_path, monkeypatch):
+    source = (EXAMPLES / f"image_ddpm.{extension}").read_text()
+    monkeypatch.chdir(tmp_path)
+    trained = run({"action": "train", "source": source, "steps": 2})
+    assert trained["images"] == 64
+    assert trained["steps"] == 2
+    assert trained["final_loss"] > 0
+    request = {"action": "sample", "source": source,
+               "checkpoint": trained["checkpoint"], "sampler_node": "diffusion"}
+    result = run(request)
+    with Image.open(result["image"]) as png:
+        assert png.mode == "RGB"
+        assert png.size == (32, 32)
+        assert any(lo < hi for lo, hi in png.getextrema())
+    with pytest.raises(ValueError, match="different Blueprint source"):
+        run({**request, "source": source + "\n"})
