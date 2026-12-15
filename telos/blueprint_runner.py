@@ -144,7 +144,9 @@ def _downsample(values, limit=40):
 
 
 def _load_tabular(folder, feat_dim, num_classes=4):
-    if folder and Path(folder).is_file():
+    if folder:
+        if not Path(folder).is_file():
+            raise ValueError("Select a CSV file for tabular training.")
         rows, labels = [], []
         with Path(folder).open("r", encoding="utf-8") as handle:
             for row in csv.reader(handle):
@@ -159,8 +161,9 @@ def _load_tabular(folder, feat_dim, num_classes=4):
                     vec = (vec + [0.0] * feat_dim)[:feat_dim]
                     rows.append(vec)
                     labels.append(int(nums[-1]) % num_classes)
-        if rows:
-            return torch.tensor(rows, dtype=torch.float32), torch.tensor(labels, dtype=torch.long)
+        if not rows:
+            raise ValueError("No numeric rows found in the selected CSV.")
+        return torch.tensor(rows, dtype=torch.float32), torch.tensor(labels, dtype=torch.long)
     gen = torch.Generator().manual_seed(7)
     centers = torch.randn((num_classes, feat_dim), generator=gen) * 1.8
     xs, ys = [], []
@@ -172,10 +175,10 @@ def _load_tabular(folder, feat_dim, num_classes=4):
 
 
 def _load_text_tokens(path, vocab_size):
-    text = Path(path).read_text(encoding="utf-8") if path and Path(path).is_file() else TEXT_CORPUS
+    text = Path(path).read_text(encoding="utf-8") if path else TEXT_CORPUS
     tokens = _encode_text(text, vocab_size=vocab_size)
     if len(tokens) < 20:
-        tokens = _encode_text(TEXT_CORPUS, vocab_size=vocab_size)
+        raise ValueError("Choose a longer text file with at least 20 tokens.")
     return torch.tensor(tokens, dtype=torch.long)
 
 
@@ -247,6 +250,8 @@ def _save_png(pixels, directory):
 
 def _train(request, model, inputs, graph, fingerprint):
     adapter = _detect_adapter(request, inputs, graph)
+    if request.get("dataset") and adapter not in {"image", "text", "tabular"}:
+        raise ValueError(f"{adapter} currently supports only the built-in dataset.")
     train_cfg = graph.get("training") or {}
     steps = int(request.get("steps") or train_cfg.get("steps") or 60)
     if not 1 <= steps <= 5000:
