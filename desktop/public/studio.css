@@ -1685,3 +1685,13 @@ dialog::backdrop { background: #0a102348; }
 #quick-start { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 22px; }
 #quick-start button { padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 500; }
 #quick-start button:first-child, #quick-start button:hover { color: var(--accent); background: var(--tint); border-color: transparent; }
+
+#training-preview {
+  margin-top: 20px; padding: 12px 15px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--strip); color: var(--muted);
+  font-size: 12px; line-height: 1.6; font-variant-numeric: tabular-nums;
+}
+.plan-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 3px; }
+.plan-head strong { margin-right: auto; color: var(--ink); font-size: 13px; }
+.plan-head button { background: transparent; color: var(--accent); border: 0; min-height: 24px; padding: 0; font-size: 12px; }
+.plan-head button:hover { text-decoration: underline; }

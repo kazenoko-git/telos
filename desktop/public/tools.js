@@ -410,6 +410,38 @@ function renderDataprepFields(tool, state) {
   return [modeWrap, fieldsByKey.corpus, fieldsByKey.dataset, errNote, fieldsByKey["text-key"], fieldsByKey.tokenizer, fieldsByKey.output];
 }
 
+function trainingPlan(name, fields) {
+  const pretrain = name === "pretrain";
+  const required = pretrain ? [["config", "Choose YAML"]] :
+    [["checkpoint", "Choose checkpoint"], ["data", "Choose training JSONL"]];
+  const missing = required.filter(([key]) => !fields[key]?.trim());
+  const steps = fields["max-steps"];
+  const facts = [
+    pretrain ? "From scratch" : [fields.method, fields.finetune].filter(Boolean).join(" · ").toUpperCase(),
+    steps ? steps + (Number(steps) === 1 ? " step" : " steps") : pretrain ? "Steps from YAML" : "Default steps",
+    fields.hardware === "auto" ? "Auto hardware" : fields.hardware?.toUpperCase(),
+  ];
+  if (pretrain && fields["warmup-steps"]) facts.push(fields["warmup-steps"] + " warmup steps");
+  if (pretrain && fields["mlx-log-every"]) facts.push("Log every " + fields["mlx-log-every"] + " steps");
+  return {missing, summary: facts.filter(Boolean).join(" · ")};
+}
+
+function refreshTrainingPreview() {
+  const panel = $("training-preview");
+  panel.hidden = !["pretrain", "posttrain"].includes(activeTool);
+  if (panel.hidden) return;
+  const fields = Object.fromEntries(desktopTools[activeTool].fields.map(({key}) => [key, $("task-input-" + key).value]));
+  const {missing, summary} = trainingPlan(activeTool, fields);
+  const head = element("div", "", "plan-head");
+  head.append(element("strong", "Run preview"));
+  for (const [key, label] of missing) {
+    const item = button(label + " ↑", () => $("task-input-" + key).focus());
+    head.append(item);
+  }
+  if (!missing.length) head.append(element("span", "Required fields filled"));
+  panel.replaceChildren(head, element("div", summary));
+}
+
 function showTool(name) {
   refreshTaskBudget();
   activeTool = name;
@@ -458,6 +490,7 @@ function showTool(name) {
   }
 
   $("task-fields").replaceChildren(...rendered);
+  refreshTrainingPreview();
   if (name === "test") {
     const list = element("dl", "", "verification-plan");
     for (const [title, detail] of [
@@ -556,6 +589,8 @@ async function pollTool(task) {
 
 function installDesktopTools(tools) {
   desktopTools = tools;
+  $("task-fields").addEventListener("input", refreshTrainingPreview);
+  $("task-fields").addEventListener("change", refreshTrainingPreview);
   $("task-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (runningTask) return;
