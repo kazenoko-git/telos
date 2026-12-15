@@ -38,7 +38,14 @@ TOOLS = {
     },
     "pretrain": {
         "label": "Pretrain", "view": "Training", "description": "Start a model pretraining run and inspect its progress.",
-        "fields": [field("config", "Training configuration", kind="path", required=True), ENGINE,
+        "fields": [field("source", "Training input", "tokens", choices=("tokens", "synthetic", "yaml")),
+                   field("data", "Token dataset", kind="path"),
+                   field("config", "Import YAML", kind="path"),
+                   field("paradigm", "Objective", "mdlm", choices=("mdlm", "ar", "undlm", "corosred")),
+                   field("params", "Target model size", "12M", choices=("1M", "12M", "25M", "50M", "100M", "500M")),
+                   ENGINE, field("seq-len", "Context length", "512", kind="number"),
+                   field("effective-batch", "Effective batch size", kind="number"),
+                   field("checkpoint-dir", "Checkpoint folder", kind="path"),
                    field("mlx-log-every", "MLX diagnostics interval (steps)", kind="number"),
                    field("warmup-steps", "Warmup steps", kind="number"),
                    field("max-steps", "Step limit", kind="number")],
@@ -90,6 +97,25 @@ def tool_args(name, values):
     if values.keys() - fields.keys():
         raise ValueError("Unknown form field")
     args = tool["argv"].copy()
+    if name == "pretrain":
+        source = values.get("source", "yaml" if values.get("config") else "tokens")
+        if source not in fields.pop("source")["choices"]:
+            raise ValueError("Unknown training input")
+        if source == "yaml":
+            if not values.get("config", "").strip():
+                raise ValueError("Choose a configuration file")
+            for key in ("paradigm", "params", "seq-len", "effective-batch"):
+                fields.pop(key)
+        else:
+            fields.pop("config")
+        if source != "tokens":
+            fields.pop("data")
+        elif not values.get("data", "").strip():
+            raise ValueError("Choose a token dataset or use practice data")
+        if source == "synthetic":
+            args.append("--synthetic")
+            if not values.get("max-steps"):
+                args.append("--max-steps=5")
     if name == "serve" and os.environ.get("TELOS_ACCOUNT_URL"):
         args.append("--account-url=" + os.environ["TELOS_ACCOUNT_URL"])
     for key, item in fields.items():

@@ -7,12 +7,12 @@ from telos import desktop_connections as cloud
 
 
 def request(**fields):
-    return dict(
-        tool="pretrain",
-        fields={"config": "/work/train.yaml", **fields},
-        volume="runs",
-        image="example/telos:gpu",
-    )
+    return {
+        "tool": "pretrain",
+        "fields": {"config": "/work/train.yaml", **fields},
+        "volume": "runs",
+        "image": "example/telos:gpu",
+    }
 
 
 def test_remote_plans_do_not_submit(tmp_path):

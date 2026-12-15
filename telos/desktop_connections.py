@@ -72,8 +72,10 @@ def plan(provider, request):
     if not re.fullmatch(r"[a-z0-9][a-zA-Z0-9./:_-]{0,199}", image):
         raise ValueError("Enter a registry image with Télos and CUDA installed.")
     fields = dict(request["fields"], hardware="cuda")
-    for k in ("checkpoint", "data", "config", "output"):
-        if k in fields and (
+    if request["tool"] == "pretrain":
+        fields["checkpoint-dir"] = fields.get("checkpoint-dir") or "/work/checkpoints"
+    for k in ("checkpoint", "data", "config", "output", "checkpoint-dir"):
+        if fields.get(k) and (
             not re.fullmatch(r"/[A-Za-z0-9_./-]+", fields[k])
             or ".." in fields[k].split("/")
             or fields[k].startswith(("/Users/", "/private/", "/Volumes/"))

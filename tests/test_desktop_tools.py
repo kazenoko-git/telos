@@ -27,3 +27,16 @@ def test_tool_forms_validate_paths_choices_and_limits():
         tool_args("serve", {})
     with pytest.raises(ValueError, match="Unknown form field"):
         tool_args("test", {"unsupported": "value"})
+
+
+def test_pretraining_uses_cli_builder_without_yaml():
+    args = tool_args("pretrain", {"data":"/work/tokens.bin","params":"25M","paradigm":"ar"})
+    assert "--params=25M" in args and "--data=/work/tokens.bin" in args
+    assert not any(x.startswith("--config") for x in args)
+    practice = tool_args("pretrain", {"source":"synthetic","data":"old.bin","config":"old.yaml"})
+    assert "--synthetic" in practice and "--max-steps=5" in practice
+    assert not any("old." in arg for arg in practice)
+    legacy = tool_args("pretrain", {"config":"run.yaml","params":"12M"})
+    assert legacy == ["pretrain", "--config=run.yaml", "--hardware=auto"]
+    with pytest.raises(ValueError, match="token dataset"):
+        tool_args("pretrain", {})

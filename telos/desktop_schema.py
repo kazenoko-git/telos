@@ -541,7 +541,7 @@ def workspace_datasets():
     from pathlib import Path
     from itertools import islice
 
-    types = {".wav": ["audio"], ".gif": ["video"], ".txt": ["text"],
+    types = {".bin": ["tokens"], ".jsonl": ["jsonl"], ".wav": ["audio"], ".gif": ["video"], ".txt": ["text"],
              ".csv": ["tabular", "sequence", "points"], ".npy": ["volume"], ".npz": ["paired"]}
     found = {}
     def visit(folder, depth):
