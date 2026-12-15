@@ -1001,11 +1001,24 @@ function renderRailQuickOps() {
   }));
 }
 
+function resetBlockFilters() {
+  $("filter").value = "";
+  $("block-category").value = "";
+  refreshSelect($("block-category"));
+  renderLibrary();
+  $("filter").focus();
+}
+
 function renderLibrary() {
-  const query = $("filter").value.toLowerCase();
+  const query = $("filter").value.trim().toLowerCase();
+  const terms = query.split(/[\s_-]+/).filter(Boolean);
+  const matches = text => {
+    const index = text.toLowerCase();
+    return terms.every(term => index.includes(term));
+  };
   const nodes = [];
   const savedOps = loadUserSubgraphs();
-  const savedMatches = Object.entries(savedOps).filter(([name]) => name.toLowerCase().includes(query));
+  const savedMatches = Object.entries(savedOps).filter(([name]) => matches(name));
   if (savedMatches.length) {
     nodes.push(element("div", "My Operators", "op-category"));
     for (const [name, spec] of savedMatches) {
@@ -1020,7 +1033,7 @@ function renderLibrary() {
   for (const [key, spec] of Object.entries(catalog)) {
     const cat = spec.category || "layers";
     if ($("block-category").value && cat !== $("block-category").value) continue;
-    if (!`${key} ${spec.label} ${cat} ${blockHelp[key] || ""}`.toLowerCase().includes(query)) continue;
+    if (!matches(`${key} ${spec.label} ${cat} ${categoryLabels[cat] || ""} ${blockHelp[key] || ""}`)) continue;
     if (!byCat.has(cat)) byCat.set(cat, []);
     byCat.get(cat).push([key, spec]);
   }
@@ -1039,7 +1052,13 @@ function renderLibrary() {
     }
   }
   if (!nodes.length) {
-    $("operators").replaceChildren(element("p", "No matching operators.", "library-empty"));
+    const empty = element("div", "", "library-empty");
+    const message = element("p", $("block-category").value
+      ? "No matching blocks in this category."
+      : "No matching blocks. Try a shorter phrase like “shrink image” or “repeat”.");
+    message.setAttribute("role", "status");
+    empty.append(message, button("Show all blocks", resetBlockFilters, "guide-ask"));
+    $("operators").replaceChildren(empty);
     return;
   }
   $("operators").replaceChildren(...nodes);
@@ -1357,7 +1376,13 @@ function installHandlers() {
     if (!libraryPinned) setLibraryOpen(false);
   };
   for (const cat of categoryOrder) $("block-category").add(new Option(categoryLabels[cat], cat));
-  $("block-category").onchange = () => { $("filter").value = ""; renderLibrary(); };
+  $("block-category").onchange = renderLibrary;
+  $("filter").addEventListener("keydown", event => {
+    if (event.key !== "Escape" || (!$("filter").value && !$("block-category").value)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    resetBlockFilters();
+  });
   enhanceSelect($("block-category"), { compact:true });
   $("filter").addEventListener("input", renderLibrary);
   $("add-input").onclick = () => {
