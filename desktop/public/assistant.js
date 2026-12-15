@@ -60,7 +60,7 @@ function reviewEdit(target, proposal, answer, conversation) {
   answer.append(review);
 }
 
-const agentProviders = new Set(["Codex ACP", "agy ACP", "Codex CLI"]);
+const agentProviders = new Set(["Codex ACP", "agy ACP", "Codex CLI", "Claude CLI", "Gemini CLI"]);
 const researchProviders = [...agentProviders, "OpenAI", "Anthropic", "Gemini", "OpenRouter", "Groq", "DeepSeek"];
 const assistantKeys = new Set();
 const assistantModels = new Map();

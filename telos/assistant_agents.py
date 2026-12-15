@@ -8,11 +8,12 @@ import signal
 import tempfile
 from pathlib import Path
 
-AGENTS = {"Codex ACP", "agy ACP", "Codex CLI"}
+AGENTS = {"Codex ACP", "agy ACP", "Codex CLI", "Claude CLI", "Gemini CLI"}
 
 
 def agent_env():
     extra = [
+        Path.home() / ".local/share/telos/google-cli/node_modules/.bin",
         Path.home() / ".local/share/telos/agents/node_modules/.bin",
         Path.home() / ".local/bin",
         Path("/opt/homebrew/bin"),
@@ -114,7 +115,13 @@ async def acp(process, cwd, provider, model, prompt):
 
 async def run(provider, model="", messages=None):
     env = agent_env()
-    name = {"Codex ACP": "codex-acp", "agy ACP": "agy", "Codex CLI": "codex"}[provider]
+    name = {
+        "Codex ACP": "codex-acp",
+        "agy ACP": "agy",
+        "Codex CLI": "codex",
+        "Claude CLI": "claude",
+        "Gemini CLI": "gemini",
+    }[provider]
     binary = shutil.which(name, path=env["PATH"])
     if not binary:
         raise ValueError(f"Install {name} and sign in before using this provider.")
@@ -128,6 +135,47 @@ async def run(provider, model="", messages=None):
     args = []
     if provider == "agy ACP":
         args = ["acp", "--sandbox", "--disable-telemetry"]
+    elif provider in ("Claude CLI", "Gemini CLI"):
+        if not prompt or not model or model.startswith("-"):
+            raise ValueError("Enter a hosted model ID.")
+        for key in (
+            "ANTHROPIC_API_KEY",
+            "ANTHROPIC_AUTH_TOKEN",
+            "ANTHROPIC_BASE_URL",
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "GOOGLE_GENAI_USE_VERTEXAI",
+            "GOOGLE_GEMINI_BASE_URL",
+            "CLAUDE_CODE_USE_BEDROCK",
+            "CLAUDE_CODE_USE_VERTEX",
+        ):
+            env.pop(key, None)
+        if provider == "Claude CLI":
+            args = [
+                "-p",
+                "--model",
+                model,
+                "--tools",
+                "",
+                "--strict-mcp-config",
+                "--disable-slash-commands",
+                "--no-session-persistence",
+                "--setting-sources",
+                "",
+            ]
+        else:
+            args = [
+                "--model",
+                model,
+                "--approval-mode",
+                "plan",
+                "--extensions",
+                "none",
+                "--output-format",
+                "text",
+                "--prompt",
+                "Answer the supplied research question.",
+            ]
     elif provider == "Codex CLI":
         if not model or not prompt:
             raise ValueError("Enter the hosted Codex model ID.")
@@ -145,6 +193,12 @@ async def run(provider, model="", messages=None):
             "-",
         ]
     with tempfile.TemporaryDirectory(prefix="telos-research-") as cwd:
+        if provider == "Gemini CLI":
+            policy = Path(cwd) / "deny.toml"
+            policy.write_text(
+                '[[rule]]\ntoolName = "*"\ndecision = "deny"\npriority = 999\n'
+            )
+            args += ["--admin-policy", str(policy)]
         p = await asyncio.create_subprocess_exec(
             binary,
             *args,
@@ -157,11 +211,11 @@ async def run(provider, model="", messages=None):
             limit=2**20,
         )
         try:
-            if provider == "Codex CLI":
+            if provider.endswith(" CLI"):
                 output, _ = await asyncio.wait_for(p.communicate(prompt.encode()), 120)
                 if p.returncode:
                     raise ValueError(
-                        "Codex failed. Check codex login and the selected model."
+                        f"{provider} failed. Check sign-in and the selected model."
                     )
                 return output.decode().strip()
             return await asyncio.wait_for(
