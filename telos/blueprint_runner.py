@@ -1,16 +1,27 @@
-"""Desktop execution of trusted Blueprint models, with an RGB image adapter."""
+"""Desktop execution of Blueprint models across image, text, tabular, sequence, graph, multimodal, and adversarial workflows."""
 
 import contextlib
+import csv
 import hashlib
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
 
 import torch
+from torch.nn import functional as F
 from PIL import Image, ImageDraw, ImageOps
 
-from telos.blueprints import Architecture
+from telos.blueprints import Architecture, describe, sample_inputs
+
+TEXT_ALPHABET = " abcdefghijklmnopqrstuvwxyz.,!?\n"
+TEXT_CORPUS = (
+    "telos designs neural graphs visually. "
+    "build layers, subgraphs, loops, and experts. "
+    "train from scratch and inspect every tensor. "
+    "compose models without writing code.\n"
+) * 8
 
 
 def load_model(source):
@@ -19,14 +30,17 @@ def load_model(source):
     except json.JSONDecodeError:
         scope = {"__name__": "__telos_blueprint__"}
         exec(compile(source, "<blueprint>", "exec"), scope)
-        return scope["build_model"](), scope["INPUTS"]
-    return Architecture(graph, trusted_python=True), graph["inputs"]
+        return scope["build_model"](), scope["INPUTS"], {}
+    has_custom = any(node.get("op") == "custom" for node in graph.get("nodes", []))
+    return Architecture(graph, trusted_python=has_custom), graph["inputs"], graph
 
 
 def load_images(folder, size):
     if folder:
-        files = sorted(p for p in Path(folder).iterdir()
-                       if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"})
+        files = sorted(
+            p for p in Path(folder).iterdir()
+            if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+        )
         if not files:
             raise ValueError("Choose a folder with PNG, JPEG or WebP images.")
         for path in files[:512]:
@@ -34,45 +48,229 @@ def load_images(folder, size):
                 yield ImageOps.fit(image.convert("RGB"), (size, size))
         return
 
-    # A deterministic and deliberately narrow dataset for verifying the pipeline.
+    # Built-in Shapes dataset for verifying generative image pipelines.
     for index in range(64):
         image = Image.new("RGB", (size, size), "#151a30")
         draw = ImageDraw.Draw(image)
-        radius = size // 4
+        radius = max(2, size // 4)
         x = size // 2 + (index % 5 - 2)
         y = size // 2 + (index // 5 % 5 - 2)
-        draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill="#ffb63a")
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill="#ffb63a")
         yield image
 
 
+def load_labeled_images(size, num_classes=4):
+    palette = [("#151a30", "#ffb63a"), ("#1d2b1f", "#5fd38d"), ("#2b161c", "#f26b6b"), ("#172433", "#6bb6ff")]
+    images, labels = [], []
+    for index in range(48):
+        cls = index % min(num_classes, len(palette))
+        bg, fg = palette[cls]
+        image = Image.new("RGB", (size, size), bg)
+        draw = ImageDraw.Draw(image)
+        pad = max(2, size // 4)
+        if cls == 0:
+            draw.ellipse((pad, pad, size - pad, size - pad), fill=fg)
+        elif cls == 1:
+            draw.rectangle((pad, pad, size - pad, size - pad), fill=fg)
+        elif cls == 2:
+            draw.polygon([(size // 2, pad), (size - pad, size - pad), (pad, size - pad)], fill=fg)
+        else:
+            draw.line((pad, pad, size - pad, size - pad), fill=fg, width=max(2, size // 8))
+            draw.line((size - pad, pad, pad, size - pad), fill=fg, width=max(2, size // 8))
+        images.append(image_tensor(image))
+        labels.append(cls)
+    return torch.stack(images), torch.tensor(labels, dtype=torch.long)
+
+
 def image_tensor(image):
-    return torch.frombuffer(bytearray(image.tobytes()), dtype=torch.uint8).reshape(
-        image.height, image.width, 3
-    ).permute(2, 0, 1).float().div(127.5).sub(1)
+    return (
+        torch.frombuffer(bytearray(image.tobytes()), dtype=torch.uint8)
+        .reshape(image.height, image.width, 3)
+        .permute(2, 0, 1)
+        .float()
+        .div(127.5)
+        .sub(1)
+    )
 
 
-def run(request):
-    torch.set_num_threads(2)
-    torch.manual_seed(int(request.get("seed", 42)))
-    source = request["source"]
-    fingerprint = hashlib.sha256(source.encode()).hexdigest()
-    model, inputs = load_model(source)
-    if not isinstance(model, torch.nn.Module):
-        raise TypeError("build_model() must return a torch.nn.Module.")
-    action = request["action"]
-    if action == "train":
+def _encode_text(text, vocab_size=len(TEXT_ALPHABET)):
+    table = {ch: idx for idx, ch in enumerate(TEXT_ALPHABET[:vocab_size])}
+    return [table.get(ch.lower(), 0) for ch in text]
+
+
+def _decode_text(tokens):
+    return "".join(TEXT_ALPHABET[int(t) % len(TEXT_ALPHABET)] for t in tokens)
+
+
+def _build_optimizer(params, name="adamw", lr=0.001):
+    name = (name or "adamw").lower()
+    lr = float(lr)
+    if name == "adam":
+        return torch.optim.Adam(params, lr=lr)
+    if name == "sgd":
+        return torch.optim.SGD(params, lr=lr, momentum=0.9)
+    return torch.optim.AdamW(params, lr=lr)
+
+
+def _detect_adapter(request, inputs, graph):
+    explicit = (request.get("adapter") or "").strip().lower()
+    if explicit and explicit != "auto":
+        return explicit
+    configured = (graph.get("training") or {}).get("adapter")
+    if configured:
+        return configured
+    if "images" in inputs and "tokens" in inputs:
+        return "multimodal"
+    if "images" in inputs:
+        return "image"
+    if "image" in inputs:
+        return "image_classifier"
+    if "tokens" in inputs:
+        return "text"
+    if "sequence" in inputs:
+        return "sequence"
+    if "nodes" in inputs and "edges" in inputs:
+        return "graph"
+    if "noise" in inputs and "real" in inputs:
+        return "adversarial"
+    return "tabular"
+
+
+def _downsample(values, limit=40):
+    if len(values) <= limit:
+        return [round(v, 5) for v in values]
+    step = len(values) / limit
+    return [round(values[min(len(values) - 1, int(i * step))], 5) for i in range(limit)]
+
+
+def _load_tabular(folder, feat_dim, num_classes=4):
+    if folder and Path(folder).is_file():
+        rows, labels = [], []
+        with Path(folder).open("r", encoding="utf-8") as handle:
+            for row in csv.reader(handle):
+                if not row:
+                    continue
+                try:
+                    nums = [float(v) for v in row]
+                except ValueError:
+                    continue
+                if len(nums) >= 2:
+                    vec = nums[:-1]
+                    vec = (vec + [0.0] * feat_dim)[:feat_dim]
+                    rows.append(vec)
+                    labels.append(int(nums[-1]) % num_classes)
+        if rows:
+            return torch.tensor(rows, dtype=torch.float32), torch.tensor(labels, dtype=torch.long)
+    gen = torch.Generator().manual_seed(7)
+    centers = torch.randn((num_classes, feat_dim), generator=gen) * 1.8
+    xs, ys = [], []
+    for i in range(96):
+        cls = i % num_classes
+        xs.append(centers[cls] + 0.35 * torch.randn((feat_dim,), generator=gen))
+        ys.append(cls)
+    return torch.stack(xs), torch.tensor(ys, dtype=torch.long)
+
+
+def _load_text_tokens(path, vocab_size):
+    text = Path(path).read_text(encoding="utf-8") if path and Path(path).is_file() else TEXT_CORPUS
+    tokens = _encode_text(text, vocab_size=vocab_size)
+    if len(tokens) < 20:
+        tokens = _encode_text(TEXT_CORPUS, vocab_size=vocab_size)
+    return torch.tensor(tokens, dtype=torch.long)
+
+
+def _make_sequences(count, seq_len, feat_dim, seed=11):
+    gen = torch.Generator().manual_seed(seed)
+    t = torch.linspace(0, 4 * math.pi, seq_len + 1)
+    xs, ys, labels = [], [], []
+    for i in range(count):
+        cls = i % 4
+        freq = 0.6 + 0.45 * cls
+        phase = float(torch.rand(1, generator=gen).item()) * math.pi
+        wave = torch.sin(t * freq + phase)
+        feats = torch.stack([wave * (1.0 + 0.1 * d) + 0.05 * torch.randn(seq_len + 1, generator=gen) for d in range(feat_dim)], dim=-1)
+        xs.append(feats[:-1])
+        ys.append(feats[1:])
+        labels.append(cls)
+    return torch.stack(xs), torch.stack(ys), torch.tensor(labels, dtype=torch.long)
+
+
+def _make_graphs(feat_dim, num_classes=3):
+    gen = torch.Generator().manual_seed(13)
+    graphs = []
+    node_counts = [5, 6, 8, 10]
+    for i in range(36):
+        cls = i % num_classes
+        n = node_counts[i % len(node_counts)]
+        base = torch.zeros((n, feat_dim))
+        base[:, cls::num_classes] = 1.5
+        nodes = base + 0.25 * torch.randn((n, feat_dim), generator=gen)
+        # Ring + chord edges for variable node count N
+        src = list(range(n)) + list(range(n))
+        dst = [(k + 1) % n for k in range(n)] + [(k + 2) % n for k in range(n)]
+        edges = torch.tensor([src, dst], dtype=torch.long)
+        graphs.append((nodes, edges, cls))
+    return graphs
+
+
+def _make_multimodal(size=16, seq_len=8, vocab_size=128):
+    captions = ["yellow circle", "green square", "red triangle", "blue cross"]
+    imgs, lbls = load_labeled_images(size, num_classes=4)
+    toks = []
+    for lbl in lbls.tolist():
+        encoded = _encode_text(captions[lbl], vocab_size=min(vocab_size, len(TEXT_ALPHABET)))
+        encoded = (encoded + [0] * seq_len)[:seq_len]
+        toks.append(encoded)
+    return imgs, torch.tensor(toks, dtype=torch.long), lbls
+
+
+def _save_png(pixels, directory):
+    if pixels.ndim == 3:
+        pixels = pixels.unsqueeze(0)
+    if pixels.ndim != 4 or pixels.shape[1] != 3 or not torch.isfinite(pixels).all():
+        raise ValueError("Image output must be a finite RGB tensor shaped [batch, 3, height, width].")
+    if float(pixels.min()) < -0.05:
+        pixels = pixels.clamp(-1, 1).add(1).mul(0.5)
+    rgb = pixels[0].clamp(0, 1).mul(255).round().byte().permute(1, 2, 0).contiguous()
+    image = Image.frombytes("RGB", (rgb.shape[1], rgb.shape[0]), bytes(rgb.flatten().tolist()))
+    output = tempfile.NamedTemporaryFile(prefix="sample-", suffix=".png", dir=directory, delete=False)
+    with output:
+        image.save(output, format="PNG")
+    return {
+        "kind": "image",
+        "image": output.name,
+        "width": image.width,
+        "height": image.height,
+        "rgb": rgb.flatten().tolist(),
+    }
+
+
+def _train(request, model, inputs, graph, fingerprint):
+    adapter = _detect_adapter(request, inputs, graph)
+    train_cfg = graph.get("training") or {}
+    steps = int(request.get("steps") or train_cfg.get("steps") or 60)
+    if not 1 <= steps <= 5000:
+        raise ValueError("Choose 1 to 5000 updates.")
+    lr = float(request.get("lr") or train_cfg.get("lr") or 0.001)
+    opt_name = request.get("optimizer") or train_cfg.get("optimizer") or "adamw"
+    batch_size = max(1, int(request.get("batch_size") or train_cfg.get("batch_size") or 8))
+
+    losses = []
+    metrics = {}
+    param_ownership = {}
+    routing_utilization = None
+    sample_count = 0
+    model.train()
+
+    if adapter == "image":
         shape = inputs.get("images", {}).get("shape", [])
         if len(shape) != 4 or shape[1] != 3 or shape[2] != shape[3] or not 8 <= shape[2] <= 256:
             raise ValueError("The image trainer expects an images input shaped [batch, 3, size, size].")
-        steps = int(request["steps"])
-        if not 1 <= steps <= 5000:
-            raise ValueError("Choose 1 to 5000 updates.")
-        images = torch.stack([image_tensor(image) for image in load_images(request.get("dataset"), shape[2])])
-        optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
-        losses = []
-        model.train()
+        images = torch.stack([image_tensor(img) for img in load_images(request.get("dataset"), shape[2])])
+        sample_count = len(images)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps):
-            batch = images[torch.randint(len(images), (min(8, len(images)),))]
+            batch = images[torch.randint(len(images), (min(batch_size, len(images)),))]
             output = model(images=batch)
             loss = output["loss"]
             if loss.ndim != 0 or not torch.isfinite(loss):
@@ -81,38 +279,357 @@ def run(request):
             loss.backward()
             optimizer.step()
             losses.append(float(loss.detach()))
-        output_dir = Path(tempfile.mkdtemp(prefix="blueprint-", dir=Path.cwd()))
-        checkpoint = output_dir / "weights.pt"
-        torch.save({"source_hash": fingerprint, "weights": model.state_dict()}, checkpoint)
-        return {"checkpoint": str(checkpoint), "images": len(images), "steps": steps,
-                "initial_loss": sum(losses[:10]) / len(losses[:10]),
-                "final_loss": sum(losses[-10:]) / len(losses[-10:])}
-    if action != "sample":
-        raise ValueError("Unknown Blueprint action.")
+
+    elif adapter == "image_classifier":
+        in_name = "image" if "image" in inputs else next(iter(inputs))
+        shape = inputs[in_name]["shape"]
+        size = shape[2] if len(shape) == 4 else 16
+        out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {"logits": ""})), "logits")
+        xs, ys = load_labeled_images(size, num_classes=4)
+        sample_count = len(xs)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
+            out = model(**{in_name: xs[idx]})
+            logits = out[out_key] if isinstance(out, dict) else out
+            loss = F.cross_entropy(logits, ys[idx])
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+        with torch.inference_mode():
+            pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+            metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
+
+    elif adapter == "tabular":
+        in_name = next(iter(inputs))
+        feat_dim = int(inputs[in_name]["shape"][-1])
+        out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {"logits": ""})), "logits")
+        xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
+        sample_count = len(xs)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
+            out = model(**{in_name: xs[idx]})
+            logits = out[out_key] if isinstance(out, dict) else out
+            loss = F.cross_entropy(logits, ys[idx])
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+        with torch.inference_mode():
+            pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+            metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
+
+    elif adapter == "text":
+        in_name = "tokens" if "tokens" in inputs else next(iter(inputs))
+        seq_len = int(inputs[in_name]["shape"][1])
+        out_key = (graph.get("inference") or {}).get("output") or "scores"
+        corpus = _load_text_tokens(request.get("dataset"), vocab_size=len(TEXT_ALPHABET))
+        sample_count = len(corpus)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            starts = torch.randint(0, max(1, len(corpus) - seq_len - 1), (batch_size,))
+            x = torch.stack([corpus[s:s + seq_len] for s in starts])
+            y = torch.stack([corpus[s + 1:s + seq_len + 1] for s in starts])
+            out = model(**{in_name: x})
+            logits = out[out_key]
+            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), y.reshape(-1))
+            if "aux_loss" in out:
+                loss = loss + 0.01 * out["aux_loss"]
+            if "utilization" in out:
+                routing_utilization = [round(float(v), 4) for v in out["utilization"].detach().tolist()]
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+
+    elif adapter in {"sequence", "sequence_classifier"}:
+        in_name = "sequence" if "sequence" in inputs else next(iter(inputs))
+        seq_len = int(inputs[in_name]["shape"][1])
+        feat_dim = int(inputs[in_name]["shape"][2])
+        out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {})), "prediction")
+        xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
+        sample_count = len(xs)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
+            out = model(**{in_name: xs[idx]})
+            pred = out[out_key]
+            loss = F.cross_entropy(pred, labels[idx]) if adapter == "sequence_classifier" else F.mse_loss(pred, ys[idx])
+            if "utilization" in out:
+                routing_utilization = [round(float(v), 4) for v in out["utilization"].detach().tolist()]
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+        if adapter == "sequence_classifier":
+            with torch.inference_mode():
+                pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+                metrics["accuracy"] = round(float((pred == labels).float().mean()), 4)
+
+    elif adapter == "graph":
+        feat_dim = int(inputs["nodes"]["shape"][-1])
+        out_key = (graph.get("inference") or {}).get("output") or "logits"
+        dataset = _make_graphs(feat_dim, num_classes=3)
+        sample_count = len(dataset)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for step in range(steps):
+            nodes, edges, label = dataset[step % len(dataset)]
+            out = model(nodes=nodes, edges=edges)
+            loss = F.cross_entropy(out[out_key], torch.tensor([label], dtype=torch.long))
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+        with torch.inference_mode():
+            correct = sum(int(model(nodes=n, edges=e)[out_key].argmax(dim=-1).item() == y) for n, e, y in dataset)
+            metrics["accuracy"] = round(correct / len(dataset), 4)
+            metrics["tested_node_counts"] = sorted({n.shape[0] for n, _, _ in dataset})
+
+    elif adapter == "multimodal":
+        img_size = int(inputs["images"]["shape"][2])
+        seq_len = int(inputs["tokens"]["shape"][1])
+        imgs, toks, _ = _make_multimodal(size=img_size, seq_len=seq_len)
+        sample_count = len(imgs)
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            idx = torch.randint(len(imgs), (min(batch_size, len(imgs)),))
+            out = model(images=imgs[idx], tokens=toks[idx])
+            loss = out["loss"]
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+
+    elif adapter == "adversarial":
+        if not isinstance(model, Architecture):
+            raise ValueError("Adversarial multi-model training requires a Graph Blueprint with parameter groups.")
+        groups = model.parameter_groups()
+        g_params = [p for _, p in groups.get("generator", [])]
+        d_params = [p for _, p in groups.get("discriminator", [])]
+        if not g_params or not d_params:
+            raise ValueError("Assign nodes to 'generator' and 'discriminator' parameter groups for adversarial training.")
+        param_ownership = {
+            "generator": [name for name, _ in groups["generator"]],
+            "discriminator": [name for name, _ in groups["discriminator"]],
+        }
+        opt_g = _build_optimizer(g_params, opt_name, lr)
+        opt_d = _build_optimizer(d_params, opt_name, lr)
+        dim = int(inputs["real"]["shape"][-1])
+        real_pool = torch.randn(64, dim) * 0.4 + 0.5
+        sample_count = len(real_pool)
+        d_losses, g_losses = [], []
+        for _ in range(steps):
+            real_batch = real_pool[torch.randint(len(real_pool), (batch_size,))]
+            z = torch.randn(batch_size, int(inputs["noise"]["shape"][-1]))
+            # Discriminator update
+            opt_d.zero_grad()
+            out_d = model(noise=z, real=real_batch)
+            fake_detached = out_d["fake"].detach()
+            fake_score_d = model.execute_subgraph("discriminator", {"x": fake_detached})["score"]
+            loss_d = (
+                F.binary_cross_entropy_with_logits(out_d["real_score"], torch.ones_like(out_d["real_score"]))
+                + F.binary_cross_entropy_with_logits(fake_score_d, torch.zeros_like(fake_score_d))
+            )
+            loss_d.backward()
+            opt_d.step()
+            d_losses.append(float(loss_d.detach()))
+
+            # Generator update
+            opt_g.zero_grad()
+            z2 = torch.randn(batch_size, int(inputs["noise"]["shape"][-1]))
+            out_g = model(noise=z2, real=real_batch)
+            loss_g = F.binary_cross_entropy_with_logits(out_g["fake_score"], torch.ones_like(out_g["fake_score"]))
+            loss_g.backward()
+            opt_g.step()
+            g_losses.append(float(loss_g.detach()))
+            losses.append(float(loss_d.detach() + loss_g.detach()))
+        metrics["discriminator_loss"] = round(sum(d_losses[-10:]) / len(d_losses[-10:]), 4)
+        metrics["generator_loss"] = round(sum(g_losses[-10:]) / len(g_losses[-10:]), 4)
+
+    else:
+        raise ValueError(f"Unsupported training adapter {adapter!r}.")
+
+    output_dir = Path(tempfile.mkdtemp(prefix="blueprint-", dir=Path.cwd()))
+    checkpoint = output_dir / "weights.pt"
+    torch.save(
+        {
+            "source_hash": fingerprint,
+            "blueprint_name": graph.get("name", "Blueprint"),
+            "adapter": adapter,
+            "steps": steps,
+            "weights": model.state_dict(),
+        },
+        checkpoint,
+    )
+    result = {
+        "checkpoint": str(checkpoint),
+        "adapter": adapter,
+        "images": sample_count,
+        "samples": sample_count,
+        "steps": steps,
+        "initial_loss": sum(losses[:10]) / len(losses[:10]),
+        "final_loss": sum(losses[-10:]) / len(losses[-10:]),
+        "loss_history": _downsample(losses),
+        "metrics": metrics,
+    }
+    if param_ownership:
+        result["param_ownership"] = param_ownership
+    if routing_utilization is not None:
+        result["routing_utilization"] = routing_utilization
+    return result
+
+
+def _sample(request, model, inputs, graph, fingerprint):
     checkpoint = Path(request["checkpoint"]).resolve()
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     if saved["source_hash"] != fingerprint:
         raise ValueError("This checkpoint belongs to different Blueprint source.")
     model.load_state_dict(saved["weights"])
     model.eval()
+    adapter = saved.get("adapter") or _detect_adapter(request, inputs, graph)
+    inf_cfg = graph.get("inference") or {}
+    entry = inf_cfg.get("entry") or "root"
+    mode = inf_cfg.get("mode") or ("image" if adapter == "image" else "tensor")
+
+    # 1. Explicit graph subgraph entry (e.g. DDPM "subgraph:sampler" or GAN "subgraph:generator")
+    if isinstance(model, Architecture) and entry.startswith("subgraph:"):
+        sub_name = entry.split(":", 1)[1]
+        sub_spec = model._subgraphs_spec[sub_name]
+        sub_inputs = sample_inputs(sub_spec["inputs"])
+        with torch.inference_mode():
+            out = model.execute_subgraph(sub_name, sub_inputs)
+        out_key = inf_cfg.get("output") or next(iter(out))
+        tensor = out[out_key]
+        if mode == "image":
+            res = _save_png(tensor, checkpoint.parent)
+            res["tensors"] = describe(out)
+            return res
+        return {
+            "kind": "numeric",
+            "values": [round(float(v), 4) for v in tensor.reshape(-1)[:24].tolist()],
+            "tensors": describe(out),
+        }
+
+    # 2. Legacy custom Python / custom Graph node implementing .sample()
     sampler = model
     if isinstance(model, Architecture):
         node = request.get("sampler_node")
-        if node not in model.order:
-            raise ValueError("Enter the ID of a Graph node implementing sample().")
-        sampler = model.layers[model.order.index(node)]
-    if not callable(getattr(sampler, "sample", None)):
-        raise ValueError("The model or selected Graph node must implement sample().")
+        if node and node in model.order and callable(getattr(model.layers[model.order.index(node)], "sample", None)):
+            sampler = model.layers[model.order.index(node)]
+        elif not callable(getattr(model, "sample", None)):
+            sampler = None
+    if sampler is not None and callable(getattr(sampler, "sample", None)):
+        with torch.inference_mode():
+            pixels = sampler.sample()
+        return _save_png(pixels, checkpoint.parent)
+
+    # 3. Direct graphical inference across modalities
     with torch.inference_mode():
-        pixels = sampler.sample()
-    if pixels.ndim != 4 or pixels.shape[1] != 3 or not torch.isfinite(pixels).all():
-        raise ValueError("sample() must return finite RGB tensors shaped [batch, 3, height, width].")
-    rgb = pixels[0].clamp(0, 1).mul(255).round().byte().permute(1, 2, 0).contiguous()
-    image = Image.frombytes("RGB", (rgb.shape[1], rgb.shape[0]), bytes(rgb.flatten().tolist()))
-    output = tempfile.NamedTemporaryFile(prefix="sample-", suffix=".png", dir=checkpoint.parent, delete=False)
-    with output:
-        image.save(output, format="PNG")
-    return {"image": output.name, "width": image.width, "height": image.height, "rgb": rgb.flatten().tolist()}
+        if adapter == "text" or mode == "text":
+            in_name = "tokens" if "tokens" in inputs else next(iter(inputs))
+            seq_len = int(inputs[in_name]["shape"][1])
+            out_key = inf_cfg.get("output") or "scores"
+            prompt = (request.get("prompt") or "telos ").strip() or "telos "
+            tokens = _encode_text(prompt, vocab_size=len(TEXT_ALPHABET))
+            routing = None
+            for _ in range(24):
+                window = tokens[-seq_len:]
+                inp = torch.tensor([window], dtype=torch.long)
+                out = model(**{in_name: inp})
+                next_token = int(out[out_key][0, -1].argmax(dim=-1).item())
+                tokens.append(next_token)
+                if "utilization" in out:
+                    routing = [round(float(v), 4) for v in out["utilization"].tolist()]
+            result = {"kind": "text", "text": _decode_text(tokens), "tensors": describe(out)}
+            if routing is not None:
+                result["routing_utilization"] = routing
+            return result
+
+        if mode == "image":
+            in_name = "images" if "images" in inputs else next(iter(inputs))
+            size = int(inputs[in_name]["shape"][2])
+            sample_img = next(load_images(request.get("dataset"), size))
+            out = model(**{in_name: image_tensor(sample_img).unsqueeze(0)})
+            out_key = inf_cfg.get("output") or "reconstruction"
+            res = _save_png(out[out_key], checkpoint.parent)
+            res["tensors"] = describe(out)
+            return res
+
+        if adapter == "graph":
+            test_n = int(request.get("test_nodes") or 9)
+            feat_dim = int(inputs["nodes"]["shape"][-1])
+            nodes = torch.randn(test_n, feat_dim)
+            src = list(range(test_n)) + list(range(test_n))
+            dst = [(k + 1) % test_n for k in range(test_n)] + [(k + 2) % test_n for k in range(test_n)]
+            edges = torch.tensor([src, dst], dtype=torch.long)
+            out = model(nodes=nodes, edges=edges)
+            out_key = inf_cfg.get("output") or "logits"
+            probs = F.softmax(out[out_key][0], dim=-1).tolist()
+            return {
+                "kind": "probabilities",
+                "probabilities": [round(float(p), 4) for p in probs],
+                "predicted_class": int(torch.tensor(probs).argmax().item()),
+                "tested_nodes": test_n,
+                "tensors": describe(out),
+            }
+
+        if adapter == "sequence":
+            in_name = "sequence" if "sequence" in inputs else next(iter(inputs))
+            test_len = int(request.get("test_length") or (int(inputs[in_name]["shape"][1]) + 6))
+            feat_dim = int(inputs[in_name]["shape"][2])
+            xs, _, _ = _make_sequences(1, test_len, feat_dim, seed=99)
+            out = model(**{in_name: xs})
+            out_key = inf_cfg.get("output") or "prediction"
+            return {
+                "kind": "numeric",
+                "tested_length": test_len,
+                "values": [round(float(v), 4) for v in out[out_key][0, -1].tolist()],
+                "tensors": describe(out),
+            }
+
+        # Default: probabilities or inspectable tensor summary
+        if adapter == "image_classifier":
+            in_name = "image" if "image" in inputs else next(iter(inputs))
+            xs, _ = load_labeled_images(int(inputs[in_name]["shape"][2]), num_classes=4)
+            out = model(**{in_name: xs[:1]})
+        elif adapter == "tabular":
+            in_name = next(iter(inputs))
+            xs, _ = _load_tabular(request.get("dataset"), int(inputs[in_name]["shape"][-1]), num_classes=4)
+            out = model(**{in_name: xs[:1]})
+        else:
+            out = model(**sample_inputs(inputs))
+
+        out_key = inf_cfg.get("output") or next(iter(out))
+        if mode == "probabilities":
+            probs = F.softmax(out[out_key][0], dim=-1).tolist()
+            result = {
+                "kind": "probabilities",
+                "probabilities": [round(float(p), 4) for p in probs],
+                "predicted_class": int(torch.tensor(probs).argmax().item()),
+                "tensors": describe(out),
+            }
+            if "utilization" in out:
+                result["routing_utilization"] = [round(float(v), 4) for v in out["utilization"].tolist()]
+            return result
+        return {"kind": "tensor", "tensors": describe(out)}
+
+
+def run(request):
+    torch.set_num_threads(2)
+    torch.manual_seed(int(request.get("seed", 42)))
+    source = request["source"]
+    fingerprint = hashlib.sha256(source.encode()).hexdigest()
+    model, inputs, graph = load_model(source)
+    if not isinstance(model, torch.nn.Module):
+        raise TypeError("build_model() must return a torch.nn.Module.")
+    action = request["action"]
+    if action == "train":
+        return _train(request, model, inputs, graph, fingerprint)
+    if action == "sample":
+        return _sample(request, model, inputs, graph, fingerprint)
+    raise ValueError("Unknown Blueprint action.")
 
 
 def main():

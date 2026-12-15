@@ -1,0 +1,111 @@
+"""End-to-end tests for no-code composable Blueprints across all architecture families."""
+
+import json
+from pathlib import Path
+
+import pytest
+import torch
+
+from telos.blueprints import Architecture, inspect_blueprint, sample_inputs
+from telos.blueprint_runner import run
+from telos.desktop_schema import ddpm_blueprint, examples, studio_schema
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_all_family_presets_contain_no_custom_python_nodes():
+    for key, bp in examples().items():
+        assert all(node["op"] != "custom" for node in bp["nodes"]), f"{key} uses custom Python node"
+        for sub_name, sub in bp.get("subgraphs", {}).items():
+            assert all(node["op"] != "custom" for node in sub["nodes"]), f"{key}.{sub_name} uses custom Python node"
+
+
+def test_ddpm_json_is_fully_graphical_and_generates_nonblank_png(tmp_path, monkeypatch):
+    bp_path = ROOT / "examples" / "blueprints" / "image_ddpm.json"
+    source = bp_path.read_text(encoding="utf-8")
+    parsed = json.loads(source)
+    assert all(node["op"] != "custom" for node in parsed["nodes"])
+    assert {"denoiser", "reverse_step", "sampler"}.issubset(parsed["subgraphs"].keys())
+
+    report = inspect_blueprint(source)
+    assert report["parameters"] > 200_000
+    assert "ddpm_denoiser" in report["shared_groups"]
+
+    monkeypatch.chdir(tmp_path)
+    trained = run({"action": "train", "source": source, "steps": 6, "lr": 0.002})
+    sampled = run({"action": "sample", "source": source, "checkpoint": trained["checkpoint"]})
+    assert sampled["kind"] == "image"
+    assert sampled["width"] == 32 and sampled["height"] == 32
+    assert Path(sampled["image"]).is_file()
+    assert max(sampled["rgb"]) - min(sampled["rgb"]) > 10
+
+
+@pytest.mark.parametrize("key", [
+    "residual",
+    "vision",
+    "transformer",
+    "moe_transformer",
+    "ssm_scan",
+    "gnn",
+    "vae",
+    "multimodal",
+    "gan",
+    "heldout_hybrid",
+])
+def test_family_train_reload_and_infer_without_python(key, tmp_path, monkeypatch):
+    source = json.dumps(examples()[key])
+    monkeypatch.chdir(tmp_path)
+    trained = run({"action": "train", "source": source, "steps": 6})
+    assert Path(trained["checkpoint"]).is_file()
+    sampled = run({"action": "sample", "source": source, "checkpoint": trained["checkpoint"]})
+    assert "kind" in sampled
+    if key == "moe_transformer":
+        assert "routing_utilization" in sampled
+        assert len(sampled["routing_utilization"]) == 4
+    if key == "gan":
+        owners = trained["param_ownership"]
+        assert set(owners.keys()) == {"generator", "discriminator"}
+        assert set(owners["generator"]).isdisjoint(set(owners["discriminator"]))
+    if key == "gnn":
+        assert sampled["tested_nodes"] == 9
+    if key == "ssm_scan":
+        assert sampled["tested_length"] == 18
+
+
+def test_weight_sharing_freezing_symbolic_shapes_and_loop_bounds():
+    bp = {
+        "version": 1,
+        "name": "Shared & Frozen Check",
+        "inputs": {"x": {"shape": ["B", 16], "dtype": "float32"}},
+        "nodes": [
+            {"id": "a", "op": "linear", "inputs": ["x"], "params": {"in_features": 16, "out_features": 16}, "weight_group": "shared_lin"},
+            {"id": "b", "op": "linear", "inputs": ["a"], "params": {"in_features": 16, "out_features": 16}, "weight_group": "shared_lin"},
+            {"id": "c", "op": "linear", "inputs": ["b"], "params": {"in_features": 16, "out_features": 4}, "frozen": True},
+        ],
+        "outputs": {"y": "c"},
+    }
+    model = Architecture(bp)
+    assert model.layers[0] is model.layers[1]
+    assert all(not p.requires_grad for p in model.layers[2].parameters())
+    out = model(**sample_inputs(model.inputs))
+    assert list(out["y"].shape) == [2, 4]
+
+    bad_loop = ddpm_blueprint()
+    bad_loop["subgraphs"]["sampler"]["nodes"][1]["params"]["steps"] = 999
+    with pytest.raises(ValueError, match="max_steps"):
+        Architecture(bad_loop).get_subgraph("sampler")
+
+
+def test_desktop_gui_exposes_subgraph_authoring_and_multi_adapter_runner():
+    html = (ROOT / "desktop" / "public" / "index.html").read_text(encoding="utf-8")
+    studio = (ROOT / "desktop" / "public" / "studio.js").read_text(encoding="utf-8")
+    runner = (ROOT / "desktop" / "public" / "blueprint-runner.js").read_text(encoding="utf-8")
+    schema = studio_schema()
+
+    assert "subgraph-bar" in html
+    assert "add-subgraph" in html
+    assert "blueprint-adapter" in html
+    assert "openSubgraph" in studio and "saveUserSubgraph" in studio
+    assert "renderBarGroup" in runner and "blueprint-preview-output" in runner
+    assert len(schema["operators"]) >= 45
+    assert {"ddpm", "moe_transformer", "ssm_scan", "gnn", "vae", "multimodal", "gan", "heldout_hybrid"}.issubset(schema["examples"].keys())
