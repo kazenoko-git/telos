@@ -9,6 +9,7 @@
   <script src="interface.js" defer></script>
   <script src="appearance.js" defer></script>
   <script src="studio.js" defer></script>
+  <script src="blueprint-runner.js" defer></script>
   <script src="tools.js" defer></script>
   <script src="assistant.js" defer></script>
   <script src="research.js" defer></script>
@@ -49,6 +50,42 @@
         <select id="density"><option value="normal">Comfortable</option><option value="compact">Compact</option></select>
       </label>
       <button class="accent">Done</button>
+    </form>
+  </dialog>
+  <dialog id="blueprint-run-dialog" aria-labelledby="blueprint-run-title">
+    <form method="dialog">
+      <header class="blueprint-run-heading">
+        <h2 id="blueprint-run-title">Image generation</h2>
+        <button id="blueprint-run-close" aria-label="Close image generation">×</button>
+      </header>
+      <div class="blueprint-run-body">
+        <section class="blueprint-run-settings" aria-label="Training settings">
+          <label for="blueprint-dataset">Training images</label>
+          <div class="blueprint-path"><input id="blueprint-dataset" placeholder="Built-in Shapes"><button id="blueprint-dataset-browse" type="button">Browse…</button></div>
+          <label for="blueprint-updates">Training updates</label>
+          <input id="blueprint-updates" type="number" min="1" max="5000" value="450">
+          <details id="blueprint-run-options">
+            <summary>Checkpoint and sampler</summary>
+            <label for="blueprint-checkpoint">Weights</label>
+            <div class="blueprint-path"><input id="blueprint-checkpoint" placeholder="Created after training"><button id="blueprint-checkpoint-browse" type="button">Browse…</button></div>
+            <label id="blueprint-sampler-label" for="blueprint-sampler">Graph sampler node</label>
+            <input id="blueprint-sampler" placeholder="Node ID">
+          </details>
+          <label id="blueprint-trust-label"><input type="checkbox" id="blueprint-trust"> Allow this Blueprint to run local Python</label>
+        </section>
+        <figure id="blueprint-image">
+          <div id="blueprint-image-empty">Generated images appear here.</div>
+          <canvas aria-label="Generated RGB image" role="img" hidden></canvas>
+          <figcaption hidden><span id="blueprint-image-size"></span><button id="blueprint-image-copy" type="button">Copy PNG path</button></figcaption>
+        </figure>
+      </div>
+      <div class="blueprint-run-footer">
+        <div><p id="blueprint-training-result" hidden></p><p id="blueprint-run-status" role="status" aria-live="polite"></p></div>
+        <div class="blueprint-run-actions">
+          <button id="blueprint-train" type="button">Train from scratch</button>
+          <button id="blueprint-sample" class="accent" type="button">Generate image</button>
+        </div>
+      </div>
     </form>
   </dialog>
   <main id="launcher" class="launcher" hidden>
@@ -97,6 +134,7 @@
               <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
             </button>
             <div id="blueprint-menu" class="popover-menu" role="menu" hidden>
+              <button id="blueprint-run-open" type="button" role="menuitem">Train and sample…</button>
               <button id="open" type="button" role="menuitem">Open blueprint…</button>
               <button id="save" type="button" role="menuitem">Save blueprint…</button>
               <div class="menu-sep" role="separator"></div>

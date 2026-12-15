@@ -119,6 +119,15 @@ async fn inspect(source: String, trusted: bool) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn run_blueprint(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.blueprint_runner"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn hosting(action: String, fields: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         run_python(
@@ -231,6 +240,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             studio,
             inspect,
+            run_blueprint,
             confirm_python,
             hosting,
             confirm_hosting,
