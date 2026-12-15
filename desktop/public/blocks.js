@@ -73,6 +73,18 @@ function stackDrag(event, label, onDrop, moving) {
   window.addEventListener("pointercancel", finish);
 }
 
+const parameterHints = {
+  in_features: "How many numbers arrive together from the previous block.",
+  out_features: "How many numbers to produce. For a final classifier, use one per category.",
+  in_channels: "How many signals come in together, like the three colors in an RGB image.",
+  out_channels: "How many different patterns this block learns to detect.",
+  kernel_size: "How much of the input to examine at once.",
+  stride: "How far the filter moves between checks.",
+  padding: "Extra space around the input so the filter can reach its edges.",
+  p: "The fraction of values dropped during training.",
+  steps: "The number of steps to perform.",
+};
+
 function renderStack(g) {
   const stack = $("block-stack");
   stack.replaceChildren();
@@ -127,6 +139,11 @@ function renderStack(g) {
     const spec = catalog[node.op];
     const sub = node.params.subgraph;
     const row = piece(node.id, spec.category, spec.label);
+    const heading = row.querySelector(".stack-title");
+    if (blockHelp[node.op]) {
+      heading.title = blockHelp[node.op];
+      heading.setAttribute("aria-description", heading.title);
+    }
     const ports = node.op === "subgraph" && graph.subgraphs?.[sub]
       ? Object.keys(graph.subgraphs[sub].inputs) : spec.ports;
     node.inputs.forEach((_, i) => socket(row, node.id, i, ports[i] || "input"));
@@ -167,6 +184,10 @@ function renderStack(g) {
       if (typeof value !== "number" || key === "max_steps") continue;
       const label = element("label", key.replaceAll("_", " "));
       const field = element("input");
+      if (parameterHints[key]) {
+        label.title = parameterHints[key];
+        field.setAttribute("aria-description", label.title);
+      }
       field.type = "number";
       field.step = "any";
       if (key === "steps" && node.params.max_steps) {
