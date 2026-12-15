@@ -482,7 +482,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .workbench {
   display: grid;
   position: relative;
-  grid-template-rows: auto minmax(0, 1fr) 32px;
+  grid-template-rows: auto minmax(0, 1fr) auto 32px;
   min-height: 0;
   min-width: 0;
 }
@@ -1553,7 +1553,7 @@ dialog::backdrop { background: #0a102348; }
 .op-category:first-child { margin-top: 2px; }
 
 .workbench:has(#subgraph-bar:not([hidden])) {
-  grid-template-rows: auto 36px minmax(0, 1fr) 32px;
+  grid-template-rows: auto 36px minmax(0, 1fr) auto 32px;
 }
 .subgraph-bar {
   display: flex;
@@ -1607,21 +1607,6 @@ dialog::backdrop { background: #0a102348; }
 .inspector .open-sub-btn { width: 100%; margin: 6px 0 4px; font-size: 12px; }
 
 /* Blueprint Train & Run Dialog */
-#blueprint-run-dialog { width: min(760px, 94vw); padding: 20px 22px; }
-.blueprint-run-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.blueprint-run-heading h2 { margin: 0; font: 400 24px/1.15 var(--serif); }
-.blueprint-run-heading button { border: 0; background: transparent; font-size: 20px; color: var(--muted); padding: 2px 6px; }
-.blueprint-run-body {
-  display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(240px, 1fr);
-  gap: 20px;
-  align-items: start;
-}
 .blueprint-run-settings { display: grid; gap: 8px; }
 .blueprint-run-settings label { font-size: 12px; font-weight: 550; color: var(--muted); display: block; margin-bottom: 3px; }
 .blueprint-run-settings input:not([type="checkbox"]) {
@@ -1695,15 +1680,4 @@ dialog::backdrop { background: #0a102348; }
 .preview-bar-track { height: 8px; border-radius: 4px; background: var(--strip); overflow: hidden; }
 .preview-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
 .preview-tensors { font: 11px/1.5 var(--mono); color: var(--muted); margin: 0; }
-.blueprint-run-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.blueprint-run-footer p { margin: 0; font-size: 12px; color: var(--muted); }
 #blueprint-training-result { color: var(--ink); font-weight: 550; font-family: var(--mono); font-size: 11.5px; margin-bottom: 3px; }
-.blueprint-run-actions { display: flex; gap: 8px; flex-shrink: 0; }

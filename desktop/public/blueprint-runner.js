@@ -1,7 +1,6 @@
-const blueprintRunDialog = $("blueprint-run-dialog");
 const blueprintRunStatus = $("blueprint-run-status");
 const trainedCheckpoints = new Map();
-let activeBlueprintRun;
+let runVersion = 0;
 let blueprintBusy = false;
 let generatedPath = "";
 
@@ -10,9 +9,37 @@ if (typeof enhanceSelect === "function") {
   enhanceSelect($("blueprint-optimizer"), { compact: true });
 }
 
-blueprintRunDialog.addEventListener("cancel", event => {
-  if (blueprintBusy) event.preventDefault();
-});
+new ResizeObserver(([entry]) => {
+  document.querySelector(".workbench").style.setProperty("--dock-height", entry.target.offsetHeight + "px");
+}).observe($("blueprint-dock"));
+
+function toggleSettings(open) {
+  $("run-settings").hidden = !open;
+  $("blueprint-run-open").setAttribute("aria-expanded", String(open));
+}
+$("blueprint-run-open").onclick = () => toggleSettings($("run-settings").hidden);
+
+const datasets = {
+  image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
+  graph: "Graphs", sequence_classifier: "Sequences", tabular: "Sample table",
+  multimodal: "Image + text", adversarial: "Synthetic", audio: "Sine wave", video: "Moving squares",
+  paired: "Choose NPZ", auto: "Automatic",
+};
+function populateDatasets(path) {
+  const adapter = $("blueprint-adapter").value;
+  const select = $("blueprint-dataset");
+  const key = "telos.datasets." + adapter;
+  let recent = JSON.parse(localStorage.getItem(key) || "[]");
+  if (path) {
+    recent = [path, ...recent.filter(p => p !== path)].slice(0, 8);
+    localStorage.setItem(key, JSON.stringify(recent));
+  }
+  select.replaceChildren(new Option(datasets[adapter] || "Example data", ""));
+  for (const p of recent) select.add(new Option(p.split(/[\\/]/).slice(-2).join("/"), p));
+  select.value = path || "";
+  $("blueprint-dataset-browse").hidden = !["image","text","tabular","sequence","audio","video","paired"].includes(adapter);
+  select.title = {audio:"16-bit PCM WAV",video:"Animated GIF",sequence:"Numeric CSV",paired:"NPZ with input and target_<output> arrays"}[adapter] || "Dataset";
+}
 
 $("blueprint-image-copy").onclick = async () => {
   try {
@@ -60,21 +87,19 @@ function renderTensorsSummary(tensors) {
 
 function syncAdapterUI() {
   const adapter = $("blueprint-adapter").value;
+  populateDatasets();
   const isText = adapter === "text";
   $("blueprint-prompt-label").hidden = !isText;
   $("blueprint-prompt").hidden = !isText;
 }
 $("blueprint-adapter").addEventListener("change", syncAdapterUI);
 
-$("blueprint-run-open").addEventListener("click", () => {
-  toggleBlueprintMenu(false);
+function syncBlueprintRun() {
+  runVersion++;
   const blueprint = visibleSource();
-  const graphSource = !blueprint.python ? JSON.parse(blueprint.source) : null;
-  const customNodes = graphSource ? graphSource.nodes.filter(node => node.op === "custom") : [];
-  const trainCfg = graphSource?.training || {};
-
-  activeBlueprintRun = blueprint;
-  $("blueprint-run-title").textContent = graphSource?.name ? `Train & run · ${graphSource.name}` : "Train and run";
+  const graphSource = graph;
+  const customNodes = graphSource.nodes.filter(node => node.op === "custom");
+  const trainCfg = graphSource.training || {};
   $("blueprint-adapter").value = trainCfg.adapter || "auto";
   $("blueprint-optimizer").value = trainCfg.optimizer || "adamw";
   $("blueprint-updates").value = trainCfg.steps || 120;
@@ -96,13 +121,16 @@ $("blueprint-run-open").addEventListener("click", () => {
   $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
-  blueprintRunDialog.showModal();
-});
+  toggleSettings(false);
+}
 
 for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint", false]]) {
   $(id + "-browse").addEventListener("click", async () => {
     try {
-      const path = await invoke("pick_tool_path", { folder });
+      const version = runVersion;
+      const path = await invoke("pick_tool_path", { folder: folder && $("blueprint-adapter").value === "image" });
+      if (version !== runVersion) return;
+      if (path && folder) return populateDatasets(path);
       if (path) $(id).value = path;
     } catch (error) {
       blueprintRunStatus.textContent = String(error);
@@ -113,14 +141,16 @@ for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint"
 async function runBlueprintAction(action) {
   if (blueprintBusy) return;
   blueprintBusy = true;
-  const buttons = [$("blueprint-train"), $("blueprint-sample"), $("blueprint-run-close")];
+  const buttons = [$("blueprint-train"), $("blueprint-sample")];
   for (const btn of buttons) btn.disabled = true;
-  if (action === "sample") clearBlueprintPreview();
+  clearBlueprintPreview();
+  const version = runVersion;
   try {
-    const { source, python } = activeBlueprintRun;
+    const { source, python } = visibleSource();
     if (action === "train" && !$("blueprint-updates").reportValidity()) return;
     if (action === "sample" && !$("blueprint-checkpoint").value.trim()) {
       blueprintRunStatus.textContent = "Train a model or choose its checkpoint first.";
+      toggleSettings(true);
       $("blueprint-run-options").open = true;
       $("blueprint-checkpoint").focus();
       return;
@@ -128,10 +158,12 @@ async function runBlueprintAction(action) {
     const needsPython = python || JSON.parse(source).nodes.some(node => node.op === "custom");
     if (needsPython && !$("blueprint-trust").checked) {
       blueprintRunStatus.textContent = "Allow this Blueprint to run local Python first.";
+      $("blueprint-trust-label").hidden = false;
       $("blueprint-trust").focus();
       return;
     }
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
+    toggleSettings(false);
     const result = await invoke("run_blueprint", {
       request: {
         source,
@@ -148,8 +180,13 @@ async function runBlueprintAction(action) {
       },
     });
 
+    if (action === "train") trainedCheckpoints.set(source, result.checkpoint);
+    if (version !== runVersion) return;
+    if (source !== visibleSource().source) {
+      blueprintRunStatus.textContent = "Graph changed during execution. Results belong to the previous version.";
+      return;
+    }
     if (action === "train") {
-      trainedCheckpoints.set(source, result.checkpoint);
       $("blueprint-checkpoint").value = result.checkpoint;
       const summary = $("blueprint-training-result");
       summary.hidden = false;
@@ -202,7 +239,20 @@ async function runBlueprintAction(action) {
     }
 
     out.replaceChildren();
-    if (result.kind === "text") {
+    if (result.kind === "audio") {
+      const play = element("button", "▶ Play denoised audio");
+      play.onclick = () => {
+        const context = new AudioContext();
+        const clip = context.createBuffer(1, result.samples.length, result.rate);
+        clip.getChannelData(0).set(result.samples);
+        const player = context.createBufferSource();
+        player.buffer = clip;
+        player.connect(context.destination);
+        player.onended = () => context.close();
+        player.start();
+      };
+      out.append(play);
+    } else if (result.kind === "text") {
       out.append(element("strong", "Generated text"), element("div", result.text, "preview-text"));
     } else if (result.kind === "probabilities") {
       const title = result.tested_nodes ? `Class probabilities (N=${result.tested_nodes} nodes)` : `Class probabilities (top: #${result.predicted_class})`;
@@ -219,7 +269,9 @@ async function runBlueprintAction(action) {
     out.hidden = false;
     blueprintRunStatus.textContent = "Inference completed.";
   } catch (error) {
-    blueprintRunStatus.textContent = String(error);
+    if (version !== runVersion) return;
+    blueprintRunStatus.title = String(error);
+    blueprintRunStatus.textContent = String(error).trim().split("\n").at(-1).slice(0, 220);
   } finally {
     blueprintBusy = false;
     for (const btn of buttons) btn.disabled = false;

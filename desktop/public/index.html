@@ -52,78 +52,7 @@
       <button class="accent">Done</button>
     </form>
   </dialog>
-  <dialog id="blueprint-run-dialog" aria-labelledby="blueprint-run-title">
-    <form method="dialog">
-      <header class="blueprint-run-heading">
-        <h2 id="blueprint-run-title">Train and run</h2>
-        <button id="blueprint-run-close" aria-label="Close train and run">×</button>
-      </header>
-      <div class="blueprint-run-body">
-        <section class="blueprint-run-settings" aria-label="Training settings">
-          <label for="blueprint-adapter">Data adapter</label>
-          <select id="blueprint-adapter">
-            <option value="auto">Auto (from blueprint)</option>
-            <option value="image">Image generation (Shapes / folder)</option>
-            <option value="image_classifier">Image classifier (Shapes)</option>
-            <option value="text">Text sequence (Causal / MoE)</option>
-            <option value="tabular">Tabular (CSV / synthetic)</option>
-            <option value="sequence">Time series (Scan / SSM)</option>
-            <option value="sequence_classifier">Sequence classifier</option>
-            <option value="graph">Graph (Variable node counts)</option>
-            <option value="multimodal">Multimodal (Image + Text)</option>
-            <option value="adversarial">Adversarial (Generator + Discriminator)</option>
-          </select>
-          <label for="blueprint-dataset">Dataset path (optional)</label>
-          <div class="blueprint-path"><input id="blueprint-dataset" placeholder="Built-in dataset"><button id="blueprint-dataset-browse" type="button">Browse…</button></div>
-          <div class="blueprint-run-grid">
-            <div>
-              <label for="blueprint-updates">Updates</label>
-              <input id="blueprint-updates" type="number" min="1" max="5000" value="250">
-            </div>
-            <div>
-              <label for="blueprint-lr">Learning rate</label>
-              <input id="blueprint-lr" type="number" step="0.0001" min="0.00001" max="1" value="0.001">
-            </div>
-            <div>
-              <label for="blueprint-optimizer">Optimizer</label>
-              <select id="blueprint-optimizer">
-                <option value="adamw">AdamW</option>
-                <option value="adam">Adam</option>
-                <option value="sgd">SGD</option>
-              </select>
-            </div>
-            <div>
-              <label for="blueprint-batch">Batch size</label>
-              <input id="blueprint-batch" type="number" min="1" max="128" value="8">
-            </div>
-          </div>
-          <details id="blueprint-run-options">
-            <summary>Checkpoint and inference options</summary>
-            <label for="blueprint-checkpoint">Weights</label>
-            <div class="blueprint-path"><input id="blueprint-checkpoint" placeholder="Created after training"><button id="blueprint-checkpoint-browse" type="button">Browse…</button></div>
-            <label id="blueprint-prompt-label" for="blueprint-prompt" hidden>Text prompt</label>
-            <input id="blueprint-prompt" placeholder="telos " hidden>
-            <label id="blueprint-sampler-label" for="blueprint-sampler">Graph sampler node (legacy custom)</label>
-            <input id="blueprint-sampler" placeholder="Auto from subgraph:sampler">
-          </details>
-          <label id="blueprint-trust-label"><input type="checkbox" id="blueprint-trust"> Allow this Blueprint to run local Python</label>
-        </section>
-        <figure id="blueprint-image">
-          <div id="blueprint-image-empty">Trained predictions and generated outputs appear here.</div>
-          <canvas aria-label="Generated RGB image" role="img" hidden></canvas>
-          <div id="blueprint-preview-output" class="blueprint-preview-output" hidden></div>
-          <figcaption hidden><span id="blueprint-image-size"></span><button id="blueprint-image-copy" type="button">Copy PNG path</button></figcaption>
-        </figure>
-      </div>
-      <div class="blueprint-run-footer">
-        <div><p id="blueprint-training-result" hidden></p><p id="blueprint-run-status" role="status" aria-live="polite"></p></div>
-        <div class="blueprint-run-actions">
-          <button id="blueprint-train" type="button">Train from scratch</button>
-          <button id="blueprint-sample" class="accent" type="button">Run inference</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
+
   <main id="launcher" class="launcher" hidden>
     <div>
       <h1>Open a workspace</h1>
@@ -176,7 +105,7 @@
               <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
             </button>
             <div id="blueprint-menu" class="popover-menu" role="menu" hidden>
-              <button id="blueprint-run-open" type="button" role="menuitem">Train and run…</button>
+
               <button id="open" type="button" role="menuitem">Open blueprint…</button>
               <button id="save" type="button" role="menuitem">Save blueprint…</button>
               <div class="menu-sep" role="separator"></div>
@@ -198,6 +127,72 @@
         <div class="code-head"><label for="language">Architecture source</label><select id="language"><option value="json">Graph JSON</option><option value="python">Python</option></select><button id="apply">Apply graph</button></div>
         <textarea id="source" spellcheck="false" aria-label="Blueprint source"></textarea>
       </div>
+      <section id="blueprint-dock" aria-label="Train and run">
+        <div class="run-strip">
+          <select id="blueprint-dataset" aria-label="Dataset"></select>
+          <button id="blueprint-dataset-browse">Import…</button>
+          <button id="blueprint-run-open" aria-expanded="false">Settings</button>
+          <button id="blueprint-train" title="Train from scratch">Train</button>
+          <button id="blueprint-sample" class="accent">▶ Run</button>
+        </div>
+        <section id="run-settings" class="blueprint-run-settings" hidden>
+          <label for="blueprint-adapter">Data adapter</label>
+          <select id="blueprint-adapter">
+            <option value="auto">Auto (from blueprint)</option>
+            <option value="image">Image generation (Shapes / folder)</option>
+            <option value="image_classifier">Image classifier (Shapes)</option>
+            <option value="audio">Audio · WAV</option>
+            <option value="video">Video · Animated GIF</option>
+            <option value="paired">Paired tensors · NPZ</option>
+            <option value="text">Text sequence (Causal / MoE)</option>
+            <option value="tabular">Tabular (CSV / synthetic)</option>
+            <option value="sequence">Time series (Scan / SSM)</option>
+            <option value="sequence_classifier">Sequence classifier</option>
+            <option value="graph">Graph (Variable node counts)</option>
+            <option value="multimodal">Multimodal (Image + Text)</option>
+            <option value="adversarial">Adversarial (Generator + Discriminator)</option>
+          </select>
+          <div class="blueprint-run-grid">
+            <div>
+              <label for="blueprint-updates">Updates</label>
+              <input id="blueprint-updates" type="number" min="1" max="5000" value="250">
+            </div>
+            <div>
+              <label for="blueprint-lr">Learning rate</label>
+              <input id="blueprint-lr" type="number" step="0.0001" min="0.00001" max="1" value="0.001">
+            </div>
+            <div>
+              <label for="blueprint-optimizer">Optimizer</label>
+              <select id="blueprint-optimizer">
+                <option value="adamw">AdamW</option>
+                <option value="adam">Adam</option>
+                <option value="sgd">SGD</option>
+              </select>
+            </div>
+            <div>
+              <label for="blueprint-batch">Batch size</label>
+              <input id="blueprint-batch" type="number" min="1" max="128" value="8">
+            </div>
+          </div>
+          <details id="blueprint-run-options">
+            <summary>Checkpoint and inference options</summary>
+            <label for="blueprint-checkpoint">Weights</label>
+            <div class="blueprint-path"><input id="blueprint-checkpoint" placeholder="Created after training"><button id="blueprint-checkpoint-browse" type="button">Browse…</button></div>
+            <label id="blueprint-prompt-label" for="blueprint-prompt" hidden>Text prompt</label>
+            <input id="blueprint-prompt" placeholder="telos " hidden>
+            <label id="blueprint-sampler-label" for="blueprint-sampler">Graph sampler node (legacy custom)</label>
+            <input id="blueprint-sampler" placeholder="Auto from subgraph:sampler">
+          </details>
+          </section>
+        <label id="blueprint-trust-label"><input type="checkbox" id="blueprint-trust"> Allow this Blueprint to run local Python</label>
+        <div><p id="blueprint-training-result" hidden></p><p id="blueprint-run-status" role="status" aria-live="polite"></p></div>
+        <figure id="blueprint-image">
+          <div id="blueprint-image-empty">Trained predictions and generated outputs appear here.</div>
+          <canvas aria-label="Generated RGB image" role="img" hidden></canvas>
+          <div id="blueprint-preview-output" class="blueprint-preview-output" hidden></div>
+          <figcaption hidden><span id="blueprint-image-size"></span><button id="blueprint-image-copy" type="button">Copy PNG path</button></figcaption>
+        </figure>
+      </section>
       <div class="status" id="status" role="status">Loading the Télos runtime…</div>
     </section>
     <aside id="inspector-panel" class="inspector" aria-label="Inspector" hidden>

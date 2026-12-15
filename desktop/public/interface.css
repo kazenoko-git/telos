@@ -172,12 +172,6 @@
 
 [data-density="compact"] .picker-trigger { min-height: 32px; }
 
-#blueprint-run-dialog { width: min(660px, calc(100% - 32px)); max-height: calc(100% - 40px); padding: 0; overflow: auto; }
-.blueprint-run-heading, .blueprint-run-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 20px; }
-.blueprint-run-heading { border-bottom: 1px solid var(--line); }
-.blueprint-run-heading h2 { font: 400 24px/1.2 var(--serif); margin: 0; }
-#blueprint-run-close { border: 0; background: transparent; font-size: 20px; padding: 1px 8px; }
-.blueprint-run-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: start; gap: 20px; padding: 20px; }
 .blueprint-run-settings { display: grid; gap: 9px; }
 .blueprint-run-settings label { font-weight: 550; }
 .blueprint-run-settings input:not([type=checkbox]) { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px; }
@@ -192,9 +186,30 @@
 #blueprint-image-empty { color: var(--muted); padding: 14px; text-align: center; }
 #blueprint-image canvas { display: block; width: min(100%, 192px); height: auto; margin: 12px; image-rendering: pixelated; border-radius: 4px; }
 #blueprint-image figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 11px; }
-.blueprint-run-footer { border-top: 1px solid var(--line); flex-wrap: wrap; }
-.blueprint-run-footer p { margin: 0; color: var(--muted); }
-.blueprint-run-actions { display: flex; gap: 8px; margin-left: auto; }
-@media (max-width: 620px) {
-  .blueprint-run-body { grid-template-columns: minmax(0, 1fr); }
+#blueprint-dock {
+  min-width: 0;
+  max-height: 38vh;
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 0 12px;
 }
+.run-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  background: var(--surface);
+}
+.run-strip select { flex: 1; min-width: 96px; width: 0; height: 32px; }
+.run-strip button { padding: 6px 10px; font-size: 12px; }
+#blueprint-dock p:not(:empty) { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 12px; }
+#blueprint-dock #blueprint-image { min-height: 0; padding: 8px; margin-bottom: 10px; }
+#blueprint-dock #blueprint-image:has(#blueprint-image-empty:not([hidden])) { display: none; }
+#blueprint-dock #blueprint-image canvas { width: auto; height: 112px; max-width: 100%; object-fit: contain; margin: 0; }
+#run-settings { padding: 6px 0 14px; }
+.workbench .graph-history { bottom: calc(42px + var(--dock-height, 0px)); }

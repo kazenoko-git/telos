@@ -922,6 +922,7 @@ function setGraph(value, template = "") {
   $("template").value = templateKey;
   refreshSelect($("template"));
   syncSubgraphBar();
+  queueMicrotask(syncBlueprintRun);
   syncGraphDraft();
   renderGraph(true);
 }
@@ -1024,6 +1025,7 @@ function restoreBlueprintWorkspace(saved) {
     if (view) view.scrollTo(saved.scrollLeft ?? 0, saved.scrollTop ?? 0);
   }
   status(saved?.status ?? "Ready", saved?.failed);
+  syncBlueprintRun();
 }
 
 function visibleSource() {
