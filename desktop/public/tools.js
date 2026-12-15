@@ -217,13 +217,23 @@ function taskResult(state) {
   $("task-log").textContent = run?.output ?? "";
   $("task-log-path").textContent = run?.log ?? "";
   const blocks = run ? visualization(run, state) : [];
-  const message = !run ? "Run this tool to see its results here." :
-    run.status === "Failed" ? "This run failed. Open Details for the error." :
-    run.status === "Complete" ? "Finished. Open Details for the full output." :
+  const waiting = {
+    generate: "Waiting for the first generated words…",
+    pretrain: "Waiting for the first training step…",
+    posttrain: "Waiting for the first training step…",
+    dataprep: "Preparing the dataset…",
+    bench: "Waiting for the first timing measurement…",
+    eval: "Waiting for the first evaluation result…",
+    serve: "Waiting for the server address…",
+    test: "Waiting for the first check…",
+  };
+  const message = !run ? "" :
+    run.status === "Failed" ? (details.hidden ? "Run failed. Check your inputs and try again." : "Run failed. Open Details for the error.") :
+    run.status === "Complete" ? (details.hidden ? "Run complete." : "Finished. Open Details to inspect the output.") :
     run.status === "Budget exhausted" ? "The local job limit stopped this job. Check the last saved checkpoint." :
     run.status === "Stopped" ? "This run was stopped." :
-    run.status === "Starting" ? "Starting the task…" : "Waiting for the first result…";
-  if (!blocks.length) blocks.push(element("p", message, "empty-result"));
+    run.status === "Starting" ? "Starting the task…" : waiting[activeTool] || "Waiting for the first result…";
+  if (!blocks.length && message) blocks.push(element("p", message, "empty-result"));
   const notices = [state.notice, state.pollError].filter(Boolean).map(message => {
     const status = element("p", message, "task-notice");
     status.setAttribute("role", "status");
@@ -280,6 +290,13 @@ function taskField(spec, state) {
     group.setAttribute("aria-label", spec.label);
     const names = { auto: "Auto", cpu: "CPU", mlx: "MLX", cuda: "CUDA", xla: "XLA" };
     for (const value of spec.choices) {
+      const deviceHelp = {
+        auto: "Let Télos choose an available device.",
+        cpu: "Run on the processor without GPU acceleration.",
+        mlx: "Use MLX on Apple silicon.",
+        cuda: "Use a compatible NVIDIA GPU.",
+        xla: "Use an XLA device such as a TPU.",
+      };
       const item = button(names[value] ?? value, () => {
         input.value = value;
         input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -287,6 +304,7 @@ function taskField(spec, state) {
       });
       item.type = "button";
       item.dataset.value = value;
+      if (deviceHelp[value]) item.title = deviceHelp[value];
       group.append(item);
     }
     const sync = () => {
@@ -302,7 +320,12 @@ function taskField(spec, state) {
   }
   if (spec.kind === "path") {
     row.classList.add("full", "path-field");
-    input.placeholder = spec.key === "config" ? "Choose a YAML file or paste its path" : "Choose or paste a path";
+    input.placeholder = ({
+      config: "Choose a YAML file or paste its path",
+      checkpoint: "Choose saved model weights or paste their path",
+      output: "Enter a destination path",
+      dataset: "Choose training data or paste its path",
+    })[spec.key] || "Choose a file or folder, or paste its path";
     const browse = element("div", undefined, "browse");
     for (const [, folder] of [["File…", false], ["Folder…", true]]) {
       if (folder && spec.key === "config") continue;
@@ -399,7 +422,9 @@ function showTool(name) {
   const state = taskState(tab, name);
   $("task-view").dataset.tool = name;
   $("task-description").textContent = ({
-    pretrain: "Train from scratch with a YAML configuration.",
+    generate: "Enter a prompt and choose a saved model to see how it responds.",
+    posttrain: "Choose a saved model and training examples to refine its responses.",
+    pretrain: "Choose a YAML configuration to train from scratch. Leave optional fields blank to use the file’s settings.",
     dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
     test: "Run the unified verification suite across architecture, attention, loss, training and sampling.",
