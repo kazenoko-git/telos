@@ -303,8 +303,11 @@ function researchContext() {
     if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
     else if (state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
   } else if (view === "Blueprints") {
-    detail = [graph?.name, (graph?.nodes?.length || 0) + " ops",
-      lastReport?.parameters != null ? lastReport.parameters.toLocaleString() + " params" : "Forward pass pending"].filter(Boolean).join(" · ");
+    const count = graph?.nodes?.length || 0;
+    const trained = graph && trainedCheckpoints.has(visibleSource().source);
+    detail = [graph?.name, count + (count === 1 ? " block" : " blocks"),
+      trained ? "Trained" : null,
+      lastReport?.parameters != null ? lastReport.parameters.toLocaleString() + " params" : null].filter(Boolean).join(" · ");
     action = button("Test forward pass", () => $("preview").click());
   } else if (view === "Accounts" || view === "Endpoints") {
     detail = hostingAuthBusy ? "Signing in…" : hostingSession ? "Connected" : "Signed out";
