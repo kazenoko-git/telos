@@ -5,6 +5,7 @@ let blueprintBusy = false;
 let generatedPath = "";
 
 if (typeof enhanceSelect === "function") {
+  enhanceSelect($("blueprint-dataset"), { compact: true });
   enhanceSelect($("blueprint-adapter"), { compact: true });
   enhanceSelect($("blueprint-optimizer"), { compact: true });
 }
@@ -12,6 +13,14 @@ if (typeof enhanceSelect === "function") {
 new ResizeObserver(([entry]) => {
   document.querySelector(".workbench").style.setProperty("--dock-height", entry.target.offsetHeight + "px");
 }).observe($("blueprint-dock"));
+
+function updateRunButtons() {
+  const ready = Boolean($("blueprint-checkpoint").value.trim());
+  $("blueprint-train").classList.toggle("accent", !ready);
+  $("blueprint-sample").classList.toggle("accent", ready);
+  $("blueprint-sample").title = ready ? "Test the trained model" : "Train first or load saved weights in Settings";
+}
+$("blueprint-checkpoint").addEventListener("input", updateRunButtons);
 
 function toggleSettings(open) {
   $("run-settings").hidden = !open;
@@ -179,6 +188,7 @@ function syncBlueprintRun(saved) {
     $("blueprint-prompt").value = "";
     $("blueprint-color").value = $("blueprint-color").defaultValue;
   }
+  updateRunButtons();
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
   toggleSettings(false);
@@ -191,7 +201,7 @@ for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint"
       const path = await invoke("pick_tool_path", { folder: folder && $("blueprint-adapter").value === "image" });
       if (version !== runVersion) return;
       if (path && folder) return populateDatasets(path);
-      if (path) $(id).value = path;
+      if (path) { $(id).value = path; updateRunButtons(); }
     } catch (error) {
       blueprintRunStatus.textContent = String(error);
     }
@@ -222,6 +232,15 @@ function renderTraining(result) {
     pen.lineTo(x,y);
   });
   pen.stroke();
+  const shade = pen.createLinearGradient(0,0,0,curve.height);
+  shade.addColorStop(0, pen.strokeStyle);
+  shade.addColorStop(1, "transparent");
+  pen.lineTo(416,curve.height);
+  pen.lineTo(4,curve.height);
+  pen.closePath();
+  pen.globalAlpha = 0.16;
+  pen.fillStyle = shade;
+  pen.fill();
   curve.setAttribute("aria-label", "Training loss from " + points[0] + " to " + points.at(-1));
   const header = element("div", "", "loss-header");
   header.append(element("strong","Training loss"),element("span",points[0].toFixed(4) + " → " + result.last_loss.toFixed(4)));
@@ -234,8 +253,15 @@ function renderTraining(result) {
     ["Trainable weights", result.trainable.toLocaleString()],
     ["Checkpoint", (result.checkpoint_bytes/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + " KiB"],
   ];
-  if (result.metrics?.accuracy !== undefined) rows.push(["Training accuracy", (result.metrics.accuracy * 100).toFixed(1) + "%"]);
+
+  const accuracy = result.metrics?.accuracy;
   summary.replaceChildren(header, curve);
+  if (Number.isFinite(accuracy)) {
+    const score = element("div", "", "loss-header");
+    score.append(element("strong","Training accuracy"), element("span", (accuracy * 100).toFixed(1) + "%"));
+    score.title = "Correct guesses on practice examples. Try new examples to see how well the model generalizes.";
+    summary.append(score);
+  }
   $("training-details").replaceChildren(metricTable(rows));
   $("run-details").hidden = false;
   summary.hidden = false;
@@ -246,8 +272,7 @@ async function runBlueprintAction(action) {
   blueprintBusy = true;
   const buttons = [$("blueprint-train"), $("blueprint-sample")];
   for (const btn of buttons) btn.disabled = true;
-  if (action === "train") $("blueprint-training-result").hidden = true;
-  clearBlueprintPreview();
+  blueprintRunStatus.removeAttribute("title");
   const version = runVersion;
   try {
     const { source, python } = visibleSource();
@@ -275,6 +300,10 @@ async function runBlueprintAction(action) {
       return;
     }
     if (version !== runVersion || source !== visibleSource().source) return;
+    if (action === "train") $("blueprint-training-result").hidden = true;
+    clearBlueprintPreview();
+    $("blueprint-dock").setAttribute("aria-busy", "true");
+    $("blueprint-color").disabled = true;
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
     toggleSettings(false);
     const result = await invoke("run_blueprint", {
@@ -400,9 +429,21 @@ async function runBlueprintAction(action) {
     blueprintRunStatus.textContent = out.hidden ? "Output tensors available in Run details." : "";
   } catch (error) {
     if (version !== runVersion) return;
-    blueprintRunStatus.title = String(error);
-    blueprintRunStatus.textContent = String(error).trim().split("\n").at(-1).slice(0, 220);
+    const detail = String(error).trim();
+    const reason = detail.split("\n").at(-1).replace(/^(ValueError|RuntimeError|TypeError):\s*/, "");
+    blueprintRunStatus.textContent = reason.length > 220 ? reason.slice(0,217) + "…" : reason;
+    if (detail.includes("\n") || reason.length > 220) {
+      const trace = element("pre", detail, "preview-tensors");
+      trace.style.userSelect = "text";
+      $("output-details").replaceChildren(trace);
+      $("run-details").hidden = false;
+      $("run-details").open = false;
+      blueprintRunStatus.textContent += " See Run details.";
+    }
   } finally {
+    $("blueprint-dock").removeAttribute("aria-busy");
+    $("blueprint-color").disabled = false;
+    updateRunButtons();
     blueprintBusy = false;
     for (const btn of buttons) btn.disabled = false;
   }
