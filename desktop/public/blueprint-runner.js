@@ -251,7 +251,19 @@ async function runBlueprintAction(action) {
         player.onended = () => context.close();
         player.start();
       };
-      out.append(play);
+      const wave = element("canvas");
+      wave.width = 400;
+      wave.height = 128;
+      wave.setAttribute("aria-label", "Denoised waveform");
+      const ctx = wave.getContext("2d");
+      ctx.fillStyle = getComputedStyle(figure).getPropertyValue("--accent").trim();
+      for (let i = 0; i < wave.width; i++) {
+        const stride = result.samples.length / wave.width;
+        const slice = result.samples.slice(Math.floor(i*stride), Math.ceil((i+1)*stride));
+        const top = Math.max(...slice), bottom = Math.min(...slice);
+        ctx.fillRect(i, 64 - top * 60, 1, Math.max(1, (top - bottom) * 60));
+      }
+      out.append(wave, play);
     } else if (result.kind === "text") {
       out.append(element("strong", "Generated text"), element("div", result.text, "preview-text"));
     } else if (result.kind === "probabilities") {
