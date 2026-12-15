@@ -171,6 +171,7 @@ function selectBrowserTab(id, focus = false, refresh = false, previous) {
     if (focus) focusBrowserTab();
     return;
   }
+  closeOpenPicker(false);
   previous ??= browserTabs.find(tab => tab.id === currentTab);
   if (activeView === "Blueprints" && previous) previous.blueprint = captureBlueprintWorkspace();
   if (activeView === "Accounts") $("hosting-body").replaceChildren();
@@ -336,7 +337,7 @@ function installBrowserTabs() {
     renameReturnFocus = undefined;
   };
   window.addEventListener("keydown", event => {
-    if ($("tab-name-dialog").open) return;
+    if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
     if (event.ctrlKey && event.key === "Tab" && browserTabs.length > 1) {
       event.preventDefault();
       const index = browserTabs.findIndex(tab => tab.id === currentTab);
