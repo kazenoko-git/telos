@@ -216,6 +216,10 @@ function installArchitectures() {
       while (names.has(blueprint.name)) blueprint.name = base + " " + count++;
     }
     if (!persist({...saved, [key]: blueprint})) return;
+    if (graph.name !== blueprint.name) {
+      $("name").value = blueprint.name;
+      commitGraphName();
+    }
     saved[key] = blueprint;
     templateKey = key;
     refresh();
