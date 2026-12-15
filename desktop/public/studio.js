@@ -390,7 +390,8 @@ function inputRefs(exclude) {
     pending.push(...(dependents.get(id) || []));
   }
   return ["", ...Object.keys(graph.inputs), ...graph.nodes.filter(node => !blocked.has(node.id)).flatMap(node =>
-    node.op === "gru" ? [node.id, `${node.id}:0`, `${node.id}:1`] : [node.id])];
+    [node.id, ...(node.op === "gru" ? ["0", "1"] : node.output_ports ?? [])
+      .map(port => `${node.id}:${port}`)])];
 }
 
 function renderInspector() {
@@ -412,6 +413,17 @@ function renderInspector() {
     });
     if (node.op === "custom") {
       body.append(button("+ Input port", () => editGraph(() => { node.inputs.push(""); }, true)));
+      if (node.inputs.length) {
+        body.append(button("Remove last input", () => editGraph(() => { node.inputs.pop(); }, true)));
+      }
+      body.append(field("Output ports (JSON)", JSON.stringify(node.output_ports ?? []), raw => {
+        const ports = JSON.parse(raw);
+        if (!Array.isArray(ports) || !ports.every(port => typeof port === "string" &&
+          /^(?:[a-zA-Z_]\w*|\d+)$/.test(port)) || new Set(ports).size !== ports.length) {
+          throw Error('Enter unique output keys or indices, such as ["loss", "0"].');
+        }
+        node.output_ports = ports;
+      }));
     }
     const params = { ...spec?.defaults, ...node.params };
     if (Object.keys(params).length) body.append(element("div", "Parameters", "subhead"));

@@ -80,9 +80,9 @@ def _reference(ref):
     if not isinstance(ref, str):
         raise ValueError("Connections must be string references")
     name, marker, port = ref.partition(":")
-    if not name.isidentifier() or (marker and not port.isdecimal()):
-        raise ValueError(f"Invalid connection {ref!r}; use node or node:0")
-    return name, int(port) if marker else None
+    if not name.isidentifier() or (marker and not (port.isdecimal() or port.isidentifier())):
+        raise ValueError(f"Invalid connection {ref!r}; use node, node:0 or node:output")
+    return name, (int(port) if port.isdecimal() else port) if marker else None
 
 
 def _resolve(values, ref):
@@ -90,6 +90,10 @@ def _resolve(values, ref):
     value = values[name]
     if port is None:
         return value
+    if isinstance(port, str):
+        if not isinstance(value, dict) or port not in value:
+            raise ValueError(f"{ref} does not refer to an available named output")
+        return value[port]
     if not isinstance(value, (tuple, list)) or port >= len(value):
         raise ValueError(f"{ref} does not refer to an available output")
     return value[port]
@@ -133,7 +137,6 @@ class Architecture(nn.Module):
                 raise ValueError(f"{id}: unknown operator {op!r}")
             references, params = row.get("inputs"), row.get("params", {})
             if (not isinstance(references, list) or not isinstance(params, dict)
-                    or (op == "custom" and not references)
                     or (op != "custom" and len(references) != len(OPERATORS[op].ports))):
                 raise ValueError(f"{id}: invalid inputs or parameters for {op}")
             nodes[id] = (op, references, params)
