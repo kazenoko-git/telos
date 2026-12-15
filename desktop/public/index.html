@@ -59,6 +59,7 @@
     <div>
       <h1>Open a workspace</h1>
       <input type="search" id="workspace-search" aria-label="Find a workspace" placeholder="Search tools and workflows" autocomplete="off">
+      <div id="quick-start" aria-label="Quick start" role="group"></div>
       <button id="reopen-tab" hidden>Reopen last closed tab</button>
       <div id="launcher-tools"></div>
       <p id="no-workspaces" role="status" hidden>No matching workspaces. Try another search.</p>
@@ -238,6 +239,7 @@
         <div id="task-variants" class="task-variants" aria-label="Tool mode"></div></header>
         <h2 id="task-form-title">Configuration</h2>
         <div id="task-fields"></div>
+        <section id="training-preview" hidden aria-label="Run preview"></section>
         <p id="task-budget" hidden></p>
         <div class="task-actions"><button type="submit" id="task-run" class="accent" disabled>Run</button><button type="button" id="task-stop" hidden>Stop</button></div>
       </form>

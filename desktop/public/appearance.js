@@ -56,25 +56,50 @@ function installLauncher() {
     Endpoints: "Manage and prompt hosted models",
   };
   const search = $("workspace-search");
+  const shortcuts = [
+    ["Build my first model", "Blueprints", "colors", "learn beginner blocks rgb no code"],
+    ["Use a dataset", "Datasets", "dataprep", "import local corpus hugging face huggingface"],
+    ["Fine-tune a model", "Training", "posttrain", "lora qlora sft dpo grpo jsonl"],
+    ["Train from scratch", "Training", "pretrain", "yaml pretraining"],
+  ];
+  const quick = shortcuts.map(([label, view, key, keywords]) => {
+    const item = button(label, () => {
+      openBrowserTab(view);
+      if (key === "colors") startColorLesson();
+      else if (activeTool !== key) showTool(key);
+      search.value = "";
+      filter();
+    });
+    item.dataset.search = [label, keywords, key].join(" ").toLowerCase();
+    return item;
+  });
+  $("quick-start").replaceChildren(...quick);
   const choices = [...$("launcher-tools").children];
   for (const choice of choices) {
     const name = choice.textContent.trim();
     choice.append(element("small", descriptions[name]));
-    choice.dataset.search = [choice.textContent, ...Object.values(desktopTools)
+    choice.dataset.search = [name, descriptions[name], ...Object.values(desktopTools)
       .filter(tool => tool.view === name).map(tool => tool.label)].join(" ").toLowerCase();
   }
   function filter() {
     const query = search.value.trim().toLowerCase();
-    for (const choice of choices) choice.hidden = !choice.dataset.search.includes(query);
-    $("no-workspaces").hidden = choices.some(choice => !choice.hidden);
+    const words = query.replaceAll("-", " ").split(/\s+/);
+    for (const item of [...quick, ...choices]) {
+      const haystack = item.dataset.search.replaceAll("-", " ");
+      item.hidden = !words.every(word => haystack.includes(word));
+    }
+    $("quick-start").hidden = quick.every(item => item.hidden);
+    $("no-workspaces").hidden = [...quick, ...choices].some(item => !item.hidden);
   }
   search.oninput = filter;
   search.onfocus = () => search.select();
   search.onkeydown = event => {
-    if (event.key === "Enter") choices.find(choice => !choice.hidden)?.click();
+    if (event.isComposing) return;
+    const first = (search.value.trim() ? [...quick, ...choices] : choices).find(item => !item.hidden);
+    if (event.key === "Enter") first?.click();
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      choices.find(choice => !choice.hidden)?.focus();
+      first?.focus();
     }
   };
   $("launcher-tools").addEventListener("click", () => {
