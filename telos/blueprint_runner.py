@@ -337,17 +337,23 @@ def _train(request, model, inputs, graph, fingerprint):
             pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
             metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
 
-    elif adapter == "tabular":
+    elif adapter in {"tabular", "colors"}:
         in_name = next(iter(inputs))
         feat_dim = int(inputs[in_name]["shape"][-1])
         out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {"logits": ""})), "logits")
-        xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
+        if adapter == "colors":
+            xs = torch.rand(768, 3, generator=torch.Generator().manual_seed(37))
+            ys = xs.argmax(dim=1)
+        else:
+            xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps):
             idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
             out = model(**{in_name: xs[idx]})
             logits = out[out_key] if isinstance(out, dict) else out
+            if adapter == "colors" and logits.shape != (len(idx), 3):
+                raise ValueError("End with a Linear block with 3 outputs, one for red, green and blue.")
             loss = F.cross_entropy(logits, ys[idx])
             optimizer.zero_grad()
             loss.backward()
@@ -670,6 +676,12 @@ def _sample(request, model, inputs, graph, fingerprint):
             in_name = "image" if "image" in inputs else next(iter(inputs))
             xs, _ = load_labeled_images(int(inputs[in_name]["shape"][2]), num_classes=4)
             out = model(**{in_name: xs[:1]})
+        elif adapter == "colors":
+            color = request.get("color", "#da6242")
+            if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
+                raise ValueError("Pick an RGB color.")
+            rgb = [int(color[i:i+2], 16) for i in (1, 3, 5)]
+            out = model(**{next(iter(inputs)): torch.tensor([rgb], dtype=torch.float32) / 255})
         elif adapter == "tabular":
             in_name = next(iter(inputs))
             xs, _ = _load_tabular(request.get("dataset"), int(inputs[in_name]["shape"][-1]), num_classes=4)
@@ -678,7 +690,7 @@ def _sample(request, model, inputs, graph, fingerprint):
             out = model(**sample_inputs(inputs))
 
         out_key = inf_cfg.get("output") or next(iter(out))
-        if mode == "probabilities":
+        if mode == "probabilities" or adapter == "colors":
             probs = F.softmax(out[out_key][0], dim=-1).tolist()
             result = {
                 "kind": "probabilities",
@@ -686,6 +698,9 @@ def _sample(request, model, inputs, graph, fingerprint):
                 "predicted_class": int(torch.tensor(probs).argmax().item()),
                 "tensors": describe(out),
             }
+            if adapter == "colors":
+                result["channels"] = rgb
+                result["kind"] = "color"
             if "utilization" in out:
                 result["routing_utilization"] = [round(float(v), 4) for v in out["utilization"].tolist()]
             return result

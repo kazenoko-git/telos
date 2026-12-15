@@ -248,3 +248,20 @@ def test_spatial_and_recurrent_roundtrip(key, tmp_path, monkeypatch):
         assert np.shape(result["slices"]) == (16, 16, 16)
     else:
         assert len(result["values"]) == 8
+
+
+def test_color_lesson_learns_and_predicts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    graph = {"version": 1, "inputs": {"color": {"shape": [2, 3], "dtype": "float32"}},
+             "nodes": [
+                 {"id": "mix", "op": "linear", "inputs": ["color"], "params": {"in_features": 3, "out_features": 12}},
+                 {"id": "activate", "op": "relu", "inputs": ["mix"]},
+                 {"id": "scores", "op": "linear", "inputs": ["activate"], "params": {"in_features": 12, "out_features": 3}},
+             ], "outputs": {"prediction": "scores"}, "training": {"adapter": "colors"}}
+    source = json.dumps(graph)
+    result = run(dict(action="train", source=source, steps=200, batch_size=32, lr=0.02))
+    assert result["metrics"]["accuracy"] > 0.9
+    for index, color in enumerate(("#ed6543", "#38ca51", "#5f42f2")):
+        pred = run(dict(action="sample", source=source, checkpoint=result["checkpoint"], color=color))
+        assert pred["predicted_class"] == index
+        assert pred["kind"] == "color"
