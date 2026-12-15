@@ -165,6 +165,8 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
 
   function renderMenu() {
     menu.replaceChildren();
+    activeIndex = -1;
+    trigger.removeAttribute("aria-activedescendant");
     const loading = select.dataset.loading === "true";
     const errorMsg = select.dataset.error || "";
     const entries = optionEntries();
@@ -283,6 +285,8 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
   }
 
   function close(restoreFocus = false) {
+    clearTimeout(typeaheadTimer);
+    typeahead = "";
     menu.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     trigger.removeAttribute("aria-activedescendant");
@@ -338,23 +342,36 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
       closeOpenPicker(false);
       return;
     }
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      clearTimeout(typeaheadTimer);
-      typeahead += event.key.toLowerCase();
-      typeaheadTimer = setTimeout(() => { typeahead = ""; }, 600);
-      const entries = optionEntries().filter(e => !e.disabled);
-      const matchIndex = entries.findIndex(e => e.label.toLowerCase().startsWith(typeahead))
-        ?? entries.findIndex(e => e.label.toLowerCase().includes(typeahead));
-      const idx = matchIndex >= 0 ? matchIndex : entries.findIndex(e => e.label.toLowerCase().includes(typeahead));
-      if (idx >= 0) {
-        event.preventDefault();
-        if (menu.hidden) {
-          chooseValue(entries[idx].value);
-        } else {
-          highlight(idx);
-        }
-      }
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === " " && menu.hidden) return; // Native button activation opens the list.
+    if (event.key.length !== 1 && !(event.key === "Backspace" && typeahead)) return;
+    event.preventDefault();
+    if (menu.hidden) open();
+    const choices = [...menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+    if (!choices.length) return;
+    clearTimeout(typeaheadTimer);
+    menu.querySelector(".picker-search-note")?.remove();
+    typeahead = event.key === "Backspace" ? typeahead.slice(0, -1) : typeahead + event.key.toLowerCase();
+    const labels = choices.map(item => item.querySelector("span").textContent.toLowerCase());
+    let match = labels.findIndex(label => label.startsWith(typeahead));
+    if (match < 0) match = labels.findIndex(label => label.includes(typeahead));
+    if (match >= 0) {
+      highlight(match);
+    } else {
+      activeIndex = -1;
+      trigger.removeAttribute("aria-activedescendant");
+      choices.forEach(item => item.classList.remove("is-active"));
+      const note = document.createElement("div");
+      note.className = "picker-empty picker-search-note";
+      note.setAttribute("role", "status");
+      note.textContent = `No match for “${typeahead}”. Press Backspace or try again.`;
+      menu.prepend(note);
+      menu.scrollTop = 0;
     }
+    typeaheadTimer = setTimeout(() => {
+      typeahead = "";
+      menu.querySelector(".picker-search-note")?.remove();
+    }, 1200);
   });
 
   // Sync when programmatic changes update options or value
