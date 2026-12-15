@@ -118,3 +118,33 @@ def test_reordered_control_flow_inputs(key, tmp_path, monkeypatch):
     trained = run({"source": source, "action": "train", "steps": 1})
     result = run({"source": source, "action": "sample", "checkpoint": trained["checkpoint"]})
     assert result["kind"] == {"ddpm": "image", "ssm_scan": "numeric", "heldout_hybrid": "probabilities"}[key]
+
+
+@pytest.mark.parametrize("key,kind", [("audio", "audio"), ("video", "image"), ("ssm_scan", "numeric"), ("residual", "numeric")])
+def test_file_backed_graphs(tmp_path, monkeypatch, key, kind):
+    import wave
+    import numpy as np
+    from PIL import Image
+
+    monkeypatch.chdir(tmp_path)
+    if key == "audio":
+        path = "tone.wav"
+        with wave.open(path, "wb") as wav:
+            wav.setparams((1, 2, 16000, 0, "NONE", ""))
+            wav.writeframes((10000*np.sin(np.arange(8192)*0.1)).astype("<i2").tobytes())
+    elif key == "video":
+        path = "clip.gif"
+        frames = [Image.new("RGB", (16, 16), (i*25, 0, 0)) for i in range(8)]
+        frames[0].save(path, save_all=True, append_images=frames[1:])
+    elif key == "ssm_scan":
+        path = "series.csv"
+        np.savetxt(path, np.ones((16, 8)), delimiter=",")
+    else:
+        path = "pairs.npz"
+        np.savez(path, features=np.ones((3, 64)), target_logits=np.ones((3, 10)))
+    request = {"source": json.dumps(examples()[key]), "dataset": path}
+    if key == "residual":
+        request["adapter"] = "paired"
+    trained = run(dict(request, action="train", steps=2))
+    result = run(dict(request, action="sample", checkpoint=trained["checkpoint"]))
+    assert result["kind"] == kind

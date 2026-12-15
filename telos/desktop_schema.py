@@ -16,6 +16,11 @@ class Operator:
 
 
 OPERATORS = {
+    **{
+        f"conv{dim}d": Operator(f"Convolution {dim}D", f"nn.Conv{dim}d", {
+            "in_channels": channels, "out_channels": 8, "kernel_size": 3, "stride": 1, "padding": 1,
+        }) for dim, channels in ((1, 1), (3, 3))
+    },
     # Core neural layers
     "linear": Operator("Linear", "nn.Linear", {"in_features": 64, "out_features": 64}, ("input",), "layers", ("tensor",)),
     "conv2d": Operator("Convolution 2D", "nn.Conv2d", {
@@ -232,8 +237,25 @@ def ddpm_blueprint():
     }
 
 
+def denoiser(kind, shape, op):
+    return {
+        "version": 1, "name": f"{kind.title()} denoiser",
+        "inputs": {kind: {"shape": shape, "dtype": "float32"}},
+        "nodes": [
+            _node("encode", op, [kind], in_channels=shape[1], out_channels=8, kernel_size=3, padding=1),
+            _node("activate", "relu", ["encode"]),
+            _node("decode", op, ["activate"], in_channels=8, out_channels=shape[1], kernel_size=3, padding=1),
+        ],
+        "outputs": {"prediction": "decode"},
+        "training": {"adapter": kind, "steps": 60, "batch_size": 4, "lr": 0.005},
+        "inference": {"output": "prediction"},
+    }
+
+
 def examples():
     return {
+        "audio": denoiser("audio", [2, 1, 4096], "conv1d"),
+        "video": denoiser("video", [2, 3, 8, 24, 24], "conv3d"),
         "residual": {
             "version": 1, "name": "Residual MLP",
             "inputs": {"features": {"shape": [2, 64], "dtype": "float32"}},

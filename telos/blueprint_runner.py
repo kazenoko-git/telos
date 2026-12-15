@@ -248,9 +248,20 @@ def _save_png(pixels, directory):
     }
 
 
+def _paired_data(adapter, request, inputs, graph):
+    from telos.blueprint_media import windows, paired
+    if adapter == "paired":
+        x, y = paired(request.get("dataset"), inputs, graph["outputs"])
+        return x, y, None
+    name = next(iter(inputs))
+    x, y, rate = windows(adapter, inputs[name]["shape"], request.get("dataset"))
+    key = (graph.get("inference") or {}).get("output") or next(iter(graph["outputs"]))
+    return {name: x}, {key: y}, rate
+
+
 def _train(request, model, inputs, graph, fingerprint):
     adapter = _detect_adapter(request, inputs, graph)
-    if request.get("dataset") and adapter not in {"image", "text", "tabular"}:
+    if request.get("dataset") and adapter not in {"image", "text", "tabular", "audio", "video", "sequence", "paired"}:
         raise ValueError(f"{adapter} currently supports only the built-in dataset.")
     train_cfg = graph.get("training") or {}
     steps = int(request.get("steps") or train_cfg.get("steps") or 60)
@@ -267,7 +278,23 @@ def _train(request, model, inputs, graph, fingerprint):
     sample_count = 0
     model.train()
 
-    if adapter == "image":
+    if adapter in {"audio", "video", "paired"}:
+        xs, targets, _ = _paired_data(adapter, request, inputs, graph)
+        sample_count = len(next(iter(xs.values())))
+        optimizer = _build_optimizer(model.parameters(), opt_name, lr)
+        for _ in range(steps):
+            idx = torch.randint(sample_count, (min(batch_size, sample_count),))
+            out = model(**{k: x[idx] for k, x in xs.items()})
+            if any(out[k].shape != y[idx].shape for k, y in targets.items()):
+                raise ValueError("Each prediction must match its target shape.")
+            loss = sum(F.mse_loss(out[k], y[idx]) for k, y in targets.items())
+            if not torch.isfinite(loss):
+                raise ValueError("Loss diverged. Try a lower learning rate.")
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            losses.append(float(loss.detach()))
+    elif adapter == "image":
         shape = inputs.get("images", {}).get("shape", [])
         if len(shape) != 4 or shape[1] != 3 or shape[2] != shape[3] or not 8 <= shape[2] <= 256:
             raise ValueError("The image trainer expects an images input shaped [batch, 3, size, size].")
@@ -354,7 +381,11 @@ def _train(request, model, inputs, graph, fingerprint):
         seq_len = int(inputs[in_name]["shape"][1])
         feat_dim = int(inputs[in_name]["shape"][2])
         out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {})), "prediction")
-        xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
+        if request.get("dataset"):
+            from telos.blueprint_media import series
+            xs, ys = series(request["dataset"], seq_len, feat_dim)
+        else:
+            xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps):
@@ -580,11 +611,25 @@ def _sample(request, model, inputs, graph, fingerprint):
                 "tensors": describe(out),
             }
 
+        if adapter in {"audio", "video", "paired"}:
+            xs, targets, rate = _paired_data(adapter, request, inputs, graph)
+            out = model(**{k: x[:1] for k, x in xs.items()})
+            pred = out[next(iter(targets))][0]
+            if adapter == "video":
+                return _save_png(torch.cat(pred.unbind(1), dim=-1), checkpoint.parent)
+            if adapter == "audio":
+                return {"kind": "audio", "rate": rate, "samples": pred.flatten().clamp(-1, 1).tolist()}
+            return {"kind": "numeric", "values": pred.flatten()[:64].tolist(), "tensors": describe(out)}
         if adapter == "sequence":
             in_name = "sequence" if "sequence" in inputs else next(iter(inputs))
             test_len = int(request.get("test_length") or (int(inputs[in_name]["shape"][1]) + 6))
             feat_dim = int(inputs[in_name]["shape"][2])
-            xs, _, _ = _make_sequences(1, test_len, feat_dim, seed=99)
+            if request.get("dataset"):
+                from telos.blueprint_media import series
+                test_len = inputs[in_name]["shape"][1]
+                xs = series(request["dataset"], test_len, feat_dim)[1][-1:]
+            else:
+                xs, _, _ = _make_sequences(1, test_len, feat_dim, seed=99)
             out = model(**{in_name: xs})
             out_key = inf_cfg.get("output") or "prediction"
             return {
