@@ -480,6 +480,36 @@ def examples():
     }
 
 
+def workspace_datasets():
+    """Bound discovery to the project's data folders and one level of children."""
+    from pathlib import Path
+    from itertools import islice
+
+    types = {".wav": ["audio"], ".gif": ["video"], ".txt": ["text"],
+             ".csv": ["tabular", "sequence"], ".npz": ["paired"]}
+    found = {}
+    def visit(folder, depth):
+        if folder.is_symlink() or not folder.is_dir():
+            return
+        try:
+            for entry in islice(folder.iterdir(), 512):
+                if entry.is_symlink() or entry.name.startswith("."):
+                    continue
+                if depth and entry.is_dir():
+                    visit(entry, depth - 1)
+                elif entry.is_file():
+                    ext = entry.suffix.lower()
+                    if ext in {".png", ".jpeg", ".jpg", ".webp"}:
+                        found.setdefault("image", set()).add(str(folder.absolute()))
+                    for kind in types.get(ext, []):
+                        found.setdefault(kind, set()).add(str(entry.absolute()))
+        except OSError:
+            return
+    for name in ("data", "datasets"):
+        visit(Path(name), 1)
+    return {key: sorted(paths)[:80] for key, paths in found.items()}
+
+
 def studio_schema():
     from telos.desktop_tools import TOOLS
 
@@ -496,6 +526,7 @@ def studio_schema():
             for key, op in OPERATORS.items()
         },
         "examples": examples(),
+        "datasets": workspace_datasets(),
         "tools": TOOLS,
     }
 

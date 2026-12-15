@@ -148,3 +148,21 @@ def test_file_backed_graphs(tmp_path, monkeypatch, key, kind):
     trained = run(dict(request, action="train", steps=2))
     result = run(dict(request, action="sample", checkpoint=trained["checkpoint"]))
     assert result["kind"] == kind
+
+
+def test_workspace_datasets_and_audio_metrics(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "datasets" / "clips"
+    folder.mkdir(parents=True)
+    (folder / "tone.wav").touch()
+    (folder / "frame.png").touch()
+    (tmp_path / "private.wav").touch()
+    assert studio_schema()["datasets"] == {"audio": [str(folder / "tone.wav")], "image": [str(folder)]}
+    source = json.dumps(examples()["audio"])
+    train = run(dict(action="train", source=source, steps=45))
+    assert train["trainable"] > 0 and train["updates_per_second"] > 0
+    assert train["checkpoint_bytes"] == Path(train["checkpoint"]).stat().st_size
+    assert train["loss_history"][-1] == round(train["last_loss"], 5)
+    result = run(dict(action="sample", source=source, checkpoint=train["checkpoint"]))
+    assert len(result["samples"]) == len(result["noisy"]) == 4096
+    assert result["input_mse"] > 0 and result["output_mse"] >= 0

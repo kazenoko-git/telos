@@ -7,6 +7,7 @@ import json
 import math
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import torch
@@ -139,8 +140,8 @@ def _detect_adapter(request, inputs, graph):
 def _downsample(values, limit=40):
     if len(values) <= limit:
         return [round(v, 5) for v in values]
-    step = len(values) / limit
-    return [round(values[min(len(values) - 1, int(i * step))], 5) for i in range(limit)]
+    step = (len(values) - 1) / (limit - 1)
+    return [round(values[min(len(values) - 1, round(i * step))], 5) for i in range(limit)]
 
 
 def _load_tabular(folder, feat_dim, num_classes=4):
@@ -277,6 +278,7 @@ def _train(request, model, inputs, graph, fingerprint):
     routing_utilization = None
     sample_count = 0
     model.train()
+    started = time.perf_counter()
 
     if adapter in {"audio", "video", "paired"}:
         xs, targets, _ = _paired_data(adapter, request, inputs, graph)
@@ -487,6 +489,7 @@ def _train(request, model, inputs, graph, fingerprint):
     else:
         raise ValueError(f"Unsupported training adapter {adapter!r}.")
 
+    elapsed = time.perf_counter() - started
     output_dir = Path(tempfile.mkdtemp(prefix="blueprint-", dir=Path.cwd()))
     checkpoint = output_dir / "weights.pt"
     torch.save(
@@ -508,6 +511,13 @@ def _train(request, model, inputs, graph, fingerprint):
         "initial_loss": sum(losses[:10]) / len(losses[:10]),
         "final_loss": sum(losses[-10:]) / len(losses[-10:]),
         "loss_history": _downsample(losses),
+        "elapsed_seconds": elapsed,
+        "updates_per_second": steps / elapsed,
+        "trainable": sum(p.numel() for p in model.parameters() if p.requires_grad),
+        "checkpoint_bytes": checkpoint.stat().st_size,
+        "best_loss": min(losses),
+        "best_step": losses.index(min(losses)) + 1,
+        "last_loss": losses[-1],
         "metrics": metrics,
     }
     if param_ownership:
@@ -618,7 +628,15 @@ def _sample(request, model, inputs, graph, fingerprint):
             if adapter == "video":
                 return _save_png(torch.cat(pred.unbind(1), dim=-1), checkpoint.parent)
             if adapter == "audio":
-                return {"kind": "audio", "rate": rate, "samples": pred.flatten().clamp(-1, 1).tolist()}
+                noisy = next(iter(xs.values()))[0]
+                clean = next(iter(targets.values()))[0]
+                return {
+                    "kind": "audio", "rate": rate,
+                    "samples": pred.flatten().clamp(-1, 1).tolist(),
+                    "noisy": noisy.flatten().clamp(-1, 1).tolist(),
+                    "input_mse": float(F.mse_loss(noisy, clean)),
+                    "output_mse": float(F.mse_loss(pred, clean)),
+                }
             return {"kind": "numeric", "values": pred.flatten()[:64].tolist(), "tensors": describe(out)}
         if adapter == "sequence":
             in_name = "sequence" if "sequence" in inputs else next(iter(inputs))
