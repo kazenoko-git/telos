@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="interface.css">
   <script src="interface.js" defer></script>
   <script src="appearance.js" defer></script>
+  <script src="learn.js" defer></script>
   <script src="blocks.js" defer></script>
   <script src="studio.js" defer></script>
   <script src="blueprint-runner.js" defer></script>
@@ -89,6 +90,7 @@
         <button id="archive-copy" hidden>Copy</button>
         <button id="archive-delete" hidden>Delete</button>
       </div>
+      <button id="first-project" title="Open a guided project in a new tab">Build your first model →</button>
       <div id="archive-confirm" hidden>
         <p id="archive-question"></p>
         <button id="archive-cancel">Cancel</button>
@@ -102,7 +104,7 @@
         </div>
       </div>
       <select id="block-category" aria-label="Block category"><option value="">All blocks</option></select>
-      <input id="filter" type="search" placeholder="Find an operator" aria-label="Find an operator">
+      <input id="filter" type="search" placeholder="Find a block or describe a task" aria-label="Find a block or describe a task">
       <div id="operators"></div>
     </aside>
     <section class="workbench" aria-label="Architecture workspace">
@@ -146,6 +148,7 @@
           <div class="dataset-meta"><small id="dataset-hint"></small><button id="dataset-refresh" title="Rescan data and datasets folders" aria-label="Refresh workspace datasets">↻</button></div>
           <button id="blueprint-dataset-browse">Import…</button>
           <button id="blueprint-run-open" aria-expanded="false">Settings</button>
+          <label id="test-color" hidden>Try a color <input type="color" id="blueprint-color" value="#da6242"></label>
           <button id="blueprint-train" title="Train from scratch">Train</button>
           <button id="blueprint-sample" class="accent">▶ Run</button>
         </div>
@@ -157,6 +160,7 @@
             <option value="image_classifier">Image classifier (Shapes)</option>
             <option value="points">Point clouds · XYZ CSV</option>
             <option value="volume">3D volumes · NPY</option>
+            <option value="colors">Color classification</option>
             <option value="audio">Audio · WAV</option>
             <option value="video">Video · Animated GIF</option>
             <option value="paired">Paired tensors · NPZ</option>

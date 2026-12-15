@@ -76,6 +76,7 @@ function stackDrag(event, label, onDrop, moving) {
 function renderStack(g) {
   const stack = $("block-stack");
   stack.replaceChildren();
+  renderGuide(stack, g);
   function piece(id, category, label) {
     const row = element("section", "", "stack-piece");
     row.dataset.id = id;
@@ -116,7 +117,11 @@ function renderStack(g) {
 
   for (const [id, input] of Object.entries(g.inputs)) {
     const row = piece(id, "io", "Start with " + id);
-    row.append(element("span", input.shape?.join(" × ") || input.type));
+    const shape = input.shape?.join(" × ") || input.type;
+    const description = element("span", g.training?.adapter === "colors" && id === "color"
+      ? "Red · Green · Blue" : shape);
+    description.title = shape;
+    row.append(description);
   }
   for (const node of g.nodes) {
     const spec = catalog[node.op];
@@ -230,6 +235,7 @@ function renderStack(g) {
       }, node);
     }
   }
+  if (!g.nodes.length && !Object.keys(g.outputs).length) return;
   const outputs = piece("$outputs", "io", "Return");
   for (const name of Object.keys(g.outputs)) socket(outputs, "$outputs", name, name);
   if (!Object.keys(g.outputs).length) outputs.append(element("span", "Pick a block to start"));

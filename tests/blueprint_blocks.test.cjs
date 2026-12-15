@@ -36,3 +36,22 @@ test("channel changes pass through activations and stop at a convolution", () =>
   assert.equal(graph.nodes[1].params.out_channels,1);
   assert.equal(graph.nodes[2].params.in_channels,8);
 });
+
+test("color guide follows the current blocks, including undo and a direct classifier", () => {
+  const guide = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../desktop/public/learn.js"), "utf8"), guide);
+  const graph = {nodes: []};
+  const next = () => guide.colorStep(graph);
+  assert.equal(next().width, 12);
+  graph.nodes.push({op:"linear", params:{out_features:12}});
+  assert.equal(next().op, "relu");
+  graph.nodes.push({op:"relu", params:{}});
+  assert.equal(next().width, 3);
+  const scores = {op:"linear", params:{out_features:3}};
+  graph.nodes.push(scores);
+  assert.equal(next(), null);
+  graph.nodes.pop();
+  assert.equal(next().op, "linear");
+  graph.nodes = [scores];
+  assert.equal(next(), null);
+});

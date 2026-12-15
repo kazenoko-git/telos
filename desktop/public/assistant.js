@@ -19,7 +19,7 @@ function assistantTarget() {
   }
   const context = { view: activeView, tool, fields, status: state?.run?.status };
   if (activeView === "Blueprints" && graph) {
-    context.operators = graph.nodes.map(n => n.op).slice(0, 80);
+    context.operators = activeGraph().nodes.map(n => n.op).slice(0, 80);
     context.parameters = lastReport?.parameters;
   }
   if (["Accounts", "Endpoints"].includes(activeView)) context.connected = Boolean(hostingSession);
@@ -306,6 +306,7 @@ function conversationView(owner, provider, model) {
   hint.append(uiIcon("spark"), element("h3", training ? "Plan your run" : "Explore this tab"));
   const examples = training
     ? ["Check my training settings", "How should I choose a batch size?", "Investigate a loss spike"]
+    : owner.context.view === "Blueprints" ? ["Walk me through these blocks", "Which block should I add next?", "Explain training loss in simple terms"]
     : ["Explain these settings", "What should I check first?"];
   for (const example of examples) {
     const item = button(example, () => { input.value = example; input.focus(); });
@@ -387,6 +388,7 @@ function assistantPanel() {
       previousRoute = route;
       picker.render();
     }
+    const question = blockQuestions.get(target.tab);
     if (!id) {
       const prompt = element("div", "", "ask-setup-prompt");
       prompt.append(
@@ -395,11 +397,17 @@ function assistantPanel() {
           ? `Click "Load models" above to connect ${picker.provider.value}.`
           : `Enter a model ID${assistantKeys.has(picker.provider.value) ? "" : " and session API key"} above to start asking about ${activeView}.`)
       );
+      if (question) prompt.append(element("p", question));
       body.replaceChildren(prompt);
       return;
     }
     if (!views.has(route)) views.set(route, conversationView(target, picker.provider.value, id));
     const root = views.get(route);
+    if (question) {
+      const input = root.querySelector("textarea");
+      if (!input.value.trim()) input.value = question;
+      blockQuestions.delete(target.tab);
+    }
     if (body.firstChild !== root) body.replaceChildren(root);
   };
   return panel;

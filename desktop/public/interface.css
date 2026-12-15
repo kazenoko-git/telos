@@ -350,3 +350,18 @@
 }
 .workbench:has(#block-stack:not([hidden])) .status { padding-left: 108px; }
 .stack-piece[data-category="control"] .stack-action { padding-inline: 6px; }
+
+#first-project, .guide-ask {
+  font-size: 12px; color: var(--accent); background: transparent; border: none; padding: 6px 0;
+}
+#first-project { width: 100%; text-align: left; margin-top: 4px; }
+.block-guide { max-width: 520px; margin: 0 auto 18px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.block-guide h2 { font: 400 22px/1.2 var(--serif); margin: 0; }
+.block-guide p { color: var(--muted); line-height: 1.5; margin: 7px 0 10px; }
+.block-guide button { font-size: 12px; margin-right: 14px; }
+#test-color { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+#test-color input { width: 42px; height: 26px; padding: 1px; cursor: pointer; }
+#test-color { white-space: nowrap; gap: 4px; }
+#blueprint-dock #blueprint-image:has(.preview-bars) { justify-items: stretch; }
+#blueprint-dock #blueprint-preview-output:has(.preview-bars) { width: 100%; justify-self: stretch; }
+#blueprint-dock .preview-bar-row { grid-template-columns: 58px minmax(36px, 1fr) 34px; }

@@ -21,7 +21,7 @@ $("blueprint-run-open").onclick = () => toggleSettings($("run-settings").hidden)
 
 let workspaceDatasets = {};
 const datasets = {
-  points: "Sphere clouds", volume: "Voxel spheres", image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
+  colors: "768 practice colors", points: "Sphere clouds", volume: "Voxel spheres", image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
   graph: "Graphs", sequence_classifier: "Sequences", tabular: "Sample table",
   multimodal: "Image + text", adversarial: "Synthetic", audio: "Sine wave", video: "Moving squares",
   paired: "Choose NPZ", auto: "Automatic",
@@ -81,6 +81,11 @@ $("blueprint-image-copy").onclick = async () => {
   }
 };
 
+$("blueprint-color").oninput = () => {
+  clearBlueprintPreview();
+  blueprintRunStatus.textContent = "Press Run to test this color.";
+};
+
 function clearBlueprintPreview() {
   $("output-details").replaceChildren();
   if ($("blueprint-training-result").hidden) {
@@ -125,13 +130,14 @@ function renderTensorsSummary(tensors) {
 function syncAdapterUI() {
   const adapter = $("blueprint-adapter").value;
   populateDatasets();
+  $("test-color").hidden = adapter !== "colors";
   const isText = adapter === "text";
   $("blueprint-prompt-label").hidden = !isText;
   $("blueprint-prompt").hidden = !isText;
 }
 $("blueprint-adapter").addEventListener("change", syncAdapterUI);
 
-const runFields = ["adapter", "optimizer", "updates", "lr", "batch", "dataset", "checkpoint", "prompt", "sampler"];
+const runFields = ["adapter", "optimizer", "updates", "lr", "batch", "dataset", "checkpoint", "prompt", "sampler", "color"];
 function captureRunSettings() {
   return Object.fromEntries(runFields.map(key => [key, $("blueprint-" + key).value]));
 }
@@ -163,13 +169,16 @@ function syncBlueprintRun(saved) {
   if (saved) {
     populateDatasets(saved.dataset, false);
     for (const key of runFields) {
-      if (key === "checkpoint" && !saved.checkpoint) continue;
+      if (saved[key] == null || (key === "checkpoint" && !saved.checkpoint)) continue;
       $("blueprint-" + key).value = saved[key];
     }
     refreshSelect($("blueprint-optimizer"));
     refreshSelect($("blueprint-dataset"));
     $("blueprint-dataset").onchange();
-  } else $("blueprint-prompt").value = "";
+  } else {
+    $("blueprint-prompt").value = "";
+    $("blueprint-color").value = $("blueprint-color").defaultValue;
+  }
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
   toggleSettings(false);
@@ -242,6 +251,16 @@ async function runBlueprintAction(action) {
   const version = runVersion;
   try {
     const { source, python } = visibleSource();
+    if (!python && graph.training?.adapter === "colors" && blocksMode && !jsonEdited) {
+      if (!graph.nodes.length || !Object.keys(graph.outputs).length) {
+        blueprintRunStatus.textContent = "Connect a block to Return before training.";
+        return;
+      }
+      if (action === "sample" && !$("blueprint-checkpoint").value.trim()) {
+        blueprintRunStatus.textContent = "Press Train first so your model can learn from the practice colors.";
+        return;
+      }
+    }
     if (action === "train" && !$("blueprint-updates").reportValidity()) return;
     if (action === "sample" && !$("blueprint-checkpoint").value.trim()) {
       blueprintRunStatus.textContent = "Train a model or choose its checkpoint first.";
@@ -272,6 +291,7 @@ async function runBlueprintAction(action) {
         checkpoint: $("blueprint-checkpoint").value.trim(),
         sampler_node: $("blueprint-sampler").value.trim(),
         prompt: $("blueprint-prompt").value,
+        color: $("blueprint-color").value,
       },
     });
 
@@ -284,6 +304,7 @@ async function runBlueprintAction(action) {
     if (action === "train") {
       $("blueprint-checkpoint").value = result.checkpoint;
       renderTraining(result);
+      if (result.adapter === "colors") renderGraph();
       const out = $("training-details");
       if (result.routing_utilization) {
         out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
@@ -320,7 +341,14 @@ async function runBlueprintAction(action) {
     }
 
     out.replaceChildren();
-    if (["points","volume"].includes(result.kind)) {
+    if (result.kind === "color") {
+      const names = ["Red","Green","Blue"];
+      const high = Math.max(...result.channels);
+      const actual = names.filter((_,i) => result.channels[i] === high);
+      out.append(renderBarGroup("Model guess · " + names[result.predicted_class], names, result.probabilities),
+        element("span", "RGB · " + result.channels.join(" / ")),
+        element("strong", (actual.length > 1 ? "Tie · " : "Strongest · ") + actual.join(" and ")));
+    } else if (["points","volume"].includes(result.kind)) {
       renderGeometry(out, result);
     } else if (result.kind === "audio") {
       function play(samples) {

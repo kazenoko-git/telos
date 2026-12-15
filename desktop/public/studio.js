@@ -569,6 +569,8 @@ function renderInspector() {
   if (node) {
     const spec = Object.hasOwn(catalog, node.op) ? catalog[node.op] : undefined;
     body.append(element("h3", node.id));
+    if (blockHelp[node.op]) body.append(element("p", blockHelp[node.op]));
+    body.append(button("Ask Research", askAboutBlocks, "guide-ask"));
     if (["subgraph", "loop", "until", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
       body.append(button(`Open subgraph "${node.params.subgraph}" →`, () => openSubgraph(node.params.subgraph), "open-sub-btn"));
     }
@@ -877,7 +879,7 @@ function createNode(op, extra = {}) {
     const shape = current.inputs[origin]?.shape;
     const width = parent?.params.out_features ?? shape?.at(-1);
     const channels = parent?.params.out_channels ?? shape?.[1];
-    if (width && op === "linear") params.in_features = width;
+    if (width && op === "linear" && !extra.params?.in_features) params.in_features = width;
     if (channels && /^conv[123]d$/.test(op)) params.in_channels = channels;
     if (["loop", "until", "scan"].includes(op)) {
       const dims = shape || Object.values(current.inputs)[0]?.shape || [2, 8];
@@ -1018,7 +1020,7 @@ function renderLibrary() {
   for (const [key, spec] of Object.entries(catalog)) {
     const cat = spec.category || "layers";
     if ($("block-category").value && cat !== $("block-category").value) continue;
-    if (!`${key} ${spec.label} ${cat}`.toLowerCase().includes(query)) continue;
+    if (!`${key} ${spec.label} ${cat} ${blockHelp[key] || ""}`.toLowerCase().includes(query)) continue;
     if (!byCat.has(cat)) byCat.set(cat, []);
     byCat.get(cat).push([key, spec]);
   }
@@ -1028,6 +1030,7 @@ function renderLibrary() {
     nodes.push(element("div", categoryLabels[cat] || cat, "op-category"));
     for (const [key, spec] of group) {
       const item = button("", () => createNode(key), "operator");
+      item.title = blockHelp[key] || spec.label;
       draggableBlock(item, key);
       const symbol = element("span", opGlyphs[key] || "◇");
       symbol.setAttribute("aria-hidden", "true");
@@ -1346,7 +1349,10 @@ function installHandlers() {
     const key = event.target.value;
     setGraph(templates[key], key);
   });
+  $("first-project").onclick = () => { openBrowserTab("Blueprints"); startColorLesson(); };
   $("new").onclick = () => {
+    blocksMode = true;
+    showCode(false);
     setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
     if (!libraryPinned) setLibraryOpen(false);
   };
