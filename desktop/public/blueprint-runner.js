@@ -94,13 +94,18 @@ function syncAdapterUI() {
 }
 $("blueprint-adapter").addEventListener("change", syncAdapterUI);
 
-function syncBlueprintRun() {
+const runFields = ["adapter", "optimizer", "updates", "lr", "batch", "dataset", "checkpoint", "prompt", "sampler"];
+function captureRunSettings() {
+  return Object.fromEntries(runFields.map(key => [key, $("blueprint-" + key).value]));
+}
+
+function syncBlueprintRun(saved) {
   runVersion++;
   const blueprint = visibleSource();
   const graphSource = graph;
   const customNodes = graphSource.nodes.filter(node => node.op === "custom");
   const trainCfg = graphSource.training || {};
-  $("blueprint-adapter").value = trainCfg.adapter || "auto";
+  $("blueprint-adapter").value = saved?.adapter || trainCfg.adapter || "auto";
   $("blueprint-optimizer").value = trainCfg.optimizer || "adamw";
   $("blueprint-updates").value = trainCfg.steps || 120;
   $("blueprint-lr").value = trainCfg.lr || 0.001;
@@ -119,6 +124,13 @@ function syncBlueprintRun() {
   $("blueprint-run-options").open = false;
   $("blueprint-training-result").hidden = true;
   $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
+  if (saved) {
+    for (const key of runFields) {
+      if (key === "checkpoint" && !saved.checkpoint) continue;
+      $("blueprint-" + key).value = saved[key];
+    }
+    refreshSelect($("blueprint-optimizer"));
+  } else $("blueprint-prompt").value = "";
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
   toggleSettings(false);
@@ -143,6 +155,7 @@ async function runBlueprintAction(action) {
   blueprintBusy = true;
   const buttons = [$("blueprint-train"), $("blueprint-sample")];
   for (const btn of buttons) btn.disabled = true;
+  if (action === "train") $("blueprint-training-result").hidden = true;
   clearBlueprintPreview();
   const version = runVersion;
   try {

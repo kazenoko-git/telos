@@ -40,7 +40,7 @@ function stackDrag(event, label, onDrop, moving) {
     const bounds = view.getBoundingClientRect();
     if (e.clientY > bounds.bottom - 40) view.scrollTop += 14;
     if (e.clientY < bounds.top + 40) view.scrollTop -= 14;
-    target?.classList.remove("drop-here");
+    const previous = target;
     const hit = document.elementFromPoint(e.clientX,e.clientY);
     target = hit?.closest("[data-socket]");
     const row = hit?.closest(".stack-piece");
@@ -50,6 +50,7 @@ function stackDrag(event, label, onDrop, moving) {
     }
     if (target?.dataset.socket === moving?.id && moving) target = null;
     if (moving && hit?.closest("#operator-library")) target = $("operator-library");
+    previous?.classList.remove("drop-here");
     target?.classList.add("drop-here");
     ghost.textContent = target === $("operator-library") ? "Remove " + label :
       target ? label + " → " + target.dataset.socket : "Drop on an input";

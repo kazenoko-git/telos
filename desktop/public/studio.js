@@ -1109,7 +1109,7 @@ function captureBlueprintWorkspace() {
   cancelPendingPreview();
   const view = $("graph-view");
   return {
-    graph, selected, activeSubgraph, zoom,
+    graph, selected, activeSubgraph, zoom, runSettings: captureRunSettings(),
     scrollLeft: view?.scrollLeft ?? 0,
     scrollTop: view?.scrollTop ?? 0,
     libraryOpen, libraryPinned, inspectorOpen, inspectorPinned, blocksMode,
@@ -1148,7 +1148,7 @@ function restoreBlueprintWorkspace(saved) {
     if (view) view.scrollTo(saved.scrollLeft ?? 0, saved.scrollTop ?? 0);
   }
   status(saved?.status ?? "Ready", saved?.failed);
-  syncBlueprintRun();
+  syncBlueprintRun(saved?.runSettings);
 }
 
 function visibleSource() {
