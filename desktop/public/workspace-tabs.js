@@ -238,7 +238,55 @@ function renameBrowserTab(tab) {
   $("tab-name").select();
 }
 
+function installTabScrolling() {
+  const strip = $("workspace-tabs");
+  function arrow(direction, label) {
+    const control = button("", () => {
+      const edge = strip.getBoundingClientRect();
+      const tabs = Array.from(strip.children);
+      const next = direction < 0
+        ? tabs.reverse().find(item => item.getBoundingClientRect().left < edge.left - 1)
+        : tabs.find(item => item.getBoundingClientRect().right > edge.right + 1);
+      if (next) next.scrollIntoView({ block: "nearest", inline: "nearest" });
+      else strip.scrollLeft = direction < 0 ? 0 : strip.scrollWidth;
+    }, "tab-menu");
+    control.title = label;
+    control.setAttribute("aria-label", label);
+    control.setAttribute("aria-controls", strip.id);
+    const icon = tabIcon(LAUNCHER);
+    icon.firstChild.setAttribute("d", direction < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7");
+    control.append(icon);
+    control.hidden = true;
+    return control;
+  }
+  const left = arrow(-1, "Show earlier tabs");
+  const right = arrow(1, "Show later tabs");
+  strip.before(left);
+  strip.after(right);
+  function updateEdges() {
+    left.disabled = strip.scrollLeft <= 1;
+    right.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+  }
+  function fit() {
+    // Measure without controls so they disappear as soon as all labels fit.
+    left.hidden = right.hidden = true;
+    if (strip.scrollWidth > strip.clientWidth + 1) left.hidden = right.hidden = false;
+    strip.querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    updateEdges();
+  }
+  new ResizeObserver(fit).observe(strip.parentElement);
+  new MutationObserver(fit).observe(strip, {childList: true});
+  strip.addEventListener("scroll", updateEdges, {passive: true});
+  strip.addEventListener("wheel", event => {
+    if (left.hidden || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
+    strip.scrollLeft += unit * event.deltaY;
+  }, {passive: false});
+}
+
 function installBrowserTabs() {
+  installTabScrolling();
   let saved;
   try { saved = JSON.parse(localStorage.getItem(TAB_STORAGE)); } catch {}
   if (Array.isArray(saved?.browserTabs)) {
@@ -297,6 +345,14 @@ function installBrowserTabs() {
       return;
     }
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    if (!event.shiftKey && /^[1-9]$/.test(event.key)) {
+      const target = event.key === "9" ? browserTabs.at(-1) : browserTabs[Number(event.key) - 1];
+      if (target) {
+        event.preventDefault();
+        selectBrowserTab(target.id, true);
+      }
+      return;
+    }
     if (event.key.toLowerCase() === "t") {
       event.preventDefault();
       if (event.shiftKey) reopenBrowserTab();
