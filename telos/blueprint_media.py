@@ -77,3 +77,38 @@ def paired(path, inputs, outputs):
     if not ys or len({len(x) for x in (*xs.values(), *ys.values())}) != 1 or not len(next(iter(xs.values()))):
         raise ValueError("Supply matching nonempty input and target_<output> arrays.")
     return xs, ys
+
+
+def geometry(kind, shape, path):
+    if kind == "points":
+        if len(shape) != 3 or shape[2] != 3:
+            raise ValueError("Use point clouds shaped [batch, points, 3].")
+        if path:
+            data = np.loadtxt(path, delimiter=",", dtype=np.float32, ndmin=2, max_rows=128*shape[1])
+            if data.shape[1] != 3 or len(data) % shape[1]:
+                raise ValueError(f"Provide XYZ rows in groups of {shape[1]} without a header.")
+            clean = torch.from_numpy(data).reshape(-1, shape[1], 3)
+        else:
+            clean = torch.nn.functional.normalize(torch.randn(24, shape[1], 3), dim=-1)
+        clean = clean - clean.mean(1, keepdim=True)
+        clean = clean / clean.abs().amax((1, 2), keepdim=True).clamp_min(1e-6)
+    else:
+        if len(shape) != 5 or shape[1] != 1:
+            raise ValueError("Use volumes shaped [batch, 1, depth, height, width].")
+        if path:
+            data = np.load(path, allow_pickle=False, mmap_mode="r")
+            if data.ndim not in (3, 4) or list(data.shape[-3:]) != shape[2:]:
+                raise ValueError(f"Use NPY volumes with spatial dimensions {shape[2:]}.")
+            if data.ndim == 3:
+                data = data[None]
+            clean = torch.tensor(data[:64], dtype=torch.float32).unsqueeze(1)
+            clean = clean - clean.amin((2, 3, 4), keepdim=True)
+            clean = clean / clean.amax((2, 3, 4), keepdim=True).clamp_min(1e-6)
+        else:
+            axes = [torch.linspace(-1, 1, n) for n in shape[2:]]
+            grid = torch.stack(torch.meshgrid(*axes, indexing="ij"), dim=-1)
+            centers = torch.rand(16, 1, 1, 1, 3) * 0.6 - 0.3
+            clean = ((grid - centers).norm(dim=-1) < 0.5).float().unsqueeze(1)
+    if not clean.numel() or not torch.isfinite(clean).all():
+        raise ValueError("Choose nonempty, finite 3D data.")
+    return clean + torch.randn_like(clean) * 0.08, clean, None

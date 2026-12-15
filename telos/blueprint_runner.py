@@ -251,19 +251,20 @@ def _save_png(pixels, directory):
 
 
 def _paired_data(adapter, request, inputs, graph):
-    from telos.blueprint_media import windows, paired
+    from telos.blueprint_media import geometry, windows, paired
     if adapter == "paired":
         x, y = paired(request.get("dataset"), inputs, graph["outputs"])
         return x, y, None
     name = next(iter(inputs))
-    x, y, rate = windows(adapter, inputs[name]["shape"], request.get("dataset"))
+    loader = geometry if adapter in {"points", "volume"} else windows
+    x, y, rate = loader(adapter, inputs[name]["shape"], request.get("dataset"))
     key = (graph.get("inference") or {}).get("output") or next(iter(graph["outputs"]))
     return {name: x}, {key: y}, rate
 
 
 def _train(request, model, inputs, graph, fingerprint):
     adapter = _detect_adapter(request, inputs, graph)
-    if request.get("dataset") and adapter not in {"image", "text", "tabular", "audio", "video", "sequence", "paired"}:
+    if request.get("dataset") and adapter not in {"image", "text", "tabular", "points", "volume", "audio", "video", "sequence", "paired"}:
         raise ValueError(f"{adapter} currently supports only the built-in dataset.")
     train_cfg = graph.get("training") or {}
     steps = int(request.get("steps") or train_cfg.get("steps") or 60)
@@ -281,7 +282,7 @@ def _train(request, model, inputs, graph, fingerprint):
     model.train()
     started = time.perf_counter()
 
-    if adapter in {"audio", "video", "paired"}:
+    if adapter in {"points", "volume", "audio", "video", "paired"}:
         xs, targets, _ = _paired_data(adapter, request, inputs, graph)
         sample_count = len(next(iter(xs.values())))
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
@@ -622,10 +623,16 @@ def _sample(request, model, inputs, graph, fingerprint):
                 "tensors": describe(out),
             }
 
-        if adapter in {"audio", "video", "paired"}:
+        if adapter in {"points", "volume", "audio", "video", "paired"}:
             xs, targets, rate = _paired_data(adapter, request, inputs, graph)
             out = model(**{k: x[:1] for k, x in xs.items()})
             pred = out[next(iter(targets))][0]
+            if adapter == "points":
+                return {"kind": "points", "points": pred[:2048].tolist()}
+            if adapter == "volume":
+                if pred.numel() > 262144:
+                    raise ValueError("Preview supports up to 262144 voxels.")
+                return {"kind": "volume", "slices": pred[0].clamp(0, 1).mul(255).byte().tolist()}
             if adapter == "video":
                 return _save_png(torch.cat(pred.unbind(1), dim=-1), checkpoint.parent)
             if adapter == "audio":

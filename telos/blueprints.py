@@ -72,6 +72,8 @@ class Reduce(nn.Module):
         self.keepdim = bool(keepdim)
 
     def forward(self, x):
+        if self.op == "max":
+            return x.amax(dim=self.dim, keepdim=self.keepdim)
         if self.op == "mean":
             return x.mean(dim=self.dim, keepdim=self.keepdim)
         if self.op == "sum":

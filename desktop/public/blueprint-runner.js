@@ -21,7 +21,7 @@ $("blueprint-run-open").onclick = () => toggleSettings($("run-settings").hidden)
 
 let workspaceDatasets = {};
 const datasets = {
-  image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
+  points: "Sphere clouds", volume: "Voxel spheres", image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
   graph: "Graphs", sequence_classifier: "Sequences", tabular: "Sample table",
   multimodal: "Image + text", adversarial: "Synthetic", audio: "Sine wave", video: "Moving squares",
   paired: "Choose NPZ", auto: "Automatic",
@@ -59,8 +59,8 @@ function populateDatasets(path, remember = true) {
   if (path && ![...select.options].some(o => o.value === path)) select.add(new Option("Previous · " + path.split("/").at(-1), path));
   select.value = path || "";
   refreshSelect(select);
-  $("blueprint-dataset-browse").hidden = !["image","text","tabular","sequence","audio","video","paired"].includes(adapter);
-  select.title = {audio:"16-bit PCM WAV",video:"Animated GIF",sequence:"Numeric CSV",paired:"NPZ with input and target_<output> arrays"}[adapter] || "Dataset";
+  $("blueprint-dataset-browse").hidden = !["points","volume","image","text","tabular","sequence","audio","video","paired"].includes(adapter);
+  select.title = {points:"XYZ CSV · groups of 128",volume:"NPY · 16 × 16 × 16",audio:"16-bit PCM WAV",video:"Animated GIF",sequence:"Numeric CSV",paired:"NPZ with input and target_<output> arrays"}[adapter] || "Dataset";
   select.onchange = () => {
     const hint = $("dataset-hint");
     const types = {image:"PNG, JPEG or WebP folder",text:"Plain text file",tabular:"CSV with labels last"};
@@ -320,7 +320,9 @@ async function runBlueprintAction(action) {
     }
 
     out.replaceChildren();
-    if (result.kind === "audio") {
+    if (["points","volume"].includes(result.kind)) {
+      renderGeometry(out, result);
+    } else if (result.kind === "audio") {
       function play(samples) {
         const context = new AudioContext();
         const clip = context.createBuffer(1, result.samples.length, result.rate);
@@ -380,3 +382,41 @@ async function runBlueprintAction(action) {
 
 $("blueprint-train").onclick = () => runBlueprintAction("train");
 $("blueprint-sample").onclick = () => runBlueprintAction("sample");
+
+function renderGeometry(out, result) {
+  const canvas = element("canvas");
+  canvas.width = canvas.height = 320;
+  const ctx = canvas.getContext("2d");
+  const control = element("input");
+  control.type = "range";
+  control.min = 0;
+  control.max = result.points ? 360 : result.slices.length - 1;
+  control.value = result.points ? 0 : Math.floor(result.slices.length / 2);
+  control.setAttribute("aria-label", result.points ? "Rotate point cloud" : "Volume slice");
+  const title = element("strong");
+  out.append(title, canvas, control);
+  control.oninput = () => {
+    const i = control.valueAsNumber;
+    ctx.clearRect(0,0,320,320);
+    if (result.points) {
+      title.textContent = result.points.length + " points · " + i + "°";
+      const angle = i * Math.PI / 180;
+      ctx.fillStyle = getComputedStyle(out).getPropertyValue("--accent").trim();
+      for (const [x,y,z] of result.points) {
+        const px = x*Math.cos(angle) + z*Math.sin(angle);
+        ctx.beginPath();
+        ctx.arc(160+px*128,160-y*128,3,0,2*Math.PI);
+        ctx.fill();
+      }
+    } else {
+      title.textContent = "Slice " + (i+1) + " of " + result.slices.length;
+      const slice = result.slices[i];
+      const w = 320/slice[0].length, h = 320/slice.length;
+      slice.forEach((row,y) => row.forEach((v,x) => {
+        ctx.fillStyle = "rgb(" + [v,v,v].join(",") + ")";
+        ctx.fillRect(x*w,y*h,w,h);
+      }));
+    }
+  };
+  control.oninput();
+}

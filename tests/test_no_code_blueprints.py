@@ -226,3 +226,25 @@ def test_branch_only_executes_selected_body_and_requires_nested_trust():
         model(x=-x)
     with pytest.raises(ValueError, match="trusted"):
         run({"action": "train", "source": json.dumps(bp)})
+
+
+@pytest.mark.parametrize("key", ["points", "volume", "lstm", "gru", "rnn"])
+def test_spatial_and_recurrent_roundtrip(key, tmp_path, monkeypatch):
+    import numpy as np
+
+    monkeypatch.chdir(tmp_path)
+    request = {"source": json.dumps(examples()[key])}
+    if key == "points":
+        np.savetxt("cloud.csv", np.arange(384).reshape(128, 3), delimiter=",")
+        request["dataset"] = "cloud.csv"
+    if key == "volume":
+        np.save("voxels.npy", np.arange(4096).reshape(16, 16, 16))
+        request["dataset"] = "voxels.npy"
+    trained = run(dict(request, action="train", steps=2))
+    result = run(dict(request, action="sample", checkpoint=trained["checkpoint"]))
+    if key == "points":
+        assert np.shape(result["points"]) == (128, 3)
+    elif key == "volume":
+        assert np.shape(result["slices"]) == (16, 16, 16)
+    else:
+        assert len(result["values"]) == 8

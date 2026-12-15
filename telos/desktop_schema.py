@@ -21,6 +21,10 @@ OPERATORS = {
             "in_channels": channels, "out_channels": 8, "kernel_size": 3, "stride": 1, "padding": 1,
         }) for dim, channels in ((1, 1), (3, 3))
     },
+    "pool3d": Operator("Max pool 3D", "nn.MaxPool3d", {"kernel_size": 2}),
+    "up3d": Operator("Transpose convolution 3D", "nn.ConvTranspose3d",
+                     {"in_channels": 8, "out_channels": 8, "stride": 2, "kernel_size": 2}),
+    "amax": Operator("Global maximum", "Reduce", {"op": "max", "dim": 1, "keepdim": True}, category="math"),
     # Core neural layers
     "linear": Operator("Linear", "nn.Linear", {"in_features": 64, "out_features": 64}, ("input",), "layers", ("tensor",)),
     "conv2d": Operator("Convolution 2D", "nn.Conv2d", {
@@ -277,6 +281,35 @@ def examples():
             "outputs": {"prediction": "readout"},
             "training": {"adapter": "sequence", "steps": 60, "lr": 0.005},
         } for kind in ("lstm", "rnn", "gru")},
+        "points": {
+            "version": 1, "name": "Point cloud denoiser",
+            "inputs": {"points": {"shape": [2, 128, 3], "dtype": "float32"}},
+            "nodes": [
+                _node("embed", "linear", ["points"], in_features=3, out_features=32),
+                _node("local", "relu", ["embed"]),
+                _node("global_pool", "amax", ["local"], dim=1, keepdim=True),
+                _node("combined", "add", ["local", "global_pool"]),
+                _node("reconstruct", "linear", ["combined"], in_features=32, out_features=3),
+            ],
+            "outputs": {"prediction": "reconstruct"},
+            "training": {"adapter": "points", "steps": 100, "lr": 0.005},
+        },
+        "volume": {
+            "version": 1, "name": "3D U-Net denoiser",
+            "inputs": {"volume": {"shape": [2, 1, 16, 16, 16], "dtype": "float32"}},
+            "nodes": [
+                _node("encode", "conv3d", ["volume"], in_channels=1, out_channels=8),
+                _node("skip", "relu", ["encode"]),
+                _node("down", "pool3d", ["skip"], kernel_size=2),
+                _node("middle", "conv3d", ["down"], in_channels=8, out_channels=8),
+                _node("activate", "relu", ["middle"]),
+                _node("up", "up3d", ["activate"], in_channels=8, out_channels=8),
+                _node("join", "concat", ["skip", "up"], dim=1),
+                _node("decode", "conv3d", ["join"], in_channels=16, out_channels=1),
+            ],
+            "outputs": {"prediction": "decode"},
+            "training": {"adapter": "volume", "steps": 40, "batch_size": 2, "lr": 0.003},
+        },
         "audio": denoiser("audio", [2, 1, 4096], "conv1d"),
         "video": denoiser("video", [2, 3, 8, 24, 24], "conv3d"),
         "residual": {
@@ -509,7 +542,7 @@ def workspace_datasets():
     from itertools import islice
 
     types = {".wav": ["audio"], ".gif": ["video"], ".txt": ["text"],
-             ".csv": ["tabular", "sequence"], ".npz": ["paired"]}
+             ".csv": ["tabular", "sequence", "points"], ".npy": ["volume"], ".npz": ["paired"]}
     found = {}
     def visit(folder, depth):
         if folder.is_symlink() or not folder.is_dir():
