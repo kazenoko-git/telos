@@ -167,6 +167,26 @@ with the following command.
 npm install --prefix "$HOME/.local/share/telos/agents" --ignore-scripts --save-exact @agentclientprotocol/codex-acp@2.14.1
 ```
 
+## Build your first model
+
+In **Blueprints**, choose **Build your first model** to open Color detective
+in a new tab. The goal is to guess which channel in a color is strongest.
+Follow the prompts to add **Linear**, **ReLU**, then **Linear**. The first
+block mixes the red, green and blue values, the second keeps positive
+signals, and the last gives each channel a score.
+
+Press **Train** to practice on 768 built-in colors. Pick a color and press
+**Run**. Compare the model’s guess with the largest RGB value. Try two
+nearly equal channels and see how the scores change. **Ask Research**
+prepares a question about the selected block for you to review before sending.
+
+### Find a block by purpose
+
+Try searching for `shrink image`, `audio`, or `repeat`. Words can appear
+in any order. Hover over a block for a short explanation. Changing the
+category keeps your search. Press **Escape** in the search field to clear
+both filters, or choose **Show all blocks** when there are no matches.
+
 ## Blocks and control flow
 
 Choose **Loops & conditions** in the block library. Drag a block onto the
