@@ -18,6 +18,7 @@ const USER_OPS_STORAGE = "telos.user_subgraphs.v1";
 const sizes = { width: 210, height: 75 };
 
 const opGlyphs = {
+  until: "↻", compare: ">", lstm: "L", rnn: "R", conv1d: "1D", conv3d: "3D",
   linear: "Wx", gelu: "Φ", relu: "⌞", silu: "σx", tanh: "th", sigmoid: "S", softmax: "sm",
   layer_norm: "σ", rms_norm: "rn", group_norm: "gn", batch_norm2d: "bn",
   embedding: "E", positional_embedding: "PE",
@@ -46,7 +47,7 @@ const categoryLabels = {
   diffusion: "Diffusion",
   loss: "Losses",
   control: "Subgraphs & control",
-  custom: "Custom Python",
+
 };
 const categoryOrder = Object.keys(categoryLabels);
 const quickOpOrder = ["linear", "conv2d", "silu", "attention", "subgraph", "add"];
@@ -381,7 +382,7 @@ function renderGraph(fit = false) {
   const cards = [
     ...Object.entries(current.inputs).map(([id, input]) => [id, `Input · ${input.type || "tensor"}`, id, formatTensor(input), false]),
     ...current.nodes.map(node => {
-      const isSub = ["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph;
+      const isSub = ["subgraph", "loop", "until", "scan"].includes(node.op) && node.params?.subgraph;
       const typeLabel = isSub ? `${node.op} · ${node.params.subgraph}` : (catalog[node.op]?.label || node.op);
       const shape = !activeSubgraph && Object.hasOwn(lastReport?.nodes || {}, node.id)
         ? formatTensor(lastReport.nodes[node.id])
@@ -427,7 +428,7 @@ function renderGraph(fit = false) {
     item.style.top = `${y}px`;
     item.addEventListener("dblclick", () => {
       const node = current.nodes.find(n => n.id === id);
-      if (node && ["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
+      if (node && ["subgraph", "loop", "until", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
         openSubgraph(node.params.subgraph);
         return;
       }
@@ -560,7 +561,7 @@ function renderInspector() {
   if (node) {
     const spec = Object.hasOwn(catalog, node.op) ? catalog[node.op] : undefined;
     body.append(element("h3", node.id));
-    if (["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
+    if (["subgraph", "loop", "until", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
       body.append(button(`Open subgraph "${node.params.subgraph}" →`, () => openSubgraph(node.params.subgraph), "open-sub-btn"));
     }
     if (node.inputs.length) body.append(element("div", "Connections", "subhead"));
@@ -863,17 +864,38 @@ function createNode(op, extra = {}) {
   editGraph(() => {
     const spec = catalog[op];
     const params = { ...clone(spec.defaults), ...(extra.params || {}) };
-    const ports = extra.portCount ?? spec.ports.length;
+    let ports = extra.portCount ?? spec.ports.length;
     const shape = current.inputs[origin]?.shape;
     const width = parent?.params.out_features ?? shape?.at(-1);
     const channels = parent?.params.out_channels ?? shape?.[1];
     if (width && op === "linear") params.in_features = width;
     if (channels && /^conv[123]d$/.test(op)) params.in_channels = channels;
+    if (["loop", "until", "scan"].includes(op)) {
+      const dims = shape || Object.values(current.inputs)[0]?.shape || [2, 8];
+      graph.subgraphs ??= {};
+      params.subgraph = nextId(id + "_body", Object.keys(graph.subgraphs));
+      graph.subgraphs[params.subgraph] = controlBody(op, dims);
+      ports = 1;
+      if (op === "scan") params.state_dim = dims[2] || 1;
+      else Object.assign(params, {steps: op === "loop" ? 3 : 16, direction: "forward"});
+    }
+    if (["lstm", "gru", "rnn"].includes(op) && width) params.input_size = params.hidden_size = width;
     const block = { id, op, inputs: Array.from({ length: ports }, (_, i) => i ? "" : from), params };
+    if (op === "cond" && from) {
+      const test = nextId("positive", [...Object.keys(current.inputs), ...current.nodes.map(n => n.id)]);
+      const fallback = nextId("otherwise", [...Object.keys(current.inputs), ...current.nodes.map(n => n.id)]);
+      const at = current.nodes.findIndex(n => n.id === extra.socket);
+      current.nodes.splice(at < 0 ? current.nodes.length : at, 0,
+        {id:test, op:"compare", inputs:[from], params:{relation:"above", threshold:0}},
+        {id:fallback, op:"scale_shift", inputs:[from], params:{scale:0, shift:0}});
+      block.inputs = [test, from, fallback];
+    }
     const output = nodeOutputPorts(block)[0];
     const ref = output ? id + ":" + output : id;
     if (extra.socket) {
+      const condition = block.inputs[0];
       insertBlock(current, block, extra.socket, extra.index, ref);
+      if (op === "cond") block.inputs[0] = condition;
       selected = id;
       return;
     }
@@ -882,7 +904,7 @@ function createNode(op, extra = {}) {
       for (const n of current.nodes) n.inputs = n.inputs.map(input => input === from ? ref : input);
     }
     if (!Object.keys(current.outputs).length) current.outputs.prediction = ref;
-    else if (ports === 1) {
+    else if (ports === 1 || op === "cond") {
       for (const name of Object.keys(current.outputs)) {
         if (current.outputs[name] === from) current.outputs[name] = ref;
       }
@@ -969,6 +991,7 @@ function renderLibrary() {
   const byCat = new Map();
   for (const [key, spec] of Object.entries(catalog)) {
     const cat = spec.category || "layers";
+    if ($("block-category").value && cat !== $("block-category").value) continue;
     if (!`${key} ${spec.label} ${cat}`.toLowerCase().includes(query)) continue;
     if (!byCat.has(cat)) byCat.set(cat, []);
     byCat.get(cat).push([key, spec]);
@@ -1294,6 +1317,9 @@ function installHandlers() {
     setGraph({ version: 1, name: "Untitled architecture", inputs: { features: { shape: [2, 64], dtype: "float32" } }, nodes: [], outputs: {} });
     if (!libraryPinned) setLibraryOpen(false);
   };
+  for (const cat of categoryOrder) $("block-category").add(new Option(categoryLabels[cat], cat));
+  $("block-category").onchange = () => { $("filter").value = ""; renderLibrary(); };
+  enhanceSelect($("block-category"), { compact:true });
   $("filter").addEventListener("input", renderLibrary);
   $("add-input").onclick = () => {
     const current = activeGraph();

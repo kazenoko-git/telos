@@ -126,14 +126,30 @@ function renderStack(g) {
       ? Object.keys(graph.subgraphs[sub].inputs) : spec.ports;
     node.inputs.forEach((_, i) => socket(row, node.id, i, ports[i] || "input"));
     for (const [key, value] of Object.entries(node.params)) {
-      if (typeof value !== "number") continue;
+      const choices = {direction:["forward","reverse"], relation:["above","below","equal"]}[key];
+      if (choices) {
+        const label = element("label", key);
+        const field = element("select");
+        for (const option of choices) field.add(new Option(option,option));
+        field.value = value;
+        field.onchange = () => editGraph(() => { node.params[key] = field.value; }, true);
+        label.append(field);
+        row.append(label);
+        continue;
+      }
+      if (typeof value !== "number" || key === "max_steps") continue;
       const label = element("label", key.replaceAll("_", " "));
       const field = element("input");
       field.type = "number";
       field.step = "any";
+      if (key === "steps" && node.params.max_steps) {
+        field.min = 1;
+        field.max = node.params.max_steps;
+        field.step = 1;
+      }
       field.value = value;
       field.onchange = () => {
-        if (!Number.isFinite(field.valueAsNumber)) { field.value = value; return; }
+        if (!field.reportValidity() || !Number.isFinite(field.valueAsNumber)) { field.value = value; return; }
         editGraph(() => {
           node.params[key] = field.valueAsNumber;
           if (key === "out_channels" || key === "out_features") {
@@ -144,7 +160,11 @@ function renderStack(g) {
       label.append(field);
       row.append(label);
     }
-    if (sub) row.append(button("Open " + sub + " →", () => openSubgraph(sub), "stack-action"));
+    if (sub) {
+      const label = node.op === "subgraph" ? "Open " + sub : "Edit body";
+      row.append(button(label + " →", () => openSubgraph(sub), "stack-action"));
+      if (node.op === "until") row.append(element("small", "Stops when all conditions are true or the step limit is reached."));
+    }
     if (node.inputs.length === 1 && !nodeOutputPorts(node).length && node.inputs[0]) {
       row.classList.add("movable");
       row.onpointerdown = event => stackDrag(event, spec.label, target => {
@@ -252,4 +272,28 @@ function syncArchitectureActions() {
   $("archive-copy").hidden = !saved;
   $("archive-delete").hidden = !saved;
   $("archive-confirm").hidden = true;
+}
+
+// Build ordinary, editable subgraphs. Their output names are the runtime contract.
+function controlBody(op, shape) {
+  const tensor = dims => ({shape: dims, dtype:"float32"});
+  const node = (id, op, inputs, params = {}) => ({id, op, inputs, params});
+  if (op === "scan") {
+    const size = shape.slice(0,1).concat(shape.slice(2));
+    return {
+      inputs: {x:tensor(size), state:tensor(size)},
+      nodes: [node("combine", "add", ["state","x"]), node("update", "tanh", ["combine"])],
+      outputs: {state:"update", output:"update"},
+    };
+  }
+  const body = {
+    inputs: {state:tensor(shape), step:{shape:[shape[0]], dtype:"int64"}},
+    nodes: [node("update", "scale_shift", ["state"], {scale:0.9, shift:0})],
+    outputs: {state:"update"},
+  };
+  if (op === "until") {
+    body.nodes.push(node("stop", "compare", ["step"], {relation:"above", threshold:1}));
+    body.outputs.done = "stop";
+  }
+  return body;
 }

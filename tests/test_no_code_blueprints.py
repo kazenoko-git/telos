@@ -166,3 +166,39 @@ def test_workspace_datasets_and_audio_metrics(tmp_path, monkeypatch):
     result = run(dict(action="sample", source=source, checkpoint=train["checkpoint"]))
     assert len(result["samples"]) == len(result["noisy"]) == 4096
     assert result["input_mse"] > 0 and result["output_mse"] >= 0
+
+
+@pytest.mark.parametrize("op,expected", [("loop", 0.9**5), ("until", 0.9**3), ("scan", None)])
+def test_blocks_generated_control_bodies(op, expected):
+    import shutil
+    import subprocess
+
+    if not shutil.which("node"):
+        pytest.skip("Blocks requires Node for this bridge test")
+    script = (ROOT / "desktop/public/blocks.js").read_text()
+    shape = [2, 4, 3] if op == "scan" else [2, 3]
+    script += f'\nconsole.log(JSON.stringify(controlBody("{op}", {shape})))'
+    body = json.loads(subprocess.check_output(["node", "-e", script]))
+    params = {"state_dim": 3} if op == "scan" else {"steps": 5, "direction": "forward"}
+    bp = {"version": 1, "inputs": {"x": {"shape": shape, "dtype": "float32"}},
+          "nodes": [{"id": "run", "op": op, "inputs": ["x"], "params": {"subgraph": "body", **params}}],
+          "subgraphs": {"body": body}, "outputs": {"value": "run:state"}}
+    model = Architecture(bp)
+    x = torch.ones(shape, requires_grad=True)
+    y = model(x=x)["value"]
+    target = torch.zeros(2, 3)
+    if op == "scan":
+        for _ in range(4):
+            target = torch.tanh(target + 1)
+    else:
+        target.fill_(expected)
+    torch.testing.assert_close(y, target)
+    y.sum().backward()
+    assert x.grad.abs().sum() > 0
+
+
+def test_branch_respects_each_example():
+    from telos.blueprints import CondOp
+    x = torch.ones(2, 3)
+    out = CondOp()(torch.tensor([True, False]), x, -x)
+    torch.testing.assert_close(out, torch.stack([x[0], -x[1]]))

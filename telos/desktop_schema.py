@@ -88,6 +88,9 @@ OPERATORS = {
     "cross_attention": Operator("Cross-attention", "CrossAttention", {
         "embed_dim": 64, "num_heads": 4,
     }, ("query", "context"), "attention", ("tensor", "tensor")),
+    **{kind.lower(): Operator(kind, "nn." + kind, {
+        "input_size": 8, "hidden_size": 8, "batch_first": True, "num_layers": 1,
+    }, ("input",), "sequence", ("tensor",), ("0", "1")) for kind in ("LSTM", "RNN")},
     "gru": Operator("GRU", "nn.GRU", {
         "input_size": 64, "hidden_size": 64, "batch_first": True,
     }, ("input",), "sequence", ("tensor",), ("0", "1")),
@@ -124,12 +127,16 @@ OPERATORS = {
     "clip_contrastive_loss": Operator("Contrastive loss", "ClipContrastiveLoss", {"temperature": 0.07}, ("image_embed", "text_embed"), "loss", ("tensor", "tensor")),
 
     # Reusable subgraphs & control flow
+    "until": Operator("Repeat until", "LoopOp", {
+        "subgraph": "", "steps": 16, "direction": "forward", "max_steps": 256,
+    }, ("state",), "control", ("state",), ("state",)),
+    "compare": Operator("Compare", "Compare", {"relation": "above", "threshold": 0.0}, ("value",), "control"),
     "subgraph": Operator("Subgraph call", "SubgraphCall", {"subgraph": ""}, ("input",), "control", ("any",)),
-    "cond": Operator("Conditional branch", "CondOp", {}, ("condition", "if_true", "if_false"), "control", ("condition", "any", "any")),
-    "scan": Operator("Sequence scan", "ScanOp", {
+    "cond": Operator("If / else", "CondOp", {}, ("condition", "if_true", "if_false"), "control", ("condition", "any", "any")),
+    "scan": Operator("For each time step", "ScanOp", {
         "subgraph": "", "dim": 1, "state_dim": 32,
     }, ("sequence",), "control", ("tensor",), ("outputs", "state")),
-    "loop": Operator("Bounded loop", "LoopOp", {
+    "loop": Operator("Repeat", "LoopOp", {
         "subgraph": "", "steps": 64, "direction": "reverse", "max_steps": 256,
     }, ("state", "context"), "control", ("state", "any"), ("state",)),
 
@@ -254,6 +261,16 @@ def denoiser(kind, shape, op):
 
 def examples():
     return {
+        **{kind: {
+            "version": 1, "name": kind.upper() + " forecaster",
+            "inputs": {"sequence": {"shape": [2, 12, 8], "dtype": "float32"}},
+            "nodes": [
+                _node("memory", kind, ["sequence"], input_size=8, hidden_size=16, batch_first=True),
+                _node("readout", "linear", ["memory:0"], in_features=16, out_features=8),
+            ],
+            "outputs": {"prediction": "readout"},
+            "training": {"adapter": "sequence", "steps": 60, "lr": 0.005},
+        } for kind in ("lstm", "rnn", "gru")},
         "audio": denoiser("audio", [2, 1, 4096], "conv1d"),
         "video": denoiser("video", [2, 3, 8, 24, 24], "conv3d"),
         "residual": {

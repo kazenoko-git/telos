@@ -432,9 +432,24 @@ class ClipContrastiveLoss(nn.Module):
         return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))
 
 
+class Compare(nn.Module):
+    def __init__(self, relation="above", threshold=0):
+        super().__init__()
+        self.compare = {"above": torch.gt, "below": torch.lt, "equal": torch.eq}[relation]
+        self.threshold = threshold
+
+    def forward(self, value):
+        return self.compare(value, self.threshold)
+
+
 class CondOp(nn.Module):
     def forward(self, condition, if_true, if_false):
-        flag = bool(condition.reshape(-1)[0].item()) if isinstance(condition, torch.Tensor) else bool(condition)
+        if isinstance(condition, torch.Tensor) and condition.numel() > 1:
+            mask = condition.bool()
+            if mask.ndim == 1 and mask.shape[0] == if_true.shape[0]:
+                mask = mask.reshape(-1, *([1] * (if_true.ndim - 1)))
+            return torch.where(mask, if_true, if_false)
+        flag = bool(condition)
         return if_true if flag else if_false
 
 
@@ -478,13 +493,14 @@ class ScanOp(nn.Module):
 
 
 class LoopOp(nn.Module):
-    def __init__(self, subgraph_module, input_names, steps=64, direction="reverse", max_steps=256):
+    def __init__(self, subgraph_module, input_names, steps=64, direction="reverse", max_steps=256, until=False):
         super().__init__()
         self.subgraph = subgraph_module
         roles = ["state", "step", "context"][:len(input_names)]
         self.input_names = roles if set(input_names) == set(roles) else list(input_names)
         self.steps = int(steps)
         self.direction = str(direction)
+        self.until = until
         self.max_steps = int(max_steps)
         if self.steps < 1 or self.steps > self.max_steps:
             raise ValueError(f"Loop steps ({self.steps}) must be between 1 and max_steps ({self.max_steps})")
@@ -508,6 +524,12 @@ class LoopOp(nn.Module):
             if not isinstance(result, dict) or "state" not in result:
                 raise ValueError("Loop subgraph must return a 'state' output")
             state = result["state"]
+            if self.until:
+                done = result.get("done")
+                if not isinstance(done, torch.Tensor) or done.dtype != torch.bool or not done.numel():
+                    raise ValueError("Repeat until needs a boolean done output. Connect a Compare block.")
+                if done.all().item():
+                    break
         return {"state": state}
 
 
@@ -545,6 +567,7 @@ _CUSTOM_FACTORIES = {
     "KLDivergence": KLDivergence,
     "ClipContrastiveLoss": ClipContrastiveLoss,
     "CondOp": CondOp,
+    "Compare": Compare,
     "SubgraphCall": SubgraphCall,
     "ScanOp": ScanOp,
     "LoopOp": LoopOp,
@@ -720,7 +743,7 @@ class Architecture(nn.Module):
             references, params = row.get("inputs"), row.get("params", {})
             if not isinstance(references, list) or not isinstance(params, dict):
                 raise ValueError(f"{id}: invalid inputs or parameters for {op}")
-            if op not in {"custom", "subgraph", "loop"} and len(references) != len(OPERATORS[op].ports):
+            if op not in {"custom", "subgraph", "loop", "until"} and len(references) != len(OPERATORS[op].ports):
                 raise ValueError(f"{id}: invalid input count for {op}; expected {len(OPERATORS[op].ports)}")
             nodes[id] = (op, references, params, row)
 
@@ -804,7 +827,7 @@ class Architecture(nn.Module):
                         dim=options.get("dim", 1),
                         state_dim=options.get("state_dim", 32),
                     )
-                elif op == "loop":
+                elif op in {"loop", "until"}:
                     sub_name = options.get("subgraph")
                     if not sub_name or sub_name not in self._subgraphs_spec:
                         raise ValueError(f"{id}: unknown loop subgraph {sub_name!r}")
@@ -824,6 +847,7 @@ class Architecture(nn.Module):
                         steps=options.get("steps", 64),
                         direction=options.get("direction", "reverse"),
                         max_steps=options.get("max_steps", 256),
+                        until=op == "until",
                     )
                 else:
                     module = operator.factory(**options)
