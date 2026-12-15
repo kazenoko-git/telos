@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="interface.css">
   <script src="interface.js" defer></script>
   <script src="appearance.js" defer></script>
+  <script src="blocks.js" defer></script>
   <script src="studio.js" defer></script>
   <script src="blueprint-runner.js" defer></script>
   <script src="tools.js" defer></script>
@@ -96,7 +97,7 @@
     <section class="workbench" aria-label="Architecture workspace">
       <div class="document-head">
         <div class="doc-identity"><input id="name" aria-label="Architecture name"><p id="meta"></p></div>
-        <nav class="blueprint-tabs" aria-label="Blueprint view"><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
+        <nav class="blueprint-tabs" aria-label="Blueprint view"><button id="blocks-tab" class="tab">Blocks</button><button id="graph-tab" class="tab active" aria-pressed="true">Graph</button><button id="code-tab" class="tab" aria-pressed="false">Code</button></nav>
         <div class="utilities">
           <button id="preview" class="accent">Check graph</button>
           <button id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-panel" title="Toggle node inspector (I)">Inspector</button>
@@ -121,6 +122,7 @@
         <button id="subgraph-save-op" type="button">Save to My Operators</button>
       </div>
       <div id="graph-view" class="graph-view" tabindex="0" aria-label="Architecture graph">
+        <div id="block-stack"></div>
         <div id="board" class="board"><canvas id="wires" aria-hidden="true"></canvas><div id="nodes"></div></div>
       </div>
       <div id="code-view" class="code-view" hidden>

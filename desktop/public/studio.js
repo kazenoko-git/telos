@@ -5,6 +5,7 @@ let catalog, templates, graph, selected, lastReport;
 let activeSubgraph = null;
 let errorNodeId = null;
 let zoom = 1;
+let blocksMode = true;
 let generation = 0;
 let pickingSource;
 let pendingPreview;
@@ -357,6 +358,9 @@ function renderGraph(fit = false) {
   const current = activeGraph();
   if (!current || view.hidden || $("blueprints-view").hidden) return;
   syncSubgraphBar();
+  $("board").hidden = blocksMode;
+  $("block-stack").hidden = !blocksMode;
+  if (blocksMode) return renderStack(current);
   const placements = positions(current);
   const bounds = {
     width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 36)),
@@ -780,6 +784,10 @@ function nextId(prefix, occupied) {
 function draggableBlock(button, op) {
   button.dataset.category = catalog[op].category;
   button.onpointerdown = start => {
+    if (blocksMode) return stackDrag(start, catalog[op].label, target => {
+      if (!target.dataset.socket || !catalog[op].ports.length) return createNode(op);
+      createNode(op, { socket: target.dataset.socket, index: target.dataset.index });
+    });
     if (start.button !== 0) return;
     const ghost = element("div", catalog[op].label, "drag-block");
     let target;
@@ -846,10 +854,11 @@ function inlineControls(item, node, isSub) {
 function createNode(op, extra = {}) {
   const current = activeGraph();
   const id = nextId(extra.idPrefix || op, [...Object.keys(current.inputs), ...current.nodes.map(node => node.id)]);
-  const origin = extra.from || (selected && selected !== "$outputs" ? selected : current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || "");
+  const sourceRef = extra.socket ? blockSlot(current, extra.socket, extra.index).value : "";
+  const origin = sourceRef.split(":")[0] || extra.from || (selected && selected !== "$outputs" ? selected : current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || "");
   const parent = current.nodes.find(n => n.id === origin);
   const port = parent && nodeOutputPorts(parent)[0];
-  const from = port ? origin + ":" + port : origin;
+  const from = sourceRef || (port ? origin + ":" + port : origin);
   editGraph(() => {
     const spec = catalog[op];
     const params = { ...clone(spec.defaults), ...(extra.params || {}) };
@@ -862,6 +871,11 @@ function createNode(op, extra = {}) {
     const block = { id, op, inputs: Array.from({ length: ports }, (_, i) => i ? "" : from), params };
     const output = nodeOutputPorts(block)[0];
     const ref = output ? id + ":" + output : id;
+    if (extra.socket) {
+      insertBlock(current, block, extra.socket, extra.index, ref);
+      selected = id;
+      return;
+    }
     const insert = extra.from && ports === 1 && !output;
     if (insert) {
       for (const n of current.nodes) n.inputs = n.inputs.map(input => input === from ? ref : input);
@@ -1043,9 +1057,11 @@ function showCode(show) {
   $("fit").hidden = show;
   $("zoom-actual").hidden = show;
   historyControls.hidden = show;
-  $("graph-tab").classList.toggle("active", !show);
+  $("blocks-tab").classList.toggle("active", !show && blocksMode);
+  $("blocks-tab").setAttribute("aria-pressed", String(!show && blocksMode));
+  $("graph-tab").classList.toggle("active", !show && !blocksMode);
   $("code-tab").classList.toggle("active", show);
-  $("graph-tab").setAttribute("aria-pressed", String(!show));
+  $("graph-tab").setAttribute("aria-pressed", String(!show && !blocksMode));
   $("code-tab").setAttribute("aria-pressed", String(show));
   if (!show) renderGraph();
 }
@@ -1096,7 +1112,7 @@ function captureBlueprintWorkspace() {
     graph, selected, activeSubgraph, zoom,
     scrollLeft: view?.scrollLeft ?? 0,
     scrollTop: view?.scrollTop ?? 0,
-    libraryOpen, libraryPinned, inspectorOpen, inspectorPinned,
+    libraryOpen, libraryPinned, inspectorOpen, inspectorPinned, blocksMode,
     report: lastReport, language, drafts: { ...drafts },
     jsonEdited,
     undoHistory, redoHistory, code: !$("code-view").hidden, templateKey,
@@ -1109,6 +1125,7 @@ function restoreBlueprintWorkspace(saved) {
   activeSubgraph = saved?.activeSubgraph ?? null;
   selected = saved ? saved.selected : graph.nodes[0]?.id;
   zoom = saved?.zoom ?? 1;
+  blocksMode = saved?.blocksMode ?? true;
   libraryOpen = saved?.libraryOpen ?? (availableBlueprintWidth() >= 850);
   libraryPinned = saved?.libraryPinned ?? true;
   inspectorOpen = saved?.inspectorOpen ?? false;
@@ -1290,7 +1307,8 @@ function installHandlers() {
   $("fit").onclick = () => { toggleBlueprintMenu(false); renderGraph(true); };
   $("zoom-actual").onclick = () => { toggleBlueprintMenu(false); setZoom(1); };
   $("code-tab").onclick = () => { if ($("code-view").hidden) showCode(true); };
-  $("graph-tab").onclick = () => showCode(false);
+  $("blocks-tab").onclick = () => { blocksMode = true; showCode(false); };
+  $("graph-tab").onclick = () => { blocksMode = false; showCode(false); };
   $("language").addEventListener("change", event => showLanguage(event.target.value));
   $("source").addEventListener("input", event => {
     drafts[language] = event.target.value;
