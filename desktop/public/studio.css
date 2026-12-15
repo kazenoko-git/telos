@@ -1537,3 +1537,173 @@ dialog::backdrop { background: #0a102348; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   No-Code Blueprint IDE Extensions (Subgraphs, Categories, Weights, Run Dialog)
+   ========================================================================== */
+.library-head-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.library-head button { white-space: nowrap; }
+.op-category {
+  margin: 10px 4px 3px;
+  font: 600 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--muted);
+}
+.op-category:first-child { margin-top: 2px; }
+
+.workbench:has(#subgraph-bar:not([hidden])) {
+  grid-template-rows: auto 36px minmax(0, 1fr) 32px;
+}
+.subgraph-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--tint);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.subgraph-bar button { padding: 3px 9px; font-size: 11px; height: 24px; }
+#subgraph-crumb { font-family: var(--mono); font-weight: 600; color: var(--accent-dark); margin-right: auto; }
+
+.node.is-subgraph { border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); }
+.node.has-error {
+  border-color: var(--danger);
+  background: var(--error-bg);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.port-type-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--strip);
+  color: var(--muted);
+  font: 550 9.5px var(--mono);
+  text-transform: lowercase;
+}
+.advanced-node-fields {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.advanced-node-fields summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.inspector .check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--ink);
+}
+.inspector .check-row input[type="checkbox"] { width: auto; height: auto; margin: 0; }
+.inspector .open-sub-btn { width: 100%; margin: 6px 0 4px; font-size: 12px; }
+
+/* Blueprint Train & Run Dialog */
+#blueprint-run-dialog { width: min(760px, 94vw); padding: 20px 22px; }
+.blueprint-run-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.blueprint-run-heading h2 { margin: 0; font: 400 24px/1.15 var(--serif); }
+.blueprint-run-heading button { border: 0; background: transparent; font-size: 20px; color: var(--muted); padding: 2px 6px; }
+.blueprint-run-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(240px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.blueprint-run-settings { display: grid; gap: 8px; }
+.blueprint-run-settings label { font-size: 12px; font-weight: 550; color: var(--muted); display: block; margin-bottom: 3px; }
+.blueprint-run-settings input:not([type="checkbox"]) {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  background: var(--bg);
+  font-size: 12px;
+}
+.blueprint-path { display: flex; gap: 6px; }
+.blueprint-path button { height: 32px; padding: 0 10px; font-size: 12px; flex-shrink: 0; }
+.blueprint-run-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+#blueprint-run-options {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#blueprint-run-options summary { cursor: pointer; font-size: 12px; font-weight: 550; color: var(--muted); margin-bottom: 8px; }
+#blueprint-trust-label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink); margin-top: 4px; }
+
+#blueprint-image {
+  margin: 0;
+  padding: 14px;
+  min-height: 256px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+#blueprint-image-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
+#blueprint-image canvas {
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+#blueprint-image figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 11px;
+  color: var(--muted);
+}
+.blueprint-preview-output {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+  max-height: 260px;
+  overflow: auto;
+}
+.preview-text {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font: 12.5px/1.55 var(--mono);
+  white-space: pre-wrap;
+}
+.preview-bars { display: grid; gap: 5px; }
+.preview-bar-row { display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 8px; font: 11px var(--mono); }
+.preview-bar-track { height: 8px; border-radius: 4px; background: var(--strip); overflow: hidden; }
+.preview-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.preview-tensors { font: 11px/1.5 var(--mono); color: var(--muted); margin: 0; }
+.blueprint-run-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.blueprint-run-footer p { margin: 0; font-size: 12px; color: var(--muted); }
+#blueprint-training-result { color: var(--ink); font-weight: 550; font-family: var(--mono); font-size: 11.5px; margin-bottom: 3px; }
+.blueprint-run-actions { display: flex; gap: 8px; flex-shrink: 0; }

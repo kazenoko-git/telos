@@ -4,9 +4,16 @@ const trainedCheckpoints = new Map();
 let activeBlueprintRun;
 let blueprintBusy = false;
 let generatedPath = "";
+
+if (typeof enhanceSelect === "function") {
+  enhanceSelect($("blueprint-adapter"), { compact: true });
+  enhanceSelect($("blueprint-optimizer"), { compact: true });
+}
+
 blueprintRunDialog.addEventListener("cancel", event => {
   if (blueprintBusy) event.preventDefault();
 });
+
 $("blueprint-image-copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(generatedPath);
@@ -16,26 +23,78 @@ $("blueprint-image-copy").onclick = async () => {
   }
 };
 
-function clearBlueprintImage() {
+function clearBlueprintPreview() {
   $("blueprint-image-empty").hidden = false;
   $("blueprint-image").querySelector("canvas").hidden = true;
   $("blueprint-image").querySelector("figcaption").hidden = true;
+  const out = $("blueprint-preview-output");
+  if (out) {
+    out.hidden = true;
+    out.replaceChildren();
+  }
 }
 
+function renderBarGroup(title, labels, values) {
+  const wrap = element("div", "", "preview-bars");
+  wrap.append(element("strong", title));
+  values.forEach((val, idx) => {
+    const row = element("div", "", "preview-bar-row");
+    const track = element("div", "", "preview-bar-track");
+    const fill = element("div", "", "preview-bar-fill");
+    fill.style.width = `${Math.max(2, Math.min(100, Math.round(val * 100)))}%`;
+    track.append(fill);
+    row.append(element("span", labels[idx] ?? `Item ${idx}`), track, element("span", `${Math.round(val * 100)}%`));
+    wrap.append(row);
+  });
+  return wrap;
+}
+
+function renderTensorsSummary(tensors) {
+  if (!tensors || !Object.keys(tensors).length) return null;
+  const lines = Object.entries(tensors).map(([k, v]) => {
+    const shape = Array.isArray(v?.shape) ? `[${v.shape.join(" × ")}] ${v.dtype || ""}` : JSON.stringify(v);
+    return `${k}: ${shape}`;
+  });
+  return element("pre", lines.join("\n"), "preview-tensors");
+}
+
+function syncAdapterUI() {
+  const adapter = $("blueprint-adapter").value;
+  const isText = adapter === "text";
+  $("blueprint-prompt-label").hidden = !isText;
+  $("blueprint-prompt").hidden = !isText;
+}
+$("blueprint-adapter").addEventListener("change", syncAdapterUI);
+
 $("blueprint-run-open").addEventListener("click", () => {
+  toggleBlueprintMenu(false);
   const blueprint = visibleSource();
-  const graphSource = !blueprint.python && JSON.parse(blueprint.source);
-  const nodes = graphSource ? graphSource.nodes.filter(node => node.op === "custom") : [];
+  const graphSource = !blueprint.python ? JSON.parse(blueprint.source) : null;
+  const customNodes = graphSource ? graphSource.nodes.filter(node => node.op === "custom") : [];
+  const trainCfg = graphSource?.training || {};
+
   activeBlueprintRun = blueprint;
+  $("blueprint-run-title").textContent = graphSource?.name ? `Train & run · ${graphSource.name}` : "Train and run";
+  $("blueprint-adapter").value = trainCfg.adapter || "auto";
+  $("blueprint-optimizer").value = trainCfg.optimizer || "adamw";
+  $("blueprint-updates").value = trainCfg.steps || 120;
+  $("blueprint-lr").value = trainCfg.lr || 0.001;
+  $("blueprint-batch").value = trainCfg.batch_size || 8;
+  if (typeof refreshSelect === "function") {
+    refreshSelect($("blueprint-adapter"));
+    refreshSelect($("blueprint-optimizer"));
+  }
+  syncAdapterUI();
+
   $("blueprint-checkpoint").value = trainedCheckpoints.get(blueprint.source) ?? "";
-  $("blueprint-sampler-label").hidden = blueprint.python;
-  $("blueprint-sampler").hidden = blueprint.python;
-  $("blueprint-trust-label").hidden = !blueprint.python && !nodes.length;
+  $("blueprint-sampler-label").hidden = blueprint.python || !customNodes.length;
+  $("blueprint-sampler").hidden = blueprint.python || !customNodes.length;
+  $("blueprint-trust-label").hidden = !blueprint.python && !customNodes.length;
   $("blueprint-trust").checked = false;
   $("blueprint-run-options").open = false;
   $("blueprint-training-result").hidden = true;
-  $("blueprint-sampler").value = nodes.length === 1 ? nodes[0].id : "";
-  clearBlueprintImage();
+  $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
+  clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
   blueprintRunDialog.showModal();
 });
@@ -51,12 +110,12 @@ for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint"
   });
 }
 
-async function runBlueprintImage(action) {
+async function runBlueprintAction(action) {
   if (blueprintBusy) return;
   blueprintBusy = true;
   const buttons = [$("blueprint-train"), $("blueprint-sample"), $("blueprint-run-close")];
-  for (const button of buttons) button.disabled = true;
-  clearBlueprintImage();
+  for (const btn of buttons) btn.disabled = true;
+  if (action === "sample") clearBlueprintPreview();
   try {
     const { source, python } = activeBlueprintRun;
     if (action === "train" && !$("blueprint-updates").reportValidity()) return;
@@ -66,52 +125,106 @@ async function runBlueprintImage(action) {
       $("blueprint-checkpoint").focus();
       return;
     }
-    if ((python || JSON.parse(source).nodes.some(node => node.op === "custom")) && !$("blueprint-trust").checked) {
+    const needsPython = python || JSON.parse(source).nodes.some(node => node.op === "custom");
+    if (needsPython && !$("blueprint-trust").checked) {
       blueprintRunStatus.textContent = "Allow this Blueprint to run local Python first.";
       $("blueprint-trust").focus();
       return;
     }
-    blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Generating image from noise…";
-    const result = await invoke("run_blueprint", { request: {
-      source, action,
-      dataset: $("blueprint-dataset").value.trim(),
-      steps: $("blueprint-updates").valueAsNumber,
-      checkpoint: $("blueprint-checkpoint").value.trim(),
-      sampler_node: $("blueprint-sampler").value.trim(),
-    } });
+    blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
+    const result = await invoke("run_blueprint", {
+      request: {
+        source,
+        action,
+        adapter: $("blueprint-adapter").value,
+        optimizer: $("blueprint-optimizer").value,
+        lr: Number($("blueprint-lr").value) || 0.001,
+        batch_size: Number($("blueprint-batch").value) || 8,
+        dataset: $("blueprint-dataset").value.trim(),
+        steps: $("blueprint-updates").valueAsNumber,
+        checkpoint: $("blueprint-checkpoint").value.trim(),
+        sampler_node: $("blueprint-sampler").value.trim(),
+        prompt: $("blueprint-prompt").value,
+      },
+    });
+
     if (action === "train") {
       trainedCheckpoints.set(source, result.checkpoint);
       $("blueprint-checkpoint").value = result.checkpoint;
       const summary = $("blueprint-training-result");
       summary.hidden = false;
-      summary.textContent = `${result.steps} updates · ${result.images} images · Loss ${result.initial_loss.toFixed(4)} → ${result.final_loss.toFixed(4)}`;
-      blueprintRunStatus.textContent = "Checkpoint saved. Ready to generate.";
+      const parts = [
+        `${result.steps} updates`,
+        `${result.samples ?? result.images} samples`,
+        `Loss ${result.initial_loss.toFixed(4)} → ${result.final_loss.toFixed(4)}`,
+      ];
+      if (result.metrics?.accuracy !== undefined) parts.push(`Acc ${(result.metrics.accuracy * 100).toFixed(1)}%`);
+      summary.textContent = parts.join(" · ");
+
+      const out = $("blueprint-preview-output");
+      if (result.routing_utilization || result.param_ownership) {
+        out.replaceChildren();
+        if (result.routing_utilization) {
+          out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
+        }
+        if (result.param_ownership) {
+          const lines = Object.entries(result.param_ownership).map(([g, names]) => `${g}: ${names.length} tensors`);
+          out.append(element("pre", `Optimizer ownership:\n${lines.join("\n")}`, "preview-tensors"));
+        }
+        $("blueprint-image-empty").hidden = true;
+        out.hidden = false;
+      }
+      blueprintRunStatus.textContent = "Checkpoint saved. Ready to run inference.";
       return;
     }
+
     const figure = $("blueprint-image");
-    const canvas = figure.querySelector("canvas");
-    canvas.width = result.width;
-    canvas.height = result.height;
-    const context = canvas.getContext("2d");
-    const image = context.createImageData(result.width, result.height);
-    for (let i = 0; i < result.width * result.height; i++) {
-      image.data.set(result.rgb.slice(3 * i, 3 * i + 3), 4 * i);
-      image.data[4 * i + 3] = 255;
-    }
-    context.putImageData(image, 0, 0);
-    generatedPath = result.image;
+    const out = $("blueprint-preview-output");
     $("blueprint-image-empty").hidden = true;
-    $("blueprint-image-size").textContent = `${result.width} × ${result.height} · PNG`;
-    canvas.hidden = false;
-    figure.querySelector("figcaption").hidden = false;
-    blueprintRunStatus.textContent = "Generated image saved as PNG.";
+
+    if (result.kind === "image" || result.rgb) {
+      const canvas = figure.querySelector("canvas");
+      canvas.width = result.width;
+      canvas.height = result.height;
+      const context = canvas.getContext("2d");
+      const image = context.createImageData(result.width, result.height);
+      for (let i = 0; i < result.width * result.height; i++) {
+        image.data.set(result.rgb.slice(3 * i, 3 * i + 3), 4 * i);
+        image.data[4 * i + 3] = 255;
+      }
+      context.putImageData(image, 0, 0);
+      generatedPath = result.image;
+      $("blueprint-image-size").textContent = `${result.width} × ${result.height} · PNG`;
+      canvas.hidden = false;
+      figure.querySelector("figcaption").hidden = false;
+      blueprintRunStatus.textContent = "Generated image saved as PNG.";
+      return;
+    }
+
+    out.replaceChildren();
+    if (result.kind === "text") {
+      out.append(element("strong", "Generated text"), element("div", result.text, "preview-text"));
+    } else if (result.kind === "probabilities") {
+      const title = result.tested_nodes ? `Class probabilities (N=${result.tested_nodes} nodes)` : `Class probabilities (top: #${result.predicted_class})`;
+      out.append(renderBarGroup(title, result.probabilities.map((_, i) => `Class ${i}`), result.probabilities));
+    } else if (result.kind === "numeric") {
+      const title = result.tested_length ? `Predicted values (length ${result.tested_length})` : "Predicted values";
+      out.append(element("strong", title), element("div", result.values.join(", "), "preview-text"));
+    }
+    if (result.routing_utilization) {
+      out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
+    }
+    const tensorSummary = renderTensorsSummary(result.tensors);
+    if (tensorSummary) out.append(tensorSummary);
+    out.hidden = false;
+    blueprintRunStatus.textContent = "Inference completed.";
   } catch (error) {
     blueprintRunStatus.textContent = String(error);
   } finally {
     blueprintBusy = false;
-    for (const button of buttons) button.disabled = false;
+    for (const btn of buttons) btn.disabled = false;
   }
 }
 
-$("blueprint-train").onclick = () => runBlueprintImage("train");
-$("blueprint-sample").onclick = () => runBlueprintImage("sample");
+$("blueprint-train").onclick = () => runBlueprintAction("train");
+$("blueprint-sample").onclick = () => runBlueprintAction("sample");

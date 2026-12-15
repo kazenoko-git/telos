@@ -2,6 +2,8 @@ const $ = id => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const clone = value => structuredClone(value);
 let catalog, templates, graph, selected, lastReport;
+let activeSubgraph = null;
+let errorNodeId = null;
 let zoom = 1;
 let generation = 0;
 let pickingSource;
@@ -11,14 +13,42 @@ let redoHistory = [];
 let undoButton, redoButton, zoomReadout, historyControls;
 let templateKey = "residual";
 const historyLimit = 50;
+const USER_OPS_STORAGE = "telos.user_subgraphs.v1";
 const sizes = { width: 210, height: 75 };
 const coordinates = [[35, 125], [35, 223], [35, 321], [278, 321], [278, 419]];
 const opGlyphs = {
-  linear: "Wx", gelu: "Φ", relu: "⌞", layer_norm: "σ", embedding: "E",
-  conv2d: "⊛", max_pool2d: "⊞", flatten: "≡", reshape: "⤢", attention: "QK",
-  gru: "↻", dropout: "⋯", add: "+", concat: "∥", custom: "{}",
+  linear: "Wx", gelu: "Φ", relu: "⌞", silu: "σx", tanh: "th", sigmoid: "S", softmax: "sm",
+  layer_norm: "σ", rms_norm: "rn", group_norm: "gn", batch_norm2d: "bn",
+  embedding: "E", positional_embedding: "PE",
+  conv2d: "⊛", conv_transpose2d: "⊗", max_pool2d: "⊞", avg_pool2d: "⊟", upsample: "↑2",
+  flatten: "≡", reshape: "⤢", broadcast_spatial: "2D", unsqueeze: "[]", squeeze: "][",
+  permute: "⇄", slice: "✂", index_select: "ix", gather: "g", scatter_add: "sc", chunk: "÷2",
+  attention: "QK", cross_attention: "KV", gru: "↻", ssm_step: "h'",
+  graph_aggregate: "G", moe_dispatch: "kE",
+  cosine_schedule: "βt", ddpm_add_noise: "+ε", ddpm_reverse_step: "−ε",
+  reparameterize: "μσ",
+  mse_loss: "L2", l1_loss: "L1", cross_entropy: "CE", bce_with_logits: "BC", kl_divergence: "KL", clip_contrastive_loss: "CL",
+  dropout: "⋯", identity: "id", add: "+", sub: "−", mul: "×", div: "÷", scale_shift: "ax", clamp: "[]",
+  mean: "μ", sum: "Σ", matmul: "@", sinusoidal_embedding: "sin", randn_like: "N", constant: "c",
+  concat: "∥", subgraph: "▣", cond: "?", scan: "↦", loop: "↺", custom: "{}",
 };
-const quickOpOrder = ["linear", "gelu", "layer_norm", "attention", "add", "concat"];
+const categoryLabels = {
+  layers: "Layers",
+  norm: "Normalization",
+  activations: "Activations",
+  shape: "Shape & indexing",
+  math: "Math & reductions",
+  attention: "Attention",
+  sequence: "Sequence & state",
+  graph: "Graph neural nets",
+  routing: "Routing & MoE",
+  diffusion: "Diffusion",
+  loss: "Losses",
+  control: "Subgraphs & control",
+  custom: "Custom Python",
+};
+const categoryOrder = Object.keys(categoryLabels);
+const quickOpOrder = ["linear", "conv2d", "silu", "attention", "subgraph", "add"];
 const pythonStarter = `import torch
 from torch import nn
 
@@ -44,7 +74,6 @@ const drafts = { json: "", python: pythonStarter };
 let language = "json";
 let jsonEdited = false;
 
-// Panel disclosure state (preserved across tab switches and resizes)
 let libraryOpen = false;
 let libraryPinned = false;
 let inspectorOpen = false;
@@ -69,6 +98,65 @@ function status(message, failed = false) {
   $("status").classList.toggle("failed", failed);
 }
 
+function activeGraph() {
+  if (activeSubgraph && graph?.subgraphs && Object.hasOwn(graph.subgraphs, activeSubgraph)) {
+    const sub = graph.subgraphs[activeSubgraph];
+    sub.layout ??= {};
+    return sub;
+  }
+  activeSubgraph = null;
+  return graph;
+}
+
+function loadUserSubgraphs() {
+  try {
+    const raw = localStorage.getItem(USER_OPS_STORAGE);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUserSubgraph(name, spec) {
+  const saved = loadUserSubgraphs();
+  saved[name] = clone(spec);
+  try { localStorage.setItem(USER_OPS_STORAGE, JSON.stringify(saved)); } catch {}
+}
+
+function syncSubgraphBar() {
+  const bar = $("subgraph-bar");
+  if (!bar) return;
+  if (activeSubgraph && graph?.subgraphs?.[activeSubgraph]) {
+    bar.hidden = false;
+    $("subgraph-crumb").textContent = `Subgraph: ${activeSubgraph}`;
+  } else {
+    bar.hidden = true;
+    activeSubgraph = null;
+  }
+}
+
+function openSubgraph(name) {
+  if (!graph?.subgraphs || !Object.hasOwn(graph.subgraphs, name)) return;
+  activeSubgraph = name;
+  const sub = activeGraph();
+  selected = sub.nodes[0]?.id || Object.keys(sub.inputs)[0];
+  syncSubgraphBar();
+  renderGraph(true);
+  renderInspector();
+  status(`Editing subgraph ${name}`);
+}
+
+function exitSubgraph() {
+  if (!activeSubgraph) return;
+  activeSubgraph = null;
+  selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
+  syncSubgraphBar();
+  renderGraph(true);
+  renderInspector();
+  status("Returned to main graph");
+}
+
 function researchIsOpen() {
   const panel = $("research-view");
   return Boolean(panel && !panel.hidden);
@@ -81,7 +169,6 @@ function availableBlueprintWidth() {
 }
 
 function canPinLibrary() {
-  // Keep canvas >= 50% of window width (at least 600px at 1200px)
   const minCanvas = Math.max(520, window.innerWidth * 0.5);
   const inspWidth = (inspectorOpen && inspectorPinned) ? 256 : 0;
   return availableBlueprintWidth() - 208 - inspWidth >= minCanvas;
@@ -168,14 +255,18 @@ function toggleBlueprintMenu(force) {
   }
 }
 
-function positions() {
-  const place = (id, fallback) => Object.hasOwn(graph.layout, id) ? graph.layout[id] : fallback;
+function positions(targetGraph) {
+  const layout = targetGraph.layout || {};
+  const place = (id, fallback) => Object.hasOwn(layout, id) ? layout[id] : fallback;
   const placements = Object.create(null);
-  Object.keys(graph.inputs).forEach((id, index) => {
+  Object.keys(targetGraph.inputs).forEach((id, index) => {
     placements[id] = place(id, [35 + index * 245, 27]);
   });
-  graph.nodes.forEach((node, index) => {
-    placements[node.id] = place(node.id, coordinates[index] ?? [278, 419 + (index - 4) * 98]);
+  const useGrid = targetGraph.nodes.length > coordinates.length;
+  targetGraph.nodes.forEach((node, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    placements[node.id] = place(node.id, useGrid ? [35 + col * 243, 125 + row * 98] : coordinates[index]);
   });
   const bottom = Math.max(125, ...Object.values(placements).map(([, y]) => y)) + 98;
   placements["$outputs"] = place("$outputs", [278, bottom]);
@@ -185,15 +276,19 @@ function positions() {
 function formatTensor(value) {
   if (!value) return "";
   if (Array.isArray(value)) return value.map(formatTensor).join(" · ");
-  return Array.isArray(value.shape) ? `[${value.shape.join(" × ")}]` : value.type || "";
+  if (Array.isArray(value.shape)) return `[${value.shape.join(" × ")}]`;
+  if (typeof value === "object" && !value.type) {
+    return Object.entries(value).slice(0, 2).map(([k, v]) => `${k}:${formatTensor(v)}`).join(" ");
+  }
+  return value.type || "";
 }
 
-function connections() {
-  const internal = graph.nodes.flatMap(node => node.inputs.filter(Boolean).map(input => [input.split(":")[0], node.id]));
-  return [...internal, ...Object.values(graph.outputs).filter(Boolean).map(ref => [ref.split(":")[0], "$outputs"])];
+function connections(targetGraph) {
+  const internal = targetGraph.nodes.flatMap(node => node.inputs.filter(Boolean).map(input => [input.split(":")[0], node.id]));
+  return [...internal, ...Object.values(targetGraph.outputs).filter(Boolean).map(ref => [ref.split(":")[0], "$outputs"])];
 }
 
-function drawWires(placements, bounds) {
+function drawWires(targetGraph, placements, bounds) {
   const canvas = $("wires");
   const resolution = window.devicePixelRatio || 1;
   canvas.width = bounds.width * resolution;
@@ -205,7 +300,7 @@ function drawWires(placements, bounds) {
   context.strokeStyle = getComputedStyle(canvas).color;
   context.lineWidth = 1.65;
   context.fillStyle = context.strokeStyle;
-  for (const [from, to] of connections()) {
+  for (const [from, to] of connections(targetGraph)) {
     if (!placements[from] || !placements[to]) continue;
     const [xa, ya] = placements[from], [xb, yb] = placements[to];
     const side = xb > xa + sizes.width + 8;
@@ -242,8 +337,10 @@ function setZoom(nextZoom) {
 
 function renderGraph(fit = false) {
   const view = $("graph-view");
-  if (!graph || view.hidden || $("blueprints-view").hidden) return;
-  const placements = positions();
+  const current = activeGraph();
+  if (!current || view.hidden || $("blueprints-view").hidden) return;
+  syncSubgraphBar();
+  const placements = positions(current);
   const bounds = {
     width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 36)),
     height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + 64)),
@@ -261,13 +358,26 @@ function renderGraph(fit = false) {
   board.style.height = `${bounds.height}px`;
   board.style.transform = `scale(${zoom || 1})`;
   const cards = [
-    ...Object.entries(graph.inputs).map(([id, input]) => [id, "Input tensor", id, formatTensor(input)]),
-    ...graph.nodes.map(node => [node.id, catalog[node.op]?.label || node.op, node.id,
-      formatTensor(Object.hasOwn(lastReport?.nodes || {}, node.id) ? lastReport.nodes[node.id] : undefined)]),
-    ["$outputs", "Outputs", "Model outputs", Object.keys(graph.outputs).join(" · ")],
+    ...Object.entries(current.inputs).map(([id, input]) => [id, `Input · ${input.type || "tensor"}`, id, formatTensor(input), false]),
+    ...current.nodes.map(node => {
+      const isSub = ["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph;
+      const typeLabel = isSub ? `${node.op} · ${node.params.subgraph}` : (catalog[node.op]?.label || node.op);
+      const shape = !activeSubgraph && Object.hasOwn(lastReport?.nodes || {}, node.id)
+        ? formatTensor(lastReport.nodes[node.id])
+        : (node.weight_group ? `shared: ${node.weight_group}` : "");
+      return [node.id, typeLabel, node.id, shape, isSub];
+    }),
+    ["$outputs", "Outputs", activeSubgraph ? "Subgraph outputs" : "Model outputs", Object.keys(current.outputs).join(" · "), false],
   ];
   const focused = document.activeElement?.classList.contains("node") && document.activeElement.dataset.id;
-  const items = cards.map(([id, type, title, shape]) => {
+  const items = cards.map(([id, type, title, shape, isSub]) => {
+    const cls = [
+      "node",
+      selected === id ? "selected" : "",
+      Object.hasOwn(current.inputs, id) || id === "$outputs" ? "io" : "",
+      isSub ? "is-subgraph" : "",
+      !activeSubgraph && errorNodeId === id ? "has-error" : "",
+    ].filter(Boolean).join(" ");
     const item = button("", () => {
       if (pickingSource) {
         if (!pickingSource.choices.has(id)) {
@@ -283,7 +393,7 @@ function renderGraph(fit = false) {
         select(id);
         if (wasSelected && !inspectorOpen) setInspectorOpen(true);
       }
-    }, `node ${selected === id ? "selected" : ""} ${Object.hasOwn(graph.inputs, id) || id === "$outputs" ? "io" : ""}`);
+    }, cls);
     item.dataset.id = id;
     item.setAttribute("aria-label", `${type} ${title}`);
     item.setAttribute("aria-pressed", String(selected === id));
@@ -292,6 +402,11 @@ function renderGraph(fit = false) {
     item.style.left = `${x}px`;
     item.style.top = `${y}px`;
     item.addEventListener("dblclick", () => {
+      const node = current.nodes.find(n => n.id === id);
+      if (node && ["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
+        openSubgraph(node.params.subgraph);
+        return;
+      }
       select(id);
       setInspectorOpen(true);
     });
@@ -308,11 +423,11 @@ function renderGraph(fit = false) {
         placements[id] = next;
         item.style.left = `${next[0]}px`;
         item.style.top = `${next[1]}px`;
-        drawWires(placements, bounds);
+        drawWires(current, placements, bounds);
       };
       item.onpointerup = () => {
         item.onpointermove = null;
-        if (dragging) editGraph(() => { graph.layout = { ...graph.layout, [id]: placements[id] }; });
+        if (dragging) editGraph(() => { current.layout = { ...(current.layout || {}), [id]: placements[id] }; });
       };
       item.onpointercancel = () => {
         item.onpointermove = null;
@@ -323,7 +438,7 @@ function renderGraph(fit = false) {
   });
   $("nodes").replaceChildren(...items);
   if (focused) items.find(item => item.dataset.id === focused)?.focus({ preventScroll: true });
-  drawWires(placements, bounds);
+  drawWires(current, placements, bounds);
 }
 
 function select(id) {
@@ -333,8 +448,11 @@ function select(id) {
   renderInspector();
 }
 
-function field(label, value, onChange, choices) {
-  const row = element("label", label, "input-row");
+function field(label, value, onChange, choices, typeBadge) {
+  const row = element("label", "", "input-row");
+  const titleSpan = element("span", label);
+  if (typeBadge) titleSpan.append(element("span", typeBadge, "port-type-badge"));
+  row.append(titleSpan);
   const input = element(choices ? "select" : "input");
   if (choices) {
     input.setAttribute("aria-label", label);
@@ -372,9 +490,20 @@ function cancelSourcePick() {
   $("graph-view").classList.remove("wiring");
 }
 
+function nodeOutputPorts(node) {
+  if (node.output_ports?.length) return node.output_ports;
+  const spec = catalog[node.op];
+  if (spec?.output_ports?.length) return spec.output_ports;
+  if (node.op === "subgraph" && node.params?.subgraph && graph?.subgraphs?.[node.params.subgraph]) {
+    return Object.keys(graph.subgraphs[node.params.subgraph].outputs || {});
+  }
+  return [];
+}
+
 function inputRefs(exclude) {
+  const current = activeGraph();
   const dependents = new Map();
-  for (const node of graph.nodes) {
+  for (const node of current.nodes) {
     for (const ref of node.inputs) {
       const source = ref.split(":")[0];
       if (!dependents.has(source)) dependents.set(source, []);
@@ -389,26 +518,43 @@ function inputRefs(exclude) {
     blocked.add(id);
     pending.push(...(dependents.get(id) || []));
   }
-  return ["", ...Object.keys(graph.inputs), ...graph.nodes.filter(node => !blocked.has(node.id)).flatMap(node =>
-    [node.id, ...(node.op === "gru" ? ["0", "1"] : node.output_ports ?? [])
-      .map(port => `${node.id}:${port}`)])];
+  return [
+    "",
+    ...Object.keys(current.inputs),
+    ...current.nodes.filter(node => !blocked.has(node.id)).flatMap(node =>
+      [node.id, ...nodeOutputPorts(node).map(port => `${node.id}:${port}`)]),
+  ];
 }
 
 function renderInspector() {
   const body = $("inspector-body");
   body.replaceChildren();
-  const node = graph?.nodes.find(node => node.id === selected);
-  const input = Object.hasOwn(graph?.inputs || {}, selected) ? graph.inputs[selected] : undefined;
-  $("kind").textContent = node ? node.op : input ? "input" : selected === "$outputs" ? "output" : "";
+  const current = activeGraph();
+  const node = current?.nodes.find(node => node.id === selected);
+  const input = Object.hasOwn(current?.inputs || {}, selected) ? current.inputs[selected] : undefined;
+  $("kind").textContent = node ? node.op : input ? (input.type || "input") : selected === "$outputs" ? "output" : "";
   if (node) {
     const spec = Object.hasOwn(catalog, node.op) ? catalog[node.op] : undefined;
-    body.append(element("h3", node.id), element("div", "Connections", "subhead"));
+    body.append(element("h3", node.id));
+    if (["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
+      body.append(button(`Open subgraph "${node.params.subgraph}" →`, () => openSubgraph(node.params.subgraph), "open-sub-btn"));
+    }
+    body.append(element("div", "Connections", "subhead"));
+    const subSpec = node.op === "subgraph" && node.params?.subgraph ? graph.subgraphs?.[node.params.subgraph] : null;
+    const portNames = subSpec ? Object.keys(subSpec.inputs || {}) : (spec?.ports || []);
+    const portTypes = subSpec
+      ? Object.values(subSpec.inputs || {}).map(v => v.type || "tensor")
+      : (spec?.port_types || []);
+    if (subSpec && node.inputs.length !== portNames.length) {
+      node.inputs = portNames.map((_, idx) => node.inputs[idx] || "");
+    }
     node.inputs.forEach((ref, index) => {
       const choices = inputRefs(node.id);
-      body.append(field(spec?.ports[index] ?? `Input ${index + 1}`, ref, value => {
+      const label = portNames[index] ?? `Input ${index + 1}`;
+      body.append(field(label, ref, value => {
         node.inputs[index] = value;
         renderInspector();
-      }, ref && !choices.includes(ref) ? [...choices, ref] : choices));
+      }, ref && !choices.includes(ref) ? [...choices, ref] : choices, portTypes[index] || "tensor"));
       body.append(button("Pick on graph", () => pickSource(choices, id => { node.inputs[index] = id; }), "pick"));
     });
     if (node.op === "custom") {
@@ -428,42 +574,88 @@ function renderInspector() {
     const params = { ...spec?.defaults, ...node.params };
     if (Object.keys(params).length) body.append(element("div", "Parameters", "subhead"));
     for (const [name, value] of Object.entries(params)) {
-      body.append(field(name.replaceAll("_", " "), typeof value === "string" ? value : JSON.stringify(value), raw => {
-        node.params[name] = typeof value === "string" ? raw : JSON.parse(raw);
-      }));
+      if (name === "subgraph") {
+        const subNames = ["", ...Object.keys(graph.subgraphs || {})];
+        body.append(field("subgraph", String(value || ""), raw => {
+          node.params.subgraph = raw;
+          if (node.op === "subgraph" && graph.subgraphs?.[raw]) {
+            const count = Object.keys(graph.subgraphs[raw].inputs || {}).length;
+            node.inputs = Array.from({ length: count }, (_, idx) => node.inputs[idx] || "");
+          }
+          renderInspector();
+        }, subNames));
+      } else {
+        body.append(field(name.replaceAll("_", " "), typeof value === "string" ? value : JSON.stringify(value), raw => {
+          node.params[name] = typeof value === "string" ? raw : JSON.parse(raw);
+        }));
+      }
     }
     if (node.op === "custom") {
       body.append(field("Extra parameters (JSON)", JSON.stringify(node.params), value => {
-        const params = JSON.parse(value);
-        if (!params || Array.isArray(params) || typeof params !== "object") throw Error("Use a JSON object.");
-        node.params = params;
+        const parsed = JSON.parse(value);
+        if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") throw Error("Use a JSON object.");
+        node.params = parsed;
         renderInspector();
       }));
     }
+    const adv = element("details", "", "advanced-node-fields");
+    adv.append(element("summary", "Weights, sharing & precision"));
+    adv.append(
+      field("Weight group", node.weight_group || "", raw => {
+        if (raw.trim()) node.weight_group = raw.trim();
+        else delete node.weight_group;
+      }),
+      field("Optimizer group", node.param_group || "", raw => {
+        if (raw.trim()) node.param_group = raw.trim();
+        else delete node.param_group;
+      }),
+      field("Initialization", node.init || "default", raw => {
+        if (raw === "default") delete node.init;
+        else node.init = raw;
+      }, ["default", "xavier_uniform", "kaiming_normal", "orthogonal", "zeros"]),
+      field("Precision", node.precision || "float32", raw => {
+        if (raw === "float32") delete node.precision;
+        else node.precision = raw;
+      }, ["float32", "float16", "bfloat16", "float64"]),
+    );
+    const freezeRow = element("label", "", "check-row");
+    const freezeBox = element("input");
+    freezeBox.type = "checkbox";
+    freezeBox.checked = Boolean(node.frozen);
+    freezeBox.addEventListener("change", () => editGraph(() => {
+      if (freezeBox.checked) node.frozen = true;
+      else delete node.frozen;
+    }));
+    freezeRow.append(freezeBox, element("span", "Freeze parameters"));
+    adv.append(freezeRow);
+    body.append(adv);
     body.append(button("Remove operator", () => remove(selected), "danger"));
   } else if (input) {
-    body.append(element("h3", selected),
-      field("Shape", JSON.stringify(input.shape), value => {
+    body.append(
+      element("h3", selected),
+      field("Port type", input.type || "tensor", value => { input.type = value; }, ["tensor", "scalar", "state", "condition", "dict", "tuple"]),
+      field("Shape", JSON.stringify(input.shape || [2, 64]), value => {
         const shape = JSON.parse(value);
-        if (!Array.isArray(shape) || !shape.length || !shape.every(size => Number.isInteger(size) && size > 0)) {
-          throw Error("Use a list of positive dimensions, such as [2, 64].");
+        if (!Array.isArray(shape) || !shape.length || !shape.every(size => (Number.isInteger(size) && size > 0) || (typeof size === "string" && /^[A-Za-z_]\w*$/.test(size)))) {
+          throw Error('Use positive integers or symbolic axes, such as ["B", 3, 32, 32].');
         }
         input.shape = shape;
       }),
-      field("Dtype", input.dtype, value => { input.dtype = value; }, ["float32", "float64", "int64"]),
-      button("Remove input", () => remove(selected), "danger"));
+      field("Dtype", input.dtype || "float32", value => { input.dtype = value; }, ["float32", "float64", "float16", "bfloat16", "int64", "bool"]),
+      button("Remove input", () => remove(selected), "danger"),
+    );
   } else if (selected === "$outputs") {
-    body.append(element("h3", "Model outputs"));
-    for (const [name, ref] of Object.entries(graph.outputs)) {
+    body.append(element("h3", activeSubgraph ? "Subgraph outputs" : "Model outputs"));
+    for (const [name, ref] of Object.entries(current.outputs)) {
       const choices = inputRefs();
       if (ref && !choices.includes(ref)) choices.push(ref);
-      body.append(field(name, ref, value => { graph.outputs[name] = value; }, choices));
-      body.append(button("Pick on graph", () => pickSource(choices, id => { graph.outputs[name] = id; }), "pick"));
-      body.append(button(`Remove ${name}`, () => editGraph(() => { delete graph.outputs[name]; }, true), "danger"));
+      body.append(field(name, ref, value => { current.outputs[name] = value; }, choices));
+      body.append(button("Pick on graph", () => pickSource(choices, id => { current.outputs[name] = id; }), "pick"));
+      body.append(button(`Remove ${name}`, () => editGraph(() => { delete current.outputs[name]; }, true), "danger"));
     }
     body.append(button("+ Output tensor", () => editGraph(() => {
-      const id = nextId("output", Object.keys(graph.outputs));
-      graph.outputs[id] = inputRefs().at(-1) || "";
+      const id = nextId("output", Object.keys(current.outputs));
+      current.outputs[id] = inputRefs().at(-1) || "";
     }, true)));
   } else {
     body.append(element("p", "Select a tensor or operator on the canvas to inspect and edit it."));
@@ -481,8 +673,9 @@ function cancelPendingPreview() {
 
 function clearPreview() {
   cancelPendingPreview();
-  if (lastReport) status("Ready");
+  if (lastReport || errorNodeId) status("Ready");
   lastReport = undefined;
+  errorNodeId = null;
   $("results").hidden = true;
 }
 
@@ -497,15 +690,19 @@ function changed() {
   clearPreview();
   syncGraphDraft();
   const count = (length, noun) => `${length} ${noun}${length === 1 ? "" : "s"}`;
-  $("meta").textContent = [
-    count(graph.nodes.length, "operator"), count(Object.keys(graph.inputs).length, "input"),
+  const subCount = Object.keys(graph.subgraphs || {}).length;
+  const parts = [
+    count(graph.nodes.length, "operator"),
+    count(Object.keys(graph.inputs).length, "input"),
     count(Object.keys(graph.outputs).length, "output"),
-  ].join(" · ");
+  ];
+  if (subCount) parts.push(count(subCount, "subgraph"));
+  $("meta").textContent = parts.join(" · ");
   renderGraph();
 }
 
 function graphSnapshot() {
-  return { graph: clone(graph), selected, templateKey };
+  return { graph: clone(graph), selected, templateKey, activeSubgraph };
 }
 
 function editGraph(apply, refreshInspector = false) {
@@ -537,6 +734,7 @@ function moveHistory(from, to, message) {
   graph = snapshot.graph;
   selected = snapshot.selected;
   templateKey = snapshot.templateKey;
+  activeSubgraph = snapshot.activeSubgraph ?? null;
   cancelSourcePick();
   refreshGraph();
   status(message);
@@ -546,6 +744,7 @@ function refreshGraph() {
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
   refreshSelect($("template"));
+  syncSubgraphBar();
   changed();
   renderInspector();
   updateHistoryControls();
@@ -558,25 +757,62 @@ function nextId(prefix, occupied) {
   return candidate;
 }
 
-function createNode(op) {
-  const id = nextId(op, [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
-  const from = selected && selected !== "$outputs" ? selected : graph.nodes.at(-1)?.id || Object.keys(graph.inputs)[0] || "";
+function createNode(op, extra = {}) {
+  const current = activeGraph();
+  const id = nextId(extra.idPrefix || op, [...Object.keys(current.inputs), ...current.nodes.map(node => node.id)]);
+  const from = selected && selected !== "$outputs" ? selected : current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || "";
   editGraph(() => {
-    graph.nodes.push({ id, op, inputs: catalog[op].ports.map((_, index) => index ? "" : from), params: clone(catalog[op].defaults) });
+    const spec = catalog[op];
+    const params = { ...clone(spec.defaults), ...(extra.params || {}) };
+    const ports = extra.portCount ?? spec.ports.length;
+    current.nodes.push({
+      id,
+      op,
+      inputs: Array.from({ length: ports }, (_, index) => index ? "" : from),
+      params,
+    });
     selected = id;
   }, true);
   if (!libraryPinned) setLibraryOpen(false);
   setInspectorOpen(true);
 }
 
-function remove(id) {
+function createSubgraph() {
+  graph.subgraphs ??= {};
+  const name = nextId("block", Object.keys(graph.subgraphs));
   editGraph(() => {
-    graph.nodes = graph.nodes.filter(node => node.id !== id);
-    delete graph.inputs[id];
-    delete graph.layout[id];
-    for (const node of graph.nodes) node.inputs = node.inputs.map(ref => ref.split(":")[0] === id ? "" : ref);
-    for (const name of Object.keys(graph.outputs)) {
-      if (graph.outputs[name].split(":")[0] === id) graph.outputs[name] = "";
+    graph.subgraphs[name] = {
+      inputs: { x: { type: "tensor", shape: [2, 64], dtype: "float32" } },
+      nodes: [{ id: "layer", op: "linear", inputs: ["x"], params: { in_features: 64, out_features: 64 } }],
+      outputs: { out: "layer" },
+    };
+  });
+  openSubgraph(name);
+  renderLibrary();
+  if (!libraryPinned) setLibraryOpen(false);
+}
+
+function insertSavedSubgraph(name, spec) {
+  graph.subgraphs ??= {};
+  editGraph(() => {
+    if (!Object.hasOwn(graph.subgraphs, name)) graph.subgraphs[name] = clone(spec);
+  });
+  createNode("subgraph", {
+    idPrefix: name,
+    params: { subgraph: name },
+    portCount: Object.keys(spec.inputs || {}).length || 1,
+  });
+}
+
+function remove(id) {
+  const current = activeGraph();
+  editGraph(() => {
+    current.nodes = current.nodes.filter(node => node.id !== id);
+    delete current.inputs[id];
+    if (current.layout) delete current.layout[id];
+    for (const node of current.nodes) node.inputs = node.inputs.map(ref => ref.split(":")[0] === id ? "" : ref);
+    for (const name of Object.keys(current.outputs)) {
+      if (current.outputs[name].split(":")[0] === id) current.outputs[name] = "";
     }
     selected = undefined;
   }, true);
@@ -597,19 +833,43 @@ function renderRailQuickOps() {
 
 function renderLibrary() {
   const query = $("filter").value.toLowerCase();
-  const matches = Object.entries(catalog).filter(([key, spec]) =>
-    `${key} ${spec.label}`.toLowerCase().includes(query));
-  if (!matches.length) {
+  const nodes = [];
+  const savedOps = loadUserSubgraphs();
+  const savedMatches = Object.entries(savedOps).filter(([name]) => name.toLowerCase().includes(query));
+  if (savedMatches.length) {
+    nodes.push(element("div", "My Operators", "op-category"));
+    for (const [name, spec] of savedMatches) {
+      const item = button("", () => insertSavedSubgraph(name, spec), "operator");
+      const symbol = element("span", "★");
+      symbol.setAttribute("aria-hidden", "true");
+      item.append(symbol, element("strong", name));
+      nodes.push(item);
+    }
+  }
+  const byCat = new Map();
+  for (const [key, spec] of Object.entries(catalog)) {
+    const cat = spec.category || "layers";
+    if (!`${key} ${spec.label} ${cat}`.toLowerCase().includes(query)) continue;
+    if (!byCat.has(cat)) byCat.set(cat, []);
+    byCat.get(cat).push([key, spec]);
+  }
+  for (const cat of categoryOrder) {
+    const group = byCat.get(cat);
+    if (!group?.length) continue;
+    nodes.push(element("div", categoryLabels[cat] || cat, "op-category"));
+    for (const [key, spec] of group) {
+      const item = button("", () => createNode(key), "operator");
+      const symbol = element("span", opGlyphs[key] || "◇");
+      symbol.setAttribute("aria-hidden", "true");
+      item.append(symbol, element("strong", spec.label));
+      nodes.push(item);
+    }
+  }
+  if (!nodes.length) {
     $("operators").replaceChildren(element("p", "No matching operators.", "library-empty"));
     return;
   }
-  $("operators").replaceChildren(...matches.map(([key, spec]) => {
-    const item = button("", () => createNode(key), "operator");
-    const symbol = element("span", opGlyphs[key] || "◇");
-    symbol.setAttribute("aria-hidden", "true");
-    item.append(symbol, element("strong", spec.label));
-    return item;
-  }));
+  $("operators").replaceChildren(...nodes);
 }
 
 function readGraph(value) {
@@ -621,7 +881,7 @@ function readGraph(value) {
   const ids = new Set(Object.keys(result.inputs));
   if (ids.has("$outputs")) throw Error("$outputs is reserved for the graph's output card.");
   for (const [id, input] of Object.entries(result.inputs)) {
-    if (!object(input) || !Array.isArray(input.shape)) throw Error(`${id} needs a tensor shape.`);
+    if (!object(input) || (input.type !== "dict" && !Array.isArray(input.shape))) throw Error(`${id} needs a tensor shape.`);
     input.dtype ??= "float32";
   }
   for (const node of result.nodes) {
@@ -647,6 +907,7 @@ function setGraph(value, template = "") {
   const next = readGraph(value);
   if (jsonEdited) clearPreview();
   jsonEdited = false;
+  activeSubgraph = null;
   const load = () => {
     graph = next;
     selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
@@ -660,6 +921,7 @@ function setGraph(value, template = "") {
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
   refreshSelect($("template"));
+  syncSubgraphBar();
   syncGraphDraft();
   renderGraph(true);
 }
@@ -693,9 +955,17 @@ function showLanguage(value) {
 
 function renderReport(report) {
   lastReport = report;
+  errorNodeId = null;
   $("results").hidden = false;
   const list = element("dl");
-  list.append(element("dt", "Parameters"), element("dd", report.parameters.toLocaleString()));
+  list.append(element("dt", "Parameters"), element("dd", `${report.parameters.toLocaleString()} (${report.trainable_parameters.toLocaleString()} trainable)`));
+  if (report.shared_groups?.length) {
+    list.append(element("dt", "Shared weights"), element("dd", report.shared_groups.join(", ")));
+  }
+  if (report.param_groups && Object.keys(report.param_groups).length > 1) {
+    const summary = Object.entries(report.param_groups).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(" · ");
+    list.append(element("dt", "Optimizer groups"), element("dd", summary));
+  }
   if (Array.isArray(report.outputs.shape) || Array.isArray(report.outputs) || typeof report.outputs.type === "string") {
     list.append(element("dt", "Output"), element("dd", formatTensor(report.outputs)));
   } else {
@@ -716,7 +986,7 @@ function captureBlueprintWorkspace() {
   cancelPendingPreview();
   const view = $("graph-view");
   return {
-    graph, selected, zoom,
+    graph, selected, activeSubgraph, zoom,
     scrollLeft: view?.scrollLeft ?? 0,
     scrollTop: view?.scrollTop ?? 0,
     libraryOpen, libraryPinned, inspectorOpen, inspectorPinned,
@@ -729,6 +999,7 @@ function captureBlueprintWorkspace() {
 
 function restoreBlueprintWorkspace(saved) {
   graph = saved?.graph ?? readGraph(templates.residual);
+  activeSubgraph = saved?.activeSubgraph ?? null;
   selected = saved ? saved.selected : graph.nodes[0]?.id;
   zoom = saved?.zoom ?? 1;
   libraryOpen = saved?.libraryOpen ?? false;
@@ -776,6 +1047,7 @@ async function testForwardPass() {
   const current = () => request === pendingPreview && request.generation === generation;
   pendingPreview = request;
   $("preview").disabled = true;
+  errorNodeId = null;
   try {
     const blueprint = python ? undefined : JSON.parse(source);
     const trusted = python || Array.isArray(blueprint?.nodes) && blueprint.nodes.some(node => node?.op === "custom");
@@ -792,7 +1064,16 @@ async function testForwardPass() {
       status("Forward pass completed");
     }
   } catch (error) {
-    if (current()) status(String(error), true);
+    if (current()) {
+      const msg = String(error);
+      const match = msg.match(/(?:Architecture blueprint:\s*)?([a-zA-Z_]\w*):/);
+      if (match && graph.nodes.some(n => n.id === match[1])) {
+        errorNodeId = match[1];
+        select(errorNodeId);
+        setInspectorOpen(true);
+      }
+      status(msg, true);
+    }
   } finally {
     if (current()) {
       pendingPreview = undefined;
@@ -818,11 +1099,9 @@ function installHandlers() {
   historyControls.append(undoButton, redoButton, element("span", "", "history-sep"), fitPill, zoomOutBtn, zoomReadout, zoomInBtn);
   $("graph-view").after(historyControls);
 
-  // Pin icons
   $("library-pin-inline")?.append(uiIcon("pin"));
   $("inspector-pin")?.append(uiIcon("pin"));
 
-  // Rail & panel controls
   $("operators-toggle").onclick = () => setLibraryOpen(!libraryOpen, { focusFilter: !libraryOpen });
   $("library-close").onclick = () => { setLibraryOpen(false); $("operators-toggle").focus(); };
   const toggleLibPin = () => {
@@ -843,7 +1122,14 @@ function installHandlers() {
     renderGraph(false);
   };
 
-  // Blueprint overflow menu
+  $("subgraph-back").onclick = exitSubgraph;
+  $("subgraph-save-op").onclick = () => {
+    if (!activeSubgraph || !graph?.subgraphs?.[activeSubgraph]) return;
+    saveUserSubgraph(activeSubgraph, graph.subgraphs[activeSubgraph]);
+    renderLibrary();
+    status(`Saved "${activeSubgraph}" to My Operators`);
+  };
+
   $("blueprint-menu-toggle").onclick = () => toggleBlueprintMenu();
   $("blueprint-menu").addEventListener("keydown", event => {
     const items = [...$("blueprint-menu").querySelectorAll("button:not([hidden]):not(:disabled)")];
@@ -883,13 +1169,15 @@ function installHandlers() {
   };
   $("filter").addEventListener("input", renderLibrary);
   $("add-input").onclick = () => {
+    const current = activeGraph();
     editGraph(() => {
-      selected = nextId("input", [...Object.keys(graph.inputs), ...graph.nodes.map(node => node.id)]);
-      graph.inputs[selected] = { shape: [2, 64], dtype: "float32" };
+      selected = nextId("input", [...Object.keys(current.inputs), ...current.nodes.map(node => node.id)]);
+      current.inputs[selected] = { type: "tensor", shape: [2, 64], dtype: "float32" };
     }, true);
     if (!libraryPinned) setLibraryOpen(false);
     setInspectorOpen(true);
   };
+  $("add-subgraph").onclick = createSubgraph;
   $("name").addEventListener("change", commitGraphName);
   $("fit").onclick = () => { toggleBlueprintMenu(false); renderGraph(true); };
   $("zoom-actual").onclick = () => { toggleBlueprintMenu(false); setZoom(1); };
@@ -938,7 +1226,6 @@ function installHandlers() {
   };
   $("preview").onclick = testForwardPass;
 
-  // Observe graph container resize without destroying zoom/pan/selection
   if (typeof ResizeObserver === "function") {
     const observer = new ResizeObserver(() => {
       syncBlueprintPanels();
