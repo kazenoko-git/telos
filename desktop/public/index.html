@@ -12,6 +12,7 @@
   <script src="blocks.js" defer></script>
   <script src="studio.js" defer></script>
   <script src="blueprint-runner.js" defer></script>
+  <script src="connections.js" defer></script>
   <script src="tools.js" defer></script>
   <script src="assistant.js" defer></script>
   <script src="research.js" defer></script>
@@ -238,6 +239,7 @@
         <header class="task-title"><div><h1 id="task-heading">Télos Desktop</h1><p id="task-description" role="status">Loading local tools…</p></div>
         <div id="task-variants" class="task-variants" aria-label="Tool mode"></div></header>
         <h2 id="task-form-title">Configuration</h2>
+        <section id="compute" hidden></section>
         <div id="task-fields"></div>
         <section id="training-preview" hidden aria-label="Run preview"></section>
         <p id="task-budget" hidden></p>
@@ -253,6 +255,7 @@
   <main id="hosting-view" class="hosting-view" hidden>
     <header class="task-title"><div><h1 id="hosting-heading">Accounts</h1><p id="hosting-description"></p></div><button id="hosting-refresh">Refresh</button></header>
     <p id="hosting-status" class="hosting-status" role="status"></p>
+    <section id="connections" hidden></section>
     <div id="hosting-body" class="hosting-body"></div>
   </main>
   <aside id="research-view" aria-label="Research assistant" hidden></aside>

@@ -1695,3 +1695,25 @@ dialog::backdrop { background: #0a102348; }
 .plan-head strong { margin-right: auto; color: var(--ink); font-size: 13px; }
 .plan-head button { background: transparent; color: var(--accent); border: 0; min-height: 24px; padding: 0; font-size: 12px; }
 .plan-head button:hover { text-decoration: underline; }
+
+#hosting-view:has(#connections:not([hidden])) { align-content: start; }
+#hosting-view:has(#connections:not([hidden])) .task-title { display: flex; }
+#connections { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,390px),1fr)); gap: 12px 28px; max-width:1060px; margin:auto; padding:22px clamp(18px,4vw,48px); }
+.provider-group { min-width:0; }
+.provider-group h2 { font:400 21px var(--serif); margin:0 0 6px; }
+.connection-row, .compute-line { display:flex; gap:6px; align-items:center; }
+.connection-row { border-bottom:1px solid var(--line); padding:12px 0; flex-wrap:wrap; }
+.connection-row > div { flex:1; min-width:106px; }
+.connection-row small { display:block; color:var(--muted); margin-top:3px; }
+#connections button, .compute-line button { font-size:12px; padding:5px 7px; }
+.connection-row button:last-child, .compute-line > button { background:transparent; border:none; color:var(--accent); }
+.provider-note, #compute p { grid-column:1/-1; color:var(--muted); font-size:12px; margin:4px 0; line-height:1.5; }
+#compute { padding-bottom:16px; margin-bottom:18px; border-bottom:1px solid var(--line); }
+.compute-line { gap:12px; font-size:13px; }
+.compute-line .picker-wrap { width: min(200px,50%); margin-right:auto; }
+.compute-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:14px 0 8px; }
+.compute-fields label { font-size:12px; font-weight:550; }
+.compute-fields input { margin-top:6px; width:100%; font-weight:400; }
+.remote-training :is(.browse,[data-field-key="hardware"],#task-budget,[data-field-key="mlx-log-every"]) { display:none; }
+.remote-training .path-field input { padding-right:10px; }
+#compute .cloud-message:not(:empty) { color:var(--accent); }

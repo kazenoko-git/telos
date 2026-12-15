@@ -415,11 +415,12 @@ async function showHostingView(view) {
   const body = $("hosting-body");
   const refresh = $("hosting-refresh");
   const accounts = view === "Accounts";
+  renderConnections(accounts);
   const isCurrent = () => request === hostingGeneration && hostingViewIsCurrent(target);
   let preserve = renderedHostingView?.tab === target.tab && renderedHostingView?.view === view && body.hasChildNodes();
   $("hosting-heading").textContent = view;
   $("hosting-description").textContent = accounts
-    ? "Manage your Télos session and consumer API keys." : "Reserve, test, and connect to your hosted models.";
+    ? "Connect training providers, research assistants and your Télos account." : "Reserve, test, and connect to your hosted models.";
   hostingStatus("");
   refresh.onclick = () => void showHostingView(view);
   refresh.disabled = hostingAuthBusy;

@@ -431,6 +431,7 @@ function refreshTrainingPreview() {
   panel.hidden = !["pretrain", "posttrain"].includes(activeTool);
   if (panel.hidden) return;
   const fields = Object.fromEntries(desktopTools[activeTool].fields.map(({key}) => [key, $("task-input-" + key).value]));
+  if (currentTaskState()?.compute?.provider) fields.hardware = "T4 · CUDA";
   const {missing, summary} = trainingPlan(activeTool, fields);
   const head = element("div", "", "plan-head");
   head.append(element("strong", "Run preview"));
@@ -490,6 +491,7 @@ function showTool(name) {
   }
 
   $("task-fields").replaceChildren(...rendered);
+  renderCompute(name, state);
   refreshTrainingPreview();
   if (name === "test") {
     const list = element("dl", "", "verification-plan");
@@ -511,6 +513,7 @@ function showTool(name) {
   $("task-run").textContent = name === "generate" ? "Generate response" :
     name === "serve" ? "Start server" : name === "test" ? "Run checks" : tool.label;
   if (activeView === "Training") $("task-run").textContent = "Start training";
+  if (state.compute?.provider) $("task-run").textContent = "Review in Terminal";
   $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
@@ -598,6 +601,7 @@ function installDesktopTools(tools) {
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
     const submitted = { ...state.fields };
+    if (state.compute?.provider) { await reviewCloud(name, state, submitted); return; }
     if (name === "dataprep") {
       const mode = state.sourceMode || "local";
       const activeKey = mode === "local" ? "corpus" : "dataset";
