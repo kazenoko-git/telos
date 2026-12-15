@@ -177,3 +177,75 @@ function matchWidths(g, id, key, previous, width, seen = new Set()) {
     }
   }
 }
+
+const architectureStore = "telos.architectures.v1";
+function installArchitectures() {
+  const template = $("template");
+  const saved = JSON.parse(localStorage.getItem(architectureStore) || "{}");
+  function refresh() {
+    for (const option of [...template.options]) {
+      if (option.value.startsWith("saved-")) option.remove();
+    }
+    for (const [key, blueprint] of Object.entries(saved)) {
+      templates[key] = blueprint;
+      template.add(new Option("Saved · " + blueprint.name, key), 1);
+    }
+    template.value = templateKey;
+    refreshSelect(template);
+    syncArchitectureActions();
+  }
+  function persist(next) {
+    try {
+      localStorage.setItem(architectureStore, JSON.stringify(next));
+      return true;
+    } catch {
+      status("Library storage full. Use Save blueprint to export a file.", true);
+      return false;
+    }
+  }
+  function save(copy) {
+    if (!$("code-view").hidden) return status("Apply the graph and switch to Blocks before saving to the library.", true);
+    commitGraphName();
+    const key = copy || !saved[templateKey] ? "saved-" + crypto.randomUUID() : templateKey;
+    const blueprint = clone(graph);
+    blueprint.name = graph.name?.trim() || "Untitled architecture";
+    if (key !== templateKey) {
+      const names = new Set(Object.values(saved).map(g => g.name));
+      let count = 2;
+      const base = blueprint.name;
+      while (names.has(blueprint.name)) blueprint.name = base + " " + count++;
+    }
+    if (!persist({...saved, [key]: blueprint})) return;
+    saved[key] = blueprint;
+    templateKey = key;
+    refresh();
+    status("Saved “" + blueprint.name + "” on this device.");
+  }
+  $("archive-save").onclick = () => save(false);
+  $("archive-copy").onclick = () => save(true);
+  $("archive-delete").onclick = () => {
+    if (!saved[templateKey]) return;
+    $("archive-confirm").hidden = false;
+    $("archive-question").textContent = "Delete “" + saved[templateKey].name + "” from this device?";
+  };
+  $("archive-cancel").onclick = syncArchitectureActions;
+  $("archive-remove").onclick = () => {
+    if (!saved[templateKey]) return;
+    const next = {...saved};
+    delete next[templateKey];
+    if (!persist(next)) return;
+    delete templates[templateKey];
+    delete saved[templateKey];
+    templateKey = "";
+    refresh();
+    status("Removed from the library. Your open graph is unchanged.");
+  };
+  refresh();
+}
+
+function syncArchitectureActions() {
+  const saved = templateKey.startsWith("saved-") && Object.hasOwn(templates, templateKey);
+  $("archive-copy").hidden = !saved;
+  $("archive-delete").hidden = !saved;
+  $("archive-confirm").hidden = true;
+}

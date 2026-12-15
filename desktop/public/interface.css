@@ -301,3 +301,7 @@
 .stack-piece:has(.drop-here)::before { content: "Insert here"; position: absolute; top: -24px; left: 0; width: 100%; text-align: center; color: var(--accent); background: var(--tint); border-radius: 6px; }
 .workbench:has(#block-stack:not([hidden])) .graph-history > :nth-child(n+3) { display: none; }
 #blueprints-view #blueprint-dock #blueprint-preview-output canvas { width: 100%; height: auto; }
+.library-buttons { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.library-buttons button, #archive-confirm button { padding: 4px 6px; flex: 1; font-size: 11px; }
+#archive-delete, #archive-remove { color: var(--danger); }
+#archive-question { font-size: 12px; overflow-wrap: anywhere; }

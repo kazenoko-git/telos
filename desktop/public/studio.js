@@ -768,6 +768,7 @@ function refreshGraph() {
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
   refreshSelect($("template"));
+  syncArchitectureActions();
   syncSubgraphBar();
   changed();
   renderInspector();
@@ -1041,6 +1042,7 @@ function setGraph(value, template = "") {
   $("name").value = graph.name ?? "Untitled architecture";
   $("template").value = templateKey;
   refreshSelect($("template"));
+  syncArchitectureActions();
   syncSubgraphBar();
   queueMicrotask(syncBlueprintRun);
   syncGraphDraft();
@@ -1440,6 +1442,7 @@ async function init() {
     enhanceSelect($("template"), { compact: true });
     enhanceSelect($("language"), { compact: true });
     installHandlers();
+    installArchitectures();
     renderRailQuickOps();
     renderLibrary();
     setGraph(templates.residual, "residual");

@@ -83,7 +83,17 @@
         </div>
       </div>
       <select id="template" aria-label="Architecture template"></select>
-      <button id="new" class="new">New architecture</button>
+      <div class="library-buttons">
+        <button id="new">+ New</button>
+        <button id="archive-save">Save</button>
+        <button id="archive-copy" hidden>Copy</button>
+        <button id="archive-delete" hidden>Delete</button>
+      </div>
+      <div id="archive-confirm" hidden>
+        <p id="archive-question"></p>
+        <button id="archive-cancel">Cancel</button>
+        <button id="archive-remove">Delete</button>
+      </div>
       <div class="library-head">
         <h2>Drag a block</h2>
         <div class="library-head-actions">
