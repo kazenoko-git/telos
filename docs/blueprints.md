@@ -166,3 +166,31 @@ with the following command.
 ```sh
 npm install --prefix "$HOME/.local/share/telos/agents" --ignore-scripts --save-exact @agentclientprotocol/codex-acp@2.14.1
 ```
+
+## Train and sample an image Blueprint
+
+Open `examples/blueprints/image_ddpm.json` in Desktop from the repository
+workspace to use the Graph version. Open `examples/blueprints/image_ddpm.py`
+for the equivalent Code version. In the Blueprint toolbar, open the
+overflow menu and choose **Train and sample…**. Leave Training images empty
+to use the built-in Shapes dataset, or choose a folder of PNG, JPEG or WebP
+images. Approve local Python for the active Blueprint, train from scratch,
+then select **Generate image**. Desktop saves the weights and PNG under the
+workspace and shows the generated image. To reuse weights, select the
+checkpoint under **Checkpoint and sampler** with the same Blueprint source.
+
+Graph custom operators accept a workspace Python factory, any number of
+positional inputs, and declared output ports. A connection can reference
+a whole value, a tuple index such as `block:0`, or a dictionary output
+such as `diffusion:loss`. Put recurrence, branching, or dynamic execution
+inside a custom module. Python Code can implement the entire architecture
+as a PyTorch module.
+
+The image runner accepts an `images` input with shape
+`[batch, 3, size, size]` and passes pixels scaled to `[-1, 1]`. The
+model must return a scalar differentiable `loss`. Sampling calls
+`sample()` on the Code model or the selected Graph node. It expects RGB
+pixels in `[0, 1]` with shape `[batch, 3, height, width]`. This runner
+uses local CPU training and AdamW. Other modalities and objectives require
+their own execution adapters. Graph files that reference Python modules
+also need those modules in the workspace.
