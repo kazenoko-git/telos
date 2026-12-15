@@ -26,12 +26,28 @@ const datasets = {
   multimodal: "Image + text", adversarial: "Synthetic", audio: "Sine wave", video: "Moving squares",
   paired: "Choose NPZ", auto: "Automatic",
 };
-function populateDatasets(path) {
+$("dataset-refresh").onclick = async () => {
+  const button = $("dataset-refresh");
+  button.disabled = true;
+  try {
+    const schema = await invoke("studio");
+    workspaceDatasets = schema.datasets || {};
+    const adapter = $("blueprint-adapter").value;
+    populateDatasets($("blueprint-dataset").value, false);
+    status("Workspace datasets found for this format · " + (workspaceDatasets[adapter]?.length || 0));
+  } catch (error) {
+    status(String(error).split("\n").at(-1), true);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+function populateDatasets(path, remember = true) {
   const adapter = $("blueprint-adapter").value;
   const select = $("blueprint-dataset");
   const key = "telos.datasets." + adapter;
   let recent = JSON.parse(localStorage.getItem(key) || "[]");
-  if (path) {
+  if (path && remember) {
     recent = [path, ...recent.filter(p => p !== path)].slice(0, 8);
     localStorage.setItem(key, JSON.stringify(recent));
   }
@@ -40,6 +56,7 @@ function populateDatasets(path) {
   for (const p of workspaceDatasets[adapter] || []) {
     if (!recent.includes(p)) select.add(new Option("Workspace · " + p.split("/").slice(-2).join("/"), p));
   }
+  if (path && ![...select.options].some(o => o.value === path)) select.add(new Option("Previous · " + path.split("/").at(-1), path));
   select.value = path || "";
   refreshSelect(select);
   $("blueprint-dataset-browse").hidden = !["image","text","tabular","sequence","audio","video","paired"].includes(adapter);
@@ -50,6 +67,7 @@ function populateDatasets(path) {
     hint.textContent = select.value ? select.value.split("/").at(-1) :
       types[adapter] || (select.title === "Dataset" ? "Built-in example" : select.title);
     hint.title = select.value;
+    $("dataset-refresh").hidden = $("blueprint-dataset-browse").hidden;
   };
   select.onchange();
 }
@@ -138,6 +156,7 @@ function syncBlueprintRun(saved) {
   $("blueprint-training-result").hidden = true;
   $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
   if (saved) {
+    populateDatasets(saved.dataset, false);
     for (const key of runFields) {
       if (key === "checkpoint" && !saved.checkpoint) continue;
       $("blueprint-" + key).value = saved[key];
