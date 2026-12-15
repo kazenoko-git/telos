@@ -18,7 +18,7 @@ telos desktop --workspace /path/to/project
 **Graph** provides an operator library, a draggable canvas, a connection and
 parameter inspector, and editable example input shapes. Select an input
 port, then choose its source from the selector or click **Pick on graph**.
-The output node binds named model outputs. **Test forward pass** builds and
+The output node binds named model outputs. **Check graph** builds and
 executes the architecture with example tensors and displays tensor shapes
 and parameter counts. Save and reopen the graph as JSON.
 
@@ -167,30 +167,63 @@ with the following command.
 npm install --prefix "$HOME/.local/share/telos/agents" --ignore-scripts --save-exact @agentclientprotocol/codex-acp@2.14.1
 ```
 
-## Train and sample an image Blueprint
+## Blocks and control flow
 
-Open `examples/blueprints/image_ddpm.json` in Desktop from the repository
-workspace to use the Graph version. Open `examples/blueprints/image_ddpm.py`
-for the equivalent Code version. In the Blueprint toolbar, open the
-overflow menu and choose **Train and sample…**. Leave Training images empty
-to use the built-in Shapes dataset, or choose a folder of PNG, JPEG or WebP
-images. Approve local Python for the active Blueprint, train from scratch,
-then select **Generate image**. Desktop saves the weights and PNG under the
-workspace and shows the generated image. To reuse weights, select the
-checkpoint under **Checkpoint and sampler** with the same Blueprint source.
+Choose **Loops & conditions** in the block library. Drag a block onto the
+specific input or Return socket you want to change. **Edit body** opens the
+nested stack. Use **Parent block** to go back one level.
 
-Graph custom operators accept a workspace Python factory, any number of
-positional inputs, and declared output ports. A connection can reference
-a whole value, a tuple index such as `block:0`, or a dictionary output
-such as `diffusion:loss`. Put recurrence, branching, or dynamic execution
-inside a custom module. Python Code can implement the entire architecture
-as a PyTorch module.
+- **Repeat** carries the returned state into the next iteration. Step indices
+  start at zero in forward order and count down in reverse order.
+- **Repeat until** checks the boolean `done` output after each iteration.
+  It stops when all entries are true or the step limit is reached. The
+  starter body tests whether the step index exceeds one. Change Compare's
+  input to test the updated state instead.
+- **For each time step** consumes a batch of sequences with a feature vector
+  at each step. The body combines the current vector and previous state.
+  The block exposes the stacked outputs and final state.
+- **If / else** uses Compare and chooses one body for the whole batch.
+  Set **match** to **all** or **any**. Both bodies are built, but only the
+  chosen one runs a forward pass. Each takes `x` and returns `output`.
+- **Select by mask** computes both candidate values and chooses between them
+  per example or element.
 
-The image runner accepts an `images` input with shape
-`[batch, 3, size, size]` and passes pixels scaled to `[-1, 1]`. The
-model must return a scalar differentiable `loss`. Sampling calls
-`sample()` on the Code model or the selected Graph node. It expects RGB
-pixels in `[0, 1]` with shape `[batch, 3, height, width]`. This runner
-uses local CPU training and AdamW. Other modalities and objectives require
-their own execution adapters. Graph files that reference Python modules
-also need those modules in the workspace.
+For example, open **LSTM forecaster**, drag **Repeat until** onto the
+prediction socket, then drag **If / else** onto the same socket. Open
+**Then** to change the positive path. Choose **Train** and **Run** on the
+same canvas. Expand **Run details** for timing and loss statistics.
+
+## Data and examples
+
+Desktop searches the workspace's data and datasets folders and one level
+of subfolders. The refresh button rescans them. File extensions are hints.
+Choose the matching graph and verify dimensions before training.
+
+| Example | External data | Result |
+|---|---|---|
+| RGB image DDPM | Folder of PNG, JPEG or WebP images | Generated PNG |
+| Audio denoiser | 16-bit PCM WAV | Noisy and denoised playback |
+| Video denoiser | Animated GIF with at least eight frames | Frame strip |
+| Point cloud denoiser | Headerless XYZ CSV in groups of 128 rows | Rotatable normalized cloud |
+| 3D U-Net denoiser | NPY with shape 16 × 16 × 16 or a batch of such volumes | Normalized slice viewer |
+| LSTM, GRU, RNN and state-space forecasters | Numeric CSV with eight columns and at least 13 rows | Next vector |
+| Paired tensors | NPZ with named inputs and target_ prefixed outputs | Regression with summed mean squared errors |
+
+For a first image run, choose **RGB Image DDPM (Graphical)**, keep **Shapes**,
+then choose **Train** and **Run**. The graphical sampler uses a reverse loop.
+Training and sampling reuse the denoiser weights. The checkpoint requires
+the same source. The denoising previews above use training examples and
+do not measure generalization.
+
+## Optional Python Function
+
+Choose **Functions**, drop **Python function** on a socket, then open
+**Edit Python**. Define `forward(x)` for a tensor transformation or
+`build()` returning an `nn.Module` for trainable parameters. The editor
+provides torch, nn and F. The Inspector can add positional input ports and
+declare tuple indices or dictionary output keys.
+
+Function source travels with the graph. Review imported code before
+approving a graph check, training, or inference. Python runs locally with
+your user permissions. Building the graph can execute code in either
+branch, even when its forward pass is skipped.
