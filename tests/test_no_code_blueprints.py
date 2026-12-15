@@ -109,3 +109,12 @@ def test_desktop_gui_exposes_subgraph_authoring_and_multi_adapter_runner():
     assert "renderBarGroup" in runner and "blueprint-preview-output" in runner
     assert len(schema["operators"]) >= 45
     assert {"ddpm", "moe_transformer", "ssm_scan", "gnn", "vae", "multimodal", "gan", "heldout_hybrid"}.issubset(schema["examples"].keys())
+
+
+@pytest.mark.parametrize("key", ["ddpm", "ssm_scan", "heldout_hybrid"])
+def test_reordered_control_flow_inputs(key, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    source = json.dumps(examples()[key], sort_keys=True)
+    trained = run({"source": source, "action": "train", "steps": 1})
+    result = run({"source": source, "action": "sample", "checkpoint": trained["checkpoint"]})
+    assert result["kind"] == {"ddpm": "image", "ssm_scan": "numeric", "heldout_hybrid": "probabilities"}[key]

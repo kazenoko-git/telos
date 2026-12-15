@@ -465,8 +465,8 @@ class ScanOp(nn.Module):
         seq_len = sequence.shape[self.dim]
         state = torch.zeros((batch, self.state_dim), device=sequence.device, dtype=sequence.dtype)
         outputs = []
-        x_key = self.input_names[0]
-        state_key = self.input_names[1] if len(self.input_names) > 1 else "state"
+        state_key = "state" if "state" in self.input_names else self.input_names[1]
+        x_key = next(name for name in self.input_names if name != state_key)
         for t in range(seq_len):
             step_x = sequence.select(self.dim, t)
             result = self.subgraph(**{x_key: step_x, state_key: state})
@@ -481,7 +481,8 @@ class LoopOp(nn.Module):
     def __init__(self, subgraph_module, input_names, steps=64, direction="reverse", max_steps=256):
         super().__init__()
         self.subgraph = subgraph_module
-        self.input_names = list(input_names)
+        roles = ["state", "step", "context"][:len(input_names)]
+        self.input_names = roles if set(input_names) == set(roles) else list(input_names)
         self.steps = int(steps)
         self.direction = str(direction)
         self.max_steps = int(max_steps)
