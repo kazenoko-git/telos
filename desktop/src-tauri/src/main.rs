@@ -128,6 +128,15 @@ async fn run_blueprint(request: Value) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn provider_action(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_connections"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn hosting(action: String, fields: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         run_python(
@@ -243,6 +252,7 @@ fn main() {
             run_blueprint,
             confirm_python,
             hosting,
+            provider_action,
             confirm_hosting,
             open_blueprint,
             save_blueprint,
