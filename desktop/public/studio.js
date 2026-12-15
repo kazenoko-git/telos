@@ -15,7 +15,7 @@ let templateKey = "residual";
 const historyLimit = 50;
 const USER_OPS_STORAGE = "telos.user_subgraphs.v1";
 const sizes = { width: 210, height: 75 };
-const coordinates = [[35, 125], [35, 223], [35, 321], [278, 321], [278, 419]];
+
 const opGlyphs = {
   linear: "Wx", gelu: "Φ", relu: "⌞", silu: "σx", tanh: "th", sigmoid: "S", softmax: "sm",
   layer_norm: "σ", rms_norm: "rn", group_norm: "gn", batch_norm2d: "bn",
@@ -74,8 +74,8 @@ const drafts = { json: "", python: pythonStarter };
 let language = "json";
 let jsonEdited = false;
 
-let libraryOpen = false;
-let libraryPinned = false;
+let libraryOpen = window.innerWidth >= 850;
+let libraryPinned = true;
 let inspectorOpen = false;
 let inspectorPinned = false;
 
@@ -262,14 +262,20 @@ function positions(targetGraph) {
   Object.keys(targetGraph.inputs).forEach((id, index) => {
     placements[id] = place(id, [35 + index * 245, 27]);
   });
-  const useGrid = targetGraph.nodes.length > coordinates.length;
+  const depths = new Map(Object.keys(targetGraph.inputs).map(id => [id, 0]));
+  const lanes = new Map([[0, depths.size]]);
+  const useGrid = targetGraph.nodes.length > 10;
   targetGraph.nodes.forEach((node, index) => {
     const col = index % 2;
     const row = Math.floor(index / 2);
-    placements[node.id] = place(node.id, useGrid ? [35 + col * 243, 125 + row * 98] : coordinates[index]);
+    const depth = Math.max(-1, ...node.inputs.map(ref => depths.get(ref.split(":")[0]) ?? 0)) + 1;
+    depths.set(node.id, depth);
+    const lane = lanes.get(depth) || 0;
+    lanes.set(depth, lane + 1);
+    placements[node.id] = place(node.id, useGrid ? [35 + col * 243, 125 + row * 98] : [35 + lane * 244, 27 + depth * 98]);
   });
   const bottom = Math.max(125, ...Object.values(placements).map(([, y]) => y)) + 98;
-  placements["$outputs"] = place("$outputs", [278, bottom]);
+  placements["$outputs"] = place("$outputs", [35, bottom]);
   return placements;
 }
 
@@ -304,6 +310,17 @@ function drawWires(targetGraph, placements, bounds) {
     if (!placements[from] || !placements[to]) continue;
     const [xa, ya] = placements[from], [xb, yb] = placements[to];
     const side = xb > xa + sizes.width + 8;
+    if (!side && (xa !== xb || yb - ya > 110)) {
+      const dir = xa > xb ? -1 : 1;
+      const x = xa + (dir > 0 ? sizes.width : 0);
+      const end = xb + sizes.width;
+      const startY = ya + sizes.height/2, endY = yb + sizes.height/2;
+      context.beginPath();
+      context.moveTo(x, startY);
+      context.bezierCurveTo(x + dir*24, startY, end + 24, endY, end, endY);
+      context.stroke();
+      continue;
+    }
     const x1 = side ? xa + sizes.width : xa + sizes.width / 2;
     const y1 = side ? ya + sizes.height / 2 : ya + sizes.height;
     const x2 = side ? xb : xb + sizes.width / 2;
@@ -398,6 +415,9 @@ function renderGraph(fit = false) {
     item.setAttribute("aria-label", `${type} ${title}`);
     item.setAttribute("aria-pressed", String(selected === id));
     item.append(element("span", type, "type"), element("strong", title), element("small", shape));
+    const block = current.nodes.find(n => n.id === id);
+    item.dataset.category = block ? catalog[block.op]?.category : "io";
+    if (block) inlineControls(item, block, isSub);
     const [x, y] = placements[id];
     item.style.left = `${x}px`;
     item.style.top = `${y}px`;
@@ -539,7 +559,7 @@ function renderInspector() {
     if (["subgraph", "loop", "scan"].includes(node.op) && node.params?.subgraph && graph.subgraphs?.[node.params.subgraph]) {
       body.append(button(`Open subgraph "${node.params.subgraph}" →`, () => openSubgraph(node.params.subgraph), "open-sub-btn"));
     }
-    body.append(element("div", "Connections", "subhead"));
+    if (node.inputs.length) body.append(element("div", "Connections", "subhead"));
     const subSpec = node.op === "subgraph" && node.params?.subgraph ? graph.subgraphs?.[node.params.subgraph] : null;
     const portNames = subSpec ? Object.keys(subSpec.inputs || {}) : (spec?.ports || []);
     const portTypes = subSpec
@@ -757,24 +777,108 @@ function nextId(prefix, occupied) {
   return candidate;
 }
 
+function draggableBlock(button, op) {
+  button.dataset.category = catalog[op].category;
+  button.onpointerdown = start => {
+    if (start.button !== 0) return;
+    const ghost = element("div", catalog[op].label, "drag-block");
+    let target;
+    function move(e) {
+      if (!ghost.isConnected && Math.hypot(e.clientX-start.clientX, e.clientY-start.clientY) < 5) return;
+      if (!ghost.isConnected) document.body.append(ghost);
+      ghost.style.left = e.clientX + 10 + "px";
+      ghost.style.top = e.clientY + 10 + "px";
+      target?.classList.remove("snap-target");
+      target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".node");
+      if (target?.dataset.id === "$outputs") target = null;
+      target?.classList.add("snap-target");
+      ghost.textContent = target ? catalog[op].label + " after " + target.dataset.id : catalog[op].label;
+    }
+    function end(e) {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      target?.classList.remove("snap-target");
+      if (!ghost.isConnected) return;
+      ghost.remove();
+      if (e.type === "pointercancel") return;
+      const swallow = click => click.stopImmediatePropagation();
+      button.addEventListener("click", swallow, true);
+      setTimeout(() => button.removeEventListener("click", swallow, true), 0);
+      if (!document.elementFromPoint(e.clientX, e.clientY)?.closest("#graph-view")) return;
+      const board = $("board").getBoundingClientRect();
+      const point = [Math.max(8, (e.clientX-board.left)/zoom-105), Math.max(8, (e.clientY-board.top)/zoom-37)];
+      createNode(op, target ? { from: target.dataset.id } : { point });
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+}
+
+function inlineControls(item, node, isSub) {
+  const row = element("div", "", "block-slots");
+  for (const event of ["pointerdown", "click", "dblclick", "keydown"]) {
+    row.addEventListener(event, e => e.stopPropagation());
+  }
+  if (isSub) {
+    row.append(button("Open " + node.params.subgraph + " →", () => openSubgraph(node.params.subgraph)));
+  } else {
+    const numeric = Object.entries(node.params).find(([k,v]) => typeof v === "number" && !k.startsWith("in_"));
+    if (numeric) {
+      const [key, value] = numeric;
+      const field = element("input");
+      field.type = "number";
+      field.step = "any";
+      field.value = value;
+      field.setAttribute("aria-label", node.id + " " + key);
+      field.onchange = () => {
+        if (!Number.isFinite(field.valueAsNumber)) { field.value = value; return; }
+        editGraph(() => { node.params[key] = field.valueAsNumber; }, true);
+      };
+      row.append(element("span", key.replaceAll("_", " ")), field);
+    }
+  }
+  if (!row.childElementCount) return;
+  item.querySelector("small").replaceWith(row);
+}
+
 function createNode(op, extra = {}) {
   const current = activeGraph();
   const id = nextId(extra.idPrefix || op, [...Object.keys(current.inputs), ...current.nodes.map(node => node.id)]);
-  const from = selected && selected !== "$outputs" ? selected : current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || "";
+  const origin = extra.from || (selected && selected !== "$outputs" ? selected : current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || "");
+  const parent = current.nodes.find(n => n.id === origin);
+  const port = parent && nodeOutputPorts(parent)[0];
+  const from = port ? origin + ":" + port : origin;
   editGraph(() => {
     const spec = catalog[op];
     const params = { ...clone(spec.defaults), ...(extra.params || {}) };
     const ports = extra.portCount ?? spec.ports.length;
-    current.nodes.push({
-      id,
-      op,
-      inputs: Array.from({ length: ports }, (_, index) => index ? "" : from),
-      params,
-    });
+    const shape = current.inputs[origin]?.shape;
+    const width = parent?.params.out_features ?? shape?.at(-1);
+    const channels = parent?.params.out_channels ?? shape?.[1];
+    if (width && op === "linear") params.in_features = width;
+    if (channels && /^conv[123]d$/.test(op)) params.in_channels = channels;
+    const block = { id, op, inputs: Array.from({ length: ports }, (_, i) => i ? "" : from), params };
+    const output = nodeOutputPorts(block)[0];
+    const ref = output ? id + ":" + output : id;
+    const insert = extra.from && ports === 1 && !output;
+    if (insert) {
+      for (const n of current.nodes) n.inputs = n.inputs.map(input => input === from ? ref : input);
+    }
+    if (!Object.keys(current.outputs).length) current.outputs.prediction = ref;
+    else if (ports === 1) {
+      for (const name of Object.keys(current.outputs)) {
+        if (current.outputs[name] === from) current.outputs[name] = ref;
+      }
+    }
+    current.nodes.splice(insert ? current.nodes.indexOf(parent)+1 : current.nodes.length, 0, block);
+    if (extra.point) current.layout = { ...current.layout, [id]: extra.point };
     selected = id;
   }, true);
   if (!libraryPinned) setLibraryOpen(false);
-  setInspectorOpen(true);
+  if (current.nodes.find(n => n.id === id).inputs.includes("")) setInspectorOpen(true);
+  status("Added " + catalog[op].label + (from && catalog[op].ports.length ? " after " + from : ""));
 }
 
 function createSubgraph() {
@@ -825,6 +929,7 @@ function renderRailQuickOps() {
   rail.replaceChildren(...keys.map(key => {
     const spec = catalog[key];
     const btn = button(opGlyphs[key] || "◇", () => createNode(key), "rail-btn rail-op");
+    draggableBlock(btn, key);
     btn.title = `Add ${spec.label}`;
     btn.setAttribute("aria-label", `Add ${spec.label}`);
     return btn;
@@ -859,6 +964,7 @@ function renderLibrary() {
     nodes.push(element("div", categoryLabels[cat] || cat, "op-category"));
     for (const [key, spec] of group) {
       const item = button("", () => createNode(key), "operator");
+      draggableBlock(item, key);
       const symbol = element("span", opGlyphs[key] || "◇");
       symbol.setAttribute("aria-hidden", "true");
       item.append(symbol, element("strong", spec.label));
@@ -1003,10 +1109,10 @@ function restoreBlueprintWorkspace(saved) {
   activeSubgraph = saved?.activeSubgraph ?? null;
   selected = saved ? saved.selected : graph.nodes[0]?.id;
   zoom = saved?.zoom ?? 1;
-  libraryOpen = saved?.libraryOpen ?? false;
-  libraryPinned = saved?.libraryPinned ?? false;
-  inspectorOpen = saved?.inspectorOpen ?? (!researchIsOpen() && availableBlueprintWidth() >= 960);
-  inspectorPinned = saved?.inspectorPinned ?? (!researchIsOpen() && availableBlueprintWidth() >= 960);
+  libraryOpen = saved?.libraryOpen ?? (availableBlueprintWidth() >= 850);
+  libraryPinned = saved?.libraryPinned ?? true;
+  inspectorOpen = saved?.inspectorOpen ?? false;
+  inspectorPinned = saved?.inspectorPinned ?? false;
   undoHistory = saved?.undoHistory ?? [];
   redoHistory = saved?.redoHistory ?? [];
   templateKey = saved?.templateKey ?? "residual";

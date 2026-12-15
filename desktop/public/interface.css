@@ -213,3 +213,49 @@
 #blueprint-dock #blueprint-image canvas { width: auto; height: 112px; max-width: 100%; object-fit: contain; margin: 0; }
 #run-settings { padding: 6px 0 14px; }
 .workbench .graph-history { bottom: calc(42px + var(--dock-height, 0px)); }
+
+#workspace-tabs .browser-tab { flex-shrink: 0; }
+#blueprints-view.has-docked-library:not(.has-docked-inspector) { grid-template-columns: 228px minmax(0,1fr); }
+#blueprints-view.has-docked-library.has-docked-inspector { grid-template-columns: 228px minmax(0,1fr) 256px; }
+.has-docked-library .operator-rail { display: none; }
+.library-head { flex-wrap: wrap; }
+.library-head-actions { width: 100%; justify-content: space-between; }
+.library-head-actions button { padding-inline: 0; }
+#operators { gap: 6px; }
+[data-category] { --block: #a35132; }
+[data-category="io"], [data-category="shape"] { --block: #34796d; }
+[data-category="layers"], [data-category="norm"] { --block: #566fa0; }
+[data-category="activations"], [data-category="control"] { --block: #896197; }
+[data-category="loss"], [data-category="losses"] { --block: #9d4c60; }
+.operator[data-category], .node[data-category] {
+  background: color-mix(in srgb, var(--block) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--block) 30%, var(--line));
+  border-left: 4px solid var(--block);
+  cursor: grab;
+  touch-action: none;
+}
+.operator[data-category] span { background: transparent; color: color-mix(in srgb,var(--block) 80%,var(--ink)); }
+.operator[data-category]:hover, .node.selected, .node.snap-target { border-color: var(--block); }
+.node .type { color: color-mix(in srgb, var(--block) 74%, var(--ink)); }
+.node.selected { box-shadow: 0 0 0 2px color-mix(in srgb,var(--block) 20%,transparent); }
+.node.snap-target { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.drag-block { position: fixed; pointer-events: none; z-index: 1000; background: var(--surface); padding: 10px 14px; box-shadow: var(--lift); border: 1px solid var(--accent); border-radius: 8px; }
+.block-slots { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 2px; }
+.block-slots input, .block-slots button { padding: 0 6px; height: 21px; min-height: 0; font-size: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.block-slots input { width: 66px; }
+#blueprints-view { container-type: inline-size; }
+@container (min-width: 1060px) {
+  #blueprints-view:not(.has-docked-inspector) .workbench {
+    grid-template-columns: minmax(0,1fr) 252px;
+    grid-template-rows: auto minmax(0,1fr) 32px;
+  }
+  #blueprints-view:not(.has-docked-inspector) .workbench:has(#subgraph-bar:not([hidden])) { grid-template-rows: auto 36px minmax(0,1fr) 32px; }
+  #blueprints-view:not(.has-docked-inspector) .document-head { grid-column: 1 / -1; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-dock { grid-column: 2; grid-row: 2 / -1; border: 0; border-left: 1px solid var(--line); max-height: none; padding: 14px; }
+  #blueprints-view:not(.has-docked-inspector) .graph-history { bottom: 42px; }
+  #blueprints-view:not(.has-docked-inspector) .run-strip::before { content: "Dataset"; width: 100%; font: 19px var(--serif); }
+  #blueprints-view:not(.has-docked-inspector) .run-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 0; }
+  #blueprints-view:not(.has-docked-inspector) .run-strip select, #blueprints-view:not(.has-docked-inspector) .run-strip::before { width: 100%; grid-column: 1/-1; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-image canvas { height: 160px; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-image figcaption { flex-direction: column; }
+}
