@@ -82,6 +82,12 @@ $("blueprint-image-copy").onclick = async () => {
 };
 
 function clearBlueprintPreview() {
+  $("output-details").replaceChildren();
+  if ($("blueprint-training-result").hidden) {
+    $("training-details").replaceChildren();
+    $("run-details").open = false;
+    $("run-details").hidden = true;
+  }
   $("blueprint-image-empty").hidden = false;
   $("blueprint-image").querySelector("canvas").hidden = true;
   $("blueprint-image").querySelector("figcaption").hidden = true;
@@ -221,7 +227,9 @@ function renderTraining(result) {
     ["Checkpoint", (result.checkpoint_bytes/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + " KiB"],
   ];
   if (result.metrics?.accuracy !== undefined) rows.push(["Training accuracy", (result.metrics.accuracy * 100).toFixed(1) + "%"]);
-  summary.replaceChildren(header,curve,metricTable(rows));
+  summary.replaceChildren(header, curve);
+  $("training-details").replaceChildren(metricTable(rows));
+  $("run-details").hidden = false;
   summary.hidden = false;
 }
 
@@ -277,20 +285,15 @@ async function runBlueprintAction(action) {
     if (action === "train") {
       $("blueprint-checkpoint").value = result.checkpoint;
       renderTraining(result);
-      const out = $("blueprint-preview-output");
-      if (result.routing_utilization || result.param_ownership) {
-        out.replaceChildren();
-        if (result.routing_utilization) {
-          out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
-        }
-        if (result.param_ownership) {
-          const lines = Object.entries(result.param_ownership).map(([g, names]) => `${g}: ${names.length} tensors`);
-          out.append(element("pre", `Optimizer ownership:\n${lines.join("\n")}`, "preview-tensors"));
-        }
-        $("blueprint-image-empty").hidden = true;
-        out.hidden = false;
+      const out = $("training-details");
+      if (result.routing_utilization) {
+        out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
       }
-      blueprintRunStatus.textContent = "Checkpoint saved. Ready to run inference.";
+      if (result.param_ownership) {
+        const lines = Object.entries(result.param_ownership).map(([g, names]) => `${g}: ${names.length} tensors`);
+        out.append(element("pre", `Optimizer ownership:\n${lines.join("\n")}`, "preview-tensors"));
+      }
+      blueprintRunStatus.textContent = "";
       return;
     }
 
@@ -343,7 +346,8 @@ async function runBlueprintAction(action) {
       }
       const controls = element("div", "", "audio-controls");
       controls.append(button("▶ Noisy", () => play(result.noisy)), button("▶ Denoised", () => play(result.samples)));
-      out.append(element("strong", "Training example"), wave, controls, metricTable([
+      out.append(element("strong", "Training example"), wave, controls);
+      $("output-details").append(metricTable([
         ["Mean squared error", result.input_mse.toFixed(4) + " → " + result.output_mse.toFixed(4)],
         ["Clip", (1000 * result.samples.length / result.rate).toFixed(0) + " ms · " + result.rate/1000 + " kHz"],
       ]));
@@ -357,12 +361,14 @@ async function runBlueprintAction(action) {
       out.append(element("strong", title), element("div", result.values.join(", "), "preview-text"));
     }
     if (result.routing_utilization) {
-      out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
+      $("output-details").append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
     }
     const tensorSummary = renderTensorsSummary(result.tensors);
-    if (tensorSummary) out.append(tensorSummary);
-    out.hidden = false;
-    blueprintRunStatus.textContent = "Inference completed.";
+    if (tensorSummary) $("output-details").append(tensorSummary);
+    if ($("output-details").childElementCount) $("run-details").hidden = false;
+    out.hidden = !out.childElementCount;
+    if (out.hidden) $("blueprint-image-empty").hidden = false;
+    blueprintRunStatus.textContent = out.hidden ? "Output tensors available in Run details." : "";
   } catch (error) {
     if (version !== runVersion) return;
     blueprintRunStatus.title = String(error);

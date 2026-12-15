@@ -324,3 +324,12 @@
 #blueprint-run-status { color: var(--muted); }
 .dataset-meta { display: flex; align-items: center; grid-column: 1/-1; flex: 1 1 100px; min-width: 0; }
 #dataset-refresh { padding: 0 4px; min-height: 0; height: 18px; color: var(--muted); background: transparent; border: none; font-size: 15px; }
+
+#run-details { font-size: 12px; padding-bottom: 10px; }
+#run-details summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+#run-details summary:hover { color: var(--ink); }
+#run-details > div:not(:empty) { padding: 10px 0; border-top: 1px solid var(--line); }
+#run-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#blueprint-dock #blueprint-training-result { padding: 10px 0 0; border-bottom: none; }
+#blueprint-training-result canvas { max-height: 44px; }
+#blueprint-run-status:empty { display: none; }
