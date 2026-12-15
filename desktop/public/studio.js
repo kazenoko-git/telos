@@ -18,7 +18,7 @@ const USER_OPS_STORAGE = "telos.user_subgraphs.v1";
 const sizes = { width: 210, height: 75 };
 
 const opGlyphs = {
-  until: "↻", compare: ">", lstm: "L", rnn: "R", conv1d: "1D", conv3d: "3D",
+  branch: "Y", function: "ƒ", until: "↻", compare: ">", lstm: "L", rnn: "R", conv1d: "1D", conv3d: "3D",
   linear: "Wx", gelu: "Φ", relu: "⌞", silu: "σx", tanh: "th", sigmoid: "S", softmax: "sm",
   layer_norm: "σ", rms_norm: "rn", group_norm: "gn", batch_norm2d: "bn",
   embedding: "E", positional_embedding: "PE",
@@ -46,7 +46,8 @@ const categoryLabels = {
   routing: "Routing & MoE",
   diffusion: "Diffusion",
   loss: "Losses",
-  control: "Subgraphs & control",
+  control: "Loops & conditions",
+  extensions: "Functions",
 
 };
 const categoryOrder = Object.keys(categoryLabels);
@@ -582,7 +583,7 @@ function renderInspector() {
       }, ref && !choices.includes(ref) ? [...choices, ref] : choices, portTypes[index] || "tensor"));
       body.append(button("Pick on graph", () => pickSource(choices, id => { node.inputs[index] = id; }), "pick"));
     });
-    if (node.op === "custom") {
+    if (["custom","function"].includes(node.op)) {
       body.append(button("+ Input port", () => editGraph(() => { node.inputs.push(""); }, true)));
       if (node.inputs.length) {
         body.append(button("Remove last input", () => editGraph(() => { node.inputs.pop(); }, true)));
@@ -596,7 +597,7 @@ function renderInspector() {
         node.output_ports = ports;
       }));
     }
-    const params = { ...spec?.defaults, ...node.params };
+    const params = node.op === "function" ? {} : { ...spec?.defaults, ...node.params };
     if (Object.keys(params).length) body.append(element("div", "Parameters", "subhead"));
     for (const [name, value] of Object.entries(params)) {
       if (name === "subgraph") {
@@ -881,6 +882,23 @@ function createNode(op, extra = {}) {
     }
     if (["lstm", "gru", "rnn"].includes(op) && width) params.input_size = params.hidden_size = width;
     const block = { id, op, inputs: Array.from({ length: ports }, (_, i) => i ? "" : from), params };
+    if (op === "branch") {
+      graph.subgraphs ??= {};
+      for (const key of ["then_body", "else_body"]) {
+        const name = nextId(id + "_" + key, Object.keys(graph.subgraphs));
+        params[key] = name;
+        graph.subgraphs[name] = {
+          inputs: {x: {shape:shape || [2, width || 8], dtype:"float32"}},
+          nodes: [{id:"result", op:key === "then_body" ? "relu" : "identity", inputs:["x"], params:{}}],
+          outputs: {output:"result"},
+        };
+      }
+      const test = nextId("test", [...Object.keys(current.inputs), ...current.nodes.map(n => n.id)]);
+      const at = current.nodes.findIndex(n => n.id === extra.socket);
+      current.nodes.splice(at < 0 ? current.nodes.length : at, 0,
+        {id:test, op:"compare", inputs:[from], params:{relation:"above", threshold:0}});
+      block.inputs[1] = test;
+    }
     if (op === "cond" && from) {
       const test = nextId("positive", [...Object.keys(current.inputs), ...current.nodes.map(n => n.id)]);
       const fallback = nextId("otherwise", [...Object.keys(current.inputs), ...current.nodes.map(n => n.id)]);
@@ -904,7 +922,7 @@ function createNode(op, extra = {}) {
       for (const n of current.nodes) n.inputs = n.inputs.map(input => input === from ? ref : input);
     }
     if (!Object.keys(current.outputs).length) current.outputs.prediction = ref;
-    else if (ports === 1 || op === "cond") {
+    else if (ports === 1 || op === "cond" || op === "branch") {
       for (const name of Object.keys(current.outputs)) {
         if (current.outputs[name] === from) current.outputs[name] = ref;
       }
@@ -1176,6 +1194,11 @@ function restoreBlueprintWorkspace(saved) {
   syncBlueprintRun(saved?.runSettings);
 }
 
+function usesPython(blueprint) {
+  return [blueprint, ...Object.values(blueprint.subgraphs || {})].some(
+    body => body.nodes?.some(node => ["function","custom"].includes(node.op)));
+}
+
 function visibleSource() {
   const code = !$("code-view").hidden;
   return {
@@ -1200,7 +1223,7 @@ async function testForwardPass() {
   errorNodeId = null;
   try {
     const blueprint = python ? undefined : JSON.parse(source);
-    const trusted = python || Array.isArray(blueprint?.nodes) && blueprint.nodes.some(node => node?.op === "custom");
+    const trusted = python || usesPython(blueprint);
     if (trusted) {
       status("Waiting for Python confirmation…");
       const approved = await invoke("confirm_python");

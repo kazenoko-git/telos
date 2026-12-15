@@ -202,3 +202,27 @@ def test_branch_respects_each_example():
     x = torch.ones(2, 3)
     out = CondOp()(torch.tensor([True, False]), x, -x)
     torch.testing.assert_close(out, torch.stack([x[0], -x[1]]))
+
+
+def test_branch_only_executes_selected_body_and_requires_nested_trust():
+    def body(code):
+        return {"inputs": {"x": {"shape": [2, 3]}},
+                "nodes": [{"id": "fn", "op": "function", "inputs": ["x"], "params": {"source": code}}],
+                "outputs": {"output": "fn"}}
+    bp = {"version": 1, "inputs": {"x": {"shape": [2, 3]}},
+          "subgraphs": {"yes": body("def build(): return nn.Linear(3, 2)"),
+                        "no": body("def forward(x): raise ValueError('else ran')")},
+          "nodes": [{"id": "positive", "op": "compare", "inputs": ["x"]},
+                    {"id": "choose", "op": "branch", "inputs": ["x", "positive"],
+                     "params": {"then_body": "yes", "else_body": "no", "match": "all"}}],
+          "outputs": {"result": "choose"}}
+    with pytest.raises(ValueError, match="trusted"):
+        Architecture(bp)
+    model = Architecture(bp, trusted_python=True)
+    x = torch.ones(2, 3)
+    model(x=x)["result"].sum().backward()
+    assert next(model.parameters()).grad is not None
+    with pytest.raises(ValueError, match="else ran"):
+        model(x=-x)
+    with pytest.raises(ValueError, match="trusted"):
+        run({"action": "train", "source": json.dumps(bp)})

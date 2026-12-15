@@ -156,8 +156,7 @@ function syncBlueprintRun(saved) {
   $("blueprint-checkpoint").value = trainedCheckpoints.get(blueprint.source) ?? "";
   $("blueprint-sampler-label").hidden = blueprint.python || !customNodes.length;
   $("blueprint-sampler").hidden = blueprint.python || !customNodes.length;
-  $("blueprint-trust-label").hidden = !blueprint.python && !customNodes.length;
-  $("blueprint-trust").checked = false;
+
   $("blueprint-run-options").open = false;
   $("blueprint-training-result").hidden = true;
   $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
@@ -251,18 +250,18 @@ async function runBlueprintAction(action) {
       $("blueprint-checkpoint").focus();
       return;
     }
-    const needsPython = python || JSON.parse(source).nodes.some(node => node.op === "custom");
-    if (needsPython && !$("blueprint-trust").checked) {
-      blueprintRunStatus.textContent = "Allow this Blueprint to run local Python first.";
-      $("blueprint-trust-label").hidden = false;
-      $("blueprint-trust").focus();
+    const needsPython = python || usesPython(JSON.parse(source));
+    if (needsPython && !await invoke("confirm_python")) {
+      blueprintRunStatus.textContent = "Python execution cancelled.";
       return;
     }
+    if (version !== runVersion || source !== visibleSource().source) return;
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
     toggleSettings(false);
     const result = await invoke("run_blueprint", {
       request: {
         source,
+        trusted_python: needsPython,
         action,
         adapter: $("blueprint-adapter").value,
         optimizer: $("blueprint-optimizer").value,

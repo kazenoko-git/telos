@@ -25,15 +25,16 @@ TEXT_CORPUS = (
 ) * 8
 
 
-def load_model(source):
+def load_model(source, *, trusted_python=False):
     try:
         graph = json.loads(source)
     except json.JSONDecodeError:
+        if not trusted_python:
+            raise ValueError("Python execution requires approval.")
         scope = {"__name__": "__telos_blueprint__"}
         exec(compile(source, "<blueprint>", "exec"), scope)
         return scope["build_model"](), scope["INPUTS"], {}
-    has_custom = any(node.get("op") == "custom" for node in graph.get("nodes", []))
-    return Architecture(graph, trusted_python=has_custom), graph["inputs"], graph
+    return Architecture(graph, trusted_python=trusted_python), graph["inputs"], graph
 
 
 def load_images(folder, size):
@@ -689,7 +690,7 @@ def run(request):
     torch.manual_seed(int(request.get("seed", 42)))
     source = request["source"]
     fingerprint = hashlib.sha256(source.encode()).hexdigest()
-    model, inputs, graph = load_model(source)
+    model, inputs, graph = load_model(source, trusted_python=request.get("trusted_python") is True)
     if not isinstance(model, torch.nn.Module):
         raise TypeError("build_model() must return a torch.nn.Module.")
     action = request["action"]

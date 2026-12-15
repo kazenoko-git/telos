@@ -333,3 +333,9 @@
 #blueprint-dock #blueprint-training-result { padding: 10px 0 0; border-bottom: none; }
 #blueprint-training-result canvas { max-height: 44px; }
 #blueprint-run-status:empty { display: none; }
+
+.function-editor { flex-basis: 100%; min-width: 0; }
+.function-editor summary { cursor: pointer; color: var(--accent); }
+.function-editor textarea { width: 100%; min-height: 130px; margin: 8px 0; font: 12px/1.5 var(--mono); padding: 8px; }
+.stack-piece small { color: var(--muted); }
+#filter { margin-top: 6px; }

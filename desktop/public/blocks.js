@@ -28,7 +28,7 @@ function insertBlock(g, node, consumer, index, output) {
 }
 
 function stackDrag(event, label, onDrop, moving) {
-  if (event.button !== 0 || event.target.closest("input, select, .stack-action")) return;
+  if (event.button !== 0 || event.target.closest("input, select, textarea, summary, .stack-action")) return;
   const ghost = element("div", label, "drag-block");
   let target;
   const view = $("graph-view");
@@ -126,7 +126,7 @@ function renderStack(g) {
       ? Object.keys(graph.subgraphs[sub].inputs) : spec.ports;
     node.inputs.forEach((_, i) => socket(row, node.id, i, ports[i] || "input"));
     for (const [key, value] of Object.entries(node.params)) {
-      const choices = {direction:["forward","reverse"], relation:["above","below","equal"]}[key];
+      const choices = {match:["all","any"], direction:["forward","reverse"], relation:["above","below","equal"]}[key];
       if (choices) {
         const label = element("label", key);
         const field = element("select");
@@ -159,6 +159,22 @@ function renderStack(g) {
       };
       label.append(field);
       row.append(label);
+    }
+    if (node.op === "branch") {
+      for (const [text, name] of [["Then",node.params.then_body], ["Else",node.params.else_body]]) {
+        row.append(button(text + " →", () => openSubgraph(name), "stack-action"));
+      }
+    }
+    if (node.op === "function") {
+      const editor = element("details", "", "function-editor");
+      const code = element("textarea");
+      code.setAttribute("aria-label", "Function source for " + node.id);
+      code.spellcheck = false;
+      code.value = node.params.source;
+      code.onchange = () => editGraph(() => { node.params.source = code.value; }, true);
+      editor.append(element("summary", "Edit Python"), code,
+        element("small", "Define forward(x) or build() returning an nn.Module. Runs locally with your permissions."));
+      row.append(editor);
     }
     if (sub) {
       const label = node.op === "subgraph" ? "Open " + sub : "Edit body";

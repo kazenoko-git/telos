@@ -442,6 +442,39 @@ class Compare(nn.Module):
         return self.compare(value, self.threshold)
 
 
+class Branch(nn.Module):
+    """Only the selected body runs forward. Both bodies own registered weights."""
+    def __init__(self, yes, no, match):
+        super().__init__()
+        if match not in ("all", "any"):
+            raise ValueError("Choose all or any for the branch condition")
+        self.yes, self.no, self.match = yes, no, match
+
+    def forward(self, x, condition):
+        if not isinstance(condition, torch.Tensor) or condition.dtype != torch.bool or not condition.numel():
+            raise ValueError("Connect a Compare block to the condition input")
+        take = condition.all() if self.match == "all" else condition.any()
+        return (self.yes if take.item() else self.no)(x=x)["output"]
+
+
+class InlineFunction(nn.Module):
+    def __init__(self, source, name):
+        super().__init__()
+        scope = {"torch": torch, "nn": nn, "F": F, "__name__": "blueprint_function"}
+        exec(compile(source, f"<Function {name}>", "exec"), scope)
+        if "build" in scope:
+            self.fn = scope["build"]()
+            if not isinstance(self.fn, nn.Module):
+                raise ValueError("build() must return an nn.Module")
+        else:
+            self.fn = scope.get("forward")
+            if not callable(self.fn):
+                raise ValueError("Define forward(x) or build() in the Function block")
+
+    def forward(self, *args):
+        return self.fn(*args)
+
+
 class CondOp(nn.Module):
     def forward(self, condition, if_true, if_false):
         if isinstance(condition, torch.Tensor) and condition.numel() > 1:
@@ -743,7 +776,7 @@ class Architecture(nn.Module):
             references, params = row.get("inputs"), row.get("params", {})
             if not isinstance(references, list) or not isinstance(params, dict):
                 raise ValueError(f"{id}: invalid inputs or parameters for {op}")
-            if op not in {"custom", "subgraph", "loop", "until"} and len(references) != len(OPERATORS[op].ports):
+            if op not in {"custom", "function", "subgraph", "loop", "until"} and len(references) != len(OPERATORS[op].ports):
                 raise ValueError(f"{id}: invalid input count for {op}; expected {len(OPERATORS[op].ports)}")
             nodes[id] = (op, references, params, row)
 
@@ -788,7 +821,19 @@ class Architecture(nn.Module):
             if weight_group and weight_group in self._shared_modules:
                 module = self._shared_modules[weight_group]
             else:
-                if op == "custom":
+                if op == "function":
+                    if not trusted_python:
+                        raise ValueError("Function blocks require explicitly trusted Python")
+                    module = InlineFunction(options["source"], id)
+                elif op == "branch":
+                    bodies = []
+                    for key in ("then_body", "else_body"):
+                        body = self._subgraphs_spec.get(options[key])
+                        if not body or set(body["inputs"]) != {"x"} or "output" not in body["outputs"]:
+                            raise ValueError(f"{id}: {key} needs input x and an output named output")
+                        bodies.append(self.get_subgraph(options[key]))
+                    module = Branch(*bodies, options["match"])
+                elif op == "custom":
                     if not trusted_python:
                         raise ValueError("Custom modules require explicitly trusted Python")
                     module = _custom(dict(options))

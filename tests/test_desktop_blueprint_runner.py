@@ -12,11 +12,11 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "blueprints"
 def test_ddpm_blueprint_trains_and_exports_rgb(extension, tmp_path, monkeypatch):
     source = (EXAMPLES / f"image_ddpm.{extension}").read_text()
     monkeypatch.chdir(tmp_path)
-    trained = run({"action": "train", "source": source, "steps": 2})
+    trained = run({"action": "train", "source": source, "trusted_python": extension == "py", "steps": 2})
     assert trained["images"] == 64
     assert trained["steps"] == 2
     assert trained["final_loss"] > 0
-    request = {"action": "sample", "source": source,
+    request = {"action": "sample", "source": source, "trusted_python": extension == "py",
                "checkpoint": trained["checkpoint"], "sampler_node": "diffusion"}
     result = run(request)
     with Image.open(result["image"]) as png:

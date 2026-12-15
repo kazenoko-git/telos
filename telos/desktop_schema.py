@@ -127,12 +127,18 @@ OPERATORS = {
     "clip_contrastive_loss": Operator("Contrastive loss", "ClipContrastiveLoss", {"temperature": 0.07}, ("image_embed", "text_embed"), "loss", ("tensor", "tensor")),
 
     # Reusable subgraphs & control flow
+    "branch": Operator("If / else", None, {
+        "then_body": "", "else_body": "", "match": "all",
+    }, ("input", "condition"), "control", ("tensor", "condition")),
+    "function": Operator("Python function", None, {
+        "source": "def forward(x):\n    return x\n",
+    }, ("input",), "extensions", ("any",)),
     "until": Operator("Repeat until", "LoopOp", {
         "subgraph": "", "steps": 16, "direction": "forward", "max_steps": 256,
     }, ("state",), "control", ("state",), ("state",)),
     "compare": Operator("Compare", "Compare", {"relation": "above", "threshold": 0.0}, ("value",), "control"),
     "subgraph": Operator("Subgraph call", "SubgraphCall", {"subgraph": ""}, ("input",), "control", ("any",)),
-    "cond": Operator("If / else", "CondOp", {}, ("condition", "if_true", "if_false"), "control", ("condition", "any", "any")),
+    "cond": Operator("Select by mask", "CondOp", {}, ("condition", "if_true", "if_false"), "control", ("condition", "any", "any")),
     "scan": Operator("For each time step", "ScanOp", {
         "subgraph": "", "dim": 1, "state_dim": 32,
     }, ("sequence",), "control", ("tensor",), ("outputs", "state")),
