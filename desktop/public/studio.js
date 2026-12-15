@@ -3,6 +3,7 @@ const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const clone = value => structuredClone(value);
 let catalog, templates, graph, selected, lastReport;
 let activeSubgraph = null;
+let bodyTrail = [];
 let errorNodeId = null;
 let zoom = 1;
 let blocksMode = true;
@@ -132,7 +133,8 @@ function syncSubgraphBar() {
   if (!bar) return;
   if (activeSubgraph && graph?.subgraphs?.[activeSubgraph]) {
     bar.hidden = false;
-    $("subgraph-crumb").textContent = `Subgraph: ${activeSubgraph}`;
+    $("subgraph-crumb").textContent = activeSubgraph.replaceAll("_", " ");
+    $("subgraph-back").textContent = bodyTrail.at(-1)?.parent ? "← Parent block" : "← Main graph";
   } else {
     bar.hidden = true;
     activeSubgraph = null;
@@ -141,7 +143,9 @@ function syncSubgraphBar() {
 
 function openSubgraph(name) {
   if (!graph?.subgraphs || !Object.hasOwn(graph.subgraphs, name)) return;
+  bodyTrail.push({parent: activeSubgraph, selected, scroll: $("graph-view").scrollTop});
   activeSubgraph = name;
+  $("graph-view").scrollTop = 0;
   const sub = activeGraph();
   selected = sub.nodes[0]?.id || Object.keys(sub.inputs)[0];
   syncSubgraphBar();
@@ -152,12 +156,15 @@ function openSubgraph(name) {
 
 function exitSubgraph() {
   if (!activeSubgraph) return;
-  activeSubgraph = null;
-  selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
+  const previous = bodyTrail.pop();
+  activeSubgraph = previous?.parent ?? null;
+  const parent = activeGraph();
+  selected = previous?.selected || parent.nodes[0]?.id || Object.keys(parent.inputs)[0];
   syncSubgraphBar();
   renderGraph(true);
+  $("graph-view").scrollTop = previous?.scroll ?? 0;
   renderInspector();
-  status("Returned to main graph");
+  status(activeSubgraph ? "Returned to " + activeSubgraph : "Returned to main graph");
 }
 
 function researchIsOpen() {
@@ -728,7 +735,7 @@ function changed() {
 }
 
 function graphSnapshot() {
-  return { graph: clone(graph), selected, templateKey, activeSubgraph };
+  return { graph: clone(graph), selected, templateKey, activeSubgraph, bodyTrail: clone(bodyTrail) };
 }
 
 function editGraph(apply, refreshInspector = false) {
@@ -761,6 +768,7 @@ function moveHistory(from, to, message) {
   selected = snapshot.selected;
   templateKey = snapshot.templateKey;
   activeSubgraph = snapshot.activeSubgraph ?? null;
+  bodyTrail = snapshot.bodyTrail || [];
   cancelSourcePick();
   refreshGraph();
   status(message);
@@ -889,7 +897,7 @@ function createNode(op, extra = {}) {
         params[key] = name;
         graph.subgraphs[name] = {
           inputs: {x: {shape:shape || [2, width || 8], dtype:"float32"}},
-          nodes: [{id:"result", op:key === "then_body" ? "relu" : "identity", inputs:["x"], params:{}}],
+          nodes: [{id:"result", op:key === "then_body" ? "tanh" : "identity", inputs:["x"], params:{}}],
           outputs: {output:"result"},
         };
       }
@@ -1070,6 +1078,7 @@ function setGraph(value, template = "") {
   if (jsonEdited) clearPreview();
   jsonEdited = false;
   activeSubgraph = null;
+  bodyTrail = [];
   const load = () => {
     graph = next;
     selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
@@ -1152,7 +1161,7 @@ function captureBlueprintWorkspace() {
   cancelPendingPreview();
   const view = $("graph-view");
   return {
-    graph, selected, activeSubgraph, zoom, runSettings: captureRunSettings(),
+    graph, selected, activeSubgraph, bodyTrail, zoom, runSettings: captureRunSettings(),
     scrollLeft: view?.scrollLeft ?? 0,
     scrollTop: view?.scrollTop ?? 0,
     libraryOpen, libraryPinned, inspectorOpen, inspectorPinned, blocksMode,
@@ -1166,6 +1175,7 @@ function captureBlueprintWorkspace() {
 function restoreBlueprintWorkspace(saved) {
   graph = saved?.graph ?? readGraph(templates.residual);
   activeSubgraph = saved?.activeSubgraph ?? null;
+  bodyTrail = saved?.bodyTrail || [];
   selected = saved ? saved.selected : graph.nodes[0]?.id;
   zoom = saved?.zoom ?? 1;
   blocksMode = saved?.blocksMode ?? true;
@@ -1417,7 +1427,7 @@ function installHandlers() {
   });
 
   window.addEventListener("keydown", event => {
-    if ($("blueprints-view").hidden || event.defaultPrevented) return;
+    if ($("blueprints-view").hidden || event.defaultPrevented || event.target.closest?.(".function-editor")) return;
     if (event.key === "Escape") {
       if (pickingSource) {
         cancelSourcePick();

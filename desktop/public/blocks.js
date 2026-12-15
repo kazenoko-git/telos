@@ -126,6 +126,28 @@ function renderStack(g) {
       ? Object.keys(graph.subgraphs[sub].inputs) : spec.ports;
     node.inputs.forEach((_, i) => socket(row, node.id, i, ports[i] || "input"));
     for (const [key, value] of Object.entries(node.params)) {
+      if (typeof value === "boolean" || Array.isArray(value) && value.every(Number.isInteger)) {
+        const label = element("label", key.replaceAll("_", " "));
+        const field = element("input");
+        if (typeof value === "boolean") {
+          field.type = "checkbox";
+          field.checked = value;
+          field.onchange = () => editGraph(() => { node.params[key] = field.checked; }, true);
+        } else {
+          field.value = value.join(" × ");
+          field.onchange = () => {
+            const parts = field.value.trim().split(/[x×,\s]+/);
+            if (parts.some(n => !/^-?\d+$/.test(n))) {
+              field.value = value.join(" × ");
+              return status("Enter whole numbers separated by spaces.", true);
+            }
+            editGraph(() => { node.params[key] = parts.map(Number); }, true);
+          };
+        }
+        label.append(field);
+        row.append(label);
+        continue;
+      }
       const choices = {match:["all","any"], direction:["forward","reverse"], relation:["above","below","equal"]}[key];
       if (choices) {
         const label = element("label", key);
@@ -171,7 +193,20 @@ function renderStack(g) {
       code.setAttribute("aria-label", "Function source for " + node.id);
       code.spellcheck = false;
       code.value = node.params.source;
-      code.onchange = () => editGraph(() => { node.params.source = code.value; }, true);
+      let before;
+      code.oninput = () => {
+        if (!before) {
+          before = graphSnapshot();
+          undoHistory.push(before);
+          if (undoHistory.length > historyLimit) undoHistory.shift();
+          redoHistory.length = 0;
+          updateHistoryControls();
+        }
+        node.params.source = code.value;
+        clearPreview();
+        syncGraphDraft();
+      };
+      code.onblur = () => { before = null; };
       editor.append(element("summary", "Edit Python"), code,
         element("small", "Define forward(x) or build() returning an nn.Module. Runs locally with your permissions."));
       row.append(editor);

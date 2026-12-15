@@ -339,3 +339,14 @@
 .function-editor textarea { width: 100%; min-height: 130px; margin: 8px 0; font: 12px/1.5 var(--mono); padding: 8px; }
 .stack-piece small { color: var(--muted); }
 #filter { margin-top: 6px; }
+.stack-piece input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+#blueprints-view .workbench:has(#block-stack:not([hidden])) .graph-history {
+  bottom: 2px;
+  left: 6px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.workbench:has(#block-stack:not([hidden])) .status { padding-left: 108px; }
+.stack-piece[data-category="control"] .stack-action { padding-inline: 6px; }
