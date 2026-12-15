@@ -123,6 +123,7 @@ function providerPicker() {
   keyRow.append(key, save, forget);
 
   const status = element("small", "", "provider-status");
+  status.setAttribute("role", "status");
   const catalogs = new Map();
 
   async function changeKey(remove) {
@@ -146,6 +147,7 @@ function providerPicker() {
   async function loadModels() {
     const name = provider.value;
     loadBtn.disabled = refreshBtn.disabled = true;
+    loadBtn.textContent = "Connecting…";
     choices.dataset.loading = "true";
     delete choices.dataset.error;
     refreshSelect(choices);
@@ -173,6 +175,7 @@ function providerPicker() {
       }
     } finally {
       loadBtn.disabled = refreshBtn.disabled = false;
+      loadBtn.textContent = "Load models";
     }
   }
 
@@ -262,6 +265,19 @@ function providerPicker() {
   return { box: container, provider, model: modelInput, drawer, providerBtn, render };
 }
 
+function questionIdeas(view) {
+  switch (view) {
+    case "Blueprints": return ["Walk me through these blocks", "Which block should I add next?", "Explain training loss in simple terms"];
+    case "Training": return ["Check my training settings", "How should I choose a batch size?", "Investigate a loss spike"];
+    case "Datasets": return ["How should I prepare my data?", "How can I spot bad examples?"];
+    case "Evaluation": return ["Which metric fits my task?", "How do I check for overfitting?"];
+    case "Serve": return ["Explain these server settings", "How can I test my endpoint?"];
+    case "Benchmarks": return ["How can I compare two runs fairly?", "What affects tokens per second?"];
+    case "Generate": return ["What does temperature change?", "How can I reduce repetition?"];
+    default: return ["Explain these settings", "What should I check first?"];
+  }
+}
+
 function conversationView(owner, provider, model) {
   const root = element("div", "", "conversation");
   const thread = element("div", "", "assistant-thread");
@@ -283,7 +299,9 @@ function conversationView(owner, provider, model) {
   file.hidden = true;
   const attach = button("Attach log", () => file.click());
   attach.prepend(uiIcon("attach"));
+  input.title = "Enter to send · Shift + Enter for a new line";
   const source = element("small");
+  source.setAttribute("role", "status");
   const conversation = { history: [], root };
   const clear = button("Remove", () => { file.value = ""; syncFile(); });
   function syncFile() {
@@ -301,15 +319,17 @@ function conversationView(owner, provider, model) {
       form.requestSubmit();
     }
   };
-  const training = owner.context.view === "Training";
+  const view = owner.context.view;
   const hint = element("div", "", "ask-starters");
-  hint.append(uiIcon("spark"), element("h3", training ? "Plan your run" : "Explore this tab"));
-  const examples = training
-    ? ["Check my training settings", "How should I choose a batch size?", "Investigate a loss spike"]
-    : owner.context.view === "Blueprints" ? ["Walk me through these blocks", "Which block should I add next?", "Explain training loss in simple terms"]
-    : ["Explain these settings", "What should I check first?"];
-  for (const example of examples) {
-    const item = button(example, () => { input.value = example; input.focus(); });
+  const heading = view === "Training" ? "Plan your run" : view === "Blueprints" ? "Build your model" : "Explore this tab";
+  hint.append(uiIcon("spark"), element("h3", heading));
+  for (const example of questionIdeas(view)) {
+    const item = button(example, () => {
+      if (!input.value.endsWith(example)) {
+        input.value = input.value.trim() ? input.value.trimEnd() + "\n" + example : example;
+      }
+      input.focus();
+    });
     item.append(uiIcon("arrow"));
     hint.append(item);
   }
@@ -332,6 +352,7 @@ function conversationView(owner, provider, model) {
     hint.hidden = true;
     send.disabled = attach.disabled = clear.disabled = true;
     const answer = element("article", "Investigating…");
+    answer.setAttribute("aria-busy", "true");
     thread.append(element("p", question, "assistant-question"), answer);
     answer.scrollIntoView({ block: "nearest" });
     try {
@@ -349,14 +370,19 @@ function conversationView(owner, provider, model) {
         element("small", reply.source + (reply.samples ? " · " + reply.samples + " samples · " + (attachment?.name || "tab run") : "")),
         element("p", text)
       );
-      if (reply.evidence) answer.append(element("div", reply.evidence, "assistant-evidence"));
-      conversation.history.push({ question, answer: text + " " + reply.evidence });
+      if (reply.evidence) {
+        const details = element("details");
+        details.append(element("summary", "Supporting evidence"), element("div", reply.evidence, "assistant-evidence"));
+        answer.append(details);
+      }
+      conversation.history.push({ question, answer: [text, reply.evidence].filter(Boolean).join(" ") });
       conversation.previous = reply.proposal?.key;
       if (reply.proposal) reviewEdit(target, reply.proposal, answer, conversation);
     } catch (error) {
       answer.textContent = String(error);
       if (!input.value) input.value = question;
     } finally {
+      answer.removeAttribute("aria-busy");
       send.disabled = attach.disabled = clear.disabled = false;
       if (root.isConnected && !root.closest("[hidden]")) answer.scrollIntoView({ block: "nearest" });
     }
@@ -390,14 +416,26 @@ function assistantPanel() {
     }
     const question = blockQuestions.get(target.tab);
     if (!id) {
-      const prompt = element("div", "", "ask-setup-prompt");
-      prompt.append(
-        uiIcon("spark"),
-        element("p", picker.provider.value.endsWith(" ACP")
-          ? `Click "Load models" above to connect ${picker.provider.value}.`
-          : `Enter a model ID${assistantKeys.has(picker.provider.value) ? "" : " and session API key"} above to start asking about ${activeView}.`)
-      );
-      if (question) prompt.append(element("p", question));
+      const prompt = element("div", "", "ask-setup-prompt ask-starters");
+      const provider = picker.provider.value;
+      const needsKey = !agentProviders.has(provider) && !assistantKeys.has(provider);
+      const instructions = provider.endsWith(" ACP")
+        ? `Choose Load models above to use your ${provider.replace(" ACP", "")} account. Open the provider menu to switch services.`
+        : needsKey ? "Add a session API key in provider settings and enter a model ID above."
+        : "Enter a model ID above and press Return to start chatting.";
+      prompt.append(uiIcon("spark"), element("h3", question ? "Your question is ready" : "Connect your assistant"));
+      if (question) prompt.append(element("p", question, "assistant-evidence"));
+      prompt.append(element("p", instructions));
+      if (!question) {
+        const idea = questionIdeas(activeView)[0];
+        const starter = button(idea, () => {
+          blockQuestions.set(target.tab, idea);
+          panel.refresh();
+        });
+        starter.append(uiIcon("arrow"));
+        starter.title = "Prepare a question without sending it";
+        prompt.append(starter);
+      }
       body.replaceChildren(prompt);
       return;
     }
