@@ -243,6 +243,8 @@ function taskResult(state) {
 }
 
 const optionLabels = {
+  tokens: "Token dataset", synthetic: "Practice with random tokens", yaml: "Import YAML",
+  mdlm: "Masked diffusion", undlm: "UNDLM",
   auto: "Automatic", telos_native: "Télos native", openai_api: "OpenAI API", huggingface: "Hugging Face",
   mlx_lm: "MLX LM", sft: "Supervised (SFT)", dpo: "Preference (DPO)", grpo: "Reward (GRPO)",
   distill: "Distillation", full: "All weights", lora: "LoRA", qlora: "QLoRA",
@@ -328,7 +330,8 @@ function taskField(spec, state) {
     })[spec.key] || "Choose a file or folder, or paste its path";
     const browse = element("div", undefined, "browse");
     for (const [, folder] of [["File…", false], ["Folder…", true]]) {
-      if (folder && spec.key === "config") continue;
+      if (folder && ["config","data"].includes(spec.key)) continue;
+      if (!folder && spec.key === "checkpoint-dir") continue;
       const picker = button("", async () => {
         try {
           const path = await invoke("pick_tool_path", { folder });
@@ -346,7 +349,7 @@ function taskField(spec, state) {
       picker.title = "Choose " + (folder ? "folder" : "file");
       picker.setAttribute("aria-label", picker.title + " for " + spec.label);
       picker.append(uiIcon(folder ? "folder" : "file"));
-      if (spec.key === "config") picker.append("Browse");
+      if (["config","data","checkpoint-dir"].includes(spec.key)) picker.append("Browse");
       browse.append(picker);
     }
     row.append(browse);
@@ -410,17 +413,73 @@ function renderDataprepFields(tool, state) {
   return [modeWrap, fieldsByKey.corpus, fieldsByKey.dataset, errNote, fieldsByKey["text-key"], fieldsByKey.tokenizer, fieldsByKey.output];
 }
 
+function renderPretrainFields(tool, state) {
+  const rows = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
+  const field = key => rows[key].querySelector("#task-input-" + key);
+  const hint = element("p", "", "training-hint");
+  const remote = !!state.compute?.provider;
+  const source = field("source");
+  const data = field("data");
+  data.placeholder = "Choose a tokenized .bin file";
+  field("checkpoint-dir").placeholder = remote ? "/work/checkpoints" : "Automatic";
+  for (const key of ["effective-batch","warmup-steps"]) field(key).placeholder = "Automatic";
+  rows.source.classList.add("full");
+  rows.source.append(hint);
+  if (!remote) {
+    const actions = element("div", "", "dataset-shortcuts");
+    if (workspaceDatasets.tokens?.length) {
+      const files = element("select");
+      files.setAttribute("aria-label","Workspace token files");
+      files.add(new Option("Choose from workspace…",""));
+      for (const path of workspaceDatasets.tokens) files.add(new Option(path.split("/").slice(-2).join("/"),path));
+      files.onchange = () => {
+        if (!files.value) return;
+        data.value = files.value;
+        data.dispatchEvent(new Event("input",{bubbles:true}));
+      };
+      actions.append(files);
+      enhanceSelect(files,{compact:true});
+    }
+    actions.append(button("Prepare raw text ↗", () => openBrowserTab("Datasets")));
+    actions.classList.add("full"); rows.shortcuts = actions;
+  }
+  function sync() {
+    const mode = source.value;
+    if (rows.shortcuts) rows.shortcuts.hidden = mode !== "tokens";
+    for (const [key, visible] of Object.entries({data:mode==="tokens",config:mode==="yaml",
+      paradigm:mode!=="yaml",params:mode!=="yaml","seq-len":mode!=="yaml","effective-batch":mode!=="yaml"})) {
+      rows[key].hidden = !visible;
+      field(key).disabled = !visible;
+      field(key).required = visible && ["data","config"].includes(key);
+    }
+    field("max-steps").placeholder = mode==="synthetic" ? "5 steps" : mode==="tokens" ? "5,000 steps" : "From file";
+    hint.textContent = mode==="synthetic" ? "Random tokens test the training pipeline. They won’t teach the model language." :
+      mode==="tokens" ? "Use prepared tokens. Télos reads matching dataset metadata when available." : "Use an existing configuration and override individual settings below.";
+    state.fields.source = mode;
+  }
+  source.addEventListener("change",sync);
+  sync();
+  const extras = ["seq-len","effective-batch","warmup-steps","mlx-log-every","checkpoint-dir"];
+  return [rows.source, rows.data, ...(rows.shortcuts ? [rows.shortcuts] : []), rows.config, rows.paradigm, rows.params, rows.hardware, rows["max-steps"],
+    buildOptionalSection("Optional training overrides",extras.map(k=>rows[k]),extras.some(k=>state.fields[k]))];
+}
+
 function trainingPlan(name, fields) {
   const pretrain = name === "pretrain";
-  const required = pretrain ? [["config", "Choose YAML"]] :
+  const input = fields.source || (fields.config ? "yaml" : "tokens");
+  const auto = pretrain && input !== "yaml";
+  const required = pretrain ? (input === "yaml" ? [["config","Choose YAML"]] :
+    input === "tokens" ? [["data","Choose tokens"]] : []) :
     [["checkpoint", "Choose checkpoint"], ["data", "Choose training JSONL"]];
   const missing = required.filter(([key]) => !fields[key]?.trim());
   const steps = fields["max-steps"];
   const facts = [
-    pretrain ? "From scratch" : [fields.method, fields.finetune].filter(Boolean).join(" · ").toUpperCase(),
-    steps ? steps + (Number(steps) === 1 ? " step" : " steps") : pretrain ? "Steps from YAML" : "Default steps",
+    auto ? [input === "synthetic" ? "Practice" : "Auto setup", fields.paradigm?.toUpperCase(), fields.params].filter(Boolean).join(" · ") : pretrain ? "From scratch" : [fields.method, fields.finetune].filter(Boolean).join(" · ").toUpperCase(),
+    steps ? steps + (Number(steps) === 1 ? " step" : " steps") : auto ? (input === "synthetic" ? "5 steps" : "5,000 steps") : pretrain ? "Steps from YAML" : "Default steps",
     fields.hardware === "auto" ? "Auto hardware" : fields.hardware?.toUpperCase(),
   ];
+  if (auto && fields["seq-len"]) facts.push(fields["seq-len"] + " context");
+  if (auto && fields["effective-batch"]) facts.push("Batch " + fields["effective-batch"]);
   if (pretrain && fields["warmup-steps"]) facts.push(fields["warmup-steps"] + " warmup steps");
   if (pretrain && fields["mlx-log-every"]) facts.push("Log every " + fields["mlx-log-every"] + " steps");
   return {missing, summary: facts.filter(Boolean).join(" · ")};
@@ -457,7 +516,7 @@ function showTool(name) {
   $("task-description").textContent = ({
     generate: "Enter a prompt and choose a saved model to see how it responds.",
     posttrain: "Choose a saved model and training examples to refine its responses.",
-    pretrain: "Choose a YAML configuration to train from scratch. Leave optional fields blank to use the file’s settings.",
+    pretrain: "Choose your data, objective and model size. Télos builds the training configuration automatically.",
     dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
     test: "Run the unified verification suite across architecture, attention, loss, training and sampling.",
@@ -479,11 +538,7 @@ function showTool(name) {
     const hasOptional = Boolean(state.fields["model-name"] || state.fields.tunnel || (state.fields.port && state.fields.port !== "8000"));
     rendered = [...primary, buildOptionalSection("Hosting & tunnel options", optional, hasOptional)];
   } else if (name === "pretrain") {
-    const primaryKeys = new Set(["config", "hardware"]);
-    const primary = tool.fields.filter(s => primaryKeys.has(s.key)).map(s => taskField(s, state));
-    const optional = tool.fields.filter(s => !primaryKeys.has(s.key)).map(s => taskField(s, state));
-    const hasOverrides = Boolean(state.fields["mlx-log-every"] || state.fields["warmup-steps"] || state.fields["max-steps"]);
-    rendered = [...primary, buildOptionalSection("Optional training overrides", optional, hasOverrides)];
+    rendered = renderPretrainFields(tool, state);
   } else if (name === "dataprep") {
     rendered = renderDataprepFields(tool, state);
   } else {
@@ -601,6 +656,11 @@ function installDesktopTools(tools) {
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
     const submitted = { ...state.fields };
+    if (name === "pretrain") {
+      for (const spec of desktopTools.pretrain.fields) {
+        if ($("task-input-" + spec.key).disabled) delete submitted[spec.key];
+      }
+    }
     if (state.compute?.provider) { await reviewCloud(name, state, submitted); return; }
     if (name === "dataprep") {
       const mode = state.sourceMode || "local";

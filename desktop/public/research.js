@@ -294,7 +294,7 @@ function researchContext() {
   let detail = "Select a workspace to get started.";
   let action;
   if (tool) {
-    const missing = tool.fields.find(field => field.required && !$("task-input-" + field.key)?.value.trim());
+    const missing = tool.fields.find(field => $("task-input-" + field.key)?.required && !$("task-input-" + field.key).value.trim());
     const state = currentTaskState();
     const selected = tool.fields.filter(field => field.choices.length || (field.kind === "number" && $("task-input-" + field.key)?.value))
       .map(field => field.label + " " + $("task-input-" + field.key)?.value);

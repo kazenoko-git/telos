@@ -1717,3 +1717,8 @@ dialog::backdrop { background: #0a102348; }
 .remote-training :is(.browse,[data-field-key="hardware"],#task-budget,[data-field-key="mlx-log-every"]) { display:none; }
 .remote-training .path-field input { padding-right:10px; }
 #compute .cloud-message:not(:empty) { color:var(--accent); }
+.training-hint { margin: 6px 0 0; font-size:12px; line-height:1.5; color:var(--muted); }
+.dataset-shortcuts { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+.dataset-shortcuts .picker-wrap { max-width: min(280px,100%); }
+.dataset-shortcuts > button { padding:4px 0; background:transparent; border:0; color:var(--accent); font-size:12px; }
+.dataset-shortcuts.full { grid-column:1/-1; margin-top:-12px; }

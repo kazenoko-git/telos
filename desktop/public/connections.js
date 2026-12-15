@@ -113,7 +113,7 @@ function renderCompute(name,state) {
   message.setAttribute("role","status");
   panel.append(fields,note,message);
   for (const row of $("task-fields").querySelectorAll(".path-field")) {
-    row.querySelector("input").placeholder = "/work/" + ({config:"train.yaml",data:"training.jsonl",checkpoint:"model",output:"adapter"}[row.dataset.fieldKey] || "");
+    row.querySelector("input").placeholder = "/work/" + ({config:"train.yaml",data:name === "pretrain" ? "tokens.bin" : "training.jsonl","checkpoint-dir":"checkpoints",checkpoint:"model",output:"adapter"}[row.dataset.fieldKey] || "");
   }
 }
 

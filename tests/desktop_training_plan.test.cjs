@@ -20,3 +20,10 @@ test("pretraining distinguishes YAML defaults from explicit overrides", () => {
   assert.equal(result.missing.length, 0);
   assert.match(result.summary, /50 steps · MLX · 5 warmup steps/);
 });
+
+test("automatic pretraining needs tokens or a practice selection, never YAML", () => {
+  assert.equal(tools.trainingPlan("pretrain", {}).missing[0][0], "data");
+  const practice = tools.trainingPlan("pretrain", {source:"synthetic"});
+  assert.equal(practice.missing.length, 0);
+  assert.match(practice.summary, /5 steps/);
+});
