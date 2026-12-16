@@ -74,6 +74,20 @@ function stackDrag(event, label, onDrop, moving) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }
+    // Releasing over a palette button after Escape would still fire its click.
+    if (ghost.isConnected && e.type === "keydown") {
+      const clear = () => {
+        window.removeEventListener("click", suppress, true);
+        window.removeEventListener("pointerdown", clear, true);
+      };
+      const suppress = click => {
+        if (!click.detail) return;
+        click.stopImmediatePropagation();
+        clear();
+      };
+      window.addEventListener("click", suppress, true);
+      window.addEventListener("pointerdown", clear, true);
+    }
     finish({type: "pointercancel", pointerId: event.pointerId});
   }
   function finish(e) {

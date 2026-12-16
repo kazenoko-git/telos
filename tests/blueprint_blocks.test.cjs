@@ -68,3 +68,28 @@ test("dropping on an existing wire preserves other branches and labels output po
   assert.equal(destination("$outputs", "prediction"), "Return prediction");
   assert.equal(destination(), "Start a stack");
 });
+
+test("Escape cancels a drag including the palette click on release", () => {
+  const listeners = new Map();
+  blocks.window = {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: type => listeners.delete(type),
+  };
+  const ghost = {style:{}, remove() { this.isConnected = false; }};
+  blocks.element = () => ghost;
+  blocks.document = {
+    body:{append(el) { el.isConnected = true; }},
+    elementFromPoint: () => null,
+  };
+  blocks.$ = () => ({getBoundingClientRect: () => ({top:0,bottom:200})});
+  blocks.activeGraph = () => ({outputs:{out:"node"}});
+  blocks.stackDrag({button:0, target:{closest:()=>null}, pointerId:1, clientX:0, clientY:0}, "Linear", assert.fail);
+  listeners.get("pointermove")({pointerId:1, clientX:20, clientY:60});
+  assert.equal(ghost.isConnected, true);
+  listeners.get("keydown")({type:"keydown",key:"Escape",preventDefault(){},stopImmediatePropagation(){}});
+  assert.equal(ghost.isConnected, false);
+  let suppressed = false;
+  listeners.get("click")({detail:1,stopImmediatePropagation(){ suppressed = true; }});
+  assert.equal(suppressed, true);
+  assert.equal(listeners.size, 0);
+});
