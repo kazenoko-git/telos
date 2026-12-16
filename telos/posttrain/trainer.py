@@ -375,9 +375,6 @@ def _resolve_backend(name: str) -> str:
         if name not in {"mlx", "cuda", "tpu", "xla", "cpu"}:
             raise ValueError("hardware must be auto, mlx, cuda, tpu, xla, or cpu; PyTorch MPS is not used")
         return name
-    from telos.tpu import in_tpu_environment
-    if in_tpu_environment():
-        return "tpu"
     if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
         try:
             from telos.training.core import metal_usable
@@ -389,6 +386,9 @@ def _resolve_backend(name: str) -> str:
             "Apple Silicon was detected but MLX/Metal is unavailable; install telos-ml[mlx] "
             "or explicitly select --hardware cpu"
         )
+    from telos.tpu import in_tpu_environment
+    if in_tpu_environment():
+        return "tpu"
     try:
         from telos.training.core import metal_usable
         if metal_usable():
