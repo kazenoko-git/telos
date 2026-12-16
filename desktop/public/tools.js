@@ -274,11 +274,27 @@ function taskField(spec, state) {
   } else if (input.tagName === "INPUT") input.type = spec.kind === "number" ? "number" : "text";
   if (spec.kind === "number") { input.min = "1"; input.step = "1"; }
   input.required = spec.required;
+  input.addEventListener("invalid", () => {
+    const section = row.closest("details");
+    if (section) section.open = true;
+    let error = row.querySelector(".field-error");
+    if (!error) {
+      error = element("p", "", "field-error");
+      error.id = input.id + "-error";
+      error.setAttribute("role", "alert");
+      row.append(error);
+    }
+    error.textContent = input.validity.valueMissing ? spec.label + " is required." : input.validationMessage;
+    error.hidden = false;
+    input.setAttribute("aria-errormessage", error.id);
+    input.setAttribute("aria-invalid", "true");
+  });
   input.value = state.fields[spec.key] ?? spec.default;
   input.addEventListener("input", () => {
     state.fields[spec.key] = input.value;
     const err = row.querySelector(".field-error");
     if (err) err.hidden = true;
+    input.removeAttribute("aria-invalid");
   });
   if (spec.kind === "number") {
     input.placeholder = spec.key === "mlx-log-every" ? "Every 50 steps" : "From config";

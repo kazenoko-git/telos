@@ -206,10 +206,10 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
         const myPos = enabledPos++;
         if (entry.selected) selectedPos = myPos;
         item.addEventListener("pointerenter", () => highlight(myPos));
-        item.addEventListener("pointerdown", event => {
-          event.preventDefault();
-          chooseValue(entry.value);
-        });
+        // Commit on release so scrolling, a cancelled press, and accessibility
+        // clicks follow the same selection path.
+        item.addEventListener("mousedown", event => event.preventDefault());
+        item.addEventListener("click", () => chooseValue(entry.value));
       }
       const check = uiIcon("check");
       check.classList.add("picker-check");
@@ -288,6 +288,7 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
     clearTimeout(typeaheadTimer);
     typeahead = "";
     menu.hidden = true;
+    menu.remove();
     trigger.setAttribute("aria-expanded", "false");
     trigger.removeAttribute("aria-activedescendant");
     if (restoreFocus) trigger.focus({ preventScroll: true });

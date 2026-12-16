@@ -121,7 +121,7 @@ function renderBrowserTabs() {
     select.tabIndex = selected ? 0 : -1;
     select.setAttribute("role", "tab");
     select.setAttribute("aria-selected", String(selected));
-    select.setAttribute("aria-controls", tabPanel(tab.view));
+    if (selected) select.setAttribute("aria-controls", tabPanel(tab.view));
     select.append(tabIcon(tab.view), element("span", label));
     select.onkeydown = event => handleTabKeys(event, tab);
     select.ondblclick = () => renameBrowserTab(tab);
