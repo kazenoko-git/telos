@@ -14,16 +14,21 @@ function assistantTarget() {
   for (const spec of desktopTools[tool]?.fields || []) {
     if (spec.choices.length || spec.kind === "number") {
       const el = $("task-input-" + spec.key);
-      if (el) fields[spec.key] = el.value;
+      if (el && !el.disabled) fields[spec.key] = el.value;
     }
   }
-  const context = { view: activeView, tool, fields, status: state?.run?.status };
+  // Each compute draft shares the task object, but Desktop logs belong to local runs.
+  const compute = state?.compute?.provider || "";
+  const run = compute ? undefined : state?.run;
+  if (compute) fields.hardware = "cuda";
+  const context = { view: activeView, tool, fields, status: run?.status };
+  if (compute) context.compute = compute;
   if (activeView === "Blueprints" && graph) {
     context.operators = activeGraph().nodes.map(n => n.op).slice(0, 80);
     context.parameters = lastReport?.parameters;
   }
   if (["Accounts", "Endpoints"].includes(activeView)) context.connected = Boolean(hostingSession);
-  return { tab, state, tool, context, run: state?.run?.log, settings: JSON.stringify(state?.fields) };
+  return { tab, state, tool, context, compute, run: run?.log, output: run?.output, settings: JSON.stringify([state?.fields, state?.compute?.image, state?.compute?.volume]) };
 }
 
 function reviewEdit(target, proposal, answer, conversation) {
@@ -43,11 +48,17 @@ function reviewEdit(target, proposal, answer, conversation) {
   const apply = button("Apply to " + target.context.view, () => {
     const now = assistantTarget();
     if (!now || now.tab !== target.tab || now.tool !== target.tool || now.state !== target.state ||
-        now.settings !== target.settings || now.run !== target.run || now.context.fields[key] !== previous) {
+        now.compute !== target.compute || now.settings !== target.settings || now.run !== target.run || now.context.fields[key] !== previous) {
       finish("Context changed. Ask again to review a fresh suggestion.");
       return;
     }
     const input = $("task-input-" + key);
+    if (!input || input.disabled) {
+      finish("This setting is unavailable. Ask again after checking the form.");
+      return;
+    }
+    const section = input.closest("details");
+    if (section) section.open = true;
     input.value = value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     finish("Applied to the form. Takes effect on the next run.");
@@ -337,7 +348,7 @@ function conversationView(owner, provider, model) {
     event.preventDefault();
     const question = input.value.trim();
     const target = assistantTarget();
-    if (!question || send.disabled || !target || target.tab !== owner.tab || target.tool !== owner.tool) return;
+    if (!question || send.disabled || !target || target.tab !== owner.tab || target.tool !== owner.tool || target.compute !== owner.compute) return;
     if (!model) {
       source.textContent = provider.endsWith(" ACP") ? "Load agent models first." : "Enter a model ID first.";
       return;
@@ -357,7 +368,7 @@ function conversationView(owner, provider, model) {
     answer.scrollIntoView({ block: "nearest" });
     try {
       const attachment = file.files[0];
-      const log = attachment ? await attachment.slice(-90000).text() : target.state?.run?.output || "";
+      const log = attachment ? await attachment.slice(-90000).text() : target.output || "";
       const reply = await invoke("ask_research", {
         request: {
           provider, model, question, previous, context: target.context,
@@ -409,7 +420,7 @@ function assistantPanel() {
     if (!conversations.has(target.tab)) conversations.set(target.tab, new Map());
     const views = conversations.get(target.tab);
     const id = assistantModels.get(picker.provider.value) || "";
-    const route = JSON.stringify([target.tool, picker.provider.value, id]);
+    const route = JSON.stringify([target.tool, target.compute, picker.provider.value, id]);
     if (route !== previousRoute) {
       previousRoute = route;
       picker.render();

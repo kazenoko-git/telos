@@ -296,12 +296,17 @@ function researchContext() {
   if (tool) {
     const missing = tool.fields.find(field => $("task-input-" + field.key)?.required && !$("task-input-" + field.key).value.trim());
     const state = currentTaskState();
-    const selected = tool.fields.filter(field => field.choices.length || (field.kind === "number" && $("task-input-" + field.key)?.value))
+    const compute = state?.compute?.provider;
+    const selected = tool.fields.filter(field => {
+      const input = $("task-input-" + field.key);
+      return input && !input.disabled && !(compute && field.key === "hardware") &&
+        (field.choices.length || (field.kind === "number" && input.value));
+    })
       .map(field => field.label + " " + $("task-input-" + field.key)?.value);
     const label = tool.label === (tab?.title || view) ? null : tool.label;
-    detail = [label, state?.run?.status, ...selected].filter(Boolean).join(" · ") || tool.label;
+    detail = [label, compute ? compute + " · CUDA" : state?.run?.status, ...selected].filter(Boolean).join(" · ") || tool.label;
     if (missing) action = button("Set " + missing.label, () => $("task-input-" + missing.key)?.focus());
-    else if (state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
+    else if (!compute && state === runningTask?.state) action = button("View results", () => $("task-result").scrollIntoView());
   } else if (view === "Blueprints") {
     const count = graph?.nodes?.length || 0;
     const trained = graph && trainedCheckpoints.has(visibleSource().source);
