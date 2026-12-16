@@ -91,20 +91,36 @@ function installLauncher() {
     $("quick-start").hidden = quick.every(item => item.hidden);
     $("no-workspaces").hidden = [...quick, ...choices].some(item => !item.hidden);
   }
+  const results = () => {
+    const items = search.value.trim() ? [...quick, ...choices] : [...choices, ...quick];
+    return items.filter(item => !item.hidden);
+  };
   search.oninput = filter;
   search.onfocus = () => search.select();
   search.onkeydown = event => {
     if (event.isComposing) return;
-    const first = (search.value.trim() ? [...quick, ...choices] : choices).find(item => !item.hidden);
+    const first = results()[0];
+    if (event.key === "Escape" && search.value) {
+      event.preventDefault();
+      search.value = "";
+      filter();
+    }
     if (event.key === "Enter") first?.click();
     if (event.key === "ArrowDown") {
       event.preventDefault();
       first?.focus();
     }
   };
-  $("launcher-tools").addEventListener("click", () => {
-    search.value = "";
-    filter();
+  $("launcher").addEventListener("keydown", event => {
+    if (event.isComposing || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+    const items = results();
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    if (event.key === "Escape" || event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = event.key === "Escape" ? search : items[index + (event.key === "ArrowUp" ? -1 : 1)];
+      (next || search).focus();
+    }
   });
 }
 

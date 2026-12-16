@@ -160,6 +160,10 @@ function openBrowserTab(view, defaults) {
   const previous = view === LAUNCHER ? undefined
     : browserTabs.find(tab => tab.id === currentTab && tab.view === LAUNCHER);
   const tab = previous || { id: tabId(), view };
+  if (previous) {
+    delete tab.search;
+    delete tab.scrollTop;
+  }
   tab.view = view;
   if (!previous) browserTabs.push(tab);
   if (defaults) Object.assign(taskState(tab, "serve").fields, defaults);
@@ -173,6 +177,10 @@ function selectBrowserTab(id, focus = false, refresh = false, previous) {
   }
   closeOpenPicker(false);
   previous ??= browserTabs.find(tab => tab.id === currentTab);
+  if (previous && previous.id !== id) {
+    if (!activeView) previous.search = $("workspace-search").value;
+    if (activeView !== "Blueprints") previous.scrollTop = $(tabPanel(activeView || LAUNCHER)).scrollTop;
+  }
   if (activeView === "Blueprints" && previous) previous.blueprint = captureBlueprintWorkspace();
   if (activeView === "Accounts") $("hosting-body").replaceChildren();
   currentTab = id;
@@ -191,11 +199,15 @@ function selectBrowserTab(id, focus = false, refresh = false, previous) {
   $("launcher").hidden = view !== LAUNCHER;
   if (view === LAUNCHER) {
     hideWorkspace();
-    if (!focus || !tab) $("workspace-search").focus();
+    const search = $("workspace-search");
+    search.value = tab?.search || "";
+    search.dispatchEvent(new Event("input"));
+    if (!focus || !tab) search.focus();
   } else {
     showWorkspace(view);
     if (view === "Blueprints") restoreBlueprintWorkspace(tab.blueprint);
   }
+  if (view !== "Blueprints") panel.scrollTop = tab?.scrollTop || 0;
   refreshResearch();
   if (focus && tab) focusBrowserTab();
 }
