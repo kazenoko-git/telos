@@ -239,6 +239,10 @@ function taskResult(state) {
     status.setAttribute("role", "status");
     return status;
   });
+  if (activeTool === "dataprep" && run?.status === "Complete" && state.tokenOutput) {
+    const path = state.tokenOutput;
+    blocks.push(button("Train with these tokens ↗", () => openPreparedTokens(path)));
+  }
   result.replaceChildren(...notices, ...blocks);
 }
 
@@ -600,7 +604,18 @@ function showWorkspace(view) {
   showTool(candidates.find(([key]) => key === selectedTool)?.[0] ?? candidates[0][0]);
 }
 
+function openPreparedTokens(path) {
+  openBrowserTab("Training");
+  const tab = browserTabs.find(item => item.id === currentTab);
+  Object.assign(taskState(tab, "pretrain").fields, {source:"tokens", data:path});
+  showTool("pretrain");
+}
+
 function updateRunningTask(task, run) {
+  if (task.name === "dataprep" && run.status === "Complete" && task.state.tokenOutput) {
+    const path = task.state.tokenOutput;
+    workspaceDatasets.tokens = [path, ...(workspaceDatasets.tokens || []).filter(item => item !== path)];
+  }
   const state = task.state;
   const previous = state.run;
   const changed = previous?.status !== run.status || previous?.output !== run.output ||
@@ -679,6 +694,7 @@ function installDesktopTools(tools) {
         return;
       }
     }
+    if (name === "dataprep") state.tokenOutput = $("task-input-output").value;
     const task = { tab, name, state };
     state.startedAt = performance.now();
     state.finishedAt = undefined;

@@ -47,3 +47,16 @@ test("switching compute keeps images, storage and inputs with each provider", ()
   assert.equal(state.compute.volume, "my-volume");
   assert.equal(state.fields.data, "/work/train.bin");
 });
+
+test("prepared tokens open a new local pretraining draft without starting a job", () => {
+  const tab = {id:"new"};
+  const ctx = {
+    browserTabs:[tab], currentTab:tab.id,
+    openBrowserTab(view) { assert.equal(view, "Training"); },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../desktop/public/tools.js"), "utf8"), ctx);
+  ctx.showTool = tool => assert.equal(tool, "pretrain");
+  ctx.openPreparedTokens("data/custom.bin");
+  assert.equal(tab.tasks.get("pretrain").fields.data, "data/custom.bin");
+  assert.equal(tab.tasks.get("pretrain").fields.source, "tokens");
+});

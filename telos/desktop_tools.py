@@ -33,7 +33,7 @@ TOOLS = {
         "label": "Prepare data", "view": "Datasets", "description": "Turn text, JSONL, or a local directory into a token file.",
         "fields": [field("corpus", "Local corpus", kind="path"), field("dataset", "Hugging Face dataset"),
                    field("text-key", "Text field", "content"), field("tokenizer", "Tokenizer", kind="path"),
-                   field("output", "Output token file", "dataset.bin")],
+                   field("output", "Output token file", "data/dataset.bin", required=True)],
         "argv": ["dataprep"],
     },
     "pretrain": {
