@@ -40,3 +40,12 @@ def test_pretraining_uses_cli_builder_without_yaml():
     assert legacy == ["pretrain", "--config=run.yaml", "--hardware=auto"]
     with pytest.raises(ValueError, match="token dataset"):
         tool_args("pretrain", {})
+
+
+def test_prepare_preserves_existing_tokens(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/dataset.bin").write_bytes(b"original")
+    with pytest.raises(ValueError, match="already exists"):
+        tool_args("dataprep", {"corpus": "new.txt"})
+    assert "--output=data/new.bin" in tool_args("dataprep", {"corpus": "new.txt", "output": "data/new.bin"})

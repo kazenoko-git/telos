@@ -131,6 +131,10 @@ def tool_args(name, values):
             args.append(f"--{key}={value}")
     if name == "dataprep" and bool(values.get("corpus")) == bool(values.get("dataset")):
         raise ValueError("Choose one local corpus or Hugging Face dataset")
+    if name == "dataprep":
+        output = values.get("output", fields["output"]["default"])
+        if os.path.lexists(output):
+            raise ValueError("This token file already exists. Choose a new output name to keep both datasets.")
     return args
 
 
