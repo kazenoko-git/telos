@@ -275,6 +275,7 @@ function enhanceSelect(select, { emptyText = "No options available", compact = f
   function open() {
     if (trigger.disabled) return;
     if (openPicker && openPicker.trigger !== trigger) closeOpenPicker(false);
+    trigger.focus({ preventScroll: true });
     const host = mountHost();
     if (menu.parentNode !== host) host.append(menu);
     menu.hidden = false;
