@@ -28,7 +28,7 @@ class Stage:
     outputs: tuple[str, ...] = ()
 
 
-HARDWARE = ("auto", "cpu", "mlx", "cuda", "xla")
+HARDWARE = ("auto", "cpu", "mlx", "cuda", "tpu", "xla")
 STAGES = {
     "prepare": Stage("Prepare dataset", ("dataprep",), (
         Field("corpus", "Corpus path"), Field("text-key", "JSONL text field", "content"),

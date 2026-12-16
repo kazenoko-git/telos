@@ -176,10 +176,9 @@ def train(
         raise ValueError("Use resume_checkpoint alone; it restores both weights and training state")
     if resume_step < 0:
         raise ValueError("Resume step must be nonnegative")
-    if hardware in {"auto", "xla", "tpu"}:
-        from telos.training.xla_utils import is_tpu_environment, clean_tpu_environment
-        if hardware in {"xla", "tpu"} or is_tpu_environment():
-            clean_tpu_environment()
+    if hardware == "xla":
+        from telos.training.xla_utils import clean_tpu_environment
+        clean_tpu_environment()
     cfg = build_config(
         default_cadence=default_cadence,
         paradigm=paradigm,
@@ -476,7 +475,7 @@ def main():
                         help="Force fused MLX SDPA (experimental; full-model gain is unconfirmed)")
     parser.add_argument("--tokenizer", type=str, default=None, help="Path to custom BPE tokenizer JSON or HF model")
     parser.add_argument("--vocab-size", type=int, default=None, help="Vocabulary size override")
-    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "xla", "cpu", "pytorch"], help="Hardware backend")
+    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "tpu", "xla", "cpu", "pytorch"], help="Hardware backend")
     parser.add_argument("--devices", type=str, default="auto", help="Hardware device count (e.g. 1, 4, 8, auto)")
 
     # Training Dynamics & Checkpoints

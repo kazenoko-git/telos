@@ -11,7 +11,7 @@ def field(key, label, value="", *, choices=(), kind="text", required=False):
             "kind": kind, "required": required}
 
 
-HARDWARE = ("auto", "cpu", "mlx", "cuda", "xla")
+HARDWARE = ("auto", "cpu", "mlx", "cuda", "tpu")
 CHECKPOINT = field("checkpoint", "Checkpoint", kind="path", required=True)
 DEVICE = field("device", "Device", "auto", choices=("auto", "cpu", "mlx", "cuda"))
 ENGINE = field("hardware", "Hardware", "auto", choices=HARDWARE)

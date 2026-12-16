@@ -52,6 +52,7 @@ Documentation = "https://github.com/kazenoko-git/telos/blob/main/DEPLOYMENT.md"
 Changelog = "https://github.com/kazenoko-git/telos/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
+tpu = ["torch-tpu>=0.3.0"]
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.8.0",

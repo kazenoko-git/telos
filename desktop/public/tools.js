@@ -294,14 +294,14 @@ function taskField(spec, state) {
     const group = element("div", "", "device-options");
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", spec.label);
-    const names = { auto: "Auto", cpu: "CPU", mlx: "MLX", cuda: "CUDA", xla: "XLA" };
+    const names = { auto: "Auto", cpu: "CPU", mlx: "MLX", cuda: "CUDA", tpu: "TPU" };
     for (const value of spec.choices) {
       const deviceHelp = {
         auto: "Let Télos choose an available device.",
         cpu: "Run on the processor without GPU acceleration.",
         mlx: "Use MLX on Apple silicon.",
         cuda: "Use a compatible NVIDIA GPU.",
-        xla: "Use an XLA device such as a TPU.",
+        tpu: "Use TorchTPU on a Google Cloud TPU host.",
       };
       const item = button(names[value] ?? value, () => {
         input.value = value;

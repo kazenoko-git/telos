@@ -1235,8 +1235,11 @@ def _place_native_model(model, backend, device="auto"):
             raise ValueError("MLX checkpoints require MLX evaluation")
         return model
     import torch
-    from telos.training.xla_utils import get_xla_device, is_tpu_environment
-    if device in ("xla", "tpu") or (device in (None, "auto") and is_tpu_environment()):
+    from telos.tpu import tpu_device, in_tpu_environment
+    if device == "tpu" or (device in (None, "auto") and in_tpu_environment()):
+        target = tpu_device()
+    elif device == "xla":
+        from telos.training.xla_utils import get_xla_device
         target = get_xla_device()
     elif device not in (None, "auto"):
         target = torch.device(device)
@@ -1378,7 +1381,7 @@ def main():
     parser.add_argument("--api-base", type=str, default=None, help="Base URL for OpenAI-compatible REST server (e.g. http://localhost:8000/v1)")
     parser.add_argument("--api-key", type=str, default=None, help="API key for OpenAI or Gemini")
     parser.add_argument("--concurrency", type=int, default=8, help="Number of concurrent worker threads for API models")
-    parser.add_argument("--device", type=str, default="auto", help="Native device ('auto', 'cpu', 'cuda', 'xla', 'mlx')")
+    parser.add_argument("--device", type=str, default="auto", help="Native device ('auto', 'cpu', 'cuda', 'tpu', 'xla', 'mlx')")
     parser.add_argument("--torch-dtype", type=str, default="bfloat16", help="Precision for HuggingFace models ('bfloat16', 'float16', 'float32')")
     parser.add_argument("--quantization", type=str, default=None, choices=["4bit", "8bit", None], help="Quantization for HF models")
     parser.add_argument(
