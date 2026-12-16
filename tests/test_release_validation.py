@@ -184,3 +184,24 @@ def test_dpo_frozen_reference_and_parameter_invariants(tmp_path, mode):
         torch.save(state, path)
         with pytest.raises(AssertionError, match='packed_weight'):
             adapter_invariants(tmp_path, args.case)
+
+
+@pytest.mark.parametrize("kind,count", [("cpu", 1), ("tpu", 0), ("tpu", 2), ("tpu", 1)])
+def test_native_tpu_release_probe(monkeypatch, kind, count):
+    import sys
+    from telos.validation.hardware import require_device
+
+    device = SimpleNamespace(type=kind)
+    synced = []
+    monkeypatch.setitem(sys.modules, "telos.tpu", SimpleNamespace(
+        tpu_device=lambda: device, synchronize=lambda: synced.append(True)))
+    monkeypatch.setattr(torch, "tpu", SimpleNamespace(device_count=lambda: count), raising=False)
+    probe = SimpleNamespace(device=device, item=lambda: 4)
+    monkeypatch.setattr(torch, "ones", lambda size, device: SimpleNamespace(sum=lambda: probe))
+    if kind == "tpu" and count == 1:
+        assert require_device("tpu")["backend"] == "TorchTPU"
+        assert synced == [True]
+    else:
+        with pytest.raises(RuntimeError, match="exactly one native TPU"):
+            require_device("tpu")
+        assert not synced
