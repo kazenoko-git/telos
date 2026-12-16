@@ -12,9 +12,9 @@ def main():
     parser.add_argument("--data", required=True, help="JSONL: prompt/response for SFT/distill; prompt/chosen/rejected for DPO; prompt/answer for GRPO")
     parser.add_argument("--output", required=True, help="Output directory for post-trained checkpoints")
     parser.add_argument("--tokenizer", default=None, help="Tokenizer JSON path (defaults to checkpoint setting or bundled tokenizer)")
-    parser.add_argument("--hardware", "--device", dest="hardware", choices=["auto", "mlx", "cuda", "xla", "cpu"], default="auto",
+    parser.add_argument("--hardware", "--device", dest="hardware", choices=["auto", "mlx", "cuda", "tpu", "xla", "cpu"], default="auto",
                         help="Training backend; Apple Silicon uses MLX (not PyTorch MPS)")
-    parser.add_argument("--devices", default="auto", help="XLA device count to require, or auto for the full runtime")
+    parser.add_argument("--devices", default="auto", help="Device count to require, or auto. For native TPU use one torchrun process per device")
     parser.add_argument("--max-steps", type=int, default=1000, help="Training steps (rollout batches for GRPO)")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--grad-accum", type=int, default=1, help="Gradient accumulation micro-steps per optimizer update")

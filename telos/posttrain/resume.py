@@ -70,6 +70,8 @@ class PosttrainResume:
             if reference is not None:
                 getattr(reference, 'module', reference).load_state_dict(state['reference'])
             torch.set_rng_state(state['rng'])
+            if self.backend == 'tpu':
+                getattr(torch.accelerator, 'random', torch.tpu).set_rng_state(state['tpu_rng'])
             if self.backend == 'cuda':
                 torch.cuda.set_rng_state_all(state['cuda_rng'])
             if self.backend == 'xla':
@@ -104,6 +106,8 @@ class PosttrainResume:
                          reference=getattr(reference, 'module', reference).state_dict() if reference is not None else None,
                          rng=torch.get_rng_state(),
                          cuda_rng=torch.cuda.get_rng_state_all() if self.backend == 'cuda' else None)
+            if self.backend == 'tpu':
+                state['tpu_rng'] = getattr(torch.accelerator, 'random', torch.tpu).get_rng_state()
             if self.backend == 'xla':
                 import torch_xla.core.xla_model as xm
                 xm.mark_step()

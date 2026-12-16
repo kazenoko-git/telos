@@ -231,11 +231,11 @@ def _torch_precision(device, precision):
         return None
     if precision == "auto":
         from telos.training.hardware import cuda_has_native_bf16
-        precision = "bf16" if device.type == "xla" or cuda_has_native_bf16(device) else "fp16"
+        precision = "bf16" if device.type in {"tpu", "xla"} or cuda_has_native_bf16(device) else "fp16"
     if device.type == "cuda" and precision == "bf16" and not torch.cuda.is_bf16_supported():
         raise ValueError("BF16 was requested but this CUDA device does not support it")
-    if device.type == "xla" and precision == "fp16":
-        raise ValueError("XLA post-training supports bf16 or float32")
+    if device.type in {"tpu", "xla"} and precision == "fp16":
+        raise ValueError("TPU post-training supports bf16 or float32")
     return {"float32": None, "bf16": torch.bfloat16, "fp16": torch.float16}[precision]
 
 
@@ -295,7 +295,7 @@ def _sft_loss_from_model(model, input_ids, labels, device, world_size=1):
     raw_model = getattr(model, "_orig_mod", model)
     raw_model = getattr(raw_model, "module", raw_model)
     can_sparse_project = (
-        input_ids.device.type != "xla"
+        input_ids.device.type not in {"xla", "tpu"}
         and model is raw_model
         and hasattr(raw_model, "hidden_states")
         and hasattr(raw_model, "output_projection")
@@ -345,7 +345,7 @@ def _torch_token_logps(model, input_ids, labels):
     raw_model = getattr(model, "_orig_mod", model)
     raw_model = getattr(raw_model, "module", raw_model)
     can_sparse_project = (
-        input_ids.device.type != "xla"
+        input_ids.device.type not in {"xla", "tpu"}
         and model is raw_model
         and hasattr(raw_model, "hidden_states")
         and hasattr(raw_model, "output_projection")
@@ -372,12 +372,12 @@ def _sequence_logps(model, input_ids, labels):
 
 def _resolve_backend(name: str) -> str:
     if name != "auto":
-        if name not in {"mlx", "cuda", "xla", "cpu"}:
-            raise ValueError("hardware must be auto, mlx, cuda, xla, or cpu; PyTorch MPS is not used")
+        if name not in {"mlx", "cuda", "tpu", "xla", "cpu"}:
+            raise ValueError("hardware must be auto, mlx, cuda, tpu, xla, or cpu; PyTorch MPS is not used")
         return name
     from telos.training.xla_utils import is_tpu_environment
     if is_tpu_environment():
-        return "xla"
+        return "tpu"
     if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
         try:
             from telos.training.core import metal_usable
@@ -1759,6 +1759,15 @@ def _posttrain(
                 "temperature": distill_temperature,
             }
     backend_name = _resolve_backend(hardware)
+    if backend_name == "tpu":
+        from telos.tpu import tpu_device
+        existing_group = torch.distributed.is_initialized()
+        device = tpu_device()
+        if not existing_group and torch.distributed.is_initialized():
+            _resources.callback(torch.distributed.destroy_process_group)
+        world = torch.distributed.get_world_size() if torch.distributed.is_initialized() else 1
+        if devices != "auto" and int(devices) != world:
+            raise ValueError("TPU devices must match the torchrun world size")
     if response_only_sft:
         if backend_name != "mlx" or method != "sft" or objective is not None:
             raise ValueError("Response-only projection requires MLX SFT with the default objective")
@@ -1766,7 +1775,7 @@ def _posttrain(
     custom_loss = None
     if objective is not None:
         if method != "sft" or backend_name == "xla":
-            raise ValueError("Custom objectives require SFT on CPU, CUDA or MLX")
+            raise ValueError("Custom objectives require SFT on CPU, CUDA, TPU or MLX")
         custom_loss = resolve_callable(objective, "objective")
         options["objective"] = objective
     if router_training not in {"adapter", "full"}:
@@ -1790,12 +1799,12 @@ def _posttrain(
             "router_training": router_training,
         }
     if method == "grpo":
-        distributed_cuda = (
-            backend_name == "cuda" and torch.distributed.is_initialized()
+        distributed_training = (
+            backend_name in {"cuda", "tpu"} and torch.distributed.is_initialized()
             and torch.distributed.get_world_size() > 1
         )
-        if backend_name == "xla" or distributed_cuda or (devices != "auto" and int(devices) != 1):
-            raise ValueError("GRPO supports single-device MLX, CUDA and CPU")
+        if backend_name == "xla" or distributed_training or (devices != "auto" and int(devices) != 1):
+            raise ValueError("GRPO supports single-device MLX, CUDA, TPU and CPU")
         if finetune != "full" and lora_dropout:
             raise ValueError("GRPO requires zero LoRA dropout")
         if (group_size < 2 or max_new_tokens < 1 or policy_updates < 1
@@ -1834,7 +1843,7 @@ def _posttrain(
     print(f"[POSTTRAIN] method={method.upper()} backend={backend_name}", flush=True)
     if devices != "auto" and int(devices) < 1:
         raise ValueError("devices must be 'auto' or a positive integer")
-    if backend_name not in {"xla", "cuda"} and devices != "auto" and int(devices) != 1:
+    if backend_name not in {"xla", "cuda", "tpu"} and devices != "auto" and int(devices) != 1:
         raise ValueError(f"{backend_name} post-training is single-device; use devices=1")
     if is_external_torch:
         text_cfg = source_config.get("text_config", source_config)
@@ -1945,15 +1954,16 @@ def _posttrain(
         )
 
     if backend != "pytorch":
-        raise ValueError("CUDA/CPU post-training requires a native PyTorch checkpoint")
+        raise ValueError("CUDA/TPU/CPU post-training requires a native PyTorch checkpoint")
     if backend_name == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is not available")
     model.config.max_seq_len = configured_length
     model.config.is_causal = True
-    ddp = backend_name == "cuda" and torch.distributed.is_initialized()
+    ddp = backend_name in {"cuda", "tpu"} and torch.distributed.is_initialized()
     rank = torch.distributed.get_rank() if ddp else 0
     world_size = torch.distributed.get_world_size() if ddp else 1
-    device = torch.device(f"cuda:{int(os.environ.get('LOCAL_RANK', 0))}" if backend_name == "cuda" else "cpu")
+    if backend_name != "tpu":
+        device = torch.device(f"cuda:{int(os.environ.get('LOCAL_RANK', 0))}" if backend_name == "cuda" else "cpu")
     if ddp and devices != "auto" and int(devices) != world_size:
         raise ValueError("Requested devices must match the torchrun world size")
     # Adapt on CPU so NF4 quantization never synchronizes the training accelerator.
@@ -2003,7 +2013,7 @@ def _posttrain(
         for parameter in reference.parameters():
             parameter.requires_grad_(False)
     if ddp:
-        model = torch.nn.parallel.DistributedDataParallel(model, device_ids=[device.index])
+        model = torch.nn.parallel.DistributedDataParallel(model, device_ids=None if backend_name == "tpu" else [device.index])
         # Frozen reference has no gradient synchronization and stays rank-local.
         device_ids = [device.index]
     elif backend_name == "cuda":
@@ -2037,10 +2047,14 @@ def _posttrain(
         rank=rank, world_size=world_size if ddp else (len(device_ids) if backend_name == "cuda" else 1))
     if ddp:
         torch.manual_seed(seed + rank)
-        torch.cuda.manual_seed_all(seed + rank)
+        if backend_name == "cuda":
+            torch.cuda.manual_seed_all(seed + rank)
     session.restore(model, optimizer, reference, randomizer, scaler=scaler)
 
     def save(step: int, final: bool = False):
+        if backend_name == "tpu":
+            from telos.tpu import synchronize
+            synchronize()
         output_path = out_dir / ("checkpoint_final.pt" if final else f"checkpoint_step_{step}.pt")
         backbone = getattr(model, "module", model)
         saved_config = copy.deepcopy(source_config)
@@ -2064,7 +2078,7 @@ def _posttrain(
             _atomic_torch_save({
                 "global_step": step,
                 "model_state_dict": _export_torch(model),
-                "optimizer_state_dict": optimizer.state_dict(),
+                "optimizer_state_dict": _to_cpu(optimizer.state_dict()) if backend_name == "tpu" else optimizer.state_dict(),
                 "config": saved_config,
                 "posttrain": {"method": method, "source_checkpoint": str(checkpoint_path), "step": step, "options": options},
             }, output_path)
@@ -2233,15 +2247,18 @@ def _posttrain(
 
 
 def posttrain(*args, **kwargs):
-    """Post-training entry point; SFT/DPO can use one CUDA device per torchrun process."""
+    """Post-training entry point; SFT/DPO can use one CUDA or TPU device per torchrun process."""
     owned_group = False
     distributed = int(os.environ.get("WORLD_SIZE", "1")) > 1 and "LOCAL_RANK" in os.environ
     if distributed:
         if kwargs.get("method", "sft").lower() == "grpo":
-            raise ValueError("GRPO supports single-device MLX, CUDA and CPU")
+            raise ValueError("GRPO supports single-device MLX, CUDA, TPU and CPU")
         backend = _resolve_backend(kwargs.get("hardware", "auto"))
+        if backend == "tpu":
+            with ExitStack() as resources:
+                return _posttrain(*args, _resources=resources, **kwargs)
         if backend != "cuda":
-            raise ValueError("torchrun post-training requires the CUDA backend; XLA uses its native launcher")
+            raise ValueError("torchrun post-training requires CUDA or TPU; XLA uses its native launcher")
         import torch.distributed as dist
         torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
         if not dist.is_initialized():
