@@ -69,3 +69,17 @@ def test_paid_shell_requires_typed_confirmation(monkeypatch, tmp_path):
     cloud.terminal("/example/modal", ["run", "train.py"], "pass", True)
     text = (tmp_path / "connect.command").read_text()
     assert text.index("= RUN ] || exit") < text.index("exec /example/modal")
+
+
+@pytest.mark.parametrize("folder", ["/tmp/model", "/work", "/work/.", "/work/../temp"])
+def test_remote_output_requires_a_persistent_folder(folder):
+    with pytest.raises(ValueError):
+        cloud.plan("Modal", request(**{"checkpoint-dir": folder}))
+
+
+def test_remote_posttrain_blank_output_uses_mounted_storage():
+    options = dict(request(), tool="posttrain", fields={
+        "checkpoint": "/work/model", "data": "/work/train.jsonl", "output": "",
+    })
+    _, source = cloud.plan("Modal", options)
+    assert "--output=/work/adapter" in source

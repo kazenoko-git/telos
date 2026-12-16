@@ -74,6 +74,11 @@ def plan(provider, request):
     fields = dict(request["fields"], hardware="cuda")
     if request["tool"] == "pretrain":
         fields["checkpoint-dir"] = fields.get("checkpoint-dir") or "/work/checkpoints"
+    else:
+        fields["output"] = fields.get("output") or "/work/adapter"
+    destination = fields["checkpoint-dir" if request["tool"] == "pretrain" else "output"]
+    if not destination.startswith("/work/") or not destination[6:].strip("./"):
+        raise ValueError("Save remote training results in a folder under /work so they persist.")
     for k in ("checkpoint", "data", "config", "output", "checkpoint-dir"):
         if fields.get(k) and (
             not re.fullmatch(r"/[A-Za-z0-9_./-]+", fields[k])
