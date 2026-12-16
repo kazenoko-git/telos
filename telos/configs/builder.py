@@ -299,6 +299,10 @@ def build_config(
             eff_b = max(1, eff_b // seq_len)
         
         # In multi-device setups (e.g. 8 TPU cores or 8 GPUs), effective_batch is the total cluster target
+        if final_device == "tpu" and eff_b % dev_count:
+            raise ValueError("Effective batch must divide evenly across TPU workers")
+        if final_device == "tpu" and batch_size and eff_b % (batch_size * dev_count):
+            raise ValueError("Effective batch must be a multiple of the cluster microbatch")
         eff_per_device = max(1, eff_b // dev_count) if dev_count > 1 else eff_b
         if batch_size is None:
             if final_device in ("tpu", "xla") and eff_per_device <= 48 and d_model <= 512:
@@ -328,8 +332,8 @@ def build_config(
     # microbatch > 16 without gradient accumulation can cause HBM exhaustion during full bidirectional infilling.
     if final_device in ("tpu", "xla") and t_cfg["batch_size"] > 16 and grad_accum != 1 and d_model >= 768:
         raw_bs = t_cfg["batch_size"]
-        safe_microbatch = 16
-        accum_multiplier = max(1, math.ceil(raw_bs / safe_microbatch))
+        safe_microbatch = max(size for size in range(1, 17) if raw_bs % size == 0)
+        accum_multiplier = raw_bs // safe_microbatch
         t_cfg["batch_size"] = safe_microbatch
         t_cfg["gradient_accumulation"] = t_cfg.get("gradient_accumulation", 1) * accum_multiplier
 

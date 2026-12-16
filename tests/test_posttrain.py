@@ -184,6 +184,7 @@ def test_checkpoint_directory_excludes_adapter_and_resume_sidecars(tmp_path):
 
 def test_native_tpu_selection_and_precision(monkeypatch):
     from telos.posttrain.trainer import _torch_precision
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
     monkeypatch.setenv("TORCH_TPU_TOPOLOGY", "1,1,1")
     assert _resolve_backend("auto") == "tpu"
     assert _resolve_backend("xla") == "xla"
