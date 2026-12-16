@@ -37,7 +37,16 @@ class BenchmarkTimer:
 
 def pytorch_benchmark_timer(trainer):
     import torch
-    if trainer.is_tpu:
+    if getattr(trainer, "is_native_tpu", False):
+        from telos.tpu import synchronize
+
+        def maximum(value):
+            if not trainer.is_ddp:
+                return value
+            elapsed = torch.tensor(value, dtype=torch.float32, device=trainer.device)
+            torch.distributed.all_reduce(elapsed, op=torch.distributed.ReduceOp.MAX)
+            return elapsed.item()
+    elif trainer.is_tpu:
         import torch_xla.core.xla_model as xm
         def synchronize():
             xm.mark_step()

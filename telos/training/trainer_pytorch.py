@@ -103,7 +103,19 @@ class UnifiedPyTorchTrainer:
         self.special_lut[:4] = True
 
         local_rank = int(os.environ.get("LOCAL_RANK", -1))
-        if str(device_type).lower() in ["tpu", "xla"]:
+        self.is_native_tpu = str(device_type).lower() == "tpu"
+        if self.is_native_tpu:
+            from telos.tpu import tpu_device
+            self.device = tpu_device()
+            self.is_tpu = False  # Legacy flag controls lazy XLA operations only.
+            self.spmd_mesh = None
+            self.is_spmd = False
+            self.world_size = torch.distributed.get_world_size() if torch.distributed.is_initialized() else 1
+            self.rank = torch.distributed.get_rank() if self.world_size > 1 else 0
+            self.is_master = self.rank == 0
+            self.is_ddp = self.world_size > 1
+            torch.manual_seed(self.seed + self.rank)
+        elif str(device_type).lower() == "xla":
             try:
                 # Use cached XLA device and consistent xla_model context to guarantee
                 # InitializeComputationClient() is invoked at most once per process lifetime.
@@ -199,14 +211,14 @@ class UnifiedPyTorchTrainer:
         self.cpu_offload_optimizer = bool(self.t_cfg.get("cpu_offload_optimizer", False))
         self.use_master_weights = False
         if self.cpu_offload_optimizer:
-            if self.is_tpu:
-                raise ValueError("cpu_offload_optimizer is only supported on CUDA/CPU backends (use xla_fsdp on TPU).")
+            if self.is_tpu or self.is_native_tpu:
+                raise ValueError("cpu_offload_optimizer is only supported on CUDA/CPU backends.")
             if self.precision in ("bfloat16", "bf16"):
                 self.model.to(dtype=torch.bfloat16)
             self.use_master_weights = True
             if self.is_master:
                 print("  [Precision] CPU optimizer offload enabled: GPU weights in bfloat16, CPU master+AdamW in float32.")
-        elif self.is_tpu and self.precision in ["bfloat16", "bf16"]:
+        elif (self.is_tpu or self.is_native_tpu) and self.precision in ["bfloat16", "bf16"]:
             self.model.to(dtype=torch.float32)
             print("  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).")
 
@@ -243,12 +255,12 @@ class UnifiedPyTorchTrainer:
             )
             self.model = nn.parallel.DistributedDataParallel(
                 self.model,
-                device_ids=[local_rank],
+                device_ids=None if self.is_native_tpu else [local_rank],
                 find_unused_parameters=find_unused,
                 gradient_as_bucket_view=True,
             )
             if self.is_master:
-                print(f"  [Hardware] Multi-GPU DDP initialized across {self.world_size} processes.")
+                print(f"  [Hardware] {self.device.type.upper()} DDP initialized across {self.world_size} processes.")
         elif getattr(self, "n_gpus", 1) > 1 and not self.is_tpu and self.device.type == "cuda":
             print("  [Hardware Notice] Multi-GPU detected without torchrun. For 1.8x-7x throughput scaling, launch with 'torchrun'. Falling back to DataParallel.")
             self.model = nn.DataParallel(self.model)
@@ -411,11 +423,11 @@ class UnifiedPyTorchTrainer:
         )
 
         # Autocast AMP precision
-        if self.is_tpu:
+        if self.is_tpu or self.is_native_tpu:
             # Enable hardware bfloat16 autocast on TPU to utilize systolic MXU arrays
             # while parameters in HBM remain in float32 for unadulterated AdamW updates.
             self.use_amp = (self.precision in ["fp16", "bf16", "bfloat16"])
-            self.amp_device = "xla"
+            self.amp_device = self.device.type
             self.amp_dtype = torch.bfloat16
         else:
             self.use_amp = (self.precision in ["fp16", "bf16"]) and (self.device.type in ["cuda", "mps"])
@@ -461,6 +473,10 @@ class UnifiedPyTorchTrainer:
     def save_checkpoint(self, path: str | Path, sync: bool = False):
         from .checkpoint import atomic_write, host_rng_state, tokenizer_signature, FORMAT_VERSION
         import copy
+
+        if self.is_native_tpu:
+            from telos.tpu import synchronize
+            synchronize()
 
         def cpu_copy(value, *, cast_bf16: bool = False):
             if isinstance(value, torch.Tensor):
@@ -560,7 +576,7 @@ class UnifiedPyTorchTrainer:
         if self.is_tpu:
             state["xla_rng"] = xm.get_rng_state(self.device)
         state["rank"] = self.rank
-        state["step_rng"] = self.is_tpu
+        state["step_rng"] = self.is_tpu or self.is_native_tpu
         # Checkpoint errors propagate to the caller; atomic replacement preserves
         # the last good checkpoint even if serialization or disk writes fail.
         from telos.posttrain.resume import rank_path
@@ -634,7 +650,7 @@ class UnifiedPyTorchTrainer:
                     if k == "step" and isinstance(v, torch.Tensor):
                         if opt_uses_fused and v.device != param.device:
                             p_state[k] = v.to(device=param.device)
-                        elif not opt_uses_fused and self.is_tpu and v.device.type != "cpu":
+                        elif not opt_uses_fused and (self.is_tpu or self.is_native_tpu) and v.device.type != "cpu":
                             p_state[k] = v.cpu()
                     elif k != "step" and isinstance(v, torch.Tensor) and v.is_floating_point() and (v.dtype != param.dtype or v.device != param.device):
                         p_state[k] = v.to(device=param.device, dtype=param.dtype)
@@ -936,7 +952,7 @@ class UnifiedPyTorchTrainer:
             )
 
         # Initialize DualMetricMonitor on validation split for unified COROSred on single-node GPU/CPU
-        if getattr(self, "is_unified", False) and self.is_master and not self.is_tpu:
+        if getattr(self, "is_unified", False) and self.is_master and not self.is_tpu and not (self.is_native_tpu and self.is_ddp):
             val_path = d_cfg.get("val_path", d_cfg.get("val_dataset_path", None))
             if val_path and Path(val_path).exists():
                 try:
@@ -1064,7 +1080,10 @@ class UnifiedPyTorchTrainer:
         try:
             for step in range(resume_step + 1, end_step + 1):
                 step_t0 = time.time()
-                if self.is_tpu and (self.paradigm != "ar" or float(self.m_cfg.get("dropout", 0.0)) > 0.0):
+                if self.is_native_tpu:
+                    # Reproduce the stochastic stream on resume without XLA RNG state.
+                    torch.manual_seed(self.seed + step * self.world_size + self.rank)
+                elif self.is_tpu and (self.paradigm != "ar" or float(self.m_cfg.get("dropout", 0.0)) > 0.0):
                     import torch_xla.core.xla_model as xm
                     # Stateless per-update seeding survives XLA graph retracing.
                     xm.set_rng_state(self.seed + step * max(1, self.world_size) + self.rank, self.device)
@@ -1286,6 +1305,9 @@ class UnifiedPyTorchTrainer:
                                                      benchmark_timer.latencies, bs, grad_accum)
                         return
 
+                if self.is_native_tpu and is_log_step and benchmark_timer is None:
+                    from telos.tpu import synchronize
+                    synchronize()
                 if self.is_master and is_log_step:
                     lr = self.scheduler.get_last_lr()[0]
                     now_log = time.time()
@@ -1357,6 +1379,11 @@ class UnifiedPyTorchTrainer:
                     and save_every_seconds > 0
                     and (now_wall - last_save_wall) >= save_every_seconds
                 )
+                if self.is_native_tpu and self.is_ddp and not benchmark and (max_wall_seconds or save_every_seconds):
+                    # Different host clocks must not split workers across save/exit and backward.
+                    flags = torch.tensor([int(wall_exit_due), int(time_save_due)], device=self.device, dtype=torch.int32)
+                    torch.distributed.all_reduce(flags, op=torch.distributed.ReduceOp.MAX)
+                    wall_exit_due, time_save_due = map(bool, flags.cpu().tolist())
                 if step_save_due or time_save_due or wall_exit_due:
                     ckpt_file = ckpt_dir / f"checkpoint_step_{step}.pt"
                     save_reason = "wall_limit" if wall_exit_due else ("time" if time_save_due else "step")
@@ -1365,7 +1392,7 @@ class UnifiedPyTorchTrainer:
 
                     # On multi-core TPU, in-loop evaluation on a single rank causes XLA graph desynchronization
                     # and barrier deadlocks against non-master ranks. Only run on non-TPU / single-device configurations.
-                    if getattr(self, "is_unified", False) and getattr(self, "dual_monitor", None) is not None and self.is_master and not self.is_tpu:
+                    if getattr(self, "is_unified", False) and getattr(self, "dual_monitor", None) is not None and self.is_master and not self.is_tpu and not (self.is_native_tpu and self.is_ddp):
                         probe_res = self.dual_monitor.evaluate(self.model, current_step=step)
                         print(
                             f"  [Dual Probe Step {step:>6d}] Causal Top-1: {probe_res['causal_top1']*100:.1f}% | "
@@ -1379,7 +1406,7 @@ class UnifiedPyTorchTrainer:
                         if getattr(self, "metric_tracker", None) is not None:
                             self.metric_tracker.update_lrh(probe_res["lrh_acc"], probe_res["lrh_auc"])
 
-                    if getattr(self, "is_ddp", False) and getattr(self, "metric_tracker", None) is not None:
+                    if getattr(self, "is_ddp", False) and not self.is_native_tpu and getattr(self, "metric_tracker", None) is not None:
                         # Master-only validation must not leave curriculum gates
                         # different on the other CUDA workers.
                         payload = [vars(self.metric_tracker) if self.is_master else None]
