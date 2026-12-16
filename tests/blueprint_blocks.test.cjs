@@ -55,3 +55,16 @@ test("color guide follows the current blocks, including undo and a direct classi
   graph.nodes = [scores];
   assert.equal(next(), null);
 });
+
+test("dropping on an existing wire preserves other branches and labels output ports", () => {
+  const moving = {id:"encode", inputs:["audio"]};
+  const graph = {nodes:[moving, {id:"act", inputs:["encode"]}], outputs:{skip:"encode", prediction:"act"}};
+  blocks.activeGraph = () => graph;
+  blocks.$ = () => ({});
+  const destination = (socket, index) => blocks.stackDestination({dataset:{socket,index}}, moving);
+  assert.equal(destination("encode", 0), null);
+  assert.equal(destination("act", 0), null);
+  assert.equal(destination("$outputs", "skip"), null);
+  assert.equal(destination("$outputs", "prediction"), "Return prediction");
+  assert.equal(destination(), "Start a stack");
+});

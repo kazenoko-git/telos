@@ -27,12 +27,23 @@ function insertBlock(g, node, consumer, index, output) {
   g.nodes.splice(at, 0, node);
 }
 
+// Dropping back on an existing connection must preserve every other branch.
+function stackDestination(target, moving) {
+  if (!target) return null;
+  if (target === $("operator-library")) return moving ? "Remove" : null;
+  const {socket, index} = target.dataset;
+  if (!socket) return "Start a stack";
+  if (moving && (socket === moving.id || blockSlot(activeGraph(), socket, index).value === moving.id)) return null;
+  return socket === "$outputs" ? "Return " + index : socket;
+}
+
 function stackDrag(event, label, onDrop, moving) {
   if (event.button !== 0 || event.target.closest("input, select, textarea, summary, .stack-action")) return;
   const ghost = element("div", label, "drag-block");
   let target;
   const view = $("graph-view");
   function move(e) {
+    if (e.pointerId !== event.pointerId) return;
     if (!ghost.isConnected && Math.hypot(e.clientX-event.clientX, e.clientY-event.clientY) < 5) return;
     if (!ghost.isConnected) document.body.append(ghost);
     ghost.style.left = e.clientX + 12 + "px";
@@ -48,14 +59,27 @@ function stackDrag(event, label, onDrop, moving) {
     if (!moving && !target && !Object.keys(activeGraph().outputs).length && hit?.closest("#graph-view")) {
       target = $("block-stack").lastElementChild;
     }
-    if (target?.dataset.socket === moving?.id && moving) target = null;
+
     if (moving && hit?.closest("#operator-library")) target = $("operator-library");
+    const destination = stackDestination(target, moving);
+    if (!destination) target = null;
     previous?.classList.remove("drop-here");
     target?.classList.add("drop-here");
     ghost.textContent = target === $("operator-library") ? "Remove " + label :
-      target ? label + " → " + target.dataset.socket : "Drop on an input";
+      target ? label + " → " + destination : "Drop on an input";
+  }
+  function cancel(e) {
+    if (e.type === "keydown") {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    finish({type: "pointercancel", pointerId: event.pointerId});
   }
   function finish(e) {
+    if (e.pointerId !== event.pointerId) return;
+    window.removeEventListener("keydown", cancel, true);
+    window.removeEventListener("blur", cancel);
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", finish);
     window.removeEventListener("pointercancel", finish);
@@ -68,6 +92,8 @@ function stackDrag(event, label, onDrop, moving) {
     setTimeout(() => window.removeEventListener("click", stop, true), 0);
     if (target) onDrop(target);
   }
+  window.addEventListener("keydown", cancel, true);
+  window.addEventListener("blur", cancel);
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", finish);
   window.addEventListener("pointercancel", finish);

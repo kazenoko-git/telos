@@ -297,8 +297,8 @@
 .stack-piece input { width: 64px; }
 .stack-piece.chosen { outline: 1.5px solid var(--block); }
 .stack-socket.drop-here, #operator-library.drop-here { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.stack-piece:has(.drop-here) { margin-top: 28px; }
-.stack-piece:has(.drop-here)::before { content: "Insert here"; position: absolute; top: -24px; left: 0; width: 100%; text-align: center; color: var(--accent); background: var(--tint); border-radius: 6px; }
+/* Keep hit targets stationary as the pointer crosses a block boundary. */
+.stack-piece:has(.drop-here), .stack-piece.drop-here { box-shadow: inset 0 3px var(--accent); }
 .workbench:has(#block-stack:not([hidden])) .graph-history > :nth-child(n+3) { display: none; }
 #blueprints-view #blueprint-dock #blueprint-preview-output canvas { width: 100%; height: auto; }
 .library-buttons { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
