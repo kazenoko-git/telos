@@ -375,8 +375,8 @@ def _resolve_backend(name: str) -> str:
         if name not in {"mlx", "cuda", "tpu", "xla", "cpu"}:
             raise ValueError("hardware must be auto, mlx, cuda, tpu, xla, or cpu; PyTorch MPS is not used")
         return name
-    from telos.training.xla_utils import is_tpu_environment
-    if is_tpu_environment():
+    from telos.tpu import in_tpu_environment
+    if in_tpu_environment():
         return "tpu"
     if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
         try:
