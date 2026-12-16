@@ -198,12 +198,17 @@ def test_losses_mlx() -> tuple[bool, str]:
 
 def test_live_training_steps(backend: str = "all", paradigm: str = "all") -> tuple[bool, str]:
     """Runs 2 live micro-steps of AR, MDLM, UNDLM, and COROSred across PyTorch and MLX."""
+    with tempfile.TemporaryDirectory(prefix="telos-verify-") as directory:
+        return _live_steps(backend, paradigm, directory)
+
+
+def _live_steps(backend, paradigm, directory):
     try:
         from telos.training import UnifiedPyTorchTrainer
         dummy_cfg = {
             "model": {"vocab_size": 100, "d_model": 64, "n_layers": 2, "n_heads": 2, "seq_len": 32},
             "training": {"max_steps": 2, "batch_size": 2, "gradient_accumulation": 1, "max_lr": 1e-4, "min_lr": 1e-5, "warmup_steps": 1, "weight_decay": 0.01},
-            "checkpoint": {"checkpoint_dir": "checkpoints/test_scratch", "save_every_steps": 100},
+            "checkpoint": {"checkpoint_dir": directory, "save_every_steps": 100},
             "data": {"synthetic": True}
         }
         all_paradigms = ["ar", "mdlm", "undlm", "corosred"]
@@ -277,6 +282,9 @@ def run_unified_testing_suite(backend: str = "all", paradigm: str = "all", verbo
     print(f"  Target Backend: {backend.upper()}  |  Target Paradigm: {paradigm.upper()}")
     print("=" * 76)
 
+    if backend == "mlx" and not MLX_AVAILABLE:
+        print("  [ FAIL ] MLX requested but unavailable on this host")
+        return False
     tests = []
     tests.append(("Architecture Contracts & Param Counting", test_model_contracts))
     tests.append(("Attention Causality & Directionality", test_attention_causality))
@@ -286,9 +294,12 @@ def run_unified_testing_suite(backend: str = "all", paradigm: str = "all", verbo
     if backend in ["all", "mlx"]:
         tests.append(("MLX Loss Formulations (AR/MDLM/UNDLM/COROSred)", test_losses_mlx))
 
-    tests.append((f"Live Multi-Paradigm Training Execution ({backend.upper()})", lambda: test_live_training_steps(backend=backend, paradigm=paradigm)))
-    tests.append(("Iterative Diffusion Samplers (PyTorch & MLX)", test_samplers))
+    actual = "pytorch" if backend == "all" and not MLX_AVAILABLE else backend
+    tests.append((f"Live Multi-Paradigm Training Execution ({actual.upper()})", lambda: test_live_training_steps(backend=backend, paradigm=paradigm)))
+    samplers = "PyTorch & MLX" if MLX_AVAILABLE else "PyTorch"
+    tests.append((f"Iterative Diffusion Samplers ({samplers})", test_samplers))
 
+    skipped = 0
     all_passed = True
     start_t = time.time()
 
@@ -296,7 +307,11 @@ def run_unified_testing_suite(backend: str = "all", paradigm: str = "all", verbo
         t0 = time.time()
         passed, msg = test_fn()
         elapsed = time.time() - t0
-        status_str = "[ PASS ]" if passed else "[ FAIL ]"
+        if passed and msg.startswith("Skipped"):
+            skipped += 1
+            status_str = "[ SKIP ]"
+        else:
+            status_str = "[ PASS ]" if passed else "[ FAIL ]"
         print(f"  {status_str} {name:<52} ({elapsed:.2f}s)")
         if not passed:
             print(f"           Error: {msg}")
@@ -304,7 +319,9 @@ def run_unified_testing_suite(backend: str = "all", paradigm: str = "all", verbo
 
     total_elapsed = time.time() - start_t
     print("-" * 76)
-    if all_passed:
+    if all_passed and skipped:
+        print(f"  {len(tests)-skipped} passed, {skipped} skipped in {total_elapsed:.2f}s")
+    elif all_passed:
         print(f"  ALL TESTS PASSED! Total verification time: {total_elapsed:.2f}s")
     else:
         print(f"  TEST SUITE COMPLETED WITH FAILURES in {total_elapsed:.2f}s")

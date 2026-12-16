@@ -201,6 +201,8 @@ function taskResult(state) {
   showElapsed(state);
   const run = state.run;
   const result = $("task-result");
+  const plan = $("task-fields").querySelector(".verification-plan");
+  if (plan) plan.hidden = Boolean(run);
   result.closest(".task-result").hidden = !run && !state.notice && !state.pollError;
   refreshTaskControls(state);
   $("task-state").textContent = run?.status || "Ready";
@@ -563,7 +565,7 @@ function showTool(name) {
     ]) {
       const dt = element("dt", title);
       const dd = element("dd");
-      dd.append(element("span", detail), element("span", "Pending", "badge"));
+      dd.append(element("span", detail), element("span", "Planned", "badge"));
       list.append(dt, dd);
     }
     $("task-fields").append(list);
