@@ -27,3 +27,23 @@ test("automatic pretraining needs tokens or a practice selection, never YAML", (
   assert.equal(practice.missing.length, 0);
   assert.match(practice.summary, /5 steps/);
 });
+
+test("switching compute keeps images, storage and inputs with each provider", () => {
+  const ctx = {activeTool:"pretrain", showTool() {}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../desktop/public/connections.js"), "utf8"), ctx);
+  const state = {fields:{data:"local.bin"}};
+  ctx.chooseCompute(state, "Modal");
+  Object.assign(state.compute, {image:"team/image",volume:"my-volume"});
+  state.fields.data = "/work/train.bin";
+  ctx.chooseCompute(state, "Hugging Face");
+  assert.equal(state.compute.image, "");
+  assert.equal(state.compute.volume, "");
+  assert.equal(state.fields.data, undefined);
+  state.compute.volume = "user/bucket";
+  ctx.chooseCompute(state, "");
+  assert.equal(state.fields.data, "local.bin");
+  ctx.chooseCompute(state, "Modal");
+  assert.equal(state.compute.image, "team/image");
+  assert.equal(state.compute.volume, "my-volume");
+  assert.equal(state.fields.data, "/work/train.bin");
+});

@@ -17,8 +17,13 @@ function chooseCompute(state, provider) {
   state.compute ??= { provider: "", drafts: new Map() };
   const config = state.compute;
   if (config.provider === provider) return;
-  config.drafts.set(config.provider, state.fields);
-  state.fields = config.drafts.get(provider) || (provider && activeTool === "posttrain" ? {output:"/work/adapter"} : {});
+  config.drafts.set(config.provider, {
+    fields: state.fields, image: config.image, volume: config.volume,
+  });
+  const draft = config.drafts.get(provider);
+  config.image = draft?.image || "";
+  config.volume = draft?.volume || "";
+  state.fields = draft?.fields || (provider && activeTool === "posttrain" ? {output:"/work/adapter"} : {});
   config.provider = provider;
   showTool(activeTool);
 }
