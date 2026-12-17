@@ -262,19 +262,52 @@ def _paired_data(adapter, request, inputs, graph):
     return {name: x}, {key: y}, rate
 
 
-def _train(request, model, inputs, graph, fingerprint):
+def _train(request, model, inputs, graph, fingerprint, *, managed=False):
     adapter = _detect_adapter(request, inputs, graph)
     if request.get("dataset") and adapter not in {"image", "text", "tabular", "points", "volume", "audio", "video", "sequence", "paired"}:
         raise ValueError(f"{adapter} currently supports only the built-in dataset.")
     train_cfg = graph.get("training") or {}
     steps = int(request.get("steps") or train_cfg.get("steps") or 60)
-    if not 1 <= steps <= 5000:
-        raise ValueError("Choose 1 to 5000 updates.")
+    if steps < 1 or (not managed and steps > 5000):
+        raise ValueError("Choose a positive update count. For more than 5000 updates use Training → Projects.")
     lr = float(request.get("lr") or train_cfg.get("lr") or 0.001)
     opt_name = request.get("optimizer") or train_cfg.get("optimizer") or "adamw"
     batch_size = max(1, int(request.get("batch_size") or train_cfg.get("batch_size") or 8))
 
+    device = request.get("device", "auto") if managed else "cpu"
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    if device not in {"cpu", "cuda", "mps"}:
+        raise ValueError("Choose CPU, CUDA or Apple GPU.")
+    accum = int(request.get("accumulation", 1)) if managed else 1
+    if accum < 1 or (adapter == "adversarial" and accum != 1):
+        raise ValueError("Use positive accumulation, or 1 for adversarial training.")
+    model.to(device)
+    if managed:
+        count = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        print(f"{count:,} trainable parameters · {device} · {steps:,} updates · accumulation {accum}", flush=True)
+
     losses = []
+    pending = []
+
+    def record(value):
+        losses.append(value)
+        step = len(losses)
+        if managed and (step in (1, steps) or step % min(100, max(1, steps // 100)) == 0):
+            print(f"Step {step}/{steps} | Loss: {value:.8f}", flush=True)
+
+    def update(loss):
+        if not torch.isfinite(loss):
+            raise ValueError("Loss diverged. Try a lower learning rate.")
+        if not pending:
+            optimizer.zero_grad(set_to_none=True)
+        (loss / accum).backward()
+        pending.append(float(loss.detach()))
+        if len(pending) == accum:
+            optimizer.step()
+            record(sum(pending) / accum)
+            pending.clear()
+
     metrics = {}
     param_ownership = {}
     routing_utilization = None
@@ -286,18 +319,15 @@ def _train(request, model, inputs, graph, fingerprint):
         xs, targets, _ = _paired_data(adapter, request, inputs, graph)
         sample_count = len(next(iter(xs.values())))
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             idx = torch.randint(sample_count, (min(batch_size, sample_count),))
-            out = model(**{k: x[idx] for k, x in xs.items()})
+            out = model(**{k: x[idx].to(device) for k, x in xs.items()})
             if any(out[k].shape != y[idx].shape for k, y in targets.items()):
                 raise ValueError("Each prediction must match its target shape.")
-            loss = sum(F.mse_loss(out[k], y[idx]) for k, y in targets.items())
+            loss = sum(F.mse_loss(out[k], y[idx].to(device)) for k, y in targets.items())
             if not torch.isfinite(loss):
                 raise ValueError("Loss diverged. Try a lower learning rate.")
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            update(loss)
     elif adapter == "image":
         shape = inputs.get("images", {}).get("shape", [])
         if len(shape) != 4 or shape[1] != 3 or shape[2] != shape[3] or not 8 <= shape[2] <= 256:
@@ -305,16 +335,13 @@ def _train(request, model, inputs, graph, fingerprint):
         images = torch.stack([image_tensor(img) for img in load_images(request.get("dataset"), shape[2])])
         sample_count = len(images)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
-            batch = images[torch.randint(len(images), (min(batch_size, len(images)),))]
+        for _ in range(steps * accum):
+            batch = images[torch.randint(len(images), (min(batch_size, len(images)),))].to(device)
             output = model(images=batch)
             loss = output["loss"]
             if loss.ndim != 0 or not torch.isfinite(loss):
                 raise ValueError("The model must return a finite scalar loss.")
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            update(loss)
 
     elif adapter == "image_classifier":
         in_name = "image" if "image" in inputs else next(iter(inputs))
@@ -324,17 +351,14 @@ def _train(request, model, inputs, graph, fingerprint):
         xs, ys = load_labeled_images(size, num_classes=4)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
-            out = model(**{in_name: xs[idx]})
+            out = model(**{in_name: xs[idx].to(device)})
             logits = out[out_key] if isinstance(out, dict) else out
-            loss = F.cross_entropy(logits, ys[idx])
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            loss = F.cross_entropy(logits, ys[idx].to(device))
+            update(loss)
         with torch.inference_mode():
-            pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+            pred = torch.cat([model(**{in_name: chunk.to(device)})[out_key].argmax(dim=-1).cpu() for chunk in xs.split(batch_size)])
             metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
 
     elif adapter in {"tabular", "colors"}:
@@ -348,19 +372,16 @@ def _train(request, model, inputs, graph, fingerprint):
             xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
-            out = model(**{in_name: xs[idx]})
+            out = model(**{in_name: xs[idx].to(device)})
             logits = out[out_key] if isinstance(out, dict) else out
             if adapter == "colors" and logits.shape != (len(idx), 3):
                 raise ValueError("End with a Linear block with 3 outputs, one for red, green and blue.")
-            loss = F.cross_entropy(logits, ys[idx])
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            loss = F.cross_entropy(logits, ys[idx].to(device))
+            update(loss)
         with torch.inference_mode():
-            pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+            pred = torch.cat([model(**{in_name: chunk.to(device)})[out_key].argmax(dim=-1).cpu() for chunk in xs.split(batch_size)])
             metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
 
     elif adapter == "text":
@@ -370,21 +391,18 @@ def _train(request, model, inputs, graph, fingerprint):
         corpus = _load_text_tokens(request.get("dataset"), vocab_size=len(TEXT_ALPHABET))
         sample_count = len(corpus)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             starts = torch.randint(0, max(1, len(corpus) - seq_len - 1), (batch_size,))
             x = torch.stack([corpus[s:s + seq_len] for s in starts])
             y = torch.stack([corpus[s + 1:s + seq_len + 1] for s in starts])
-            out = model(**{in_name: x})
+            out = model(**{in_name: x.to(device)})
             logits = out[out_key]
-            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), y.reshape(-1))
+            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), y.to(device).reshape(-1))
             if "aux_loss" in out:
                 loss = loss + 0.01 * out["aux_loss"]
             if "utilization" in out:
                 routing_utilization = [round(float(v), 4) for v in out["utilization"].detach().tolist()]
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            update(loss)
 
     elif adapter in {"sequence", "sequence_classifier"}:
         in_name = "sequence" if "sequence" in inputs else next(iter(inputs))
@@ -398,20 +416,17 @@ def _train(request, model, inputs, graph, fingerprint):
             xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             idx = torch.randint(len(xs), (min(batch_size, len(xs)),))
-            out = model(**{in_name: xs[idx]})
+            out = model(**{in_name: xs[idx].to(device)})
             pred = out[out_key]
-            loss = F.cross_entropy(pred, labels[idx]) if adapter == "sequence_classifier" else F.mse_loss(pred, ys[idx])
+            loss = F.cross_entropy(pred, labels[idx].to(device)) if adapter == "sequence_classifier" else F.mse_loss(pred, ys[idx].to(device))
             if "utilization" in out:
                 routing_utilization = [round(float(v), 4) for v in out["utilization"].detach().tolist()]
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            update(loss)
         if adapter == "sequence_classifier":
             with torch.inference_mode():
-                pred = model(**{in_name: xs})[out_key].argmax(dim=-1)
+                pred = torch.cat([model(**{in_name: chunk.to(device)})[out_key].argmax(dim=-1).cpu() for chunk in xs.split(batch_size)])
                 metrics["accuracy"] = round(float((pred == labels).float().mean()), 4)
 
     elif adapter == "graph":
@@ -420,16 +435,13 @@ def _train(request, model, inputs, graph, fingerprint):
         dataset = _make_graphs(feat_dim, num_classes=3)
         sample_count = len(dataset)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for step in range(steps):
+        for step in range(steps * accum):
             nodes, edges, label = dataset[step % len(dataset)]
-            out = model(nodes=nodes, edges=edges)
-            loss = F.cross_entropy(out[out_key], torch.tensor([label], dtype=torch.long))
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            out = model(nodes=nodes.to(device), edges=edges.to(device))
+            loss = F.cross_entropy(out[out_key], torch.tensor([label], dtype=torch.long).to(device))
+            update(loss)
         with torch.inference_mode():
-            correct = sum(int(model(nodes=n, edges=e)[out_key].argmax(dim=-1).item() == y) for n, e, y in dataset)
+            correct = sum(int(model(nodes=n.to(device), edges=e.to(device))[out_key].argmax(dim=-1).item() == y) for n, e, y in dataset)
             metrics["accuracy"] = round(correct / len(dataset), 4)
             metrics["tested_node_counts"] = sorted({n.shape[0] for n, _, _ in dataset})
 
@@ -439,14 +451,11 @@ def _train(request, model, inputs, graph, fingerprint):
         imgs, toks, _ = _make_multimodal(size=img_size, seq_len=seq_len)
         sample_count = len(imgs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
-        for _ in range(steps):
+        for _ in range(steps * accum):
             idx = torch.randint(len(imgs), (min(batch_size, len(imgs)),))
-            out = model(images=imgs[idx], tokens=toks[idx])
+            out = model(images=imgs[idx].to(device), tokens=toks[idx].to(device))
             loss = out["loss"]
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            losses.append(float(loss.detach()))
+            update(loss)
 
     elif adapter == "adversarial":
         if not isinstance(model, Architecture):
@@ -466,9 +475,9 @@ def _train(request, model, inputs, graph, fingerprint):
         real_pool = torch.randn(64, dim) * 0.4 + 0.5
         sample_count = len(real_pool)
         d_losses, g_losses = [], []
-        for _ in range(steps):
-            real_batch = real_pool[torch.randint(len(real_pool), (batch_size,))]
-            z = torch.randn(batch_size, int(inputs["noise"]["shape"][-1]))
+        for _ in range(steps * accum):
+            real_batch = real_pool[torch.randint(len(real_pool), (batch_size,))].to(device)
+            z = torch.randn(batch_size, int(inputs["noise"]["shape"][-1])).to(device)
             # Discriminator update
             opt_d.zero_grad()
             out_d = model(noise=z, real=real_batch)
@@ -484,13 +493,13 @@ def _train(request, model, inputs, graph, fingerprint):
 
             # Generator update
             opt_g.zero_grad()
-            z2 = torch.randn(batch_size, int(inputs["noise"]["shape"][-1]))
+            z2 = torch.randn(batch_size, int(inputs["noise"]["shape"][-1])).to(device)
             out_g = model(noise=z2, real=real_batch)
             loss_g = F.binary_cross_entropy_with_logits(out_g["fake_score"], torch.ones_like(out_g["fake_score"]))
             loss_g.backward()
             opt_g.step()
             g_losses.append(float(loss_g.detach()))
-            losses.append(float(loss_d.detach() + loss_g.detach()))
+            record(float(loss_d.detach() + loss_g.detach()))
         metrics["discriminator_loss"] = round(sum(d_losses[-10:]) / len(d_losses[-10:]), 4)
         metrics["generator_loss"] = round(sum(g_losses[-10:]) / len(g_losses[-10:]), 4)
 
@@ -498,7 +507,11 @@ def _train(request, model, inputs, graph, fingerprint):
         raise ValueError(f"Unsupported training adapter {adapter!r}.")
 
     elapsed = time.perf_counter() - started
-    output_dir = Path(tempfile.mkdtemp(prefix="blueprint-", dir=Path.cwd()))
+    root = Path.cwd() / "checkpoints" if managed else Path.cwd()
+    root.mkdir(exist_ok=True)
+    output_dir = Path(tempfile.mkdtemp(prefix="blueprint-", dir=root))
+    if managed:
+        (output_dir / "blueprint.json").write_text(request["source"], encoding="utf-8")
     checkpoint = output_dir / "weights.pt"
     torch.save(
         {
@@ -707,17 +720,17 @@ def _sample(request, model, inputs, graph, fingerprint):
         return {"kind": "tensor", "tensors": describe(out)}
 
 
-def run(request):
+def run(request, *, managed=False):
     torch.set_num_threads(2)
     torch.manual_seed(int(request.get("seed", 42)))
     source = request["source"]
     fingerprint = hashlib.sha256(source.encode()).hexdigest()
-    model, inputs, graph = load_model(source, trusted_python=request.get("trusted_python") is True)
+    model, inputs, graph = load_model(source, trusted_python=not managed and request.get("trusted_python") is True)
     if not isinstance(model, torch.nn.Module):
         raise TypeError("build_model() must return a torch.nn.Module.")
     action = request["action"]
     if action == "train":
-        return _train(request, model, inputs, graph, fingerprint)
+        return _train(request, model, inputs, graph, fingerprint, managed=managed)
     if action == "sample":
         return _sample(request, model, inputs, graph, fingerprint)
     raise ValueError("Unknown Blueprint action.")
