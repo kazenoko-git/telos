@@ -1722,3 +1722,19 @@ dialog::backdrop { background: #0a102348; }
 .dataset-shortcuts .picker-wrap { max-width: min(280px,100%); }
 .dataset-shortcuts > button { padding:4px 0; background:transparent; border:0; color:var(--accent); font-size:12px; }
 .dataset-shortcuts.full { grid-column:1/-1; margin-top:-12px; }
+
+.project-library, .project-summary { grid-column: 1 / -1; min-width: 0; }
+.project-library h3 { font: 400 21px var(--serif); margin: 0 0 12px; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); gap: 9px; margin-bottom: 26px; }
+.project-grid button {
+  display: grid; gap: 5px; text-align: left; justify-content: stretch; min-width: 0;
+  padding: 13px 15px; background: var(--surface); border-radius: 10px; height: auto;
+}
+.project-grid button:hover { border-color: var(--accent); background: var(--tint); }
+.project-grid strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.project-grid span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.project-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+.project-summary strong { font: 400 22px var(--serif); overflow-wrap:anywhere; }
+#task-fields .project-data { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.project-data label { grid-column:1/-1; }
+#task-form:has(.project-library) .task-actions { display:none; }

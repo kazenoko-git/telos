@@ -60,6 +60,7 @@ function renderConnections(accounts) {
       if (providers === computeSources) {
         row.append(action("Jobs","jobs"),button("Train ↗", () => {
           openBrowserTab("Training");
+          showTool("pretrain");
           chooseCompute(currentTaskState(),name);
         }));
       } else {

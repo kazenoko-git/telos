@@ -182,7 +182,11 @@ function visualization(run, state) {
 
 function refreshTaskControls(state) {
   const current = Boolean(state && state === runningTask?.state);
+  $("task-run").hidden = activeTool === "project" && !state?.fields.source;
   $("task-run").disabled = Boolean(runningTask);
+  if (activeTool === "project") {
+    for (const el of $("task-fields").querySelectorAll("button,input,select")) el.disabled = current;
+  }
   $("task-run").title = runningTask && !current
     ? `A task is running in ${runningTask.tab.title || runningTask.tab.view}.` : "";
   $("task-stop").hidden = !current || state.run.status === "Starting";
@@ -219,6 +223,7 @@ function taskResult(state) {
   $("task-log").textContent = run?.output ?? "";
   $("task-log-path").textContent = run?.log ?? "";
   const blocks = run ? visualization(run, state) : [];
+  if (activeTool === "project" && run?.status === "Complete") blocks.push(...projectResult(state));
   const waiting = {
     generate: "Waiting for the first generated words…",
     pretrain: "Waiting for the first training step…",
@@ -254,7 +259,7 @@ const optionLabels = {
   auto: "Automatic", telos_native: "Télos native", openai_api: "OpenAI API", huggingface: "Hugging Face",
   mlx_lm: "MLX LM", sft: "Supervised (SFT)", dpo: "Preference (DPO)", grpo: "Reward (GRPO)",
   distill: "Distillation", full: "All weights", lora: "LoRA", qlora: "QLoRA",
-  document512: "Document 512", humaneval: "HumanEval", ar: "Autoregressive", corosred: "COROSred",
+  document512: "Document 512", humaneval: "HumanEval", ar: "Next token", mps:"Apple GPU", adamw:"AdamW", adam:"Adam",
 };
 
 function taskField(spec, state) {
@@ -538,6 +543,7 @@ function showTool(name) {
   $("task-description").textContent = ({
     generate: "Enter a prompt and choose a saved model to see how it responds.",
     posttrain: "Choose a saved model and training examples to refine its responses.",
+    project: "Choose an open or saved Blueprint to train on this computer.",
     pretrain: "Choose your data, objective and model size. Télos builds the training configuration automatically.",
     dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
@@ -548,7 +554,8 @@ function showTool(name) {
   })[name] ?? tool.description;
 
   let rendered;
-  if (name === "generate") {
+  if (name === "project") rendered = projectFields(state);
+  else if (name === "generate") {
     // Prioritize prompt first, then checkpoint + device + token controls
     const order = ["prompt", "checkpoint", "device", "max-new-tokens"];
     const specs = [...tool.fields].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
@@ -594,7 +601,7 @@ function showTool(name) {
   $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
-    const item = button(({ eval: "Model evaluation", document_replay: "Offline replay" })[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
+    const item = button(({ pretrain:"Language model", posttrain:"Fine-tune", eval: "Model evaluation", document_replay: "Offline replay" })[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
     item.setAttribute("aria-pressed", String(key === name));
     return item;
   }) : []));
@@ -679,7 +686,8 @@ async function pollTool(task) {
 }
 
 function installDesktopTools(tools) {
-  desktopTools = tools;
+  desktopTools = {project:{label:"Projects", view:"Training", fields:[]}, ...tools};
+  $("project-transfer").onclick = () => openProjectTraining(browserTabs.find(tab => tab.id === currentTab));
   $("task-fields").addEventListener("input", refreshTrainingPreview);
   $("task-fields").addEventListener("change", refreshTrainingPreview);
   $("task-form").addEventListener("submit", async event => {
@@ -689,6 +697,7 @@ function installDesktopTools(tools) {
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
     const submitted = { ...state.fields };
+    if (name === "project" && !submitted.source) return;
     if (name === "pretrain") {
       for (const spec of desktopTools.pretrain.fields) {
         if ($("task-input-" + spec.key).disabled) delete submitted[spec.key];
