@@ -1735,6 +1735,7 @@ dialog::backdrop { background: #0a102348; }
 .project-grid span { color: var(--muted); font-size: 12px; font-weight: 400; }
 .project-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--line); }
 .project-summary strong { font: 400 22px var(--serif); overflow-wrap:anywhere; }
-#task-fields .project-data { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+#task-fields .project-data { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; column-gap:8px; }
+.project-data > button { min-height:var(--field-h); }
 .project-data label { grid-column:1/-1; }
 #task-form:has(.project-library) .task-actions { display:none; }

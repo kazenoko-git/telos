@@ -47,7 +47,7 @@ function installLauncher() {
     Generate: "Prompt a local model",
     Serve: "Start a model server",
     Datasets: "Prepare training data",
-    Training: "Pretrain or fine-tune",
+    Training: "Train a Blueprint or language model",
     Evaluation: "Score a checkpoint",
     Benchmarks: "Measure model performance",
     Verification: "Run installation checks",
@@ -60,7 +60,8 @@ function installLauncher() {
     ["Build my first model", "Blueprints", "colors", "learn beginner blocks rgb no code"],
     ["Use a dataset", "Datasets", "dataprep", "import local corpus hugging face huggingface"],
     ["Fine-tune a model", "Training", "posttrain", "lora qlora sft dpo grpo jsonl"],
-    ["Train from scratch", "Training", "pretrain", "yaml pretraining"],
+    ["Train a Blueprint", "Training", "project", "blocks projects audio video images graphs"],
+    ["Pretrain a language model", "Training", "pretrain", "yaml pretraining"],
   ];
   const quick = shortcuts.map(([label, view, key, keywords]) => {
     const item = button(label, () => {

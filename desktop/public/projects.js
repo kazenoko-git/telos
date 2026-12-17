@@ -15,6 +15,10 @@ function selectProject(state, value, settings = {}) {
 }
 
 function openProjectTraining(tab) {
+  if (!$("code-view").hidden && (language === "python" || jsonEdited)) {
+    status("Apply the graph in Blocks before transferring it to Training.", true);
+    return;
+  }
   openBrowserTab("Training");
   showTool("project");
   selectProject(currentTaskState(), tab.blueprint.graph, tab.blueprint.runSettings);
@@ -53,6 +57,7 @@ function projectLibrary(state) {
 
 function projectFields(state) {
   const f = state.fields;
+  desktopTools.project.fields = [];
   if (!f.source) return [projectLibrary(state)];
   const model = JSON.parse(f.source);
   const summary = element("div", "", "project-summary");
@@ -63,7 +68,9 @@ function projectFields(state) {
   });
   summary.append(element("strong", model.name || "Untitled architecture"), change);
   function field(key, label, choices = [], kind = "number") {
-    return taskField({ key, label, choices, kind, required:true }, state);
+    const spec = { key, label, choices, kind, required:true };
+    desktopTools.project.fields.push(spec);
+    return taskField(spec, state);
   }
   const data = element("div", "", "task-field full");
   const select = element("select");
@@ -92,11 +99,11 @@ function projectFields(state) {
   const lr = field("lr", "Learning rate");
   Object.assign(lr.querySelector("input"), {step:"any", min:"0.000000000001"});
   const tuning = [lr, field("optimizer","Optimizer",["adamw","adam","sgd"])];
-  if (f.adapter !== "adversarial") tuning.push(field("accumulation","Batches per update"));
   const items = [summary, data, field("steps","Training updates"),
     field("device","Local hardware",["auto","mps","cuda","cpu"])];
   if (f.adapter !== "graph") items.push(field("batch_size","Samples per batch"));
-  items.push(buildOptionalSection("Optimizer & gradient accumulation", tuning));
+  if (f.adapter !== "adversarial") items.push(field("accumulation","Batches per update"));
+  items.push(buildOptionalSection("Optimizer & learning rate", tuning));
   return items;
 }
 
@@ -104,7 +111,8 @@ function projectResult(state) {
   const checkpoint = state.run.output?.match(/^Checkpoint: (.+)$/m)?.[1];
   if (!checkpoint) return [];
   const f = state.fields;
-  trainedCheckpoints.set(f.source, checkpoint);
+
+  const dataset = f.dataset;
   const open = button("Open trained model in Blocks ↗", () => {
     openBrowserTab("Blueprints");
     setGraph(JSON.parse(f.source));
@@ -112,7 +120,7 @@ function projectResult(state) {
       $("blueprint-adapter").value = f.adapter;
       refreshSelect($("blueprint-adapter"));
       syncAdapterUI();
-      populateDatasets(f.dataset, false);
+      populateDatasets(dataset, false);
       $("blueprint-checkpoint").value = checkpoint;
       updateRunButtons();
     });

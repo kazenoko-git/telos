@@ -72,7 +72,7 @@ function visualization(run, state) {
       progress.value = latest.step;
       progress.setAttribute("aria-label", "Training progress");
       const cards = element("div", undefined, "metrics");
-      cards.append(metric("Steps", `${latest.step} / ${latest.total}`), metric("Loss", latest.loss.toFixed(4)));
+      cards.append(metric("Steps", `${latest.step} / ${latest.total}`), metric("Loss", latest.loss && Math.abs(latest.loss) < 0.0001 ? latest.loss.toExponential(2) : latest.loss.toFixed(4)));
       if (latest.speed) cards.append(metric("Throughput", latest.speed + " tok/s"));
       const checkpoint = lines.findLast(line => /saved .*checkpoint|saved .*artifact/i.test(line));
       return [cards, progress, ...(rows.length > 1 ? [chart(rows)] : []), ...(checkpoint ? [element("p", checkpoint, "path")] : [])];
@@ -543,7 +543,7 @@ function showTool(name) {
   $("task-description").textContent = ({
     generate: "Enter a prompt and choose a saved model to see how it responds.",
     posttrain: "Choose a saved model and training examples to refine its responses.",
-    project: "Choose an open or saved Blueprint to train on this computer.",
+    project: state.fields.source ? "Train a copy on this computer. Your original stays editable." : "Choose an open or saved Blueprint to train on this computer.",
     pretrain: "Choose your data, objective and model size. Télos builds the training configuration automatically.",
     dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
@@ -642,6 +642,10 @@ function updateRunningTask(task, run) {
     workspaceDatasets.tokens = [path, ...(workspaceDatasets.tokens || []).filter(item => item !== path)];
   }
   const state = task.state;
+  if (task.name === "project" && run.status === "Complete") {
+    const checkpoint = run.output?.match(/^Checkpoint: (.+)$/m)?.[1];
+    if (checkpoint) trainedCheckpoints.set(state.fields.source, checkpoint);
+  }
   const previous = state.run;
   const changed = previous?.status !== run.status || previous?.output !== run.output ||
     previous?.log !== run.log || Boolean(state.pollError);
