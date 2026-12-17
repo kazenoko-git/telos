@@ -35,3 +35,23 @@ def test_gan_uses_registered_weights_for_external_calls():
         inputs = model._subgraphs_spec[name]["inputs"]
         values = {k: torch.ones(v["shape"]) for k, v in inputs.items()}
         assert not model.execute_subgraph(name, values)[key].count_nonzero()
+
+
+def test_image_folder_is_not_truncated(tmp_path, monkeypatch):
+    from PIL import Image
+    from telos import blueprint_runner
+
+    monkeypatch.chdir(tmp_path)
+    for i in range(513):
+        (tmp_path / f"{i}.png").touch()
+    reads = []
+
+    def read(path, size):
+        reads.append(path)
+        return Image.new("RGB", (size, size))
+
+    monkeypatch.setattr(blueprint_runner, "_read_image", read)
+    result = run(dict(source=json.dumps(examples()["ddpm"]), action="train",
+                      steps=1, batch_size=2, dataset=str(tmp_path), device="cpu"), managed=True)
+    assert result["samples"] == 513
+    assert len(reads) == 2

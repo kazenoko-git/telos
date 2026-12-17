@@ -37,17 +37,25 @@ def load_model(source, *, trusted_python=False):
     return Architecture(graph, trusted_python=trusted_python), graph["inputs"], graph
 
 
+def _image_paths(folder):
+    files = sorted(
+        p for p in Path(folder).iterdir()
+        if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+    )
+    if not files:
+        raise ValueError("Choose a folder with PNG, JPEG or WebP images.")
+    return files
+
+
+def _read_image(path, size):
+    with Image.open(path) as image:
+        return ImageOps.fit(image.convert("RGB"), (size, size))
+
+
 def load_images(folder, size):
     if folder:
-        files = sorted(
-            p for p in Path(folder).iterdir()
-            if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
-        )
-        if not files:
-            raise ValueError("Choose a folder with PNG, JPEG or WebP images.")
-        for path in files[:512]:
-            with Image.open(path) as image:
-                yield ImageOps.fit(image.convert("RGB"), (size, size))
+        for path in _image_paths(folder):
+            yield _read_image(path, size)
         return
 
     # Built-in Shapes dataset for verifying generative image pipelines.
@@ -267,7 +275,7 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False):
     if request.get("dataset") and adapter not in {"image", "text", "tabular", "points", "volume", "audio", "video", "sequence", "paired"}:
         raise ValueError(f"{adapter} currently supports only the built-in dataset.")
     train_cfg = graph.get("training") or {}
-    steps = int(request.get("steps") or train_cfg.get("steps") or 60)
+    steps = int(request.get("steps", train_cfg.get("steps") or 60)) if managed else int(request.get("steps") or train_cfg.get("steps") or 60)
     if steps < 1 or (not managed and steps > 5000):
         raise ValueError("Choose a positive update count. For more than 5000 updates use Training → Projects.")
     lr = float(request.get("lr") or train_cfg.get("lr") or 0.001)
@@ -332,12 +340,16 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False):
         shape = inputs.get("images", {}).get("shape", [])
         if len(shape) != 4 or shape[1] != 3 or shape[2] != shape[3] or not 8 <= shape[2] <= 256:
             raise ValueError("The image trainer expects an images input shaped [batch, 3, size, size].")
-        images = torch.stack([image_tensor(img) for img in load_images(request.get("dataset"), shape[2])])
-        sample_count = len(images)
+        folder = request.get("dataset")
+        paths = _image_paths(folder) if folder else None
+        images = None if paths else torch.stack([image_tensor(img) for img in load_images(None, shape[2])])
+        sample_count = len(paths) if paths else len(images)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps * accum):
-            batch = images[torch.randint(len(images), (min(batch_size, len(images)),))].to(device)
-            output = model(images=batch)
+            indices = torch.randint(sample_count, (min(batch_size, sample_count),))
+            batch = (torch.stack([image_tensor(_read_image(paths[i], shape[2])) for i in indices.tolist()])
+                     if paths else images[indices])
+            output = model(images=batch.to(device))
             loss = output["loss"]
             if loss.ndim != 0 or not torch.isfinite(loss):
                 raise ValueError("The model must return a finite scalar loss.")
@@ -390,9 +402,11 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False):
         out_key = (graph.get("inference") or {}).get("output") or "scores"
         corpus = _load_text_tokens(request.get("dataset"), vocab_size=len(TEXT_ALPHABET))
         sample_count = len(corpus)
+        if sample_count <= seq_len:
+            raise ValueError(f"Choose a text dataset with at least {seq_len + 1} tokens.")
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps * accum):
-            starts = torch.randint(0, max(1, len(corpus) - seq_len - 1), (batch_size,))
+            starts = torch.randint(0, len(corpus) - seq_len, (batch_size,))
             x = torch.stack([corpus[s:s + seq_len] for s in starts])
             y = torch.stack([corpus[s + 1:s + seq_len + 1] for s in starts])
             out = model(**{in_name: x.to(device)})
