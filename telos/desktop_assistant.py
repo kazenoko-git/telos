@@ -7,6 +7,7 @@ import sys
 
 # Only numeric controls without paths, credentials or executable content.
 OPTIONS = {
+    "project": {"steps": "training updates", "accumulation": "batches per update"},
     "pretrain": {
         "mlx-log-every": "diagnostic interval",
         "warmup-steps": "warmup",

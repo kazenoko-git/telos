@@ -1,6 +1,7 @@
 // Conversations follow the actual tab object, including when it is reordered.
 const conversations = new WeakMap();
 const editableResearchFields = {
+  project: ["steps", "accumulation"],
   pretrain: ["mlx-log-every", "warmup-steps", "max-steps"],
   posttrain: ["max-steps"], generate: ["max-new-tokens"], eval: ["max-tasks"], bench: ["duration"]
 };
@@ -23,6 +24,9 @@ function assistantTarget() {
   if (compute) fields.hardware = "cuda";
   const context = { view: activeView, tool, fields, status: run?.status };
   if (compute) context.compute = compute;
+  if (tool === "project" && state.fields.source) {
+    context.operators = JSON.parse(state.fields.source).nodes.slice(0, 80).map(n => n.op);
+  }
   if (activeView === "Blueprints" && graph) {
     context.operators = activeGraph().nodes.map(n => n.op).slice(0, 80);
     context.parameters = lastReport?.parameters;
