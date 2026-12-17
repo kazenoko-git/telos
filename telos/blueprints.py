@@ -1027,10 +1027,35 @@ def main():
     inspect = commands.add_parser("inspect", help="Build an architecture and run a sample forward pass")
     inspect.add_argument("source", help="Path to a blueprint or - for stdin")
     inspect.add_argument("--trusted-python", action="store_true")
+    train = commands.add_parser("train", help="Train a Blocks project or built-in template")
+    source_group = train.add_mutually_exclusive_group(required=True)
+    source_group.add_argument("--template", choices=sorted(examples()))
+    source_group.add_argument("--project", type=Path, help="Exported graph JSON")
+    train.add_argument("--dataset")
+    train.add_argument("--steps", type=int)
+    train.add_argument("--batch-size", type=int)
+    train.add_argument("--accumulation", type=int, default=1)
+    train.add_argument("--device", choices=("auto", "mps", "cuda", "cpu"), default="auto")
+    sample = commands.add_parser("sample", help="Run the graph saved alongside trained weights")
+    sample.add_argument("checkpoint", type=Path)
+    sample.add_argument("--dataset")
+    sample.add_argument("--prompt")
     args = parser.parse_args()
     try:
         if args.action == "studio":
             data = studio_schema()
+        elif args.action in {"train", "sample"}:
+            from .blueprint_runner import run
+
+            request = {k: v for k, v in vars(args).items() if v is not None}
+            if args.action == "sample":
+                source = args.checkpoint.with_name("blueprint.json").read_bytes().decode()
+            elif args.template:
+                source = json.dumps(examples()[args.template], ensure_ascii=False, indent=2)
+            else:
+                source = args.project.read_text(encoding="utf-8")
+            with redirect_stdout(sys.stderr):
+                data = run({**request, "source": source}, managed=True)
         else:
             path = None if args.source == "-" else Path(args.source).resolve()
             source = sys.stdin.read() if path is None else path.read_text(encoding="utf-8")

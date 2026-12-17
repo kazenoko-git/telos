@@ -52,7 +52,7 @@ def main():
         print("  eval report  Turn saved evaluation JSON into a portable cream report (--output report.html)")
         print("  bench      Hardware throughput & step latency benchmark (strictly capped at 5 minutes)")
         print("  run        Execute a budgeted local workflow from a JSON plan")
-        print("  blueprint  Build and inspect ML architecture blueprints")
+        print("  blueprint  Inspect, train and sample architecture blueprints")
         print("  desktop    Open the native Architecture Studio")
         print("  workflow   Validate or compile a workflow preset")
         print("  tui        Open a lightweight interactive command menu")
