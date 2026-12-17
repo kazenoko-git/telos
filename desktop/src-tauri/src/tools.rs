@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 use std::{
     env,
     fs::{self, File, OpenOptions},
-    io::{Read, Seek, SeekFrom},
+    io::{Read, Seek, SeekFrom, Write},
     path::PathBuf,
     process::{Child, Command, ExitStatus, Stdio},
     sync::{Arc, Mutex},
@@ -202,11 +202,17 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
         .map_err(failure)?;
     let python = env::var_os("TELOS_PYTHON").unwrap_or_else(|| "python3".into());
     let mut command = Command::new(python);
+    let project = name == "project";
+    command.args(["-m", "telos.desktop_tools", &name]);
+    if project {
+        // Large block graphs exceed the OS command-line limit.
+        command.arg("-").stdin(Stdio::piped());
+    } else {
+        command.arg(fields.to_string()).stdin(Stdio::null());
+    }
     command
-        .args(["-m", "telos.desktop_tools", &name, &fields.to_string()])
         .current_dir(workspace)
         .env("PYTHONUNBUFFERED", "1")
-        .stdin(Stdio::null())
         .stdout(file.try_clone().map_err(failure)?)
         .stderr(file);
     #[cfg(unix)]
@@ -218,7 +224,14 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
         watch(session.0.clone(), path.clone())?;
     }
     let charged = Instant::now();
-    let child = command.spawn().map_err(failure)?;
+    let mut child = command.spawn().map_err(failure)?;
+    if let Some(mut input) = child.stdin.take() {
+        if let Err(error) = input.write_all(fields.to_string().as_bytes()) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(failure(error));
+        }
+    }
     *active = Some(Task {
         child,
         log: path,

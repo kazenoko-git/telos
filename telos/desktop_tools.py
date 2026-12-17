@@ -41,7 +41,7 @@ TOOLS = {
         "fields": [field("source", "Training input", "tokens", choices=("tokens", "synthetic", "yaml")),
                    field("data", "Token dataset", kind="path"),
                    field("config", "Import YAML", kind="path"),
-                   field("paradigm", "Objective", "mdlm", choices=("mdlm", "ar", "undlm", "corosred")),
+                   field("paradigm", "Objective", "mdlm", choices=("mdlm", "ar", "undlm")),
                    field("params", "Target model size", "12M", choices=("1M", "12M", "25M", "50M", "100M", "500M")),
                    ENGINE, field("seq-len", "Context length", "512", kind="number"),
                    field("effective-batch", "Effective batch size", kind="number"),
@@ -77,7 +77,7 @@ TOOLS = {
     "bench": {
         "label": "Benchmark", "view": "Benchmarks", "description": "Measure training throughput and latency on the selected hardware.",
         "fields": [ENGINE, field("duration", "Duration in seconds", "10", kind="number"),
-                   field("params", "Model size", "12M"), field("paradigm", "Paradigm", "ar", choices=("ar", "mdlm", "undlm", "corosred"))],
+                   field("params", "Model size", "12M"), field("paradigm", "Paradigm", "ar", choices=("ar", "mdlm", "undlm"))],
         "argv": ["bench"],
     },
     "test": {
@@ -140,10 +140,16 @@ def tool_args(name, values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tool", choices=TOOLS)
+    parser.add_argument("tool", choices=[*TOOLS, "project"])
     parser.add_argument("values", help="JSON object with form values")
     args = parser.parse_args()
     try:
+        if args.tool == "project":
+            values = json.load(sys.stdin) if args.values == "-" else json.loads(args.values)
+            from telos.blueprint_runner import run
+            result = run({**values, "action": "train"}, managed=True)
+            print("Checkpoint:", result["checkpoint"])
+            return
         argv = tool_args(args.tool, json.loads(args.values))
     except ValueError as error:
         parser.exit(1, f"{error}\n")
