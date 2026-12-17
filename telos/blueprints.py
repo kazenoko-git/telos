@@ -805,6 +805,7 @@ class Architecture(nn.Module):
         self.references = []
         self.node_meta = {}
         self._subgraph_cache = {}
+        self._called_subgraphs = {}
 
         for id in self.order:
             op, references, params, row = nodes[id]
@@ -904,6 +905,8 @@ class Architecture(nn.Module):
             if param_group:
                 for p in module.parameters():
                     self._param_group_map[id_or_param(p)] = param_group
+            if op == "subgraph":
+                self._called_subgraphs.setdefault(options["subgraph"], {})[id_or_param(module)] = module.subgraph
             self.layers.append(module)
             self.references.append(references)
 
@@ -922,7 +925,11 @@ class Architecture(nn.Module):
         return self._subgraph_cache[name]
 
     def execute_subgraph(self, name, inputs):
-        sub = self.get_subgraph(name)
+        # Explicit inference entries must reuse registered, checkpointed weights.
+        calls = self._called_subgraphs.get(name, {})
+        if len(calls) > 1:
+            raise ValueError(f"{name} has multiple independent weights. Share weights or select a distinct subgraph.")
+        sub = next(iter(calls.values())) if calls else self.get_subgraph(name)
         return sub.execute(inputs)[0]
 
     def parameter_groups(self):
