@@ -20,3 +20,10 @@ list hit its cap. No sustained coding baseline or speedup has been established.
 For a paired comparison, use identical prompts and matched output lengths, measure
 token count differences between timed snapshots, verify answer correctness and
 report repeated per-prompt medians. Exclude time to first output.
+
+## C++ response check
+
+A repeat with response logging reproduced the 67-token length. The model declined
+to implement the B-tree and offered an explanation or libraries instead. Exclude
+this prompt from coding throughput claims. The original output was not retained.
+The repeat algorithm list reached 500 tokens at an estimated 62.58 tok/s.
