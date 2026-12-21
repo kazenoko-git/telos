@@ -12,5 +12,5 @@ kill "$pid"
 build/fixture &
 pid=$!
 sleep 1
-swiftc -D AGENT_TEST Ink.swift Vision.swift Planner.swift Desktop.swift Voice.swift Agent.swift Spacefall.swift LoopSmoke.swift -o build/loop
+swiftc -D AGENT_TEST Playback.swift Ink.swift Vision.swift Planner.swift Desktop.swift Voice.swift Agent.swift Spacefall.swift LoopSmoke.swift -o build/loop
 build/loop "$pid"

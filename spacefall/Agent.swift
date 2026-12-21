@@ -27,7 +27,7 @@ import AppKit
             status = ""
             return
         }
-        if frame != nil || source != nil { run(false); return }
+        if (frame != nil || source != nil) && !Playback.matches(question) { run(false); return }
         guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         if !goal.isEmpty { history = String((history + "\nPrevious request: " + goal).suffix(1600)) }
         goal = question
@@ -41,6 +41,14 @@ import AppKit
         job = Task { @MainActor [self] in
             defer { if !Task.isCancelled { job = nil; outline.hide() } }
             do {
+                if Playback.matches(goal) {
+                    status = "Finding Play in Firefox…"
+                    let message = try await Playback.resume(in: Playback.firefox())
+                    try Task.checkCancellation()
+                    status = ""
+                    try reply(message)
+                    return
+                }
                 var seen = Set<String>()
                 while steps < 6 {
                     try Task.checkCancellation()
