@@ -13,6 +13,7 @@ from .pilot import Architecture, REPO_ROOT, build_batches, build_split, build_tr
 def variants():
     full = json.loads((REPO_ROOT / "research/relational_state.json").read_text())
     yield "transformer", build_transformer_blueprint()
+    yield "fixed", json.loads((REPO_ROOT / "research/fixed_graph.json").read_text())
     yield "full", full
     # Diagnostic graphs keep the residual decoder but omit shortcut, halting mix and auxiliary loss.
     for count, source in enumerate(["context:0", "concepts:point", "first:state", "second:state", "third:state"]):

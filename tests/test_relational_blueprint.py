@@ -84,3 +84,29 @@ def test_cpu_norm_layout_preserves_gradients():
             grad = torch.randn_like(actual)
             torch.testing.assert_close(torch.autograd.grad(actual, x, grad)[0],
                                        torch.autograd.grad(expected, x, grad)[0])
+
+
+def test_fixed_graph_writes_and_reads():
+    from telos.blueprints import FixedGraph
+
+    graph = FixedGraph(slots=3, hops=2)
+    p = torch.nn.functional.one_hot(torch.tensor([[0, 1, 0, 1, 0, 2, 0], [2]*7]), 3).float()
+    p[0, 3] = torch.tensor([0.1, 0.9, 0.])
+    p.requires_grad_()
+    reads, writes = graph(p)
+    assert writes.squeeze(-1).tolist() == [[0, 1, 1, 0, 0, 1, 1], [0, 1, 0, 0, 0, 0, 0]]
+    assert not reads[:, 0].any()
+    torch.testing.assert_close(reads[0, 4], torch.cat([p[0, 1], p[0, 2]]))
+    torch.testing.assert_close(reads[0, 6], torch.cat([p[0, 5], p[0, 6]]))
+    reads[0, 4].sum().backward()
+    assert p.grad[0, 1].sum() == 3 and not p.grad[0, 3:].any()
+
+
+def test_fixed_graph_prefix():
+    model, _, _ = load_model((Path(__file__).parents[1] / "research/fixed_graph.json").read_text())
+    tokens = torch.randint(32, (3, 32))
+    full = model(tokens=tokens)
+    for key, value in model(tokens=tokens[:, :12]).items():
+        torch.testing.assert_close(value, full[key][:, :12])
+    full["scores"].square().mean().backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
