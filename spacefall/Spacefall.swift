@@ -6,66 +6,105 @@ import ScreenCaptureKit
     var body: some Scene {
         Window("Telos Spacefall", id: "main") {
             Panel().onAppear { NSApp.activate(ignoringOtherApps: true) }
-        }.defaultSize(width: 540, height: 650)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowLevel(.floating)
+        .windowResizability(.contentSize)
+        .windowBackgroundDragBehavior(.enabled)
+        .defaultPosition(.center)
     }
 }
 
 struct Panel: View {
     @StateObject private var model = ScreenModel()
-    let mint = Color(red: 0.52, green: 0.97, blue: 0.8)
-
+    var attached: Bool { model.frame != nil || model.source != nil }
+    var busy: Bool { model.job != nil }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Image(systemName: "sparkles").foregroundStyle(mint)
-                Text("Spacefall").font(.title.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 7) {
+                Image(systemName: "sparkle").foregroundStyle(.mint)
+                Text("Spacefall").fontWeight(.semibold)
                 Spacer()
-                Text("TELOS   /   ON DEVICE").font(.caption.monospaced()).foregroundStyle(mint)
-            }
-            HStack {
-                Button("Choose window…") { model.listWindows() }
-                Button("Paste image") { model.paste() }.keyboardShortcut("v", modifiers: [.command,.shift])
-                Spacer()
-                Button("Clear") { model.reset() }
-            }.disabled(model.job != nil)
-            ZStack {
-                RoundedRectangle(cornerRadius: 16).fill(.black.opacity(0.4))
-                if let frame = model.frame {
-                    Image(decorative: frame, scale: 1).resizable().scaledToFit().padding(8)
-                } else {
-                    VStack(spacing: 10) {
-                        Image(systemName: "rectangle.dashed").font(.largeTitle)
-                        Text("No screen shared")
-                    }.foregroundStyle(.secondary)
+                if !attached {
+                    Text(model.active?.localizedName ?? "On this Mac").foregroundStyle(.secondary)
+                        .lineLimit(1).help("The last active app supplies controls when you submit a command.")
                 }
-            }.frame(height: 205)
-            Text(model.source.map(model.label) ?? (model.frame == nil ? "No source" : "Clipboard image"))
-                .lineLimit(1).font(.caption.monospaced())
-            TextField("What’s happening here?", text: $model.question)
-                .textFieldStyle(.roundedBorder).disabled(model.job != nil)
-                .onSubmit { if model.job == nil && (model.frame != nil || model.source != nil) { model.run(false) } }
-            HStack {
-                if model.job != nil {
-                    ProgressView().controlSize(.small)
-                    Button(model.watching ? "Stop watching" : "Cancel") { model.stop() }
-                } else {
-                    Button("Ask Spacefall") { model.run(false) }.buttonStyle(.borderedProminent)
-                        .tint(mint).foregroundStyle(.black).disabled(model.frame == nil && model.source == nil)
-                    Button("Watch changes") { model.run(true) }.disabled(model.source == nil)
+                Menu {
+                    Button("Choose window for visual questions…") { model.listWindows() }
+                    Button("Paste image") { model.paste() }.keyboardShortcut("v", modifiers: [.command,.shift])
+                    Divider()
+                    Button("Clear session") { model.reset() }
+                    Button("Accessibility settings…") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                    }
+                    Text("AFM 3 Core Advanced · Local")
+                } label: { Image(systemName: "ellipsis.circle") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .disabled(busy || model.listening || model.proposal != nil)
+            }.font(.callout).padding(.leading, 70)
+            if attached {
+                HStack {
+                    if let frame = model.frame {
+                        Image(decorative: frame, scale: 1).resizable().scaledToFit().frame(maxWidth: 105,maxHeight: 68)
+                    }
+                    Text(model.source.map(model.label) ?? "Clipboard image").lineLimit(1)
+                    Spacer()
+                    if model.source != nil && !busy {
+                        Button("Watch") { model.run(true) }.disabled(model.listening)
+                    }
+                    Button { model.reset(keepQuestion: true) } label: { Image(systemName:"xmark.circle.fill") }
+                        .buttonStyle(.plain).help("Remove attachment")
                 }
-                Spacer()
-                Text("AFM 3 Core Advanced").font(.caption).foregroundStyle(.secondary)
             }
-            Text(model.status).font(.callout).foregroundStyle(mint).textSelection(.enabled)
-            ScrollView {
-                Text(model.answer).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-            }.frame(minHeight: 95)
+            if !model.answer.isEmpty {
+                ScrollView {
+                    Text(model.answer).textSelection(.enabled).lineSpacing(3)
+                        .frame(maxWidth:.infinity, alignment:.leading)
+                }.frame(maxHeight: 200).fixedSize(horizontal: false,vertical: true)
+            }
+            if let proposal = model.proposal {
+                ScrollView { Text(proposal.title).textSelection(.enabled).frame(maxWidth:.infinity, alignment:.leading) }
+                    .frame(maxHeight: 140).fixedSize(horizontal:false,vertical:true)
+                HStack {
+                    Button("Cancel") { model.stop() }
+                    Button("Allow once") { model.plan(approved: proposal) }.buttonStyle(.borderedProminent)
+                }
+            }
+            if !model.status.isEmpty || model.listening {
+                Text(model.listening ? "Listening on this Mac…" : model.status)
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            HStack(spacing: 12) {
+                Image(systemName: "waveform").font(.title2.weight(.medium))
+                    .foregroundStyle(LinearGradient(colors: [.mint,.cyan,.indigo],startPoint:.leading,endPoint:.trailing))
+                    .symbolEffect(.variableColor, isActive: model.listening || busy)
+                TextField(attached ? "Ask about this image" : "What should I do?", text: $model.question, axis:.vertical)
+                    .font(.system(size: 17)).textFieldStyle(.plain).lineLimit(1...4)
+                    .onSubmit { model.submit() }
+                    .onKeyPress(.return) { model.submit(); return .handled }
+                Button { model.dictate() } label: {
+                    Image(systemName: model.listening ? "mic.fill" : "mic").font(.title3)
+                        .foregroundStyle(model.listening ? Color.red : Color.primary)
+                }.buttonStyle(.plain).help("Dictate or interrupt")
+                Button { if busy { model.stop() } else { model.submit() } } label: {
+                    Image(systemName: busy ? "stop.circle.fill" : "arrow.up.circle.fill").font(.system(size: 29))
+                }.buttonStyle(.plain).disabled(!busy && !attached && model.question.isEmpty)
+                    .help(busy ? "Stop" : "Submit")
+            }.padding(.horizontal, 14).padding(.vertical, 10)
+                .background(.primary.opacity(0.06),in: RoundedRectangle(cornerRadius: 20))
         }
-        .padding(24).frame(minWidth: 480, minHeight: 610)
-        .background(LinearGradient(colors: [Color(red: 0.12, green: 0.16, blue: 0.22), .black],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing))
-        .preferredColorScheme(.dark)
+        .padding(.horizontal,14).padding(.bottom,14).padding(.top,8).frame(width: 472)
+        .containerBackground(.ultraThinMaterial, for: .window)
+        .ignoresSafeArea(.container,edges:.top)
+        .padding(.bottom, -32) // Hidden title bar still contributes to the scene fitting height.
+        .onExitCommand { model.stop() }
         .onDisappear { model.stop() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)) { note in
+            if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+               app.activationPolicy == .regular, app.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                model.active = app
+            }
+        }
         .sheet(isPresented: $model.choosing) {
             VStack(alignment: .leading) {
                 Text("Share one window").font(.title2.bold())
@@ -86,6 +125,14 @@ struct Panel: View {
 }
 
 @MainActor final class ScreenModel: ObservableObject {
+    @Published var active: NSRunningApplication?
+    @Published var proposal: Proposal?
+    @Published var listening = false
+    let outline = Outline()
+    let voice = Voice()
+    var history = ""
+    var steps = 0
+    var goal = ""
     @Published var windows: [SCWindow] = []
     @Published var source: SCWindow?
     @Published var frame: CGImage?
@@ -100,6 +147,9 @@ struct Panel: View {
     }
 
     func reset(keepQuestion: Bool = false) {
+        stop()
+        history = ""
+        goal = ""
         source = nil
         frame = nil
         answer = ""
@@ -136,6 +186,10 @@ struct Panel: View {
     }
 
     func stop() {
+        voice.stop()
+        listening = false
+        outline.hide()
+        proposal = nil
         job?.cancel()
         job = nil
         watching = false
