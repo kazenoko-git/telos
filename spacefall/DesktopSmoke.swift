@@ -13,7 +13,12 @@ import AppKit
             try field.perform(Step("SET 0 Luna"))
             precondition(string(field.element,"AXValue") == "Luna")
             precondition((try? field.perform(Step("SET 0 Unexpected"))) == nil)
-            try button.perform(Step("PRESS 0"))
+            let next = try await Planner.next(goal: "Click Continue fixture", context: screen.context, history: "")
+            guard next.verb == "PRESS", screen.targets.indices.contains(next.index),
+                  CFEqual(screen.targets[next.index].element, button.element) else {
+                throw Failure("AFM chose the wrong fixture control: \(next)")
+            }
+            try button.perform(next)
             try await Task.sleep(for: .milliseconds(350))
             precondition(string(field.element,"AXValue") == "Pressed")
             print("PASS")
