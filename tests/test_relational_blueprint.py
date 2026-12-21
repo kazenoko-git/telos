@@ -10,7 +10,7 @@ SOURCE = (Path(__file__).parents[1] / "research/relational_state.json").read_tex
 def test_prefix_and_gradient_flow():
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(4)
-        model, _, _ = load_model(SOURCE, trusted_python=True)
+        model, _, _ = load_model(SOURCE)
         tokens = torch.randint(32, (2, 32))
         out = model(tokens=tokens)
         assert out["scores"].shape == (2, 32, 32)
@@ -26,7 +26,7 @@ def test_prefix_and_gradient_flow():
 
 def test_desktop_text_roundtrip(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    request = dict(source=SOURCE, trusted_python=True)
+    request = dict(source=SOURCE)
     threads = torch.get_num_threads()
     try:
         with torch.random.fork_rng(devices=[]):
@@ -36,3 +36,35 @@ def test_desktop_text_roundtrip(tmp_path, monkeypatch):
             assert sample["text"].startswith("ice") and len(sample["text"]) == 27
     finally:
         torch.set_num_threads(threads)
+
+
+def test_native_blocks_match_prototype():
+    from telos.relational_blueprint import Concepts, Relations
+
+    def layer(graph, name):
+        return graph.layers[graph.order.index(name)]
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        model, _, graph = load_model(SOURCE)
+        for body in [graph, *graph["subgraphs"].values()]:
+            assert all(n["op"] not in {"custom", "function"} for n in body["nodes"])
+        compose = layer(model, "concepts").subgraph
+        first = layer(model, "first")
+        assert first is layer(model, "second") is layer(model, "third")
+        concepts, relations = Concepts(), Relations()
+        for name in ("means", "scales", "router", "context"):
+            getattr(concepts, name).load_state_dict(layer(compose, name).state_dict())
+        for name in ("qkv", "update", "verify", "norm"):
+            getattr(relations, name).load_state_dict(layer(first.subgraph, name).state_dict())
+        relations.shortcut.load_state_dict(layer(model, "shortcut").state_dict())
+        for length in (1, 3, 32):
+            tokens = torch.randint(32, (2, length))
+            out, values = model.execute({"tokens": tokens})
+            context = values["context"][0]
+            point = concepts(context)
+            torch.testing.assert_close(values["concepts"]["point"], point)
+            result, aux, depth = relations(point)
+            torch.testing.assert_close(out["scores"], layer(model, "decoder")(context + result))
+            torch.testing.assert_close(out["aux_loss"], aux)
+            torch.testing.assert_close(out["depth"], depth)
