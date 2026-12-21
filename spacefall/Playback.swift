@@ -74,8 +74,10 @@ enum Playback {
         }
         let window = try focused()
         var controls = try await buttons(in: window)
-        if controls.isEmpty {
-            try await Task.sleep(for: .milliseconds(1500))
+        let deadline = Date().addingTimeInterval(7)
+        while controls.isEmpty && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(400))
+            guard CFEqual(try focused(),window) else { throw Failure("Firefox changed windows.") }
             controls = try await buttons(in: window)
         }
         let paused = controls.filter { $0.state == "paused" }
