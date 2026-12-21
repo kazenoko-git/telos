@@ -72,9 +72,9 @@ struct Panel: View {
                 Text("Spacefall reads this window when you ask or watch.")
                 List(model.windows, id: \.windowID) { window in
                     Button(model.label(window)) {
-                        model.reset()
+                        model.reset(keepQuestion: true)
                         model.source = window
-                        model.status = "Ready. Ask a question or start watching."
+                        model.status = ""
                         model.choosing = false
                     }.buttonStyle(.link)
                 }
@@ -91,7 +91,7 @@ struct Panel: View {
     @Published var frame: CGImage?
     @Published var question = ""
     @Published var answer = ""
-    @Published var status = "Choose a window or paste an image."
+    @Published var status = ""
     @Published var job: Task<Void, Never>?
     @Published var watching = false
     @Published var choosing = false
@@ -99,24 +99,25 @@ struct Panel: View {
         "\(w.owningApplication?.applicationName ?? "App")  ·  \(w.title ?? "")"
     }
 
-    func reset() {
+    func reset(keepQuestion: Bool = false) {
         source = nil
         frame = nil
         answer = ""
-        question = ""
+        if !keepQuestion { question = "" }
         windows = []
-        status = "Choose a window or paste an image."
+        status = ""
     }
 
     func paste() {
         guard let image = NSImage(pasteboard: .general)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
         else { status = "Copy an image first."; return }
-        reset()
+        reset(keepQuestion: true)
         frame = image
-        status = "Image ready. Ask a question."
+        status = ""
     }
 
     func listWindows() {
+        status = ""
         job = Task { @MainActor in
             defer { if !Task.isCancelled { job = nil } }
             do {
@@ -138,7 +139,7 @@ struct Panel: View {
         job?.cancel()
         job = nil
         watching = false
-        status = "Stopped."
+        status = ""
     }
 
     func run(_ watch: Bool) {
@@ -174,7 +175,7 @@ struct Panel: View {
                         prior = result
                         last = sig
                     }
-                    status = watch ? "Watching for changes every 3 seconds…" : "Done."
+                    status = watch ? "Watching for changes every 3 seconds…" : ""
                     if watch { try await Task.sleep(for: .seconds(3)) }
                 } while watch
             } catch {
