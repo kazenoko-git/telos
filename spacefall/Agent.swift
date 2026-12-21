@@ -29,7 +29,6 @@ import AppKit
         }
         if frame != nil || source != nil { run(false); return }
         guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        answer = ""
         if !goal.isEmpty { history = String((history + "\nPrevious request: " + goal).suffix(1600)) }
         goal = question
         question = ""
@@ -78,8 +77,7 @@ import AppKit
                 text = try await Ink.content(goal, context: context, image: nil)
             }
             try Task.checkCancellation()
-            try ink.draw(text)
-            drawing = true
+            try reply(text)
             status = ""
             return nil
         }
@@ -103,9 +101,9 @@ import AppKit
         try Task.checkCancellation()
         status = ""
         if step.verb == "ANSWER" {
-            answer = step.text
-            history = String((history + "\nUser: \(goal)\nAnswer: \(answer)").suffix(1600))
-            if !AXIsProcessTrusted() { status = "Enable Accessibility for Spacefall to read and control apps." }
+            try reply(step.text)
+            history = String((history + "\nUser: \(goal)\nAnswer: \(step.text)").suffix(1600))
+            if !AXIsProcessTrusted() && active != nil && step.text.localizedCaseInsensitiveContains("control") { status = "Enable Accessibility for Spacefall to read and control apps." }
             return nil
         }
         if mark && step.verb != "SHOW" { throw Failure("Could not locate that control to annotate.") }

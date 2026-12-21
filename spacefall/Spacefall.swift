@@ -32,6 +32,19 @@ struct Panel: View {
                     Text(model.active?.localizedName ?? "On this Mac").foregroundStyle(.secondary)
                         .lineLimit(1).help("The last active app supplies controls when you submit a command.")
                 }
+                if model.pages.count > 1 {
+                    Button { model.turn(-1) } label: { Image(systemName:"chevron.left") }
+                        .disabled(model.page == 0).help("Previous page")
+                    Text("\(model.page + 1)/\(model.pages.count)").monospacedDigit()
+                    Button { model.turn(1) } label: { Image(systemName:"chevron.right") }
+                        .disabled(model.page + 1 == model.pages.count).help("Next page")
+                }
+                if !model.pages.isEmpty {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(model.pages.joined(), forType: .string)
+                    } label: { Image(systemName:"doc.on.doc") }.buttonStyle(.plain).help("Copy reply")
+                }
                 if model.drawing {
                     Button("Erase", systemImage: "eraser") { model.erase() }
                         .buttonStyle(.plain).help("Clear drawing")
@@ -62,12 +75,6 @@ struct Panel: View {
                     Button { model.reset(keepQuestion: true) } label: { Image(systemName:"xmark.circle.fill") }
                         .buttonStyle(.plain).help("Remove attachment")
                 }
-            }
-            if !model.answer.isEmpty {
-                ScrollView {
-                    Text(model.answer).textSelection(.enabled).lineSpacing(3)
-                        .frame(maxWidth:.infinity, alignment:.leading)
-                }.frame(maxHeight: 200).fixedSize(horizontal: false,vertical: true)
             }
             if !model.status.isEmpty || model.listening {
                 Text(model.listening ? "Listening on this Mac…" : model.status)
@@ -130,7 +137,35 @@ struct Panel: View {
     let ink = Ink()
     @Published var drawing = false
 
+    @Published private(set) var pages = [String]()
+    @Published private(set) var page = 0
+    private var replyScreen: NSScreen?
+
+    func reply(_ text: String) throws {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })
+            ?? NSScreen.main else { throw Failure("No screen available.") }
+        let parts = ink.pages(text, on: screen)
+        guard let first = parts.first else { throw Failure("Empty reply.") }
+        try ink.draw(first, replyScreen: screen)
+        replyScreen = screen
+        page = 0
+        pages = parts
+        drawing = true
+    }
+
+    func turn(_ delta: Int) {
+        let next = page + delta
+        guard pages.indices.contains(next) else { return }
+        do {
+            try ink.draw(pages[next], replyScreen: replyScreen)
+            page = next
+        } catch { status = error.localizedDescription }
+    }
+
     func erase() {
+        pages = []
+        page = 0
+        replyScreen = nil
         ink.clear()
         drawing = false
     }
@@ -142,7 +177,6 @@ struct Panel: View {
     @Published var source: SCWindow?
     @Published var frame: CGImage?
     @Published var question = ""
-    @Published var answer = ""
     @Published var status = ""
     @Published var job: Task<Void, Never>?
     @Published var watching = false
@@ -157,7 +191,6 @@ struct Panel: View {
         goal = ""
         source = nil
         frame = nil
-        answer = ""
         if !keepQuestion { question = "" }
         windows = []
         status = ""
@@ -232,14 +265,13 @@ struct Panel: View {
                         if !watch && Ink.requested(question) {
                             let text = try await Ink.content(question, context: "", image: frame)
                             try Task.checkCancellation()
-                            try ink.draw(text)
-                            drawing = true
+                            try reply(text)
                             status = ""
                             return
                         }
                         let result = try await Vision.answer(frame, question: question.isEmpty ? fallback : question, previous: prior)
                         try Task.checkCancellation()
-                        answer = result
+                        try reply(result)
                         prior = result
                         last = sig
                     }
