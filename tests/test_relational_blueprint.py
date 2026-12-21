@@ -68,3 +68,19 @@ def test_native_blocks_match_prototype():
             torch.testing.assert_close(out["scores"], layer(model, "decoder")(context + result))
             torch.testing.assert_close(out["aux_loss"], aux)
             torch.testing.assert_close(out["depth"], depth)
+
+
+def test_cpu_norm_layout_preserves_gradients():
+    from telos.blueprints import Reduce
+
+    for dim in (-2, 0, 1, -1):
+        for keep in (False, True):
+            x = torch.randn(2, 3, 4, 48)
+            x[0].zero_()
+            x.requires_grad_()
+            expected = torch.linalg.vector_norm(x, dim=dim, keepdim=keep)
+            actual = Reduce("norm", dim, keep)(x)
+            torch.testing.assert_close(actual, expected)
+            grad = torch.randn_like(actual)
+            torch.testing.assert_close(torch.autograd.grad(actual, x, grad)[0],
+                                       torch.autograd.grad(expected, x, grad)[0])

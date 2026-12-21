@@ -99,6 +99,11 @@ class Reduce(nn.Module):
 
     def forward(self, x):
         if self.op == "norm":
+            # CPU strided norms over short axes can dominate routing time.
+            if x.device.type == "cpu" and x.ndim and x.stride(self.dim) != 1:
+                packed = x.movedim(self.dim, -1).contiguous()
+                result = torch.linalg.vector_norm(packed, dim=-1, keepdim=self.keepdim)
+                return result.movedim(-1, self.dim) if self.keepdim else result
             return torch.linalg.vector_norm(x, dim=self.dim, keepdim=self.keepdim)
         if self.op == "max":
             return x.amax(dim=self.dim, keepdim=self.keepdim)
