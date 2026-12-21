@@ -83,8 +83,23 @@ import AppKit
             status = ""
             return nil
         }
-        let request = mark ? "Show me the control for this request. Only SHOW or ANSWER. " + goal : goal
-        let step = try await Planner.next(goal: request, context: context, history: history)
+        let step: Step
+        if mark {
+            guard let screen else { throw Failure("Focus an accessible window to mark a control.") }
+            let matches = screen.targets.indices.filter { index in
+                let label = screen.targets[index].label.split(separator: " ", maxSplits: 1)
+                return label.count == 2 && label[1].count > 1 &&
+                    goal.localizedCaseInsensitiveContains(String(label[1]))
+            }
+            if matches.count == 1 {
+                step = try Step("SHOW \(matches[0])")
+            } else {
+                let names = screen.targets.enumerated().map { "\($0.offset) \($0.element.label)" }.joined(separator: "\n")
+                step = try await Planner.locate(goal: goal, labels: names)
+            }
+        } else {
+            step = try await Planner.next(goal: goal, context: context, history: history)
+        }
         try Task.checkCancellation()
         status = ""
         if step.verb == "ANSWER" {

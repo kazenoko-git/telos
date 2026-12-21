@@ -2,6 +2,7 @@ import SwiftUI
 import Combine
 import ScreenCaptureKit
 
+#if !AGENT_TEST
 @main struct Spacefall: App {
     var body: some Scene {
         Window("Telos Spacefall", id: "main") {
@@ -14,6 +15,8 @@ import ScreenCaptureKit
         .defaultPosition(.center)
     }
 }
+
+#endif
 
 struct Panel: View {
     @StateObject private var model = ScreenModel()
