@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "Shakespeare fixed",
+  "inputs": {
+    "tokens": {
+      "shape": [
+        2,
+        64
+      ],
+      "dtype": "int64"
+    }
+  },
+  "nodes": [
+    {
+      "id": "letters",
+      "op": "embedding",
+      "inputs": [
+        "tokens"
+      ],
+      "params": {
+        "num_embeddings": 32,
+        "embedding_dim": 128
+      }
+    },
+    {
+      "id": "context",
+      "op": "gru",
+      "inputs": [
+        "letters"
+      ],
+      "params": {
+        "input_size": 128,
+        "hidden_size": 128,
+        "batch_first": true
+      }
+    },
+    {
+      "id": "router",
+      "op": "linear",
+      "inputs": [
+        "context:0"
+      ],
+      "params": {
+        "in_features": 128,
+        "out_features": 32
+      }
+    },
+    {
+      "id": "concepts",
+      "op": "softmax",
+      "inputs": [
+        "router"
+      ],
+      "params": {
+        "dim": -1
+      }
+    },
+    {
+      "id": "memory",
+      "op": "fixed_graph",
+      "inputs": [
+        "concepts"
+      ],
+      "params": {
+        "slots": 32,
+        "hops": 2
+      }
+    },
+    {
+      "id": "readout",
+      "op": "linear",
+      "inputs": [
+        "memory:0"
+      ],
+      "params": {
+        "in_features": 64,
+        "out_features": 128,
+        "bias": false
+      }
+    },
+    {
+      "id": "language",
+      "op": "add",
+      "inputs": [
+        "context:0",
+        "readout"
+      ],
+      "params": {}
+    },
+    {
+      "id": "decoder",
+      "op": "linear",
+      "inputs": [
+        "language"
+      ],
+      "params": {
+        "in_features": 128,
+        "out_features": 32
+      }
+    }
+  ],
+  "outputs": {
+    "scores": "decoder",
+    "writes": "memory:1"
+  },
+  "training": {
+    "adapter": "text",
+    "optimizer": "adamw",
+    "lr": 0.002,
+    "steps": 1200,
+    "batch_size": 8
+  },
+  "inference": {
+    "entry": "root",
+    "output": "scores",
+    "mode": "text"
+  },
+  "layout": {}
+}
