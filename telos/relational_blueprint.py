@@ -43,7 +43,7 @@ class Relations(nn.Module):
         length = x.size(1)
         future = torch.ones(length, length, device=x.device, dtype=torch.bool).triu(1)
         fast = self.shortcut(x)
-        state = x + fast
+        state = x
         remaining = torch.ones_like(x[..., :1])
         output = torch.zeros_like(x)
         depth = torch.zeros_like(remaining)
@@ -54,13 +54,13 @@ class Relations(nn.Module):
             values, edges = scores.topk(min(length, self.neighbors))
             links = torch.zeros_like(scores).scatter(-1, edges, values.softmax(-1))
             evidence = torch.cat((state, links @ v), -1)
+            state = self.norm(state + self.update(evidence).tanh())
             # Soft halting during training. Force all residual mass to stop at cap.
             depth = depth + remaining
             stop = remaining if hop == self.hops - 1 else remaining * self.verify(evidence).sigmoid()
             output = output + stop * state
             remaining = remaining - stop
-            if hop + 1 < self.hops:
-                state = self.norm(state + self.update(evidence).tanh())
+
         # Teach the direct path to approximate the deepest residual.
         aux = F.mse_loss(fast, (state - x).detach()) + 0.1 * depth.mean()
-        return output, aux, depth
+        return output + fast, aux, depth
