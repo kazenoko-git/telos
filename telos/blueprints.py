@@ -64,6 +64,32 @@ class Clamp(nn.Module):
         return x.clamp(self.min_val, self.max_val)
 
 
+class TopK(nn.Module):
+    """Return values and indices, allowing prefixes shorter than k."""
+
+    def __init__(self, k=4, dim=-1):
+        super().__init__()
+        self.k, self.dim = int(k), int(dim)
+        if self.k < 1:
+            raise ValueError("Top K needs a positive k")
+
+    def forward(self, x):
+        return x.topk(min(self.k, x.size(self.dim)), dim=self.dim)
+
+
+class CausalMask(nn.Module):
+    def forward(self, x):
+        if x.ndim < 2 or not x.is_floating_point():
+            raise ValueError("Causal mask needs floating-point query by key scores")
+        future = torch.ones(x.shape[-2:], dtype=torch.bool, device=x.device).triu(1)
+        return x.masked_fill(future, -torch.inf)
+
+
+class Detach(nn.Module):
+    def forward(self, x):
+        return x.detach()
+
+
 class Reduce(nn.Module):
     def __init__(self, op="mean", dim=1, keepdim=False):
         super().__init__()
@@ -72,6 +98,8 @@ class Reduce(nn.Module):
         self.keepdim = bool(keepdim)
 
     def forward(self, x):
+        if self.op == "norm":
+            return torch.linalg.vector_norm(x, dim=self.dim, keepdim=self.keepdim)
         if self.op == "max":
             return x.amax(dim=self.dim, keepdim=self.keepdim)
         if self.op == "mean":
@@ -569,6 +597,9 @@ class LoopOp(nn.Module):
 
 
 _CUSTOM_FACTORIES = {
+    "TopK": TopK,
+    "CausalMask": CausalMask,
+    "Detach": Detach,
     "Merge": Merge,
     "BinaryOp": BinaryOp,
     "ScaleShift": ScaleShift,

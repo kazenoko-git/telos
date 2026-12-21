@@ -71,6 +71,11 @@ OPERATORS = {
     "chunk": Operator("Chunk", "Chunk", {"chunks": 2, "dim": -1}, ("input",), "shape", ("tensor",), ("0", "1")),
     "concat": Operator("Concatenate", "Merge", {"dim": -1}, ("left", "right"), "shape", ("tensor", "tensor")),
 
+    "topk": Operator("Top K", "TopK", {"k": 4, "dim": -1}, category="shape", output_ports=("0", "1")),
+    "causal_mask": Operator("Causal mask", "CausalMask", {}, category="sequence"),
+    "softplus": Operator("Softplus", "nn.Softplus", {}, category="activations"),
+    "vector_norm": Operator("L2 norm", "Reduce", {"op": "norm", "dim": -1, "keepdim": False}, category="math"),
+    "detach": Operator("Stop gradient", "Detach", {}, category="math"),
     # Arithmetic, reductions & tensor creation
     "add": Operator("Add", "Merge", {}, ("left", "right"), "math", ("tensor", "tensor")),
     "sub": Operator("Subtract", "BinaryOp", {"op": "sub"}, ("left", "right"), "math", ("tensor", "tensor")),
