@@ -40,7 +40,7 @@ struct Panel: View {
                     Text("AFM 3 Core Advanced · Local")
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .disabled(busy || model.listening || model.proposal != nil)
+                .disabled(busy || model.listening)
             }.font(.callout).padding(.leading, 70)
             if attached {
                 HStack {
@@ -61,14 +61,6 @@ struct Panel: View {
                     Text(model.answer).textSelection(.enabled).lineSpacing(3)
                         .frame(maxWidth:.infinity, alignment:.leading)
                 }.frame(maxHeight: 200).fixedSize(horizontal: false,vertical: true)
-            }
-            if let proposal = model.proposal {
-                ScrollView { Text(proposal.title).textSelection(.enabled).frame(maxWidth:.infinity, alignment:.leading) }
-                    .frame(maxHeight: 140).fixedSize(horizontal:false,vertical:true)
-                HStack {
-                    Button("Cancel") { model.stop() }
-                    Button("Allow once") { model.plan(approved: proposal) }.buttonStyle(.borderedProminent)
-                }
             }
             if !model.status.isEmpty || model.listening {
                 Text(model.listening ? "Listening on this Mac…" : model.status)
@@ -126,7 +118,6 @@ struct Panel: View {
 
 @MainActor final class ScreenModel: ObservableObject {
     @Published var active: NSRunningApplication?
-    @Published var proposal: Proposal?
     @Published var listening = false
     let outline = Outline()
     let voice = Voice()
@@ -189,7 +180,6 @@ struct Panel: View {
         voice.stop()
         listening = false
         outline.hide()
-        proposal = nil
         job?.cancel()
         job = nil
         watching = false

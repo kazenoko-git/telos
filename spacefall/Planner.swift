@@ -66,3 +66,17 @@ enum Planner {
         return try Step(result.content)
     }
 }
+
+extension Step {
+    func checkIntent(_ goal: String, control: String = "") throws {
+        let intents = ["OPEN":"open|launch|start|switch|go", "PRESS":"click|press|tap|select|choose|open|toggle",
+                       "SET":"type|enter|fill|replace|set|write", "UP":"scroll", "DOWN":"scroll"]
+        guard let pattern = intents[verb],
+              goal.range(of: "(?i)\\b(\(pattern))\\b", options: .regularExpression) != nil else {
+            throw Failure("Stopped because the action didn't match the request.")
+        }
+        if verb == "PRESS", control.range(of: #"(?i)\b(send|post|publish|submit|buy|pay|purchase|delete|erase|trash|remove|allow|authorize|install|transfer|order|confirm|discard|permanently)\b"#, options: .regularExpression) != nil {
+            throw Failure("Stopped at a sensitive control.")
+        }
+    }
+}
