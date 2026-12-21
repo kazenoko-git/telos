@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Telos Relational State",
+  "name": "Telos Relational State Native",
   "inputs": {
     "tokens": {
       "shape": [
@@ -36,36 +36,147 @@
     },
     {
       "id": "concepts",
-      "op": "custom",
+      "op": "subgraph",
       "inputs": [
         "context:0"
       ],
       "params": {
-        "factory": "telos.relational_blueprint:Concepts",
-        "width": 48,
-        "primitives": 96,
-        "active": 4
+        "subgraph": "compose"
       }
     },
     {
-      "id": "relations",
-      "op": "custom",
+      "id": "shortcut",
+      "op": "linear",
       "inputs": [
-        "concepts"
+        "concepts:point"
       ],
       "params": {
-        "factory": "telos.relational_blueprint:Relations",
-        "width": 48,
-        "hops": 3,
-        "neighbors": 4
+        "in_features": 48,
+        "out_features": 48
       }
+    },
+    {
+      "id": "first",
+      "op": "subgraph",
+      "inputs": [
+        "concepts:point"
+      ],
+      "params": {
+        "subgraph": "reason"
+      },
+      "weight_group": "reasoning"
+    },
+    {
+      "id": "second",
+      "op": "subgraph",
+      "inputs": [
+        "first:state"
+      ],
+      "params": {
+        "subgraph": "reason"
+      },
+      "weight_group": "reasoning"
+    },
+    {
+      "id": "third",
+      "op": "subgraph",
+      "inputs": [
+        "second:state"
+      ],
+      "params": {
+        "subgraph": "reason"
+      },
+      "weight_group": "reasoning"
+    },
+    {
+      "id": "remaining",
+      "op": "scale_shift",
+      "inputs": [
+        "first:stop"
+      ],
+      "params": {
+        "scale": -1,
+        "shift": 1
+      }
+    },
+    {
+      "id": "second_mass",
+      "op": "mul",
+      "inputs": [
+        "remaining",
+        "second:stop"
+      ],
+      "params": {}
+    },
+    {
+      "id": "last_mass",
+      "op": "sub",
+      "inputs": [
+        "remaining",
+        "second_mass"
+      ],
+      "params": {}
+    },
+    {
+      "id": "first_part",
+      "op": "mul",
+      "inputs": [
+        "first:state",
+        "first:stop"
+      ],
+      "params": {}
+    },
+    {
+      "id": "second_part",
+      "op": "mul",
+      "inputs": [
+        "second:state",
+        "second_mass"
+      ],
+      "params": {}
+    },
+    {
+      "id": "third_part",
+      "op": "mul",
+      "inputs": [
+        "third:state",
+        "last_mass"
+      ],
+      "params": {}
+    },
+    {
+      "id": "partial",
+      "op": "add",
+      "inputs": [
+        "first_part",
+        "second_part"
+      ],
+      "params": {}
+    },
+    {
+      "id": "thought",
+      "op": "add",
+      "inputs": [
+        "partial",
+        "third_part"
+      ],
+      "params": {}
+    },
+    {
+      "id": "relations",
+      "op": "add",
+      "inputs": [
+        "thought",
+        "shortcut"
+      ],
+      "params": {}
     },
     {
       "id": "language",
       "op": "add",
       "inputs": [
         "context:0",
-        "relations:0"
+        "relations"
       ],
       "params": {}
     },
@@ -79,12 +190,472 @@
         "in_features": 48,
         "out_features": 32
       }
+    },
+    {
+      "id": "extra",
+      "op": "add",
+      "inputs": [
+        "remaining",
+        "last_mass"
+      ],
+      "params": {}
+    },
+    {
+      "id": "depth",
+      "op": "scale_shift",
+      "inputs": [
+        "extra"
+      ],
+      "params": {
+        "shift": 1
+      }
+    },
+    {
+      "id": "per_token",
+      "op": "mean",
+      "inputs": [
+        "depth"
+      ],
+      "params": {
+        "dim": -1
+      }
+    },
+    {
+      "id": "per_sequence",
+      "op": "mean",
+      "inputs": [
+        "per_token"
+      ],
+      "params": {
+        "dim": -1
+      }
+    },
+    {
+      "id": "average",
+      "op": "mean",
+      "inputs": [
+        "per_sequence"
+      ],
+      "params": {
+        "dim": -1
+      }
+    },
+    {
+      "id": "cost",
+      "op": "scale_shift",
+      "inputs": [
+        "average"
+      ],
+      "params": {
+        "scale": 0.1
+      }
+    },
+    {
+      "id": "change",
+      "op": "sub",
+      "inputs": [
+        "third:state",
+        "concepts:point"
+      ],
+      "params": {}
+    },
+    {
+      "id": "teacher",
+      "op": "detach",
+      "inputs": [
+        "change"
+      ],
+      "params": {}
+    },
+    {
+      "id": "distill",
+      "op": "mse_loss",
+      "inputs": [
+        "shortcut",
+        "teacher"
+      ],
+      "params": {}
+    },
+    {
+      "id": "aux",
+      "op": "add",
+      "inputs": [
+        "distill",
+        "cost"
+      ],
+      "params": {}
     }
   ],
   "outputs": {
     "scores": "decoder",
-    "aux_loss": "relations:1",
-    "depth": "relations:2"
+    "aux_loss": "aux",
+    "depth": "depth"
+  },
+  "subgraphs": {
+    "compose": {
+      "inputs": {
+        "x": {
+          "shape": [
+            2,
+            32,
+            48
+          ],
+          "dtype": "float32"
+        }
+      },
+      "nodes": [
+        {
+          "id": "router",
+          "op": "linear",
+          "inputs": [
+            "x"
+          ],
+          "params": {
+            "in_features": 48,
+            "out_features": 96
+          }
+        },
+        {
+          "id": "active",
+          "op": "topk",
+          "inputs": [
+            "router"
+          ],
+          "params": {
+            "k": 4
+          }
+        },
+        {
+          "id": "prob",
+          "op": "softmax",
+          "inputs": [
+            "active:0"
+          ],
+          "params": {}
+        },
+        {
+          "id": "weights",
+          "op": "unsqueeze",
+          "inputs": [
+            "prob"
+          ],
+          "params": {
+            "dim": -1
+          }
+        },
+        {
+          "id": "means",
+          "op": "embedding",
+          "inputs": [
+            "active:1"
+          ],
+          "params": {
+            "num_embeddings": 96,
+            "embedding_dim": 48
+          }
+        },
+        {
+          "id": "scales",
+          "op": "embedding",
+          "inputs": [
+            "active:1"
+          ],
+          "params": {
+            "num_embeddings": 96,
+            "embedding_dim": 48
+          }
+        },
+        {
+          "id": "positive",
+          "op": "softplus",
+          "inputs": [
+            "scales"
+          ],
+          "params": {}
+        },
+        {
+          "id": "weighted_mean",
+          "op": "mul",
+          "inputs": [
+            "weights",
+            "means"
+          ],
+          "params": {}
+        },
+        {
+          "id": "mean",
+          "op": "sum",
+          "inputs": [
+            "weighted_mean"
+          ],
+          "params": {
+            "dim": -2
+          }
+        },
+        {
+          "id": "weighted_std",
+          "op": "mul",
+          "inputs": [
+            "weights",
+            "positive"
+          ],
+          "params": {}
+        },
+        {
+          "id": "std",
+          "op": "vector_norm",
+          "inputs": [
+            "weighted_std"
+          ],
+          "params": {
+            "dim": -2
+          }
+        },
+        {
+          "id": "context",
+          "op": "linear",
+          "inputs": [
+            "x"
+          ],
+          "params": {
+            "in_features": 48,
+            "out_features": 48
+          }
+        },
+        {
+          "id": "direction",
+          "op": "tanh",
+          "inputs": [
+            "context"
+          ],
+          "params": {}
+        },
+        {
+          "id": "offset",
+          "op": "mul",
+          "inputs": [
+            "std",
+            "direction"
+          ],
+          "params": {}
+        },
+        {
+          "id": "point",
+          "op": "add",
+          "inputs": [
+            "mean",
+            "offset"
+          ],
+          "params": {}
+        }
+      ],
+      "outputs": {
+        "point": "point"
+      }
+    },
+    "reason": {
+      "inputs": {
+        "x": {
+          "shape": [
+            2,
+            32,
+            48
+          ],
+          "dtype": "float32"
+        }
+      },
+      "nodes": [
+        {
+          "id": "qkv",
+          "op": "linear",
+          "inputs": [
+            "x"
+          ],
+          "params": {
+            "in_features": 48,
+            "out_features": 144
+          }
+        },
+        {
+          "id": "parts",
+          "op": "chunk",
+          "inputs": [
+            "qkv"
+          ],
+          "params": {
+            "chunks": 3,
+            "dim": -1
+          },
+          "output_ports": [
+            "0",
+            "1",
+            "2"
+          ]
+        },
+        {
+          "id": "keys",
+          "op": "permute",
+          "inputs": [
+            "parts:1"
+          ],
+          "params": {
+            "dims": [
+              0,
+              2,
+              1
+            ]
+          }
+        },
+        {
+          "id": "products",
+          "op": "matmul",
+          "inputs": [
+            "parts:0",
+            "keys"
+          ],
+          "params": {}
+        },
+        {
+          "id": "scores",
+          "op": "scale_shift",
+          "inputs": [
+            "products"
+          ],
+          "params": {
+            "scale": 0.14433756729740643
+          }
+        },
+        {
+          "id": "past",
+          "op": "causal_mask",
+          "inputs": [
+            "scores"
+          ],
+          "params": {}
+        },
+        {
+          "id": "edges",
+          "op": "topk",
+          "inputs": [
+            "past"
+          ],
+          "params": {
+            "k": 4
+          }
+        },
+        {
+          "id": "weights",
+          "op": "softmax",
+          "inputs": [
+            "edges:0"
+          ],
+          "params": {}
+        },
+        {
+          "id": "empty",
+          "op": "scale_shift",
+          "inputs": [
+            "scores"
+          ],
+          "params": {
+            "scale": 0
+          }
+        },
+        {
+          "id": "links",
+          "op": "scatter_add",
+          "inputs": [
+            "empty",
+            "edges:1",
+            "weights"
+          ],
+          "params": {
+            "dim": -1
+          }
+        },
+        {
+          "id": "message",
+          "op": "matmul",
+          "inputs": [
+            "links",
+            "parts:2"
+          ],
+          "params": {}
+        },
+        {
+          "id": "evidence",
+          "op": "concat",
+          "inputs": [
+            "x",
+            "message"
+          ],
+          "params": {
+            "dim": -1
+          }
+        },
+        {
+          "id": "update",
+          "op": "linear",
+          "inputs": [
+            "evidence"
+          ],
+          "params": {
+            "in_features": 96,
+            "out_features": 48
+          }
+        },
+        {
+          "id": "delta",
+          "op": "tanh",
+          "inputs": [
+            "update"
+          ],
+          "params": {}
+        },
+        {
+          "id": "residual",
+          "op": "add",
+          "inputs": [
+            "x",
+            "delta"
+          ],
+          "params": {}
+        },
+        {
+          "id": "norm",
+          "op": "layer_norm",
+          "inputs": [
+            "residual"
+          ],
+          "params": {
+            "normalized_shape": 48
+          }
+        },
+        {
+          "id": "verify",
+          "op": "linear",
+          "inputs": [
+            "evidence"
+          ],
+          "params": {
+            "in_features": 96,
+            "out_features": 1
+          }
+        },
+        {
+          "id": "stop",
+          "op": "sigmoid",
+          "inputs": [
+            "verify"
+          ],
+          "params": {}
+        }
+      ],
+      "outputs": {
+        "state": "norm",
+        "stop": "stop"
+      }
+    }
   },
   "training": {
     "adapter": "text",
@@ -96,38 +667,5 @@
     "mode": "text",
     "output": "scores"
   },
-  "layout": {
-    "tokens": [
-      40,
-      30
-    ],
-    "letters": [
-      40,
-      140
-    ],
-    "context": [
-      40,
-      250
-    ],
-    "concepts": [
-      310,
-      360
-    ],
-    "relations": [
-      310,
-      470
-    ],
-    "language": [
-      40,
-      580
-    ],
-    "decoder": [
-      40,
-      690
-    ],
-    "$outputs": [
-      310,
-      810
-    ]
-  }
+  "layout": {}
 }
