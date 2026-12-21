@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 app="$PWD/build/Telos Spacefall.app"
 mkdir -p "$app/Contents/MacOS"
-swiftc -O Vision.swift Planner.swift Desktop.swift Voice.swift Agent.swift Spacefall.swift -o "$app/Contents/MacOS/Spacefall"
+swiftc -O Ink.swift Vision.swift Planner.swift Desktop.swift Voice.swift Agent.swift Spacefall.swift -o "$app/Contents/MacOS/Spacefall"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>

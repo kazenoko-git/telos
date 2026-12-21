@@ -29,6 +29,10 @@ struct Panel: View {
                     Text(model.active?.localizedName ?? "On this Mac").foregroundStyle(.secondary)
                         .lineLimit(1).help("The last active app supplies controls when you submit a command.")
                 }
+                if model.drawing {
+                    Button("Erase", systemImage: "eraser") { model.erase() }
+                        .buttonStyle(.plain).help("Clear drawing")
+                }
                 Menu {
                     Button("Choose window for visual questions…") { model.listWindows() }
                     Button("Paste image") { model.paste() }.keyboardShortcut("v", modifiers: [.command,.shift])
@@ -120,6 +124,13 @@ struct Panel: View {
     @Published var active: NSRunningApplication?
     @Published var listening = false
     let outline = Outline()
+    let ink = Ink()
+    @Published var drawing = false
+
+    func erase() {
+        ink.clear()
+        drawing = false
+    }
     let voice = Voice()
     var history = ""
     var steps = 0
@@ -180,6 +191,7 @@ struct Panel: View {
         voice.stop()
         listening = false
         outline.hide()
+        erase()
         job?.cancel()
         job = nil
         watching = false
@@ -187,6 +199,7 @@ struct Panel: View {
     }
 
     func run(_ watch: Bool) {
+        erase()
         watching = watch
         job = Task { @MainActor in
             defer { if !Task.isCancelled { job = nil; watching = false } }
@@ -213,6 +226,14 @@ struct Panel: View {
                     if Vision.changed(last, sig) {
                         status = "Reading locally…"
                         let fallback = prior.isEmpty ? "Summarize this image." : "What changed since the prior observation?"
+                        if !watch && Ink.requested(question) {
+                            let text = try await Ink.content(question, context: "", image: frame)
+                            try Task.checkCancellation()
+                            try ink.draw(text)
+                            drawing = true
+                            status = ""
+                            return
+                        }
                         let result = try await Vision.answer(frame, question: question.isEmpty ? fallback : question, previous: prior)
                         try Task.checkCancellation()
                         answer = result

@@ -21,6 +21,12 @@ import AppKit
         voice.stop()
         listening = false
         outline.hide()
+        erase()
+        if ["erase", "clear drawing", "erase drawing", "clear annotations"].contains(question.lowercased()) {
+            question = ""
+            status = ""
+            return
+        }
         if frame != nil || source != nil { run(false); return }
         guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         answer = ""
@@ -61,7 +67,24 @@ import AppKit
             screen = try? Desktop(app)
         }
         let context = screen?.context ?? "No controls available. Apps can still be opened."
-        let step = try await Planner.next(goal: goal, context: context, history: history)
+        let mark = Ink.requested(goal)
+        let anchored = goal.range(of: #"(?i)\b(circle|underline|highlight|point at|point to|label)\b"#, options: .regularExpression) != nil
+        if mark && !anchored {
+            try Vision.check()
+            let text: String
+            if let range = goal.range(of: #"(?i)^write on (my |the )?screen[: ]+"#,options:.regularExpression) {
+                text = String(goal[range.upperBound...])
+            } else {
+                text = try await Ink.content(goal, context: context, image: nil)
+            }
+            try Task.checkCancellation()
+            try ink.draw(text)
+            drawing = true
+            status = ""
+            return nil
+        }
+        let request = mark ? "Show me the control for this request. Only SHOW or ANSWER. " + goal : goal
+        let step = try await Planner.next(goal: request, context: context, history: history)
         try Task.checkCancellation()
         status = ""
         if step.verb == "ANSWER" {
@@ -70,6 +93,7 @@ import AppKit
             if !AXIsProcessTrusted() { status = "Enable Accessibility for Spacefall to read and control apps." }
             return nil
         }
+        if mark && step.verb != "SHOW" { throw Failure("Could not locate that control to annotate.") }
         if step.verb != "SHOW" {
             try step.checkIntent(goal)
         }
@@ -96,13 +120,14 @@ import AppKit
         try desktop.validate()
         let target = desktop.targets[step.index]
         guard target.verbs.contains(step.verb) else { throw Failure("This control doesn't support that action.") }
-        if let rect = target.rect { outline.show(rect) }
         if step.verb == "SHOW" {
-            answer = target.label
-            try await Task.sleep(for: .seconds(4))
-            outline.hide()
+            guard active == desktop.app, let rect = target.rect else { throw Failure("No visible target.") }
+            let label = target.label.split(separator: " ", maxSplits: 1).last.map(String.init) ?? target.label
+            try ink.draw(String(label.prefix(65)), at: rect, underline: goal.localizedCaseInsensitiveContains("underline"))
+            drawing = true
             return nil
         }
+        if let rect = target.rect { outline.show(rect) }
         let action = ["SET":"Replace text in","PRESS":"Click","DOWN":"Scroll down in","UP":"Scroll up in"][step.verb]!
         let suffix = step.verb == "SET" ? " with “\(step.text)”" : ""
         let title = "\(desktop.app.localizedName ?? "") · \(action) \(target.label)\(suffix)"
