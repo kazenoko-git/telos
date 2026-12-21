@@ -72,6 +72,8 @@ OPERATORS = {
     "concat": Operator("Concatenate", "Merge", {"dim": -1}, ("left", "right"), "shape", ("tensor", "tensor")),
 
     "topk": Operator("Top K", "TopK", {"k": 4, "dim": -1}, category="shape", output_ports=("0", "1")),
+    "fixed_graph": Operator("Fixed relation graph", "FixedGraph", {"slots": 16, "hops": 2},
+                            ("probabilities",), "sequence", ("tensor",), ("0", "1")),
     "causal_mask": Operator("Causal mask", "CausalMask", {}, category="sequence"),
     "softplus": Operator("Softplus", "nn.Softplus", {}, category="activations"),
     "vector_norm": Operator("L2 norm", "Reduce", {"op": "norm", "dim": -1, "keepdim": False}, category="math"),

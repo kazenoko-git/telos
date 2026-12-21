@@ -64,6 +64,52 @@ class Clamp(nn.Module):
         return x.clamp(self.min_val, self.max_val)
 
 
+class FixedGraph(nn.Module):
+    """One outgoing edge per concept, storing the first observation of each change.
+
+    Input [batch, time, slots]. Discrete routing is detached. Reads gather the
+    original soft destination so gradients reach the concept projection.
+    Each sequence starts empty. The CPU table never grows with context length.
+    """
+
+    def __init__(self, slots=16, hops=2):
+        super().__init__()
+        if not (isinstance(slots, int) and slots >= 2 and isinstance(hops, int) and 1 <= hops <= 8):
+            raise ValueError("Use at least two slots and one to eight hops")
+        self.slots, self.hops = slots, hops
+
+    def forward(self, probabilities):
+        if (probabilities.ndim != 3 or probabilities.size(-1) != self.slots
+                or not probabilities.is_floating_point() or not probabilities.size(1)):
+            raise ValueError("Expected floating concept probabilities [batch, time, slots]")
+        batch, length, slots = probabilities.shape
+        reads, changes = [], []
+        for sequence in probabilities.detach().argmax(-1).tolist():
+            edges = [-1] * slots
+            written = [0] * slots
+            previous = -1
+            for step, current in enumerate(sequence, 1):
+                changed = previous >= 0 and edges[previous] != current
+                if changed:
+                    edges[previous] = current
+                    written[previous] = step
+                changes.append(changed)
+                previous = current
+                node = current
+                for _ in range(self.hops):
+                    if node < 0:
+                        reads.append(0)
+                    else:
+                        reads.append(written[node])
+                        node = edges[node]
+        # Index zero represents missing edges. Never allocate a time x time matrix.
+        indices = torch.tensor(reads, device=probabilities.device, dtype=torch.long).view(batch, -1)
+        source = F.pad(probabilities, (0, 0, 1, 0))
+        values = source.gather(1, indices.unsqueeze(-1).expand(-1, -1, slots))
+        writes = probabilities.new_tensor(changes).view(batch, length, 1)
+        return values.view(batch, length, slots * self.hops), writes
+
+
 class TopK(nn.Module):
     """Return values and indices, allowing prefixes shorter than k."""
 
@@ -602,6 +648,7 @@ class LoopOp(nn.Module):
 
 
 _CUSTOM_FACTORIES = {
+    "FixedGraph": FixedGraph,
     "TopK": TopK,
     "CausalMask": CausalMask,
     "Detach": Detach,
