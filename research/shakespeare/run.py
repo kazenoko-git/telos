@@ -45,6 +45,12 @@ def graphs():
             if "max_length" in p:
                 p["max_length"] = 64
         yield name, json.dumps(g, indent=2)
+        if name == "fixed":
+            g["name"] = "Shakespeare GRU"
+            g["nodes"] = g["nodes"][:2] + g["nodes"][-1:]
+            g["nodes"][-1]["inputs"] = ["context:0"]
+            del g["outputs"]["writes"]
+            yield "gru", json.dumps(g, indent=2)
 
 
 @torch.no_grad()
