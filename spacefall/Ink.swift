@@ -27,11 +27,40 @@ import FoundationModels
             samplingMode: .greedy, maximumResponseTokens: 140)).content
     }
 
-    func draw(_ text: String, at target: CGRect? = nil, underline: Bool = false) throws {
+    private var handwriting: NSFont {
+        NSFont(name:"BradleyHandITCTT-Bold",size:26) ?? NSFont.systemFont(ofSize:24,weight:.medium)
+    }
+
+    // Measure the same wrapping label used by the overlay, preserving every character.
+    func pages(_ text: String, on screen: NSScreen) -> [String] {
+        let label = NSTextField(wrappingLabelWithString: "")
+        label.font = handwriting
+        label.preferredMaxLayoutWidth = min(430,screen.visibleFrame.width - 48) - 36
+        let limit = min(440,screen.visibleFrame.height - 120)
+        var rest = text[...]
+        var result = [String]()
+        while !rest.isEmpty {
+            var low = 1, high = rest.count
+            while low < high {
+                let n = (low + high + 1) / 2
+                label.stringValue = String(rest.prefix(n))
+                if label.intrinsicContentSize.height <= limit { low = n } else { high = n - 1 }
+            }
+            var end = rest.index(rest.startIndex, offsetBy: low)
+            if end != rest.endIndex, let space = rest[..<end].suffix(32).lastIndex(where: { $0.isWhitespace }) {
+                end = rest.index(after: space)
+            }
+            result.append(String(rest[..<end]))
+            rest = rest[end...]
+        }
+        return result
+    }
+
+    func draw(_ text: String, at target: CGRect? = nil, underline: Bool = false, replyScreen: NSScreen? = nil) throws {
         clear()
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         let global = target.map { CGRect(x: $0.minX, y: top - $0.maxY, width: $0.width, height: $0.height) }
-        let screen = NSScreen.screens.first { screen in
+        let screen = replyScreen ?? NSScreen.screens.first { screen in
             if let global { return screen.frame.contains(CGPoint(x: global.midX,y: global.midY)) }
             return screen.frame.contains(NSEvent.mouseLocation)
         }
@@ -50,23 +79,24 @@ import FoundationModels
         p.contentView = view
         guard let layer = view.layer else { throw Failure("Canvas unavailable.") }
         let r = global.map { $0.offsetBy(dx: -bounds.minX, dy: -bounds.minY) }
-        let nodes = text.replacingOccurrences(of: "->", with: "→").split(separator: "→").prefix(5)
-        let diagram = nodes.count > 1 && r == nil
+        let nodes = text.replacingOccurrences(of: "->", with: "→").split(separator: "→")
+        let diagram = (2...5).contains(nodes.count) && r == nil &&
+            nodes.allSatisfy { $0.count <= 32 && !$0.contains("\n") } &&
+            bounds.height > CGFloat(nodes.count * 130 + 55)
         let labels = diagram ? nodes.map { String($0).trimmingCharacters(in:.whitespacesAndNewlines) } : [text]
         let width = min(430, bounds.width - 48)
         var y = bounds.height - 55
         var previous: CGRect?
         for (i,label) in labels.enumerated() {
-            let font = NSFont(name:"BradleyHandITCTT-Bold",size:26) ?? NSFont.systemFont(ofSize:24,weight:.medium)
-            let note = NSTextField(wrappingLabelWithString: String(label.prefix(diagram ? 44 : 300)))
-            note.font = font
+            let note = NSTextField(wrappingLabelWithString: label)
+            note.font = handwriting
             note.textColor = .white
             note.alignment = .center
-            note.maximumNumberOfLines = diagram ? 2 : 8
+            note.maximumNumberOfLines = 0
             note.preferredMaxLayoutWidth = width - 36
             let size = note.intrinsicContentSize
-            let w = min(width, max(100,size.width + 36))
-            let h = min(280, size.height + 18)
+            let w = size.height > 50 ? width : min(width, max(100,size.width + 36))
+            let h = size.height + 18
             var x = bounds.width - w - 45
             if let r {
                 x = min(bounds.width - w - 14, max(14,r.midX - w/2))
