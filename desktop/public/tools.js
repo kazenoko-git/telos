@@ -256,7 +256,7 @@ function taskResult(state) {
 }
 
 const optionLabels = {
-  tokens: "Token dataset", synthetic: "Practice with random tokens", yaml: "Import YAML",
+  tokens: "My tokens", synthetic: "Practice with random tokens", yaml: "Import YAML",
   mdlm: "Masked diffusion", undlm: "UNDLM",
   auto: "Automatic", telos_native: "Télos native", openai_api: "OpenAI API", huggingface: "Hugging Face",
   mlx_lm: "MLX LM", sft: "Supervised (SFT)", dpo: "Preference (DPO)", grpo: "Reward (GRPO)",
@@ -268,7 +268,8 @@ function taskField(spec, state) {
   const row = element("div", undefined, `task-field ${spec.kind === "textarea" ? "full" : ""}`);
   row.dataset.fieldKey = spec.key;
   const label = element("label", spec.key === "mlx-log-every" ? "Log interval (steps)" : spec.label);
-  if (spec.key === "mlx-log-every") label.title = spec.label;
+  // The engine's own name for the setting stays one hover away.
+  label.title = "--" + spec.key;
   const input = element(spec.choices.length ? "select" : spec.kind === "textarea" ? "textarea" : "input");
   input.id = "task-input-" + spec.key;
   label.htmlFor = input.id;

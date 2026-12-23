@@ -12,72 +12,72 @@ def field(key, label, value="", *, choices=(), kind="text", required=False):
 
 
 HARDWARE = ("auto", "cpu", "mlx", "cuda", "tpu")
-CHECKPOINT = field("checkpoint", "Checkpoint", kind="path", required=True)
-DEVICE = field("device", "Device", "auto", choices=("auto", "cpu", "mlx", "cuda"))
-ENGINE = field("hardware", "Hardware", "auto", choices=HARDWARE)
+CHECKPOINT = field("checkpoint", "Model", kind="path", required=True)
+DEVICE = field("device", "Run on", "auto", choices=("auto", "cpu", "mlx", "cuda"))
+ENGINE = field("hardware", "Run on", "auto", choices=HARDWARE)
 
 TOOLS = {
     "generate": {
-        "label": "Generate", "view": "Generate", "description": "Prompt a local checkpoint and read its response.",
+        "label": "Generate", "view": "Generate", "description": "Ask a saved model something and read its reply.",
         "fields": [CHECKPOINT, field("prompt", "Prompt", kind="textarea", required=True),
-                   DEVICE, field("max-new-tokens", "Maximum output tokens", "128", kind="number")],
+                   DEVICE, field("max-new-tokens", "Reply length (tokens)", "128", kind="number")],
         "argv": ["generate", "--stream"],
     },
     "serve": {
-        "label": "Serve", "view": "Serve", "description": "Start an OpenAI-compatible endpoint for a local checkpoint.",
-        "fields": [CHECKPOINT, DEVICE, field("port", "Local port", "8000", kind="number"),
-                   field("model-name", "Model ID"), field("tunnel", "Reserved tunnel name")],
+        "label": "Serve", "view": "Serve", "description": "Let other apps use a saved model, through an OpenAI-compatible address.",
+        "fields": [CHECKPOINT, DEVICE, field("port", "Port", "8000", kind="number"),
+                   field("model-name", "Name apps call it"), field("tunnel", "Public link name")],
         "argv": ["serve"],
     },
     "dataprep": {
-        "label": "Prepare data", "view": "Datasets", "description": "Turn text, JSONL, or a local directory into a token file.",
-        "fields": [field("corpus", "Local corpus", kind="path"), field("dataset", "Hugging Face dataset"),
-                   field("text-key", "Text field", "content"), field("tokenizer", "Tokenizer", kind="path"),
-                   field("output", "Output token file", "data/dataset.bin", required=True)],
+        "label": "Prepare data", "view": "Datasets", "description": "Turn text into tokens a model can learn from.",
+        "fields": [field("corpus", "Text to learn from", kind="path"), field("dataset", "Hugging Face dataset"),
+                   field("text-key", "Text column", "content"), field("tokenizer", "Tokenizer", kind="path"),
+                   field("output", "Save tokens as", "data/dataset.bin", required=True)],
         "argv": ["dataprep"],
     },
     "pretrain": {
-        "label": "Pretrain", "view": "Training", "description": "Start a model pretraining run and inspect its progress.",
-        "fields": [field("source", "Training input", "tokens", choices=("tokens", "synthetic", "yaml")),
-                   field("data", "Token dataset", kind="path"),
-                   field("config", "Import YAML", kind="path"),
+        "label": "Pretrain", "view": "Training", "description": "Train a new language model from scratch and watch it learn.",
+        "fields": [field("source", "Train on", "tokens", choices=("tokens", "synthetic", "yaml")),
+                   field("data", "Tokens", kind="path"),
+                   field("config", "Settings file (YAML)", kind="path"),
                    field("paradigm", "Objective", "mdlm", choices=("mdlm", "ar", "undlm")),
-                   field("params", "Target model size", "12M", choices=("1M", "12M", "25M", "50M", "100M", "500M")),
+                   field("params", "Model size", "12M", choices=("1M", "12M", "25M", "50M", "100M", "500M")),
                    ENGINE, field("seq-len", "Context length", "512", kind="number"),
-                   field("effective-batch", "Effective batch size", kind="number"),
-                   field("checkpoint-dir", "Checkpoint folder", kind="path"),
+                   field("effective-batch", "Batch size", kind="number"),
+                   field("checkpoint-dir", "Save model to", kind="path"),
                    field("mlx-log-every", "MLX diagnostics interval (steps)", kind="number"),
                    field("warmup-steps", "Warmup steps", kind="number"),
                    field("max-steps", "Step limit", kind="number")],
         "argv": ["pretrain"],
     },
     "posttrain": {
-        "label": "Post-train", "view": "Training", "description": "Fine-tune a checkpoint with a supervised, preference, or reward objective.",
-        "fields": [CHECKPOINT, field("data", "Training JSONL", kind="path", required=True),
-                   field("output", "Output directory", "adapter"),
+        "label": "Fine-tune", "view": "Training", "description": "Teach a saved model new behaviour from examples, preferences or rewards.",
+        "fields": [CHECKPOINT, field("data", "Examples (JSONL)", kind="path", required=True),
+                   field("output", "Save changes to", "adapter"),
                    field("method", "Method", "sft", choices=("sft", "dpo", "grpo", "distill")),
                    field("finetune", "Weights to train", "lora", choices=("full", "lora", "qlora")),
                    field("max-steps", "Step limit", "25", kind="number"), ENGINE],
         "argv": ["posttrain"],
     },
     "eval": {
-        "label": "Evaluate a model", "view": "Evaluation", "description": "Run a model against an evaluation suite and export its scores.",
-        "fields": [field("model", "Model ID or checkpoint", required=True),
+        "label": "Evaluate a model", "view": "Evaluation", "description": "Score a model on a test suite and keep the results.",
+        "fields": [field("model", "Model", required=True),
                    field("backend", "Runtime", "auto", choices=("auto", "telos_native", "openai_api", "huggingface", "mlx_lm")),
-                   field("suite", "Suite", "document512", choices=("document512", "humaneval", "mbpp", "gsm8k", "arc", "mmlu")),
-                   field("max-tasks", "Case limit", "8", kind="number"), field("output", "Results JSON", "evaluation.json")],
+                   field("suite", "Test suite", "document512", choices=("document512", "humaneval", "mbpp", "gsm8k", "arc", "mmlu")),
+                   field("max-tasks", "Questions to try", "8", kind="number"), field("output", "Save scores as", "evaluation.json")],
         "argv": ["eval"],
     },
     "document_replay": {
-        "label": "Replay document scores", "view": "Evaluation", "description": "Recompute grades for the packaged document results offline.",
-        "fields": [field("output", "Results JSON", "document-results.json"),
+        "label": "Replay document scores", "view": "Evaluation", "description": "Grade the bundled document results again, offline.",
+        "fields": [field("output", "Save scores as", "document-results.json"),
                    field("html-report", "HTML report", "document-report.html")],
         "argv": ["eval", "documents", "replay", "--reference"],
     },
     "bench": {
-        "label": "Benchmark", "view": "Benchmarks", "description": "Measure training throughput and latency on the selected hardware.",
-        "fields": [ENGINE, field("duration", "Duration in seconds", "10", kind="number"),
-                   field("params", "Model size", "12M"), field("paradigm", "Paradigm", "ar", choices=("ar", "mdlm", "undlm"))],
+        "label": "Benchmark", "view": "Benchmarks", "description": "Measure how fast this computer trains a model.",
+        "fields": [ENGINE, field("duration", "Run for (seconds)", "10", kind="number"),
+                   field("params", "Model size", "12M"), field("paradigm", "Objective", "ar", choices=("ar", "mdlm", "undlm"))],
         "argv": ["bench"],
     },
     "test": {

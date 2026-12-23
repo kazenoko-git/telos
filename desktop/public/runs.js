@@ -317,8 +317,8 @@ function runTable(rows) {
 }
 
 function runOutputs(record) {
-  const rows = [["Checkpoint", record.outputs?.checkpoint], ["Results", record.outputs?.results],
-    ["Token file", record.outputs?.tokens], ["Log", record.outputs?.log]].filter(([, path]) => path);
+  const rows = [["Model", record.outputs?.checkpoint], ["Results", record.outputs?.results],
+    ["Tokens", record.outputs?.tokens], ["Log", record.outputs?.log]].filter(([, path]) => path);
   if (!rows.length) return null;
   const list = element("div", "", "run-outputs");
   for (const [label, path] of rows) {

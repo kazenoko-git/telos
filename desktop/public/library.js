@@ -1,10 +1,10 @@
 // The Library: checkpoints, data and results from the workspace scan, joined to the runs that made them.
 const LIBRARY_KINDS = {
-  checkpoint: "Checkpoint",
-  tokens: "Token file",
+  checkpoint: "Model",
+  tokens: "Tokens",
   jsonl: "Training data",
-  text: "Text corpus",
-  config: "Training config",
+  text: "Text",
+  config: "Training settings",
   results: "Results",
 };
 // Which items each path field offers, keyed by tool and field.
@@ -91,7 +91,7 @@ function libraryWhen(time) {
 
 function libraryMeta(item) {
   return [
-    item.practice ? "Practice checkpoint" : LIBRARY_KINDS[item.kind],
+    item.practice ? "Practice model" : LIBRARY_KINDS[item.kind],
     item.paradigm && optionLabels[item.paradigm],
     item.bytes ? formatBytes(item.bytes) : null,
     libraryWhen(item.modified),
@@ -116,10 +116,10 @@ function libraryActions(item) {
       promptable(item) && ["Fine-tune", () => openInTool("Training", "posttrain", { checkpoint: path })],
       causal(item) && ["Serve", () => openInTool("Serve", "serve", { checkpoint: path })],
     ].filter(Boolean),
-    tokens: [["Pretrain", () => openInTool("Training", "pretrain", { source: "tokens", data: path })]],
-    jsonl: [["Fine-tune with it", () => openInTool("Training", "posttrain", { data: path })]],
+    tokens: [["Train a model", () => openInTool("Training", "pretrain", { source: "tokens", data: path })]],
+    jsonl: [["Fine-tune with these", () => openInTool("Training", "posttrain", { data: path })]],
     text: [["Prepare tokens", () => openInTool("Datasets", "dataprep", { corpus: path })]],
-    config: [["Pretrain", () => openInTool("Training", "pretrain", { source: "yaml", config: path })]],
+    config: [["Train with these settings", () => openInTool("Training", "pretrain", { source: "yaml", config: path })]],
     results: [],
   }[item.kind] || [];
   if (item.run) actions.push(["Open run", () => { openBrowserTab("Runs"); void showRunsView(item.run); }]);
@@ -157,7 +157,7 @@ function renderLibraryView() {
     list.replaceChildren(element("div", "", "runs-empty"));
     list.firstChild.append(
       element("strong", "Nothing here yet"),
-      element("p", "Checkpoints, token files, training data and results appear here once a run or a dataset puts them in the workspace."),
+      element("p", "Models, tokens, training data and scores appear here once you train a model or prepare a dataset."),
       button("Train a Blueprint", () => openBrowserTab("Blueprints"), "primary-action"),
     );
     return;
