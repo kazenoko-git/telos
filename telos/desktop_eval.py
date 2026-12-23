@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -86,11 +87,15 @@ def evaluate_pair(contender, suite, max_tasks, evaluate=None):
     if evaluate is None:
         from telos.eval.runner import evaluate
     model, options = _engine_options(contender)
-    if suite == "document512":
-        report = evaluate(checkpoint=model, suite=suite, max_tasks=max_tasks, track="direct_qa", **options)
-    else:
-        report = evaluate(checkpoint=model, suite=suite, mode="functional", benchmark_type=SUITES[suite][2],
-                          max_tasks=max_tasks, prompt_mode="base", **options)
+    # The engine saves a report wherever it is told, or else among the project's logs; the
+    # comparison file is the one that is kept, so each pair's report goes to a folder that is removed.
+    with tempfile.TemporaryDirectory(prefix="telos-compare-") as folder:
+        report_path = os.path.join(folder, "report.json")
+        if suite == "document512":
+            report = evaluate(checkpoint=model, suite=suite, max_tasks=max_tasks, track="direct_qa", output_path=report_path, **options)
+        else:
+            report = evaluate(checkpoint=model, suite=suite, mode="functional", benchmark_type=SUITES[suite][2],
+                              max_tasks=max_tasks, prompt_mode="base", output_path=report_path, **options)
     return _cases(report, suite)
 
 

@@ -6,6 +6,7 @@ from telos import desktop_eval as de
 
 
 def fake_evaluate(checkpoint, suite, **options):
+    assert options.pop("output_path").endswith("report.json")
     if checkpoint == "broken":
         raise RuntimeError("Out of memory\nCould not load broken")
     if suite == "document512":
