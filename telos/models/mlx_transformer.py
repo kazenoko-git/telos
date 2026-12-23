@@ -126,11 +126,14 @@ class MLXTelosTransformer(nn.Module):
         if chunk_size < 1:
             raise ValueError("chunk_size must be positive")
         axis = getattr(self, "fused_vocab_chunk_axis", "vocab") if chunk_axis is None else chunk_axis
-        if axis not in {"vocab", "token", "metal"}:
-            raise ValueError("chunk_axis must be vocab, token or metal")
+        if axis not in {"vocab", "token", "metal", "native"}:
+            raise ValueError("chunk_axis must be vocab, token, metal or native")
         hidden = self.hidden_states(input_ids, is_causal=True)
         if next_token_only:
             hidden = hidden[:, :-1, :]
+        if axis == "native":
+            from telos.training.mlx_native_projection import native_projection_cross_entropy
+            return native_projection_cross_entropy(hidden, self.emb.weight, targets)
         if axis == "metal":
             from telos.training.mlx_fused_projection import fused_projection_cross_entropy
             return fused_projection_cross_entropy(hidden, self.emb.weight, targets)

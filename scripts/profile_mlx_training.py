@@ -79,7 +79,7 @@ def main():
     parser.add_argument("--trim-ar-final-token", action="store_true",
                         help="Skip the unused final hidden-state position in causal AR training")
     parser.add_argument("--fused-vocab-chunk-size", type=int, default=256)
-    parser.add_argument("--fused-vocab-chunk-axis", choices=["vocab", "token"], default="vocab")
+    parser.add_argument("--fused-vocab-chunk-axis", choices=["vocab", "token", "metal", "native"], default="vocab")
     parser.add_argument("--vocab-size", type=int, default=8192)
     args = parser.parse_args()
     if args.cache_mib <= 0:
@@ -124,6 +124,23 @@ def main():
                         "No dedicated Neural Accelerator occupancy counter exposed in this session.",
                         "MLX memory limit is advisory; memory-pressure and swap-headroom guards stop at update boundaries."],
     }
+    metadata["command_buffer_limits"] = {
+        key: os.environ.get(key)
+        for key in ("MLX_MAX_OPS_PER_BUFFER", "MLX_MAX_MB_PER_BUFFER")
+    }
+    if args.fused_vocab_loss and args.fused_vocab_chunk_axis == "native":
+        import hashlib
+        from telos.training.mlx_native_projection import extension_path
+        package = Path(__file__).resolve().parents[1] / "telos" / "training"
+        sources = [
+            package / "mlx_native_projection.py",
+            package / "kernels" / "projection.cpp",
+            package / "kernels" / "projection.metal",
+            extension_path(),
+        ]
+        metadata["native_projection_sha256"] = {
+            str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in sources
+        }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
     original_init = MLXTrainingStep.__init__

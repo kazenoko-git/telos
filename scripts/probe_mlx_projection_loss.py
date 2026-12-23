@@ -8,7 +8,7 @@ from telos.training.mlx_losses import cross_entropy
 from telos.training.mlx_vocab_loss import tiled_projection_cross_entropy,token_chunked_projection_cross_entropy
 
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--variant',choices=['full','vocab','token','metal'],required=True)
+parser.add_argument('--variant',choices=['full','vocab','token','metal','native'],required=True)
 parser.add_argument('--chunk-size',type=int,default=256)
 parser.add_argument('--vocab',type=int,required=True)
 parser.add_argument('--rows',type=int,default=2048)
@@ -25,6 +25,9 @@ cot=mx.random.uniform(low=-1.,high=1.,shape=(args.rows,))/args.rows
 mx.eval(h,w,t,cot)
 def full(x,weight):return mx.sum(cross_entropy(x@weight.T,t,reduction='none')*cot)
 def losses(x, weight):
+    if args.variant == 'native':
+        from telos.training.mlx_native_projection import native_projection_cross_entropy
+        return native_projection_cross_entropy(x, weight, t)
     if args.variant == 'metal':
         return fused_projection_cross_entropy(x, weight, t)
     function = token_chunked_projection_cross_entropy if args.variant == 'token' else tiled_projection_cross_entropy
@@ -39,7 +42,7 @@ if args.variant=='full':
 else:
     actual_losses=losses(h,w)
 loss_max_abs=mx.max(mx.abs(expected_losses-actual_losses)).item()
-assert loss_max_abs < (5e-5 if args.variant == 'metal' else 1e-5), loss_max_abs
+assert loss_max_abs < (5e-5 if args.variant in {'metal', 'native'} else 1e-5), loss_max_abs
 del expected_losses,actual_losses
 error=[]
 assert abs((a-b).item())<1e-5,(a.item(),b.item())
