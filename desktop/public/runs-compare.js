@@ -20,7 +20,7 @@ function comparePick(record) {
   pick.setAttribute("aria-label", (picked ? "Stop comparing " : "Compare ") + record.title);
   pick.title = picked ? "Remove from the comparison" : compareRunIds.size >= COMPARE_LIMIT ? `Up to ${COMPARE_LIMIT} runs` : "Compare";
   pick.disabled = !picked && compareRunIds.size >= COMPARE_LIMIT;
-  if (picked) pick.dataset.series = String([...compareRunIds].indexOf(record.id));
+  if (picked) pick.classList.add("series-" + [...compareRunIds].indexOf(record.id));
   pick.append(uiIcon(picked ? "check" : "plus"));
   return pick;
 }

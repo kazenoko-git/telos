@@ -2118,9 +2118,7 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
   border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--muted); opacity: 0; transition: opacity .12s; }
 .run-row:hover .run-pick, .run-pick:focus-visible, .run-pick[aria-pressed="true"] { opacity: 1; }
 .run-pick:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--line); background: var(--surface); }
-.run-pick[aria-pressed="true"] { background: var(--series-0); color: var(--surface); }
-.run-pick[data-series="1"] { background: var(--series-1); } .run-pick[data-series="2"] { background: var(--series-2); }
-.run-pick[data-series="3"] { background: var(--series-3); }
+.run-row .run-pick[aria-pressed="true"] { background: var(--series); border-color: transparent; color: var(--surface); }
 .run-pick:disabled { opacity: 0 !important; }
 @media (hover: none) { .run-pick { opacity: 1; } }
 .run-chart .line[class*="series-"] { stroke: var(--series); }
