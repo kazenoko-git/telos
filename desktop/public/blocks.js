@@ -184,6 +184,9 @@ function renderStack(g) {
       heading.title = blockHelp[node.op];
       heading.setAttribute("aria-description", heading.title);
     }
+    const outcome = blockOutcome(node.id);
+    if (outcome.classList.contains("is-error")) row.append(outcome);
+    else row.querySelector(".stack-head .stack-action").before(outcome);
     const ports = node.op === "subgraph" && graph.subgraphs?.[sub]
       ? Object.keys(graph.subgraphs[sub].inputs) : spec.ports;
     node.inputs.forEach((_, i) => socket(row, node.id, i, ports[i] || "input"));
@@ -302,6 +305,24 @@ function renderStack(g) {
   if (!Object.keys(g.outputs).length) outputs.append(element("span", "Pick a block to start"));
 }
 
+
+// What a block gives the next one: its output shape and its own weights, or why it cannot run.
+function blockOutcome(id) {
+  const line = element("div", "", "stack-outcome");
+  if (activeSubgraph) return line;
+  if (liveError?.node === id) {
+    line.classList.add("is-error");
+    line.append(element("span", liveError.message));
+    if (liveError.fix) line.append(button(liveError.fix.label, () => editGraph(liveError.fix.apply, true), "stack-fix"));
+    return line;
+  }
+  const value = lastReport?.nodes?.[id];
+  if (!value) return line;
+  line.append(element("span", "→ " + formatTensor(value), "stack-shape"));
+  const weights = lastReport.node_parameters?.[id];
+  if (weights) line.append(element("span", compactCount(weights) + " weights", "stack-weights"));
+  return line;
+}
 
 // Propagate a width only across shape-preserving blocks and matching inputs.
 function matchWidths(g, id, key, previous, width, seen = new Set()) {

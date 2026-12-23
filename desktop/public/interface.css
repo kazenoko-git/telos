@@ -291,6 +291,14 @@
 .stack-head button { padding: 0; min-height: 20px; border: 0; background: transparent; }
 .stack-head .stack-title { font-size: 14px; font-weight: 650; text-align: left; }
 .stack-head .stack-action { margin-left: auto; letter-spacing: 2px; }
+/* What each block gives the next: shape, then its own weights. Dim while a new check runs. */
+.stack-outcome { display: flex; gap: 8px; margin-left: auto; font: 11px var(--mono); color: var(--muted); transition: opacity .15s; }
+.stack-outcome:empty { display: none; }
+.stack-outcome:not(:empty) + .stack-action { margin-left: 0; }
+.stack-weights { opacity: .75; }
+.stack-outcome.is-error { width: 100%; margin: 0; align-items: center; font: 12px var(--sans); color: var(--danger, #b3261e); }
+.stack-outcome .stack-fix { padding: 1px 10px; min-height: 22px; border-radius: 11px; font-size: 12px; background: var(--surface); }
+.shapes-stale .stack-outcome:not(.is-error), .shapes-stale .node .shape { opacity: .45; }
 .movable, .movable .stack-title { cursor: grab; touch-action: none; }
 .stack-piece label { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
 .stack-piece :is(input,select) { background: var(--surface); border: 0; border-radius: 12px; padding: 2px 8px; height: 24px; font-size: 12px; width: auto; max-width: 185px; }

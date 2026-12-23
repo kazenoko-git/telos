@@ -10,6 +10,7 @@ let blocksMode = true;
 let generation = 0;
 let pickingSource;
 let pendingPreview;
+let liveTimer, liveRequest = 0, liveError = null;
 let undoHistory = [];
 let redoHistory = [];
 let undoButton, redoButton, zoomReadout, historyControls;
@@ -695,6 +696,7 @@ function clearPreview() {
   lastReport = undefined;
   errorNodeId = null;
   $("results").hidden = true;
+  scheduleLiveCheck();
 }
 
 function syncGraphDraft() {
@@ -705,7 +707,10 @@ function syncGraphDraft() {
 }
 
 function changed() {
-  clearPreview();
+  // Shapes stay on screen, dimmed, until the next check replaces them, so nothing blinks.
+  cancelPendingPreview();
+  $("graph-view").classList.add("shapes-stale");
+  scheduleLiveCheck();
   syncGraphDraft();
   const count = (length, noun) => `${length} ${noun}${length === 1 ? "" : "s"}`;
   const subCount = Object.keys(graph.subgraphs || {}).length;
@@ -715,8 +720,67 @@ function changed() {
     count(Object.keys(graph.outputs).length, "output"),
   ];
   if (subCount) parts.push(count(subCount, "subgraph"));
+  if (lastReport?.parameters !== undefined) parts.push(`${compactCount(lastReport.parameters)} weights`);
   $("meta").textContent = parts.join(" · ");
   renderGraph();
+}
+
+// Every edit builds the model on example tensors once typing pauses, so each block can show the
+// shape it produces and its weights without a separate "check" step.
+function scheduleLiveCheck() {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(runLiveCheck, 350);
+}
+
+async function runLiveCheck() {
+  if (!graph) return;
+  // Python runs with your permissions, so it waits for "Check graph" and your approval.
+  const needsApproval = !$("code-view").hidden && language === "python" || usesPython(graph);
+  $("preview").hidden = !needsApproval;
+  if (needsApproval) return;
+  const source = JSON.stringify(graph);
+  const request = ++liveRequest;
+  try {
+    const report = await invoke("inspect", { source, trusted: false });
+    if (request !== liveRequest) return;
+    lastReport = report;
+    liveError = null;
+  } catch (error) {
+    if (request !== liveRequest) return;
+    const message = String(error).replace(/^Architecture blueprint:\s*/, "");
+    const match = message.match(/^([a-zA-Z_]\w*):\s*(.*)$/s);
+    const node = match && graph.nodes.some(n => n.id === match[1]) ? match[1] : null;
+    liveError = { node, message: node ? match[2] : message };
+    explainLiveError(liveError);
+  }
+  errorNodeId = liveError?.node ?? null;
+  // After an error the last good shapes stay, dimmed, so the stack does not jump.
+  $("graph-view").classList.toggle("shapes-stale", Boolean(liveError));
+  changedMetaOnly();
+  renderGraph();
+}
+
+function changedMetaOnly() {
+  const meta = $("meta").textContent.replace(/ · [\d.]+[KMB]? weights$/, "");
+  $("meta").textContent = lastReport?.parameters !== undefined && !liveError ? `${meta} · ${compactCount(lastReport.parameters)} weights` : meta;
+}
+
+// Engine errors name tensors and matrices; say what is wrong in the block's own terms, and offer
+// the fix when there is only one.
+function explainLiveError(error) {
+  const node = graph.nodes.find(n => n.id === error.node);
+  const sizes = error.message.match(/shapes cannot be multiplied \((\d+)x(\d+) and (\d+)x(\d+)\)/);
+  if (node?.op === "linear" && sizes) {
+    const [got, expected] = [Number(sizes[2]), Number(sizes[3])];
+    error.message = `Gets ${got} numbers from ${node.inputs[0] || "its input"}, but in features is ${expected}.`;
+    error.fix = { label: `Use ${got}`, apply: () => { node.params.in_features = got; } };
+  }
+}
+
+function compactCount(value) {
+  if (value < 1000) return String(value);
+  const [divisor, unit] = value < 1e6 ? [1e3, "K"] : value < 1e9 ? [1e6, "M"] : [1e9, "B"];
+  return `${(value / divisor).toFixed(value / divisor < 10 ? 1 : 0).replace(/\.0$/, "")}${unit}`;
 }
 
 function graphSnapshot() {
