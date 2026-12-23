@@ -94,14 +94,16 @@ def starters():
         "writer": {
             "version": 1, "name": "Tiny writer",
             "description": "Reads a short text and learns to continue it, one letter at a time.",
+            # Change d_model or n_heads once and every block that uses it follows.
+            "sizes": {"d_model": 64, "n_heads": 4},
             "inputs": {"tokens": {"shape": [2, 16], "dtype": "int64"}},
             "nodes": [
-                _node("letters", "embedding", ["tokens"], num_embeddings=32, embedding_dim=64),
-                _node("where", "positional_embedding", ["letters"], max_length=128, embedding_dim=64),
-                _node("look_back", "attention", ["where"], embed_dim=64, num_heads=4, causal=True),
+                _node("letters", "embedding", ["tokens"], num_embeddings=32, embedding_dim="$d_model"),
+                _node("where", "positional_embedding", ["letters"], max_length=128, embedding_dim="$d_model"),
+                _node("look_back", "attention", ["where"], embed_dim="$d_model", num_heads="$n_heads", causal=True),
                 _node("remember", "add", ["look_back", "where"]),
-                _node("steady", "layer_norm", ["remember"], normalized_shape=64),
-                _node("think", "linear", ["steady"], in_features=64, out_features=128),
+                _node("steady", "layer_norm", ["remember"], normalized_shape="$d_model"),
+                _node("think", "linear", ["steady"], in_features="$d_model", out_features=128),
                 _node("bend", "gelu", ["think"]),
                 _node("next_letter", "linear", ["bend"], in_features=128, out_features=32),
             ],

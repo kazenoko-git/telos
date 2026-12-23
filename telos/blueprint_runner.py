@@ -34,6 +34,8 @@ def load_model(source, *, trusted_python=False):
         scope = {"__name__": "__telos_blueprint__"}
         exec(compile(source, "<blueprint>", "exec"), scope)
         return scope["build_model"](), scope["INPUTS"], {}
+    from telos.blueprints import apply_sizes
+    graph = apply_sizes(graph)  # shared sizes become numbers, so data loaders read plain shapes
     return Architecture(graph, trusted_python=trusted_python), graph["inputs"], graph
 
 

@@ -815,6 +815,49 @@ def _apply_node_modifiers(module, row):
             param.requires_grad_(False)
 
 
+def apply_sizes(blueprint):
+    """Swap each "$name" in block settings for the Blueprint's shared size of that name.
+
+    Shared sizes (`"sizes": {"d_model": 64}`) let one number drive every block that uses it.
+    Subgraphs use the same table. Returns a copy; the original keeps its names.
+    """
+    sizes = blueprint.get("sizes") or {}
+    if not isinstance(sizes, dict) or not all(isinstance(k, str) and k.isidentifier() for k in sizes):
+        raise ValueError("Shared sizes must map names to values")
+    for name, value in sizes.items():
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"Shared size {name} must be a whole number above zero")
+
+    def size(value, where):
+        if isinstance(value, str) and value.startswith("$"):
+            if value[1:] not in sizes:
+                raise ValueError(f"{where}: there is no shared size called {value[1:]}")
+            return sizes[value[1:]]
+        return value
+
+    def graph(spec):
+        inputs = spec.get("inputs")
+        if isinstance(inputs, dict):
+            inputs = {name: {**item, "shape": [size(dim, name) for dim in item["shape"]]}
+                      if isinstance(item, dict) and isinstance(item.get("shape"), list) else item
+                      for name, item in inputs.items()}
+        nodes = []
+        for row in spec.get("nodes", []):
+            if not isinstance(row, dict) or not isinstance(row.get("params", {}), dict):
+                nodes.append(row)
+                continue
+            params = {key: size(value, row.get("id")) for key, value in row.get("params", {}).items()}
+            nodes.append({**row, "params": params})
+        return {**spec, "nodes": nodes, **({"inputs": inputs} if inputs is not None else {})}
+
+    if not sizes and "$" not in json.dumps([blueprint.get(k) for k in ("nodes", "inputs", "subgraphs")]):
+        return blueprint
+    resolved = graph(blueprint)
+    if isinstance(blueprint.get("subgraphs"), dict):
+        resolved["subgraphs"] = {name: graph(sub) if isinstance(sub, dict) else sub for name, sub in blueprint["subgraphs"].items()}
+    return resolved
+
+
 class Architecture(nn.Module):
     def __init__(
         self,
@@ -831,6 +874,7 @@ class Architecture(nn.Module):
         if not _is_subgraph:
             if not isinstance(blueprint, dict) or type(blueprint.get("version")) is not int or blueprint["version"] != 1:
                 raise ValueError("Use a version 1 architecture blueprint")
+            blueprint = apply_sizes(blueprint)
         self.blueprint = blueprint
         self.inputs = blueprint.get("inputs")
         if not isinstance(self.inputs, dict) or not self.inputs or not all(key.isidentifier() for key in self.inputs):

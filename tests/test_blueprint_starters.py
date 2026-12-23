@@ -72,3 +72,42 @@ def test_blocks_name_themselves_when_they_cannot_be_built():
     blueprint["nodes"][2]["params"]["num_heads"] = 5
     with pytest.raises(ValueError, match="^look_back: "):
         Architecture(blueprint)
+
+
+def test_shared_sizes_drive_every_block_that_names_them():
+    from telos.blueprints import apply_sizes, inspect_blueprint
+
+    blueprint = starters()["writer"]
+    blueprint["sizes"]["d_model"] = 32
+    report = inspect_blueprint(json.dumps(blueprint))
+    assert report["nodes"]["steady"]["shape"][-1] == 32
+    resolved = apply_sizes(blueprint)
+    assert resolved["nodes"][2]["params"] == {"embed_dim": 32, "num_heads": 4, "causal": True}
+    assert blueprint["nodes"][2]["params"]["embed_dim"] == "$d_model"  # the original keeps its names
+
+
+def test_input_shapes_and_subgraphs_use_shared_sizes():
+    from telos.blueprints import apply_sizes
+
+    blueprint = {"version": 1, "sizes": {"width": 8},
+                 "inputs": {"x": {"shape": [2, "$width"], "dtype": "float32"}},
+                 "nodes": [{"id": "a", "op": "linear", "inputs": ["x"], "params": {"in_features": "$width", "out_features": 3}}],
+                 "outputs": {"y": "a"},
+                 "subgraphs": {"inner": {"inputs": {"z": {"shape": [2, "$width"]}},
+                                         "nodes": [{"id": "b", "op": "linear", "inputs": ["z"], "params": {"in_features": "$width", "out_features": 2}}],
+                                         "outputs": {"o": "b"}}}}
+    resolved = apply_sizes(blueprint)
+    assert resolved["inputs"]["x"]["shape"] == [2, 8]
+    assert resolved["subgraphs"]["inner"]["nodes"][0]["params"]["in_features"] == 8
+    assert resolved["subgraphs"]["inner"]["inputs"]["z"]["shape"] == [2, 8]
+
+
+@pytest.mark.parametrize("sizes, message", [({}, "no shared size called width"), ({"width": 0}, "above zero"), ({"width": "8"}, "above zero")])
+def test_bad_shared_sizes_are_refused(sizes, message):
+    from telos.blueprints import apply_sizes
+
+    blueprint = {"version": 1, "sizes": sizes, "inputs": {"x": {"shape": [2, 4]}},
+                 "nodes": [{"id": "a", "op": "linear", "inputs": ["x"], "params": {"in_features": "$width", "out_features": 3}}],
+                 "outputs": {"y": "a"}}
+    with pytest.raises(ValueError, match=message):
+        apply_sizes(blueprint)
