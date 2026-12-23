@@ -70,3 +70,6 @@ def test_blank_outputs_get_fresh_names_that_never_replace_a_run(tmp_path, monkey
     replay = tool_args("document_replay", {})
     assert "--output=results/document-results.json" in replay and "--html-report=results/document-report.html" in replay
 
+
+def test_new_language_models_default_to_one_generate_can_use():
+    assert next(f for f in TOOLS["pretrain"]["fields"] if f["key"] == "paradigm")["default"] == "ar"
