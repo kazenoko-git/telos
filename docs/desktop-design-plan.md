@@ -165,6 +165,13 @@ Each flow follows the same rules, with power kept one step away.
 
 Runs compared side by side (overlaid charts, the differences in settings and results). One Accounts screen. Provider status checks automatically. Every screen checked in dark mode, compact density and the smallest window.
 
+Phase 8 is done.
+
+- **Runs side by side:** each run in the list has a pick button. Two to four picked runs show overlaid loss and speed charts, one colour per run, then the results and settings that differ, with the rest folded under "The same in every run". The run on screen joins a comparison only when it is the same kind. Settings now also record All options changes, and model names instead of JSON.
+- **Accounts:** one screen with every service and the Télos account. Each service checks its sign-in when the screen opens (about two seconds, all at once), says what it is for, shows a status dot in plain words (Signed in, Not signed in, Not installed) and offers only the action that fits. Coming back from signing in in Terminal checks again.
+- **One More options panel:** each form's own optional fields and the engine's flags are now one panel instead of two.
+- **Dark, compact, smallest window (780 × 570):** checked Runs, the comparison, Accounts, Evaluation, Benchmarks, Library, Datasets, Blueprints and Playground. Fixed along the way: the tab strip's arrows moved a few pixels per click (they now move a page), Runs put the chosen run below the whole list in a narrow window (the list is now a row of cards), a service check could stay on "Checking…" after Accounts redrew, a picked run lost its colour on hover, and option help repeated defaults.
+
 ### Order and why
 
 The foundation (Phase 4) comes first because every later phase draws on its icons, words and motion. Blueprints (Phase 5) is next because it is the north star. Phases 6–8 apply the same rules to every other tab.
