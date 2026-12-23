@@ -64,22 +64,67 @@ Done when: going from a finished training run to generating and evaluating with 
 
 **Status: done 2026-12-23.** Checked in the app: Library → Prepare tokens on `train.txt` → Train with these tokens → a 200-step next-token run → Generate and Evaluate from the Recent row, with no typed path. The Library scans the workspace and links each item to the run that made it. Practice checkpoints (random tokens, no tokenizer) and diffusion checkpoints are labelled, and Generate and Serve are not offered for them. Training's old "Choose from workspace…" list was removed, replaced by the Recent row. Two engine bugs were fixed along the way: evaluating a local checkpoint passed a Hugging Face `revision` it could not accept, and pretraining's checkpoint line was not recognized.
 
-### Phase 3b — Evaluation as a lab bench
+## Re-plan after Phase 3 (2026-12-23)
 
-Evaluation is still one model, one suite and a case limit over `telos eval`, and a finished run shows "Finished" with no score. A lab comparing models (Artificial Analysis, or anyone choosing between checkpoints) needs a matrix, controlled settings and readable results. The engine already does more than the form shows: `--models` takes several models and writes one combined report, it reaches OpenAI-compatible and Gemini endpoints, and it has temperature, output length, thinking, prompt template, case IDs, resume and an HTML report.
+Phases 1–3 made the app remember what it did. They did not change what each tab *is*: a form over one CLI command. Each form shows 4–12 of the 11–64 options its command takes, every run starts without checking its inputs, and nothing helps compare, inspect or decide. A lab like Artificial Analysis could open Evaluation and score one model on one suite, and that is all.
 
-1. **Contenders, not a model field.** Add several models to one evaluation: local checkpoints from the Library, saved endpoints from Endpoints and Accounts, and Hugging Face IDs. Each shows where it runs (this Mac, an API) and whether it is ready.
-2. **A suite set, not a suite.** Choose several suites (and document tracks) in one go. Desktop queues one engine call per suite when the engine takes only one.
-3. **Shared, visible settings.** Temperature, output length, thinking, prompt template, case limit or fixed case IDs, repeats, all applied to every contender and saved with the run, so a comparison is fair and can be repeated.
-4. **A leaderboard result.** Models × suites score table with case counts, then per-case drill-down showing each model's answer side by side with the reference and the grade. Where the backend reports them, add latency, tokens and cost per model.
-5. **History and export.** Compare against earlier evaluations from Runs, rerun the same setup with one click, and export JSON, CSV and the engine's HTML report.
-6. **Past results as the empty state.** Before a run, Evaluation shows the latest leaderboard rather than a blank panel.
+| Tab | Desktop fields | Engine options | What is missing beyond the options |
+|---|---|---|---|
+| Training · Pretrain | 12 | 64 (`telos pretrain`) | Tokenizer choice, model geometry, learning-rate schedule, resume, seed, starting checkpoint, samples while training |
+| Training · Fine-tune | 7 | 44 (`telos posttrain`) | Learning rate, LoRA rank/alpha/targets, max length, DPO beta, GRPO reward, distillation teacher, resume; no data check, no before/after comparison |
+| Generate | 4 | 21 (`telos generate`) | Temperature, top-k/p, seed, stop, context length; no chat, no history, no side-by-side models |
+| Serve | 5 | 20 (`telos serve`) | API key, chat template, context length, request limits; no test request or client snippet |
+| Evaluation | 5 | 31 (`telos eval`) | Several models in one run (the engine already takes `--models`), endpoints, temperature, output length, thinking, case IDs, resume; the result says "Finished" with no score |
+| Datasets | 5 | 14 (`telos dataprep`) | Split, tokenizer training, vocab size; no preview, format detection or validation |
+| Benchmarks | 4 | 11 (`telos bench`) | Batch, accumulation, context length, autotune; no comparison between machines or runs |
 
-To check first: whether one engine call can take several suites, what per-case and timing data the report holds (`tracks`, `fingerprint`, `manifest`), and how endpoint keys from Accounts reach `--api-key`.
+**Principle: the CLI is the floor, not the ceiling.** Every workspace follows *Prepare → Check → Run → Review → Next*. Desktop adds what a terminal cannot: previews, checks before anything starts, recommendations, live samples, side-by-side comparison and history.
 
-Done when: three contenders (a local checkpoint, a hosted endpoint, a Hugging Face model) are scored on two suites in one setup, the result is a readable table with per-case answers, and the same setup can be rerun later from Runs.
+Two failures found today show why checking first matters. Generating from a practice checkpoint died on a tokenizer mismatch, and evaluating a local checkpoint crashed in the engine. Both surfaced only after Python started, as a traceback.
 
-### Phase 4 — Blueprints, the editor nobody else has
+### Phase 4 — Every option, checked before it runs
+
+The foundation for every later phase.
+
+1. **Forms from the engine.** Export each command's parser (name, type, default, choices, help) into the Desktop tool specs. Each tab keeps its short curated form and adds **All options**, grouped and searchable, with the CLI's help text. A test fails if a spec falls behind its parser, so the app can no longer lag the CLI.
+2. **Preflight for every run.** Before a job starts: inputs exist; the tokenizer matches the checkpoint's vocabulary; the checkpoint fits the tool (next-token for Generate and Serve); the JSONL fields match the chosen method; memory, time and disk space are enough. A failed check names the field and the fix, instead of a traceback.
+3. **Saved setups.** Save any form as a named setup, start from one, and rerun a past run's exact settings from Runs.
+
+### Phase 5 — Data you can see
+
+1. **Preview and detect.** Show sample rows for any file or Hugging Face dataset, and detect its shape: plain text, chat messages, prompt/response, preference pairs.
+2. **Validate for the job.** Check rows against the chosen method (SFT, DPO, GRPO, distillation). Count empty, duplicate and too-long rows, with a token-length histogram against the context length.
+3. **Split and tokenize.** Held-out split, and tokenizer training or reuse (`--train-tokenizer` and `--vocab-size` exist). The Library records which tokenizer goes with which data.
+
+### Phase 6 — Training as a guided workflow
+
+Aimed at Unsloth Studio and Axolotl.
+
+1. **Fine-tune:** choose a base model (Library checkpoints first) → data from Phase 5 → method cards that say what each method needs → recommended defaults by model size, with every option a click away → preflight → start.
+2. **While it runs:** training and held-out loss, sample outputs from a fixed prompt set at each save, Stop and Resume (`--resume` and `--save-every` exist).
+3. **After:** base and tuned model side by side on the same prompts, a one-click evaluation of the difference, then Serve or export.
+4. **Pretraining gets the same:** tokenizer step, model geometry, samples during training, resume, and runs compared on one chart.
+
+### Phase 7 — Evaluation as a lab bench
+
+1. **Contenders, not a model field.** Several models in one evaluation: Library checkpoints, saved endpoints from Endpoints and Accounts, and Hugging Face IDs. Each shows where it runs and whether it is ready.
+2. **A suite set, not a suite.** Several suites and document tracks at once, each described by what it tests and how many cases it has. Desktop queues one engine call per suite if the engine takes only one.
+3. **Shared, visible settings.** Temperature, output length, thinking, prompt template, case limit or fixed case IDs, repeats, applied to every contender and saved with the run.
+4. **A leaderboard result.** A models × suites score table with case counts, then per-case drill-down with each model's answer beside the reference and the grade. Latency, tokens and cost where the backend reports them.
+5. **History and export.** Compare with earlier evaluations, rerun the same setup, and export JSON, CSV and the engine's HTML report.
+
+Done when: a local checkpoint, a hosted endpoint and a Hugging Face model are scored on two suites in one setup, read as a table with per-case answers, and rerun later from Runs.
+
+### Phase 8 — Playground and serving
+
+1. **Generate becomes a playground:** chat with history and a system prompt, sampling controls, two or more models side by side on the same prompt, and saved prompt sets that fine-tuning samples and evaluation reuse.
+2. **Serve:** API key, chat template, context length and limits; a test request panel; copyable `curl` and OpenAI-client snippets; a served endpoint becomes an Evaluation contender in one click.
+
+### Phase 9 — Runs as experiment tracking
+
+Select runs to compare: overlaid loss curves, a settings diff and a results diff. Tags and notes, rerun, archive.
+
+### Phase 10 — Blueprints, the editor nobody else has
 
 1. **Graph keeps its space.** At 1200 px with Research open the canvas gets at least half the window. Title and subtitle never truncate at the default size; secondary actions move to the overflow menu; the zoom toolbar never covers nodes.
 2. **Layout uses the width.** Branches and residual paths spread horizontally; Fit centers the graph.
@@ -88,18 +133,24 @@ Done when: three contenders (a local checkpoint, a hosted endpoint, a Hugging Fa
 5. **Palette by relevance.** Order by the current architecture, recent use and search; collapse to a rail when space is short.
 6. **One primary action.** "Check graph" becomes secondary; Train stays the single clay button.
 
-### Phase 5 — Setup screens and polish
+### Phase 11 — Setup screens and polish
 
 1. **Merge account surfaces.** Endpoints keeps endpoint management; sign-in lives in Accounts only.
 2. **Provider rows.** Check status automatically on open, show a status dot, and keep one main action per row with the rest in a menu.
-3. **Training form.** Merge "Train on" and "Hardware" into one choice of where to run. Rename "Language model" to "Pretrain". Show time, memory and cost estimates inline. Keep the Start button visible at 1200 × 800.
-4. **Evaluation.** Describe each suite (what it tests, case count) and move the results filename into advanced options.
-5. **Generate.** Prompt and response side by side, with history.
-6. **Verify dark mode, compact density and the smallest window** for every workspace.
+3. **Training form.** Merge "Train on" and "Hardware" into one choice of where to run, and rename "Language model" to "Pretrain".
+4. **Verify dark mode, compact density and the smallest window** for every workspace.
+
+### To check before each phase
+
+- Phase 4: whether every parser can be imported without loading torch, so the export stays fast.
+- Phase 5: what formats `telos posttrain` already detects, so Desktop validates the same way the engine reads.
+- Phase 6: whether `telos posttrain` can start from a Hugging Face base model or only from a Télos checkpoint.
+- Phase 7: whether one `telos eval` call takes several suites, and what timing and per-case data the report holds.
+- Competitor notes come from the earlier live review of Unsloth Studio; Axolotl and the others have not been rechecked.
 
 ## Out of scope
 
-Backend and CLI contracts, new dependencies, local assistant inference, the website and the TUI. Competitive benchmarks and external-model fine-tuning are separate tracks.
+New dependencies, local assistant inference, the website and the TUI. Competitive benchmarks are a separate track. The engine and CLI change only where a phase needs it (parser export, preflight, data inspection), each change with tests, and the CLI stays usable on its own.
 
 ## Working rules
 
