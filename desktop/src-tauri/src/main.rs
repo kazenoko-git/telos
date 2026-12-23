@@ -7,6 +7,7 @@ use std::{
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
+mod downloads;
 mod library;
 mod playground;
 mod runs;
@@ -140,6 +141,15 @@ async fn hub(request: Value) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn hub_models(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_models", "search"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn tool_options(name: String, skip: String) -> Result<Value, String> {
     if !["pretrain", "posttrain", "dataprep", "serve", "bench", "test"].contains(&name.as_str()) {
         return Err("This tool has no engine options".into());
@@ -168,19 +178,19 @@ async fn examples(action: String, request: Value) -> Result<Value, String> {
     .map_err(|error| error.to_string())?
 }
 
-// A dataset's page on Hugging Face, where its terms are accepted. Nothing else opens.
+// A dataset's or model's page on Hugging Face, where its terms are accepted. Nothing else opens.
 fn hub_page(url: &str) -> bool {
-    url.strip_prefix("https://huggingface.co/datasets/").is_some_and(|rest| {
-        rest.split('/').count() == 2
-            && rest.chars().all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
-            && !rest.contains("..")
-    })
+    let rest = url.strip_prefix("https://huggingface.co/");
+    let rest = rest.map(|rest| rest.strip_prefix("datasets/").unwrap_or(rest));
+    // Site pages share the owner/name shape; none of them is a model.
+    rest.is_some_and(|rest| downloads::repo_name(rest)
+        && !["spaces", "api", "settings", "organizations", "docs", "login", "join"].contains(&rest.split('/').next().unwrap_or("")))
 }
 
 #[tauri::command]
 fn open_hub_page(url: String) -> Result<(), String> {
     if !hub_page(&url) {
-        return Err("Only Hugging Face dataset pages open from here.".into());
+        return Err("Only Hugging Face dataset and model pages open from here.".into());
     }
     #[cfg(target_os = "macos")]
     let mut command = Command::new("open");
@@ -306,6 +316,7 @@ fn main() {
         .manage(tools::ToolSession::default())
         .manage(tools::LogWatch::default())
         .manage(playground::Playground::default())
+        .manage(downloads::Downloads::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 window.show()?;
@@ -333,6 +344,8 @@ fn main() {
             tools::pick_tool_path,
             runs::save_run,
             hub,
+            hub_models,
+            downloads::model_download,
             examples,
             eval_suites,
             tool_options,
@@ -349,6 +362,7 @@ fn main() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 tools::on_exit(app);
+                downloads::on_exit(&app.state::<downloads::Downloads>());
             }
         });
 }
@@ -356,8 +370,11 @@ fn main() {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn only_dataset_pages_open() {
+    fn only_dataset_and_model_pages_open() {
         assert!(super::hub_page("https://huggingface.co/datasets/roneneldan/TinyStories"));
+        assert!(super::hub_page("https://huggingface.co/Qwen/Qwen3-0.6B"));
+        assert!(!super::hub_page("https://huggingface.co/spaces/a"));
+        assert!(!super::hub_page("https://huggingface.co/settings/tokens"));
         for url in ["https://huggingface.co/datasets/a", "https://evil.com/datasets/a/b", "https://huggingface.co/datasets/a/b/../c",
                     "https://huggingface.co/datasets/a/b;rm", "file:///etc/passwd"] {
             assert!(!super::hub_page(url), "{url}");
