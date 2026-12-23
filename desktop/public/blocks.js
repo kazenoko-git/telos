@@ -436,7 +436,7 @@ const peekCache = new Map();
 
 function peekRequest(id) {
   return {
-    source: JSON.stringify(graph), action: "peek", node: id,
+    source: JSON.stringify(graph, null, 2), action: "peek", node: id, // as Train sends it, so its checkpoint matches
     adapter: $("blueprint-adapter")?.value, dataset: $("blueprint-dataset")?.value.trim(),
     checkpoint: $("blueprint-checkpoint")?.value.trim(),
   };
