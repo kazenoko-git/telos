@@ -1,5 +1,10 @@
 # télos (τέλος)
 
+## Research status — 2026-10-23
+
+**AR is the active training and research mainline. COROSred is archived; no further COROSred compute is planned or authorized without an explicit decision to reopen it.** Existing code and artifacts remain available for reproducibility. The matched 50M TPU run favored AR on functional generation and repetition; causal probe results were broadly similar. See the [results and archive decision](research/AR_MAINLINE_COROSRED_ARCHIVE_2026-10-23.md). Historical COROSred descriptions below are retained as research history.
+
+
 [![PyPI Version](https://img.shields.io/pypi/v/telos-ml.svg)](https://pypi.org/project/telos-ml/)
 [![Python Versions](https://img.shields.io/pypi/pyversions/telos-ml.svg)](https://pypi.org/project/telos-ml/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kazenoko-git/telos/blob/main/LICENSE)
