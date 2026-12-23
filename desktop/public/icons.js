@@ -48,6 +48,8 @@ const ICONS = {
   "starter-colors": "M12 3.5c3.6 4.6 6 7.9 6 11a6 6 0 0 1-12 0c0-3.1 2.4-6.4 6-11Z M9.5 15a2.5 2.5 0 0 0 2.5 2.5",
 
   // Kinds of data a connection carries
+  globe: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9 M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9",
+  cloud: "M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z",
   "kind-tokens": "M5 7h3v10H5z M10.5 7h3v10h-3z M16 7h3v10h-3z",
   "kind-vector": "M3 12h18 M6 10v4 M10 10v4 M14 10v4 M18 10v4",
   "kind-sequence": "M3 6h18 M3 12h18 M3 18h18",
