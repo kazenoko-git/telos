@@ -418,7 +418,7 @@ function taskField(spec, state) {
   const picks = libraryPicks(activeTool, spec, input, state);
   if (picks) {
     row.classList.add("full");
-    row.append(picks);
+    (input.closest(".path-input") || input).before(picks);
   }
   return row;
 }
@@ -563,7 +563,11 @@ const looksLikePath = value => /^(\/|~|\.{1,2}\/|[A-Za-z]:[\\/])/.test(value) ||
 // What stops a run from starting, in plain words; [] means ready. Paths are checked on disk.
 async function readiness(tool, state) {
   const needs = [];
-  const shown = key => { const input = $("task-input-" + key); return input && !input.disabled && !input.closest("[hidden]"); };
+  // A field counts when its row shows; a picker may hide the text box itself.
+  const shown = key => {
+    const input = $("task-input-" + key);
+    return input && !input.disabled && !(input.closest(".path-input") || input).parentElement.closest("[hidden]");
+  };
   const value = key => ($("task-input-" + key)?.value ?? state.fields[key] ?? "").trim();
   const specs = (desktopTools[tool]?.fields || []).filter(spec => shown(spec.key));
   for (const spec of specs) {
