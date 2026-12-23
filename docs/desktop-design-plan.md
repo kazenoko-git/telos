@@ -91,6 +91,7 @@ Found during Phases 1–3, in the app and the code.
 | Friction | Failures | Problems appear only after a job starts, as "Run failed. Open Details" over a Python traceback (tokenizer mismatch, adapter crash). |
 | Elegant | Results | A finished evaluation says "Finished. Open Details to inspect the output", with no score. |
 | Elegant | Tabs | Library actions open a new tab every time, so the strip fills with "Generate (2)" and "Training (2)" and scrolls under the pointer. |
+| Friction | Datasets | Using Hugging Face data means: find it on the website, copy its ID, accept any terms there, paste the ID back, guess the text column ("Text field: content"), name an output file that must not exist yet, and paste a tokenizer path. If the text is in another column, the engine silently writes empty text. |
 | Elegant | Words | "Text field: content", "Case limit", "Results JSON: evaluation.json", "CSV with labels last" ask beginners for engine details. |
 | Elegant | Blueprints | "Check graph" is a second clay button competing with Train. Research crowds the canvas. Account screens are duplicated. |
 
@@ -134,7 +135,13 @@ Found during Phases 1–3, in the app and the code.
 
 Each flow follows the same rules, with power kept one step away.
 
-1. **Data you can see:** preview rows, detected format, problems shown before training.
+1. **Data you can see:**
+   - **Find data inside the app.** Search Hugging Face from Datasets, with starter datasets (Shakespeare, simple stories, code) one click away. Public datasets need no account.
+   - **Preview before using.** Sample rows, size, license and language, read from the Hub before anything downloads.
+   - **The app works out the details.** It finds the text column itself (a choice appears only when it is unclear), names the output from the dataset, never overwrites, and adds the result to the Library.
+   - **Gated datasets explain themselves.** A lock shows they need accepted terms; one button opens the page on Hugging Face and signs in through Accounts. Access is checked again on return, so the ID is never copied by hand.
+   - **Tokenizer is a choice, not a path:** "Standard" (the default), "Train one on this data", or "Use one from the Library". A custom file is under More. A trained tokenizer is saved with its data, not into one shared file.
+   - **Format and problems shown before training:** detected shape (plain text, chat, prompt/response, preference pairs), plus empty, duplicate and too-long rows.
 2. **Train and fine-tune:** choose a model → data → method → start, with samples while training and the before/after comparison.
 3. **Playground:** chat and models side by side, replacing the one-prompt Generate form.
 4. **Evaluation:** several models × several suites, shared settings, a results table with each model's answer per case. Endpoints and Hugging Face models are contenders too.
@@ -152,7 +159,7 @@ The foundation (Phase 4) comes first because every later phase draws on its icon
 
 - Phase 4: whether one icon style can stay legible at 16 px for 80-plus blocks, and which existing outlines can be reused.
 - Phase 5: whether the graph format can store snap order and skip links without changing saved Blueprints, and how fast a partial "peek" run is on CPU.
-- Phase 7: what formats `telos posttrain` detects, whether it can start from a Hugging Face model, and whether `telos eval` takes several suites in one call.
+- Phase 7: which Hub endpoints give search, size, license and sample rows without an account, and how gated access is detected after the user accepts the terms. Whether accepting terms can only happen on the Hugging Face website (likely). What formats `telos posttrain` detects, whether it can start from a Hugging Face model, and whether `telos eval` takes several suites in one call.
 
 ## Out of scope
 
