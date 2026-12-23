@@ -140,6 +140,13 @@ async fn hub(request: Value) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn eval_suites() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(|| run_python(&["telos.desktop_eval", "suites"], None))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn examples(action: String, request: Value) -> Result<Value, String> {
     if !["check", "save"].contains(&action.as_str()) {
         return Err("Unknown examples action".into());
@@ -317,6 +324,7 @@ fn main() {
             runs::save_run,
             hub,
             examples,
+            eval_suites,
             playground::playground_listen,
             playground::playground_send,
             open_hub_page,

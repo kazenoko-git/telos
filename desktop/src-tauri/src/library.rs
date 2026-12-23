@@ -172,6 +172,16 @@ fn clip(value: &Value, limit: usize) -> Value {
 // A scores file, cut down to what the result panel shows: each track's summary and its first
 // answers, so a 512-question file never crosses to the page whole.
 fn results_summary(found: &Value) -> Value {
+    // A comparison is written already clipped for showing; only the number of cases is capped.
+    if found["schema"] == "telos.desktop.comparison.v1" {
+        let mut shown = found.clone();
+        if let Some(cases) = shown["cases"].as_object_mut() {
+            for rows in cases.values_mut() {
+                if let Some(rows) = rows.as_array_mut() { rows.truncate(200); }
+            }
+        }
+        return shown;
+    }
     let mut tracks = serde_json::Map::new();
     for (name, track) in found["tracks"].as_object().into_iter().flatten() {
         let records: Vec<Value> = track["records"].as_array().into_iter().flatten().take(6).map(|record| json!({
@@ -239,6 +249,8 @@ mod tests {
         assert_eq!(kinds, ["model", "file", "folder", "missing"]);
         let scores = json!({"suite": "document512", "tracks": {"direct_qa": {"summary": {"correct": 1, "attempted": 2},
             "records": [{"case_id": "a", "prompt": "x".repeat(700), "raw_completion": "4", "grade": {"answer_correct": true, "outcome": "correct"}}]}}});
+        let compared = json!({"schema": "telos.desktop.comparison.v1", "cases": {"gsm8k": (0..300).map(|i| json!({"id": i})).collect::<Vec<_>>()}});
+        assert_eq!(results_summary(&compared)["cases"]["gsm8k"].as_array().unwrap().len(), 200);
         let shown = results_summary(&scores);
         assert_eq!(shown["tracks"]["direct_qa"]["summary"]["correct"], 1);
         assert_eq!(shown["tracks"]["direct_qa"]["records"][0]["correct"], true);
