@@ -182,6 +182,82 @@ The foundation (Phase 4) comes first because every later phase draws on its icon
 - Phase 5: whether the graph format can store snap order and skip links without changing saved Blueprints, and how fast a partial "peek" run is on CPU.
 - Phase 7: which Hub endpoints give search, size, license and sample rows without an account, and how gated access is detected after the user accepts the terms. Whether accepting terms can only happen on the Hugging Face website (likely). What formats `telos posttrain` detects, whether it can start from a Hugging Face model, and whether `telos eval` takes several suites in one call.
 
+## Re-plan: any model, any data, any test (2026-12-24)
+
+After Phase 8 the review was: the screens still need polish; you cannot fine-tune a model like Qwen 3 0.6B; fine-tuning examples still cannot come from Hugging Face; and Evaluation is the same few classic benchmarks with extra steps, only for language models. How do you evaluate a time-series model, an image model, a video model or an audio model?
+
+### What the engine already does that the app hides
+
+- `telos posttrain` fine-tunes Qwen3, Qwen2, Llama, Mistral and Phi checkpoints with LoRA or QLoRA, on MLX and on PyTorch (`EXTERNAL_MLX_ARCHITECTURES`, `telos/models/hf_causal.py`). `telos download` fetches them. The app only offers models already in the workspace.
+- 20 test suites ship in `evals/benchmarks`, and Evaluation shows 6. Missing: HumanEval in C#, Java, JavaScript, TypeScript and Rust; GPQA Diamond; competition maths; cybersecurity; tool use; React; held-out private suites; contextual probes.
+- `telos eval` takes any OpenAI-compatible model and Hugging Face models, and has a perplexity mode. The app does not offer your own text or your own questions.
+- Blueprints train image, audio, video, time-series, graph, point-cloud, volume and multimodal models (`telos/blueprint_runner.py`, `telos/blueprint_media.py`). None of them can be evaluated: they show a few predictions after training, and that is all.
+
+### What is wrong on the four screens
+
+Playground
+- "Compare with another model" fills half the window all the time, so one conversation gets half the room.
+- The message box has a heavy double outline when focused.
+- An empty conversation is a large blank area with one line in the middle; nothing suggests what to try.
+- Only workspace models can be added: no Hugging Face search.
+- "New conversation" looks the same disabled as enabled.
+
+Training (fine-tune)
+- Start from: only workspace models, no Hugging Face. A list of "Can't be used here" practice runs takes more room than the usable models.
+- Model and example details use a monospace font ("25 layers × 192 · 200 training steps") unlike the rest of the app.
+- Teach it with: only a local JSONL file. The preview is raw JSON with escaped line breaks.
+- The open picker lets the cards beneath show through at its lower edge.
+- How long: a number of steps, with no idea of time, memory or whether it fits this computer.
+
+Evaluation
+- Six cards of classic benchmarks, and nothing else: no other bundled suites, no Hugging Face datasets as tests, no test of your own, no choice of how answers are graded.
+- Only quality: no speed, time to first token or memory.
+- Only language models.
+- Model cards cut their details off with an ellipsis.
+- Past results with the same name ("ar on Document 512" twice) cannot be told apart.
+
+### Phase 9 — Polish the screens above
+
+Every item in the list above that does not need new capability: Playground gives one model the whole width and offers "Compare" as a narrow column or a button; a quieter focus ring; suggested first messages; a clearly disabled "New conversation". Pickers say "3 practice runs hidden" in one line; details use the app's own font; examples read as "Q: What colour is the sky? → Blue."; pickers have a solid edge. How long shows the time it should take and whether it fits in memory, from the run's own estimate. Model cards wrap instead of cutting off; past results carry their models and score.
+
+### Phase 10 — Start from any model
+
+One model picker, the same in Training, Playground and Evaluation: **In your Library**, **From Hugging Face** and **A file**. Hugging Face search shows only models Télos can run or fine-tune here, each with its size, whether it fits this computer's memory, its licence and whether it is gated. Choosing one downloads it with progress into the workspace, and it then sits in the Library like a model you trained. The test case: find Qwen 3 0.6B, fine-tune it with LoRA on a few examples, chat with it before and after, and compare the two in Evaluation.
+
+### Phase 11 — Training data from anywhere
+
+Teach it with offers **In your Library**, **From Hugging Face** and **Write examples**. A Hugging Face dataset is matched to what the chosen method needs (a prompt and an answer; a better and a worse answer; a prompt and a checkable answer; chat messages): Télos picks the columns it can, shows the match as readable example cards, and lets you change a column or how many rows to use. The result is saved as a JSONL file in the workspace, so the run can be repeated. The same for the language-model and Blueprint datasets that still only read local files.
+
+### Phase 12 — Evaluation for every kind of model
+
+**Language models**
+- Every bundled suite, grouped (maths, science, code in seven languages, reasoning, tool use, security, documents, probes) and searchable, each saying what it measures and where it comes from.
+- **From Hugging Face:** any dataset with questions and answers becomes a test, matched like Phase 11.
+- **Your own test:** a JSONL or CSV file, or questions written in the app, with a way to grade: exact answer, contains, a number, multiple choice, the code runs, a pattern, or judged by another model you choose.
+- **Your own text:** how well a model predicts it (perplexity), to compare models on your domain.
+- **Speed alongside quality:** tokens per second, time to first token and memory for every model in the table.
+
+**Other models.** Evaluation reads a model's kind from its Blueprint and offers tests that fit, on the part of its dataset it never trained on, or on a new folder or file:
+- Classifiers of images, audio, video, text or sequences: accuracy, accuracy per class, a confusion grid, and the examples it got wrong, shown as pictures or with a play button.
+- Time series and other number predictions: average error, the worst cases, and the prediction drawn over the real values.
+- Image generators: a gallery of samples, and how varied they are.
+- Graphs, point clouds and volumes: accuracy per node or per item.
+- Several models of the same kind compare side by side, like language models do today.
+
+### Phase 13 — A second opinion
+
+ChatGPT Skydive goes through the whole app as someone new to it and reports issues. Each issue is checked, then fixed or answered, in its own commit.
+
+### Order and why
+
+Phase 9 first, because it is small and every later phase builds on the same screens. Phase 10 before 11 and 12, because a Hugging Face model is what you then fine-tune and test. Phase 12 is the largest: language-model tests first, then other kinds of models.
+
+### To check before each phase
+
+- Phase 10: which Hub search filters find only the architectures Télos supports; how much memory LoRA on Qwen 3 0.6B needs on MLX; whether `telos download` reports progress the app can show. A real end-to-end check downloads about 1.2 GB and needs the user's go-ahead first.
+- Phase 11: which Hub endpoints give column names and sample rows for a dataset without downloading it (Phase 7 found the dataset viewer API does).
+- Phase 12: what a "time state model" should mean here (a time-series model, or a state-space language model such as Mamba, which the language-model tests already cover); which graders `telos eval` has today; how to keep "judged by another model" honest (the same judge and prompt for every model, shown with the result).
+
 ## Out of scope
 
 New dependencies, local assistant inference, the website and the TUI. Competitive benchmarks are a separate track. The engine and CLI change only where a phase needs it (parser export, preflight, data inspection), each change with tests, and the CLI stays usable on its own.
