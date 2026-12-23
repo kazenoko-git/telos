@@ -222,7 +222,7 @@ Every item in the list above that does not need new capability: Playground gives
 
 ### Phase 10 — Start from any model
 
-One model picker, the same in Training, Playground and Evaluation: **In your Library**, **From Hugging Face** and **A file**. Hugging Face search shows only models Télos can run or fine-tune here, each with its size, whether it fits this computer's memory, its licence and whether it is gated. Choosing one downloads it with progress into the workspace, and it then sits in the Library like a model you trained. The test case: find Qwen 3 0.6B, fine-tune it with LoRA on a few examples, chat with it before and after, and compare the two in Evaluation.
+One model picker, the same in Training, Playground and Evaluation: **In your Library**, **From Hugging Face** and **A file**. Hugging Face search shows only models Télos can run or fine-tune here, each with its size, whether it fits this computer's memory, its licence and whether it is gated. Choosing one downloads it with progress into the workspace, and it then sits in the Library like a model you trained. The point is the option itself: today there is no way at all, anywhere in the app, to get a model from Hugging Face and fine-tune it. Qwen 3 0.6B is only the example of a model someone would want. The flow: search, see whether it fits, download, fine-tune with LoRA, chat with it before and after, and compare the two in Evaluation.
 
 ### Phase 11 — Training data from anywhere
 
@@ -254,9 +254,9 @@ Phase 9 first, because it is small and every later phase builds on the same scre
 
 ### To check before each phase
 
-- Phase 10: which Hub search filters find only the architectures Télos supports; how much memory LoRA on Qwen 3 0.6B needs on MLX; whether `telos download` reports progress the app can show. A real end-to-end check downloads about 1.2 GB and needs the user's go-ahead first.
+- Phase 10: which Hub search filters find only the architectures Télos supports; how much memory LoRA on Qwen 3 0.6B needs on MLX; whether `telos download` reports progress the app can show. The flow can be checked end to end on a tiny model from the Hub; a real-size download is not needed.
 - Phase 11: which Hub endpoints give column names and sample rows for a dataset without downloading it (Phase 7 found the dataset viewer API does).
-- Phase 12: what a "time state model" should mean here (a time-series model, or a state-space language model such as Mamba, which the language-model tests already cover); which graders `telos eval` has today; how to keep "judged by another model" honest (the same judge and prompt for every model, shown with the result).
+- Phase 12: "time state model" means a time-series model (settled 2026-12-24); which graders `telos eval` has today; how to keep "judged by another model" honest (the same judge and prompt for every model, shown with the result).
 
 ## Out of scope
 
