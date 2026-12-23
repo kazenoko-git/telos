@@ -31,6 +31,7 @@ GROUPS = [
     ("Model shape", r"^(params|d-model|n-layers|vocab-size|seq-len|packed-projections|self-cond|context-length|max-length)"),
     ("Learning rate and schedule", r"^(max-lr|min-lr|learning-rate|warmup-steps|weight-decay|seed|tokens|sched-step|(default-|lr-)?cadence)$"),
     ("Objective schedule", r"^(phase|legacy-phases|alpha-|beta-m|gamma-|hold-frac|decay-power|acc-gate|causal-ratio|mask-prob|routing-cache-steps|adaptive-rebalance|eval-policy|objective|response-only-sft)"),
+    ("Speed", r"^autotune-external$"),
     ("Batches and memory", r"^(batch-size|grad-accum|effective-batch|autotune|gradient-checkpointing|memory-budget-mib|max-batch-chars|chunk-chars|max-active-requests)"),
     ("Speed", r"^(fused-|compile|experimental-|async-|force-|metal-batching|cache$|prefix-cache-entries|padding|precision|warmup$|dtype)"),
     ("Hardware", r"^(hardware|devices?|mlx-log-every)$"),
@@ -42,7 +43,7 @@ GROUPS = [
 WORDS = {"lr": "learning rate", "lora": "LoRA", "mlx": "MLX", "kv": "KV", "qkv": "QKV", "rope": "RoPE", "swiglu": "SwiGLU",
          "mib": "(MiB)", "gb": "(GB)", "sft": "SFT", "dpo": "DPO", "grpo": "GRPO", "moe": "MoE", "id": "ID", "d": "width",
          "n": "number of", "cov": "coverage", "frac": "fraction", "prob": "probability", "max": "max", "min": "min", "acc": "accuracy",
-         "cond": "conditioning", "seq": "sequence", "len": "length"}
+         "cond": "conditioning", "grad": "gradient", "accum": "accumulation", "cfg": "settings", "ckpt": "checkpoint", "seq": "sequence", "len": "length"}
 
 
 def label_of(key):
