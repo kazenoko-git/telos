@@ -499,3 +499,7 @@
 .stack-piece label.is-linked { gap: 4px; }
 .size-pill { font: 11px var(--mono); padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
 .stack-piece label.is-linked input { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Palette: blocks that cannot take what the chosen block gives. */
+.operator.wont-fit { opacity: .45; }
+.operator.wont-fit:hover { opacity: .8; }

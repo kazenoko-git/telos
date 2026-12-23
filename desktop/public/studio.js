@@ -504,10 +504,12 @@ function renderGraph(fit = false) {
 }
 
 function select(id) {
+  const moved = selected !== id;
   selected = id;
   updateInspectorToggleLabel();
   renderGraph();
   renderInspector();
+  if (moved) renderLibrary();
 }
 
 function field(label, value, onChange, choices, typeBadge) {
@@ -805,6 +807,7 @@ async function runLiveCheck() {
   $("graph-view").classList.toggle("shapes-stale", Boolean(liveError));
   changedMetaOnly();
   renderGraph();
+  renderLibrary(); // what fits next depends on the shapes just measured
 }
 
 function changedMetaOnly() {
@@ -981,6 +984,7 @@ function inlineControls(item, node, isSub) {
 }
 
 function createNode(op, extra = {}) {
+  rememberBlock(op);
   const current = activeGraph();
   const id = nextId(extra.idPrefix || op, [...Object.keys(current.inputs), ...current.nodes.map(node => node.id)]);
   const sourceRef = extra.socket ? blockSlot(current, extra.socket, extra.index).value : "";
@@ -1164,6 +1168,14 @@ function renderLibrary() {
       nodes.push(item);
     }
   }
+  // Blocks that can take what the chosen block gives come first; the rest are dimmed with the reason.
+  const here = paletteSource();
+  const fits = key => !here || !misfit(key, here);
+  const suggested = query || $("block-category").value ? [] : suggestedBlocks(here);
+  if (suggested.length) {
+    nodes.push(element("div", "Fits here", "op-category"));
+    for (const key of suggested) nodes.push(paletteItem(key, catalog[key], here));
+  }
   const byCat = new Map();
   for (const [key, spec] of Object.entries(catalog)) {
     const cat = spec.category || "layers";
@@ -1176,15 +1188,8 @@ function renderLibrary() {
     const group = byCat.get(cat);
     if (!group?.length) continue;
     nodes.push(element("div", categoryLabels[cat] || cat, "op-category"));
-    for (const [key, spec] of group) {
-      const item = button("", () => createNode(key), "operator");
-      item.title = blockHelp[key] || spec.label;
-      draggableBlock(item, key);
-      const symbol = element("span", "", "op-symbol");
-      symbol.append(opIcon(key));
-      item.append(symbol, element("strong", spec.label));
-      nodes.push(item);
-    }
+    group.sort(([a], [b]) => fits(b) - fits(a));
+    for (const [key, spec] of group) nodes.push(paletteItem(key, spec, here));
   }
   if (!nodes.length) {
     const empty = element("div", "", "library-empty");
@@ -1197,6 +1202,51 @@ function renderLibrary() {
     return;
   }
   $("operators").replaceChildren(...nodes);
+}
+
+function paletteItem(key, spec, here) {
+  const item = button("", () => createNode(key), "operator");
+  const refusal = here && misfit(key, here);
+  item.title = refusal || blockHelp[key] || spec.label;
+  item.classList.toggle("wont-fit", Boolean(refusal));
+  draggableBlock(item, key);
+  const symbol = element("span", "", "op-symbol");
+  symbol.append(opIcon(key));
+  item.append(symbol, element("strong", spec.label));
+  return item;
+}
+
+// Where a new block would go: after the chosen block, or after the last one.
+function paletteSource() {
+  const current = activeGraph();
+  if (!current || activeSubgraph) return null;
+  if (selected && (Object.hasOwn(current.inputs, selected) || current.nodes.some(node => node.id === selected))) return selected;
+  return current.nodes.at(-1)?.id || Object.keys(current.inputs)[0] || null;
+}
+
+const RECENT_BLOCKS = "telos.recent-blocks.v1";
+function recentBlocks() {
+  try { return JSON.parse(localStorage.getItem(RECENT_BLOCKS)) || []; } catch { return []; }
+}
+function rememberBlock(op) {
+  localStorage.setItem(RECENT_BLOCKS, JSON.stringify([op, ...recentBlocks().filter(key => key !== op)].slice(0, 12)));
+}
+
+// Up to six blocks for "Fits here": made for this kind of data, used in this model, or used lately.
+function suggestedBlocks(here) {
+  const kind = here && kindOf(here);
+  if (!kind) return [];
+  const inModel = new Set(activeGraph().nodes.map(node => node.op));
+  const recent = recentBlocks();
+  const scored = Object.entries(catalog).map(([key, spec]) => {
+    if (misfit(key, here) || ["control", "extensions", "loss"].includes(spec.category)) return [key, 0];
+    const madeFor = (spec.accepts || []).includes(kind);
+    if (!madeFor && kind === "tokens") return [key, 0];
+    // What this model already uses says most about what it needs next.
+    const score = (inModel.has(key) ? 3 : 0) + (madeFor ? 2 : 0) + (recent.includes(key) ? 1.5 - recent.indexOf(key) / 12 : 0);
+    return [key, madeFor || inModel.has(key) || recent.includes(key) ? score : 0];
+  });
+  return scored.filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([key]) => key);
 }
 
 function readGraph(value) {
