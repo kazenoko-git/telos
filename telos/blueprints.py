@@ -981,7 +981,11 @@ class Architecture(nn.Module):
                         until=op == "until",
                     )
                 else:
-                    module = operator.factory(**options)
+                    try:
+                        module = operator.factory(**options)
+                    except (AssertionError, ValueError, TypeError) as error:
+                        # Name the block, so the app can show the problem on it.
+                        raise ValueError(f"{id}: {error}") from error
                 _apply_node_modifiers(module, row)
                 if weight_group:
                     self._shared_modules[weight_group] = module

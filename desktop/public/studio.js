@@ -781,6 +781,15 @@ function explainLiveError(error) {
     const [left, right] = catalog[node.op]?.ports || ["first input", "second input"];
     error.message = `${left} gives ${pair[1]} numbers and ${right} gives ${pair[2]}; they must be the same size.`;
   }
+  if (node && /divisible by num_heads/.test(error.message)) {
+    // Each head gets an equal share of the numbers, so the count must divide evenly.
+    const width = node.params.embed_dim;
+    const asked = node.params.num_heads;
+    const fits = Array.from({ length: width }, (_, i) => i + 1).filter(heads => width % heads === 0);
+    const nearest = fits.reduce((best, heads) => Math.abs(heads - asked) < Math.abs(best - asked) ? heads : best, 1);
+    error.message = `${width} numbers cannot be shared equally between ${asked} heads.`;
+    error.fix = { label: `Use ${nearest} heads`, apply: () => { node.params.num_heads = nearest; } };
+  }
 }
 
 function compactCount(value) {
