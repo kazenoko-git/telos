@@ -1,8 +1,8 @@
 // Provider clients own authentication. Desktop never asks for CLI secrets.
 const computeSources = {
+  "Hugging Face": "Bucket (owner/name)",
   "Modal": "Modal volume",
   "Lightning AI": "Data connection",
-  "Hugging Face": "Bucket (owner/name)",
 };
 const researchAccounts = { ChatGPT: "Codex CLI", Claude: "Claude CLI", Gemini: "Gemini CLI" };
 const connectionStates = new Map();
@@ -28,43 +28,52 @@ function chooseCompute(state, provider) {
   showTool(activeTool);
 }
 
-function renderConnections(accounts) {
-  const panel = $("connections");
-  panel.hidden = !accounts;
-  if (!accounts) return;
-  const groups = [];
-  for (const [heading, providers] of [["Training compute",computeSources], ["Research assistants",researchAccounts]]) {
-    const group = element("section", "", "provider-group");
-    group.append(element("h2", heading));
-    for (const name of Object.keys(providers)) {
-      const row = element("div", "", "connection-row");
-      const label = element("div");
-      const status = element("small", connectionStates.get(name) || "Not checked");
-      status.setAttribute("role","status");
-      label.append(element("strong", name),status);
-      const action = (title, key) => {
-        const item = button(title, async () => {
-          item.disabled = true;
-          status.textContent = key === "check" ? "Checking…" : "Opening…";
-          try {
-            const result = await providerAction(name,key);
-            status.textContent = result.status;
-            if (key === "check") connectionStates.set(name, result.status);
-          } catch (e) { status.textContent = String(e); }
-          finally { item.disabled = false; }
-        });
-        item.title = key === "check" ? "Check CLI account status" : "Open " + name + " in Terminal";
-        return item;
-      };
-      row.append(label,action("Check","check"),action("Sign in","login"));
+// What each service is for, in a few words.
+const providerUses = {
+  "Hugging Face": "Download models and datasets, or train on its GPUs",
+  "Modal": "Train on cloud GPUs", "Lightning AI": "Train on cloud GPUs",
+  ChatGPT: "Research assistant, through Codex", Claude: "Research assistant", Gemini: "Research assistant",
+};
+// Each check runs once per visit and again on Refresh, or when you come back from signing in.
+const signingIn = new Set();
+
+function checkProvider(name, paint) {
+  connectionStates.set(name, { state: "checking", status: "Checking…" });
+  paint();
+  providerAction(name, "check")
+    .then(result => connectionStates.set(name, { state: result.state || "unknown", status: result.status }))
+    .catch(error => connectionStates.set(name, { state: "unknown", status: String(error.message || error) }))
+    .finally(paint);
+}
+
+function connectionRow(name, providers) {
+  const row = element("div", "", "connection-row");
+  const paint = () => {
+    const { state, status } = connectionStates.get(name) || { state: "checking", status: "Checking…" };
+    row.dataset.state = state;
+    const label = element("div", "", "connection-label");
+    const line = element("small", "", "connection-status");
+    line.setAttribute("role", "status");
+    line.append(element("span", "", "status-dot"), status);
+    label.append(element("strong", name), element("span", providerUses[name], "connection-use"), line);
+    const actions = element("div", "", "connection-actions");
+    if (state === "signed-out" || (state === "unknown" && name !== "Gemini")) {
+      actions.append(button("Sign in", async () => {
+        signingIn.add(name);
+        try { await providerAction(name, "login"); }
+        catch (error) { connectionStates.set(name, { state: "unknown", status: String(error.message || error) }); paint(); }
+      }, "accent"));
+    }
+    if (state === "connected" || name === "Gemini") {
       if (providers === computeSources) {
-        row.append(action("Jobs","jobs"),withIcon(button("Train", () => {
-          openBrowserTab("Training");
-          showTool("pretrain");
-          chooseCompute(currentTaskState(),name);
-        }), "external", true));
+        actions.append(button("Jobs", () => providerAction(name, "jobs").catch(() => {})),
+          withIcon(button("Train", () => {
+            openBrowserTab("Training");
+            showTool("pretrain");
+            chooseCompute(currentTaskState(), name);
+          }), "external", true));
       } else {
-        row.append(withIcon(button("Use", () => {
+        actions.append(withIcon(button("Use", () => {
           if (!researchIsOpen()) toggleResearch();
           document.querySelector("#research-view .research-nav button").click();
           const select = document.querySelector('#research-chat select[aria-label="Research provider"]');
@@ -73,12 +82,39 @@ function renderConnections(accounts) {
           document.querySelector("#research-chat .assistant-bar input:not([hidden])")?.focus();
         }), "external", true));
       }
+    }
+    row.replaceChildren(label, actions);
+  };
+  if (!connectionStates.has(name)) checkProvider(name, paint);
+  else paint();
+  row.recheck = () => checkProvider(name, paint);
+  return row;
+}
+
+function renderConnections(accounts) {
+  const panel = $("connections");
+  panel.hidden = !accounts;
+  if (!accounts) return;
+  const groups = [];
+  for (const [heading, providers] of [["Models and training", computeSources], ["Research assistants", researchAccounts]]) {
+    const group = element("section", "", "provider-group");
+    group.append(element("h2", heading));
+    for (const name of Object.keys(providers)) {
+      const row = connectionRow(name, providers);
+      row.dataset.provider = name;
       group.append(row);
     }
     groups.push(group);
   }
-  panel.replaceChildren(...groups,element("p","Sign in through the provider’s CLI in Terminal, then check the account here. Gemini verifies sign-in inside its CLI. ChatGPT uses Codex. Provider charges are separate.","provider-note"));
+  panel.replaceChildren(...groups, element("p", "Signing in opens the service’s own command in Terminal, so Télos never sees your passwords. Each service bills you itself.", "provider-note"));
 }
+
+// Coming back from Terminal after signing in checks those services again.
+window.addEventListener("focus", () => {
+  if (!signingIn.size || $("connections").hidden) return;
+  for (const name of signingIn) $("connections").querySelector(`[data-provider="${name}"]`)?.recheck();
+  signingIn.clear();
+});
 
 function renderCompute(name,state) {
   const panel = $("compute");
