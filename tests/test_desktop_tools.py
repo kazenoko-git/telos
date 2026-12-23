@@ -1,6 +1,6 @@
 import pytest
 
-from telos.desktop_tools import COMMANDS, tool_args
+from telos.desktop_tools import COMMANDS, TOOLS, tool_args
 from telos.tui import COMMANDS as TUI_COMMANDS
 
 
@@ -47,5 +47,26 @@ def test_prepare_preserves_existing_tokens(tmp_path, monkeypatch):
     (tmp_path / "data").mkdir()
     (tmp_path / "data/dataset.bin").write_bytes(b"original")
     with pytest.raises(ValueError, match="already exists"):
-        tool_args("dataprep", {"corpus": "new.txt"})
+        tool_args("dataprep", {"corpus": "new.txt", "output": "data/dataset.bin"})
     assert "--output=data/new.bin" in tool_args("dataprep", {"corpus": "new.txt", "output": "data/new.bin"})
+
+
+def test_blank_outputs_get_fresh_names_that_never_replace_a_run(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    chosen = {}
+    assert "--output=data/tiny-shakespeare.bin" in tool_args("dataprep", {"corpus": "datasets/tiny-shakespeare/input.txt"}, chosen)
+    assert chosen == {"output": "data/tiny-shakespeare.bin"}
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/tiny-shakespeare.bin").write_bytes(b"old")
+    assert "--output=data/tiny-shakespeare-2.bin" in tool_args("dataprep", {"corpus": "datasets/tiny-shakespeare/input.txt"})
+    assert "--output=data/fineweb.bin" in tool_args("dataprep", {"dataset": "HuggingFaceFW/fineweb"})
+    (tmp_path / "checkpoints/ar-12m").mkdir(parents=True)
+    assert "--checkpoint-dir=checkpoints/ar-12m-2" in tool_args("pretrain", {"data": "t.bin"})
+    assert "--checkpoint-dir=checkpoints/practice-25m" in tool_args("pretrain", {"source": "synthetic", "params": "25M"})
+    assert not any(a.startswith("--checkpoint-dir") for a in tool_args("pretrain", {"config": "run.yaml"}))
+    assert "--checkpoint-dir=mine" in tool_args("pretrain", {"data": "t.bin", "checkpoint-dir": "mine"})
+    assert "--output=adapters/sft-ar-12m" in tool_args("posttrain", {"checkpoint": "checkpoints/ar-12m", "data": "x.jsonl"})
+    assert "--output=results/gsm8k-ar-12m.json" in tool_args("eval", {"model": "checkpoints/ar-12m/", "suite": "gsm8k"})
+    replay = tool_args("document_replay", {})
+    assert "--output=results/document-results.json" in replay and "--html-report=results/document-report.html" in replay
+

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 
 
@@ -33,7 +34,7 @@ TOOLS = {
         "label": "Prepare data", "view": "Datasets", "description": "Turn text into tokens a model can learn from.",
         "fields": [field("corpus", "Text to learn from", kind="path"), field("dataset", "Hugging Face dataset"),
                    field("text-key", "Text column", "content"), field("tokenizer", "Tokenizer", kind="path"),
-                   field("output", "Save tokens as", "data/dataset.bin", required=True)],
+                   field("output", "Save tokens as")],
         "argv": ["dataprep"],
     },
     "pretrain": {
@@ -54,7 +55,7 @@ TOOLS = {
     "posttrain": {
         "label": "Fine-tune", "view": "Training", "description": "Teach a saved model new behaviour from examples, preferences or rewards.",
         "fields": [CHECKPOINT, field("data", "Examples (JSONL)", kind="path", required=True),
-                   field("output", "Save changes to", "adapter"),
+                   field("output", "Save changes to"),
                    field("method", "Method", "sft", choices=("sft", "dpo", "grpo", "distill")),
                    field("finetune", "Weights to train", "lora", choices=("full", "lora", "qlora")),
                    field("max-steps", "Step limit", "25", kind="number"), ENGINE],
@@ -65,13 +66,12 @@ TOOLS = {
         "fields": [field("model", "Model", required=True),
                    field("backend", "Runtime", "auto", choices=("auto", "telos_native", "openai_api", "huggingface", "mlx_lm")),
                    field("suite", "Test suite", "document512", choices=("document512", "humaneval", "mbpp", "gsm8k", "arc", "mmlu")),
-                   field("max-tasks", "Questions to try", "8", kind="number"), field("output", "Save scores as", "evaluation.json")],
+                   field("max-tasks", "Questions to try", "8", kind="number"), field("output", "Save scores as")],
         "argv": ["eval"],
     },
     "document_replay": {
         "label": "Replay document scores", "view": "Evaluation", "description": "Grade the bundled document results again, offline.",
-        "fields": [field("output", "Save scores as", "document-results.json"),
-                   field("html-report", "HTML report", "document-report.html")],
+        "fields": [field("output", "Save scores as"), field("html-report", "HTML report")],
         "argv": ["eval", "documents", "replay", "--reference"],
     },
     "bench": {
@@ -89,13 +89,67 @@ TOOLS = {
 COMMANDS = tuple(dict.fromkeys(tool["argv"][0] for tool in TOOLS.values()))
 
 
-def tool_args(name, values):
+# Words that say nothing about a file, so its folder names it instead.
+_GENERIC = {"input", "train", "data", "corpus", "text", "dataset", "all", "model", "checkpoint_final"}
+
+
+def _slug(text):
+    slug = re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")
+    return slug[:40].strip("-") or "run"
+
+
+def _name_of(path):
+    path = os.path.normpath(str(path).rstrip("/\\"))
+    stem = os.path.splitext(os.path.basename(path))[0]
+    parent = os.path.basename(os.path.dirname(path))
+    return _slug(parent if stem.lower() in _GENERIC and parent else stem)
+
+
+def fresh(path):
+    """The path itself if nothing is there yet, otherwise the first free name-2, name-3…"""
+    root, ext = os.path.splitext(path)
+    if not ext or os.path.isdir(path):
+        root, ext = path, ""
+    candidate, number = path, 2
+    while os.path.lexists(candidate):
+        candidate, number = f"{root}-{number}{ext}", number + 1
+    return candidate
+
+
+def _automatic_outputs(name, values):
+    """Where each run saves when the form leaves it blank: a new name every time, never an old file."""
+    get = lambda key: str(values.get(key) or "").strip()
+    if name == "dataprep" and not get("output"):
+        source = get("corpus") or get("dataset").split("/")[-1]
+        return {"output": fresh(f"data/{_name_of(source) if get('corpus') else _slug(source)}.bin")}
+    if name == "pretrain" and not get("checkpoint-dir") and values.get("source", "yaml" if get("config") else "tokens") != "yaml":
+        kind = "practice" if values.get("source") == "synthetic" else values.get("paradigm") or "ar"
+        return {"checkpoint-dir": fresh(f"checkpoints/{kind}-{_slug(values.get('params') or '12M')}")}
+    if name == "posttrain" and not get("output"):
+        return {"output": fresh(f"adapters/{values.get('method') or 'sft'}-{_name_of(get('checkpoint'))}")}
+    if name == "eval" and not get("output"):
+        return {"output": fresh(f"results/{values.get('suite') or 'document512'}-{_name_of(get('model'))}.json")}
+    if name == "document_replay" and not get("output"):
+        scores = fresh("results/document-results.json")
+        return {"output": scores, "html-report": scores[:-len(".json")].replace("-results", "-report") + ".html"}
+    return {}
+
+
+SAVED_AS = {"output": "Saving to", "checkpoint-dir": "Saving model to", "html-report": "Saving report to"}
+
+
+def tool_args(name, values, chosen=None):
+    """The engine command for a form. Blank outputs get fresh names, reported through `chosen`."""
     if name not in TOOLS or not isinstance(values, dict):
         raise ValueError("Unknown desktop tool")
     tool = TOOLS[name]
     fields = {item["key"]: item for item in tool["fields"]}
     if values.keys() - fields.keys():
         raise ValueError("Unknown form field")
+    automatic = _automatic_outputs(name, values)
+    values = {**values, **automatic}
+    if chosen is not None:
+        chosen.update(automatic)
     args = tool["argv"].copy()
     if name == "pretrain":
         source = values.get("source", "yaml" if values.get("config") else "tokens")
@@ -131,10 +185,8 @@ def tool_args(name, values):
             args.append(f"--{key}={value}")
     if name == "dataprep" and bool(values.get("corpus")) == bool(values.get("dataset")):
         raise ValueError("Choose one local corpus or Hugging Face dataset")
-    if name == "dataprep":
-        output = values.get("output", fields["output"]["default"])
-        if os.path.lexists(output):
-            raise ValueError("This token file already exists. Choose a new output name to keep both datasets.")
+    if name == "dataprep" and "output" not in automatic and os.path.lexists(values["output"]):
+        raise ValueError("This token file already exists. Choose a new output name to keep both datasets.")
     return args
 
 
@@ -150,9 +202,13 @@ def main():
             result = run({**values, "action": "train"}, managed=True)
             print("Checkpoint:", result["checkpoint"])
             return
-        argv = tool_args(args.tool, json.loads(args.values))
+        chosen = {}
+        argv = tool_args(args.tool, json.loads(args.values), chosen)
     except ValueError as error:
         parser.exit(1, f"{error}\n")
+    # The app reads these lines to find what the run made.
+    for key, path in chosen.items():
+        print(f"{SAVED_AS[key]} {os.path.abspath(path)}", flush=True)
     os.execv(sys.executable, [sys.executable, "-m", "telos", *argv])
 
 
