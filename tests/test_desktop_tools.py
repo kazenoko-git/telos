@@ -66,7 +66,7 @@ def test_blank_outputs_get_fresh_names_that_never_replace_a_run(tmp_path, monkey
     assert not any(a.startswith("--checkpoint-dir") for a in tool_args("pretrain", {"config": "run.yaml"}))
     assert "--checkpoint-dir=mine" in tool_args("pretrain", {"data": "t.bin", "checkpoint-dir": "mine"})
     assert "--output=adapters/sft-ar-12m" in tool_args("posttrain", {"checkpoint": "checkpoints/ar-12m", "data": "x.jsonl"})
-    assert "--output=results/gsm8k-ar-12m.json" in tool_args("eval", {"model": "checkpoints/ar-12m/", "suite": "gsm8k"})
+    assert "--output=results/compare-ar-12m.json" in tool_args("eval", {"contenders": '[{"kind": "local", "path": "checkpoints/ar-12m/"}]'})
     replay = tool_args("document_replay", {})
     assert "--output=results/document-results.json" in replay and "--html-report=results/document-report.html" in replay
 

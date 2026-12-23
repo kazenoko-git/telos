@@ -65,11 +65,10 @@ TOOLS = {
         "argv": ["posttrain"],
     },
     "eval": {
-        "label": "Evaluate a model", "view": "Evaluation", "description": "Score a model on a test suite and keep the results.",
-        "fields": [field("model", "Model", required=True),
-                   field("backend", "Runtime", "auto", choices=("auto", "telos_native", "openai_api", "huggingface", "mlx_lm")),
-                   field("suite", "Test suite", "document512", choices=("document512", "humaneval", "mbpp", "gsm8k", "arc", "mmlu")),
-                   field("max-tasks", "Questions to try", "8", kind="number"), field("output", "Save scores as")],
+        "label": "Compare models", "view": "Evaluation", "description": "Ask several models the same questions and see who answers best.",
+        # contenders is a JSON list of models (see telos.desktop_eval); suites is a comma-separated list.
+        "fields": [field("contenders", "Models", required=True), field("suites", "Tests", "gsm8k,arc", required=True),
+                   field("max-tasks", "Questions per test", "8", kind="number"), field("output", "Save scores as")],
         "argv": ["eval"],
     },
     "document_replay": {
@@ -131,7 +130,12 @@ def _automatic_outputs(name, values):
     if name == "posttrain" and not get("output"):
         return {"output": fresh(f"adapters/{values.get('method') or 'sft'}-{_name_of(get('checkpoint'))}")}
     if name == "eval" and not get("output"):
-        return {"output": fresh(f"results/{values.get('suite') or 'document512'}-{_name_of(get('model'))}.json")}
+        try:
+            first = json.loads(values.get("contenders") or "[]")[0]
+            who = _slug(str(first.get("path") or first.get("id") or first.get("model") or "model").rstrip("/\\").split("/")[-1])
+        except (ValueError, IndexError, AttributeError, TypeError):
+            who = "models"
+        return {"output": fresh(f"results/compare-{who}.json")}
     if name == "document_replay" and not get("output"):
         scores = fresh("results/document-results.json")
         return {"output": scores, "html-report": scores[:-len(".json")].replace("-results", "-report") + ".html"}
@@ -223,6 +227,9 @@ def main():
     # The app reads these lines to find what the run made.
     for key, path in chosen.items():
         print(f"{SAVED_AS[key]} {os.path.abspath(path)}", flush=True)
+    if args.tool == "eval":
+        # Several models on several tests, answered side by side in one results file.
+        os.execv(sys.executable, [sys.executable, "-m", "telos.desktop_eval", "run", *argv[1:]])
     if argv[0] == "posttrain":
         # The same training, with the prompts answered before and after it for comparison.
         os.execv(sys.executable, [sys.executable, "-m", "telos.desktop_finetune", "run", *argv[1:]])
