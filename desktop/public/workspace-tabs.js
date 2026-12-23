@@ -139,9 +139,20 @@ function renderBrowserTabs() {
   $("workspace-tabs").querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+const BUSY = new Set(["Starting", "Running", "Stopping"]);
+
+// Links inside the app go to a tab that already shows that workspace, unless its job is still
+// running; picking from a new tab fills that tab. Only + opens another tab.
 function openBrowserTab(view, defaults) {
+  const current = browserTabs.find(tab => tab.id === currentTab);
   const previous = view === LAUNCHER ? undefined
-    : browserTabs.find(tab => tab.id === currentTab && tab.view === LAUNCHER);
+    : current?.view === LAUNCHER ? current
+    : browserTabs.findLast(tab => tab.view === view && !BUSY.has(tab.runStatus));
+  if (previous?.view === view && previous.view !== LAUNCHER) {
+    if (defaults) Object.assign(taskState(previous, "serve").fields, defaults);
+    selectBrowserTab(previous.id, true, true);
+    return;
+  }
   const tab = previous || { id: tabId(), view };
   if (previous) {
     delete tab.search;

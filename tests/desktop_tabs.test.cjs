@@ -30,3 +30,30 @@ test("launcher filters and tool scroll positions stay with their tabs", () => {
   select(0);
   assert.equal(nodes["task-view"].scrollTop, 380);
 });
+
+test("links reuse a workspace's tab unless its job is still running", () => {
+  const nodes = {};
+  const context = {
+    activeView: undefined, Event,
+    $: id => nodes[id] ??= { querySelector(){}, setAttribute(){}, removeAttribute(){}, focus(){}, dispatchEvent(){}, scrollTop: 0 },
+    crypto, closeOpenPicker(){}, refreshResearch(){}, taskState(tab){ return tab.state ??= { fields: {} }; },
+    hideWorkspace(){ context.activeView = undefined; },
+    showWorkspace(view){ context.activeView = view; }
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve("../desktop/public/workspace-tabs.js"), "utf8") + `
+    renderBrowserTabs = () => {};
+    browserTabs = [{id:0,view:"Library"},{id:1,view:"Generate"}];
+  `, context);
+  const tabs = () => JSON.parse(vm.runInNewContext("JSON.stringify(browserTabs.map(tab => tab.view))", context));
+  context.selectBrowserTab(0);
+  context.openBrowserTab("Generate");
+  assert.deepEqual(tabs(), ["Library", "Generate"]);
+  assert.equal(vm.runInNewContext("currentTab", context), 1);
+  vm.runInNewContext("browserTabs[1].runStatus = 'Running'", context);
+  context.selectBrowserTab(0);
+  context.openBrowserTab("Generate");
+  assert.deepEqual(tabs(), ["Library", "Generate", "Generate"]);
+  context.openBrowserTab("New tab");
+  context.openBrowserTab("Library");
+  assert.deepEqual(tabs(), ["Library", "Generate", "Generate", "Library"]);
+});
