@@ -230,6 +230,8 @@ One model picker, the same in Training, Playground and Evaluation: **In your Lib
 
 Teach it with offers **In your Library**, **From Hugging Face** and **Write examples**. A Hugging Face dataset is matched to what the chosen method needs (a prompt and an answer; a better and a worse answer; a prompt and a checkable answer; chat messages): Télos picks the columns it can, shows the match as readable example cards, and lets you change a column or how many rows to use. The result is saved as a JSONL file in the workspace, so the run can be repeated. The same for the language-model and Blueprint datasets that still only read local files.
 
+**Fine-tuning part done (2026-12-24).** "Teach it with" has **From Hugging Face** beside **Write examples**. `telos/desktop_hub_examples.py` matches a dataset to the chosen method from the rows it actually holds: separate columns (Alpaca's instruction and input are joined), chat lists in either `role/content` or `from/value` form, preference pairs as conversations or as transcripts whose shared opening becomes the prompt, and GSM8K-style answers cut to the final number. The match shows as example cards with a column menu for each part, follows the method when it changes, and saves up to 5,000 rows to `data/<name>-<method>.jsonl`. Checked in the app with GSM8K (copy the answers, then reward the right answer: 1,000 examples saved and chosen) and UltraFeedback (better and worse answer). Training on that GSM8K file found that GRPO also padded to the model's whole context; it now sizes by the longest prompt and its answer. Still to do: the Blueprint datasets, which read only local files.
+
 ### Phase 12 — Evaluation for every kind of model
 
 **Language models**
