@@ -62,6 +62,23 @@ Done when: a finished run can be reopened after switching tabs and restarting th
 
 Done when: going from a finished training run to generating and evaluating with its checkpoint takes no typed path.
 
+**Status: done 2026-12-23.** Checked in the app: Library → Prepare tokens on `train.txt` → Train with these tokens → a 200-step next-token run → Generate and Evaluate from the Recent row, with no typed path. The Library scans the workspace and links each item to the run that made it. Practice checkpoints (random tokens, no tokenizer) and diffusion checkpoints are labelled, and Generate and Serve are not offered for them. Training's old "Choose from workspace…" list was removed, replaced by the Recent row. Two engine bugs were fixed along the way: evaluating a local checkpoint passed a Hugging Face `revision` it could not accept, and pretraining's checkpoint line was not recognized.
+
+### Phase 3b — Evaluation as a lab bench
+
+Evaluation is still one model, one suite and a case limit over `telos eval`, and a finished run shows "Finished" with no score. A lab comparing models (Artificial Analysis, or anyone choosing between checkpoints) needs a matrix, controlled settings and readable results. The engine already does more than the form shows: `--models` takes several models and writes one combined report, it reaches OpenAI-compatible and Gemini endpoints, and it has temperature, output length, thinking, prompt template, case IDs, resume and an HTML report.
+
+1. **Contenders, not a model field.** Add several models to one evaluation: local checkpoints from the Library, saved endpoints from Endpoints and Accounts, and Hugging Face IDs. Each shows where it runs (this Mac, an API) and whether it is ready.
+2. **A suite set, not a suite.** Choose several suites (and document tracks) in one go. Desktop queues one engine call per suite when the engine takes only one.
+3. **Shared, visible settings.** Temperature, output length, thinking, prompt template, case limit or fixed case IDs, repeats, all applied to every contender and saved with the run, so a comparison is fair and can be repeated.
+4. **A leaderboard result.** Models × suites score table with case counts, then per-case drill-down showing each model's answer side by side with the reference and the grade. Where the backend reports them, add latency, tokens and cost per model.
+5. **History and export.** Compare against earlier evaluations from Runs, rerun the same setup with one click, and export JSON, CSV and the engine's HTML report.
+6. **Past results as the empty state.** Before a run, Evaluation shows the latest leaderboard rather than a blank panel.
+
+To check first: whether one engine call can take several suites, what per-case and timing data the report holds (`tracks`, `fingerprint`, `manifest`), and how endpoint keys from Accounts reach `--api-key`.
+
+Done when: three contenders (a local checkpoint, a hosted endpoint, a Hugging Face model) are scored on two suites in one setup, the result is a readable table with per-case answers, and the same setup can be rerun later from Runs.
+
 ### Phase 4 — Blueprints, the editor nobody else has
 
 1. **Graph keeps its space.** At 1200 px with Research open the canvas gets at least half the window. Title and subtitle never truncate at the default size; secondary actions move to the overflow menu; the zoom toolbar never covers nodes.
