@@ -138,6 +138,18 @@ async fn hub(request: Value) -> Result<Value, String> {
     .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+async fn examples(action: String, request: Value) -> Result<Value, String> {
+    if !["check", "save"].contains(&action.as_str()) {
+        return Err("Unknown examples action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_finetune", &action], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 // A dataset's page on Hugging Face, where its terms are accepted. Nothing else opens.
 fn hub_page(url: &str) -> bool {
     url.strip_prefix("https://huggingface.co/datasets/").is_some_and(|rest| {
@@ -302,6 +314,7 @@ fn main() {
             tools::pick_tool_path,
             runs::save_run,
             hub,
+            examples,
             open_hub_page,
             library::list_library,
             library::path_kinds,
