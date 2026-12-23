@@ -1,0 +1,85 @@
+# Where Télos fits on an M5 Pro
+
+**Competitive analysis · 11 November 2026**
+
+## Short answer
+
+**Product framing correction:** Télos is a language-model training system for training processes across recipes/objectives; post-training such as SFT, preference tuning, and RL is outside the core scope. It also has a first-party model benchmark/evaluation suite for testing trained and external models across task suites. Budget-based sizing is a useful control, not the product category. The current checkout describes AR as the active research mainline and COROSred as archived, so comparisons should distinguish the broader product intent from what is active today.
+
+The previous comparison set—Unsloth, Axolotl and MLX-LM—was skewed toward adaptation and inference. Those are adjacent tools, but they are not the best primary competitors for Télos's stated core job. The closer peers are **LitGPT**, **nanochat**, and **MLX pretraining tooling**; **TorchTitan** and **Megatron-LM** overlap on large-scale base-model pretraining, but target different hardware scale and operators.
+
+## The actual competitor set
+
+| Category | Projects | Why they are relevant | Competitive distance |
+|---|---|---|---|
+| **Closest general-purpose LLM training toolkits** | [LitGPT](https://github.com/Lightning-AI/litgpt) | First-class pretraining from random initialization, custom data, evaluation, and a large set of supported model architectures; also spans continued pretraining, fine-tuning and deployment. | **Closest direct competitor.** Similar end-to-end training surface, though its implementation is PyTorch/Lightning and its recipe/model support differs. |
+| **End-to-end small chat-model training** | [nanochat](https://github.com/karpathy/nanochat) | Trains tokenizer, base model, chat stages, and evaluation in one compact, hackable pipeline; designed around running a complete experiment on a bounded GPU budget. | **Direct competitor for approachable, integrated base-model training**, but more opinionated about its GPT-like recipe and GPU environment. |
+| **Apple Silicon from-scratch training** | [MLX Examples](https://github.com/ml-explore/mlx-examples), community [MLX-Pretrain](https://github.com/N8python/mlx-pretrain) | MLX Examples includes transformer language-model training; MLX-Pretrain packages an Apple-Silicon LLM pretraining path. | **Direct M5 Pro substitute for the local training layer**, but examples and narrower projects rather than a broad cross-backend training product. |
+| **Large-scale pretraining infrastructure** | [TorchTitan](https://github.com/pytorch/torchtitan), [Megatron-LM](https://github.com/NVIDIA/Megatron-LM) | Train base models from scratch with advanced parallelism and performance tooling across multi-GPU/multi-node systems. | **Scale-tier competitors.** They overlap in base-model training but focus on distributed accelerators and systems engineering, not a lightweight single-machine workflow. |
+| **Adjacent post-training/inference tools** | Unsloth, Axolotl, MLX-LM | Strong choices for adapting an existing model, running models, or both. MLX-LM's own description centers on generation and fine-tuning, not a standard from-scratch pretraining workflow. | **Not primary competitors** for the clarified core scope; keep them in a “choose this for post-training/inference” guide if useful. |
+
+LitGPT documents pretraining from scratch plus evaluation and deployment in its [README and pretraining tutorial](https://github.com/Lightning-AI/litgpt/blob/main/tutorials/pretrain.md). nanochat's end-to-end scope is described in its [project repository](https://github.com/karpathy/nanochat). Apple's official [MLX Examples](https://github.com/ml-explore/mlx-examples) includes transformer language-model training, while the separate [MLX-LM repository](https://github.com/ml-explore/mlx-lm) describes its package as generation and fine-tuning. TorchTitan describes itself as large-scale pretraining infrastructure ([project](https://github.com/pytorch/torchtitan)); Megatron-LM provides parallel pretraining workflows ([quickstart](https://github.com/NVIDIA/Megatron-LM/blob/main/docs/get-started/quickstart.md)).
+
+This distinction also sharpens Télos's potential positioning: one workflow for the training run itself, with data preparation, model/recipe setup, backend selection, training benchmarks, and model evaluation. Benchmarking is not an inference-only add-on here: it measures whether a training setup is fast/resource-efficient and whether its resulting model learns useful capabilities.
+
+## M5 Pro performance evidence
+
+The local M5 Pro run used a 50M autoregressive model, a real corpus, 16,384 tokens per optimizer update, and four warmup updates excluded from warmed throughput. At sequence length 256, microbatch 8 and accumulation 8 measured **37.1k and 38.2k tokens/s** across two short runs (about **37.6k mean**). The MLX allocation peaked at about **1.72 GiB**. These are training tokens processed per second, not generation tokens per second.
+
+Other measured shapes reached 40.2–40.3k tokens/s at sequence length 128, 34.8k at sequence length 256 with microbatch 4, and 32.6k at sequence length 512. The shorter context changes the training examples and should not be presented as a free speed gain. A microbatch of 16 at sequence length 256 crossed the experiment’s 2.5 GiB MLX allocation guard before a stable rate was established. Full run details and limitations are in [the M5 Pro shape results](mlx_shapes_20261111.json) and [the MLX optimization report](mlx_optimisations_20261111.md).
+
+![Télos M5 Pro training throughput and memory tradeoffs](../figures/telos_m5_pro_training_tradeoffs.svg)
+
+On throughput optimization, the accepted final-gradient-wait change measured **+0.29%** in its matched comparison. Keeping the existing per-microbatch compilation was about **9.3% faster** than bypassing it, but that compiled path was already the normal path. Other experiments were neutral, slower, inconclusive, or changed context/numerics. See the measurements and caveats in [the optimization report](mlx_optimisations_20261111.md). This is a realistic picture of current performance work: the 50M MLX path is already reasonably efficient; there is no measured order-of-magnitude Télos win to market.
+
+## Model benchmarking: where Télos fits among evaluation harnesses
+
+This section compares **model behavior evaluation**: benchmark tasks, execution/scoring frameworks, and result reporting. A harness is the machinery; a benchmark suite is the set of tasks and scoring rules. Some projects provide both, while others integrate another project's harness.
+
+| Harness / platform | Strongest fit | Compared with Télos |
+|---|---|---|
+| **Télos eval + its benchmark suites** | Research questions Télos already targets: contextual code completion, executable code correctness, anti-cheat/span masking, reasoning, linguistics, cybersecurity, and tool-use. It supports custom tasks as well as public task suites such as MBPP, HumanEval, GSM8K, ARC, MATH, and polyglot code suites; its builder generates/fetches suite data separately. It can evaluate Télos checkpoints and external models through its adapters; some result paths report bootstrap confidence intervals. | **Best fit for Télos-specific research and integrated execution of its mixed custom/public suite.** Needing to build/download the benchmark data is a setup/packaging distinction, not a missing evaluation capability. Its differentiator is the curated suite and common runner, not exclusivity to custom tasks. |
+| **LitGPT `evaluate` + EleutherAI LM Evaluation Harness** | Standard public LLM tasks such as MMLU, TruthfulQA, HellaSwag, GSM8K, Winogrande, and ARC; broad task/model API coverage, task integrity checks, caching, and sample logging. | **Better default for standard, externally comparable scores.** LitGPT is the entry point; the underlying harness is the main benchmark framework. Télos can complement it with bespoke tests rather than replace it. |
+| **Hugging Face LightEval** | Large task catalog and flexible backends spanning Transformers, vLLM, SGLang, TGI, inference providers, custom models, and custom tasks/metrics; results can be published to the Hub. | Strong choice for a portable evaluation layer across local and hosted models. Broader and more backend-flexible than Télos's current adapter set; less specifically tailored to Télos's private code and anti-cheat research questions. |
+| **Stanford HELM** | Transparent public leaderboards and curated scenarios, with prompt-level outputs and reproducible runs; multiple HELM tracks cover capabilities, long context, multimodality, and instruction following. | Stronger for **publicly legible, holistic comparisons** and transparent published scorecards. It is a benchmark platform/suite, not simply a drop-in replacement for Télos's research-specific task runner. |
+| **Inspect AI** | Custom, multi-step evaluations involving agents, tools, and environments; supports sandboxed code execution, task logs, and a catalog of ready-to-run evaluations. | Stronger general-purpose agent/environment framework. Télos already has tool-use and functional-code sandbox evaluation; Inspect's difference is its broader composable agent/tool/environment ecosystem, not that Télos cannot run sandbox tasks. |
+| **OpenCompass** | Large configured evaluations across LLMs and multimodal models, including concurrent/distributed execution, judge-based evaluation, repeated-sample stability, and result visualization. | Stronger for running and managing broad model-by-benchmark matrices at scale. Télos's advantage is its smaller, integrated, research-specific workflow. |
+| **BigCode Evaluation Harness** | Code generation evaluated by executing generated programs against tests, with Docker support and multilingual code suites. | A relevant specialist comparator for Télos's functional-code tracks, not a general-purpose model-evaluation platform. |
+
+### Verdict
+
+There is no universal winner. **Télos can already run both its custom research evaluations and downloaded public benchmark suites, including executable sandboxed code tests.** Against LitGPT's default `evaluate` workflow, Télos's advantage is its integrated, domain-tailored suite and runner; LM Evaluation Harness has a larger established task ecosystem and broader adoption for standard score comparisons. LightEval is attractive for a very broad task catalog and many inference backends; HELM for transparent public reporting; Inspect for a composable agent/environment framework; OpenCompass for scaled evaluation campaigns; BigCode for dedicated code-generation execution tests.
+
+For Télos, the main opportunity is to make suite preparation, versions, and scoring provenance obvious and reproducible—especially since the question/answer datasets are generated or downloaded separately. Keep per-suite results visible; a single average across unlike benchmarks can hide what improved and what regressed. A bootstrap CI is useful, but it does not alone establish benchmark validity or account for run-to-run sampling variability. One implementation caveat: Télos's Python code sandbox uses spawned subprocesses, limits, a temporary directory, and blocked sockets; that is meaningful sandboxed execution, but it is a different isolation boundary from Inspect/BigCode's documented container-backed options.
+
+Sources: Télos [evaluation runner](../telos/eval/runner.py), [benchmark results](../benchmarks/README.md), and [CLI suite examples](../cli/README.md); [LitGPT evaluation](https://github.com/Lightning-AI/litgpt/blob/main/tutorials/0_to_litgpt.md) and [EleutherAI LM Evaluation Harness](https://github.com/EleutherAI/lm-evaluation-harness); [LightEval](https://huggingface.co/docs/lighteval/main/index); [HELM](https://crfm.stanford.edu/helm/index.html); [Inspect AI](https://inspect.aisi.org.uk/); [OpenCompass](https://opencompass.readthedocs.io/en/latest/); [BigCode Evaluation Harness](https://github.com/bigcode-project/bigcode-evaluation-harness).
+
+## Other online M5 Pro reports
+
+There are useful reports online, but they answer different performance questions:
+
+| Report | M5 Pro result | How to interpret it |
+|---|---|---|
+| [Stanford paper: Phi-3.5-mini LoRA fine-tuning](https://arxiv.org/abs/2610.24297) | A 3.8B model was fine-tuned for 5,000 steps (batch 8) in **2.5 hours** with `mlx_lm.lora`; the paper links code/configuration and reports downstream quality. | Strongest located example of a real MLX-LM fine-tuning job on M5 Pro. It reports elapsed time, not tokens/s, and the model/task/configuration differ substantially from Télos’s 50M from-scratch run. |
+| [M5 Pro vs M4 Pro training comparison](https://precisit.com/en/blog/m5-pro-vs-m4-pro-training/) | A custom 123M hybrid model, trained in MLX for 1,800 fine-tuning updates, averaged **4.888 seconds/update** on M5 Pro vs 5.543 on M4 Pro: around **1.13× throughput**. | A useful controlled chip-to-chip study for that recipe. It is MLX, not specifically MLX-LM, and the authors note OS/build differences and private training data/checkpoint. |
+| [Mference M5 Pro benchmarks](https://github.com/NeelM0906/Mference/blob/main/docs/BENCHMARKS.md) | On a 24 GB M5 Pro, stock MLX-LM 0.31.3 produced **76–82 decode tokens/s** across three prompt sizes for the same checkpoint and token counts as Mference. | Inference only. The author notes separate run blocks, unmatched first-token timing and different memory counters; useful context, not a comprehensive engine ranking. |
+| [FreeToken exact-engine reproduction](https://github.com/rolando-trevino/freetoken-mlx-reproduction/blob/main/README.md) | On a 48 GB M5 Pro with a 4-bit 35B-A3B checkpoint, stock MLX-LM measured **104.75 decode tokens/s** and **307.91 prompt tokens/s**. | A controlled comparison against a memory-saving alternative, not a speed contest against Unsloth/Axolotl. It generated only seven tokens per measured request, so treat decode rate as directional. |
+| [Basal M5 Pro hardware report](https://github.com/rkinas/basal/blob/main/docs/HARDWARE.md) | On one small decision-model workload, the reported MLX backend ran a 4.5B model at 8.9 decisions/s and a 1.5B model at 26.3 decisions/s; the report also compares MPS and precision/packing choices. | Helpful evidence about MLX backend behavior and M5 Pro precision sensitivity, but it measures a task-specific classifier, not general LLM generation or language-model training. |
+
+The online record includes M5 Pro fine-tuning and inference reports for MLX-LM, but those answer different questions from Télos's general training workflow. For training-process and benchmarking comparisons, the useful peers remain MLX Examples/MLX-Pretrain, LitGPT, and nanochat. I found no same-task M5 Pro training comparison across those systems.
+
+### Why the public numbers do not make a fair speed chart
+
+M5 Pro benchmark pages commonly report **inference decode/prefill** for quantized pretrained models. Télos’s local figure above is **training throughput** for a 50M model; these measure different work, so they should not share a performance axis. Apple’s MLX M5 study measures inference and describes first-token acceleration, not this training workload ([Apple ML Research](https://machinelearning.apple.com/research/exploring-llms-mlx-m5)). I found no public, reproducible base-training run on M5 Pro for LitGPT, nanochat, or MLX Examples/MLX-Pretrain that matches Télos’s model size, corpus, sequence length, precision and effective batch.
+
+## What would settle performance head-to-head
+
+For a direct training comparison, fix the model architecture and objective, initialization, corpus/tokenizer, tokens seen, precision, effective batch, backend/device conditions, and validation/evaluation target. Report steady-state training tokens/s, step latency, peak memory, total wall time to the target, validation loss/quality, and run completion. Télos's short `bench` is valuable for measuring system behavior, but it cannot by itself answer time-to-quality; pair it with a full training run and `telos eval`. nanochat's CORE speedrun is a useful reference for that end-to-end framing, though its 8×H100 leaderboard is not a comparable M5 Pro result.
+
+Until matched peer runs exist, Télos can accurately claim it has integrated **training performance benchmarking plus broad model evaluation**. The local M5 Pro rate is a useful baseline; no speed or quality lead against the actual training peers has been established.
+
+## Sources and local evidence
+
+- Télos training CLI and project positioning: [`cli/README.md`](../cli/README.md), [`README.md`](../README.md), and [`research/README.md`](../research/README.md).
+- Local M5 Pro performance: [`reports/mlx_shapes_20261111.json`](mlx_shapes_20261111.json), [`reports/mlx_optimisations_20261111.md`](mlx_optimisations_20261111.md), [`reports/mlx_gpu_profile_20261111.md`](mlx_gpu_profile_20261111.md).
+- Current upstream documentation linked in the tool table above; source pages were checked on 11 November 2026.
