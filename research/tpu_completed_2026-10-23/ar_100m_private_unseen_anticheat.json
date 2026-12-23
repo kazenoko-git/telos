@@ -1,0 +1,69 @@
+{
+  "model_checkpoint": "/Users/ivansamuel/Documents/Projects/telos/research/tpu_completed_2026-10-23/downloads/checkpoints/ar/100m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt",
+  "backend": "pytorch",
+  "paradigm": "ar",
+  "vocab_size": 8192,
+  "timestamp": 1792733522,
+  "mode": "anticheat",
+  "benchmark_type": "code",
+  "language": "auto",
+  "suites_evaluated": [
+    "code"
+  ],
+  "code": {
+    "anticheat": {
+      "status": "not_applicable",
+      "reason": "AR models are causal-only and cannot condition on bidirectional suffixes",
+      "is_suspect_cheater": false,
+      "span_breakdown": {
+        "span_1": {
+          "suffix_copy_rate_pct": null,
+          "exact_match_pct": null,
+          "token_accuracy_pct": null
+        },
+        "span_2": {
+          "suffix_copy_rate_pct": null,
+          "exact_match_pct": null,
+          "token_accuracy_pct": null
+        },
+        "span_4": {
+          "suffix_copy_rate_pct": null,
+          "exact_match_pct": null,
+          "token_accuracy_pct": null
+        },
+        "span_8": {
+          "suffix_copy_rate_pct": null,
+          "exact_match_pct": null,
+          "token_accuracy_pct": null
+        }
+      }
+    }
+  },
+  "anticheat": {
+    "status": "not_applicable",
+    "reason": "AR models are causal-only and cannot condition on bidirectional suffixes",
+    "is_suspect_cheater": false,
+    "span_breakdown": {
+      "span_1": {
+        "suffix_copy_rate_pct": null,
+        "exact_match_pct": null,
+        "token_accuracy_pct": null
+      },
+      "span_2": {
+        "suffix_copy_rate_pct": null,
+        "exact_match_pct": null,
+        "token_accuracy_pct": null
+      },
+      "span_4": {
+        "suffix_copy_rate_pct": null,
+        "exact_match_pct": null,
+        "token_accuracy_pct": null
+      },
+      "span_8": {
+        "suffix_copy_rate_pct": null,
+        "exact_match_pct": null,
+        "token_accuracy_pct": null
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "status": "preflight_only",
+  "run_id": "50m_r50_tpu_v5e8_seed42_cad1_v120_20261021",
+  "note": "Training has not completed. See final upload_verified record.",
+  "runtime": {
+    "run_group": "telos_ar_r50_tpu_v5e8_20261021",
+    "python": "3.12.13 (main, Jun 24 2026, 04:58:23) [GCC 14.2.0]",
+    "packages": {
+      "telos-ml": "1.2.0",
+      "torch": "2.8.0+cpu",
+      "torch-xla": "2.8.0",
+      "numpy": "2.5.0",
+      "huggingface-hub": "0.36.2",
+      "tokenizers": "0.23.0rc0",
+      "datasets": "5.0.0",
+      "safetensors": "0.7.0"
+    },
+    "trainer_sha256": "3ef10a7ce793c9817ba4361d6f3799934b3c55263a02af822264cd2738450d43",
+    "patched_cli_sha256": "1e5436302a71232cdc8eb672f244388dd7fd02b13b1061868b2944972fa25677",
+    "patch": "Refuse silent single-core fallback; no training math changes"
+  }
+}

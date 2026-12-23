@@ -1,0 +1,48 @@
+
+================================================================================
+  TÉLOS BENCHMARK EVALUATION: HUMANEVAL (164 TASKS)
+  Subprocess Sandbox: spawn | Timeout: 3.0s | Decoding: Greedy (T=0.0)
+================================================================================
+  [10/164] Completed... Current Pass@1: 0.0%
+  [20/164] Completed... Current Pass@1: 0.0%
+  [30/164] Completed... Current Pass@1: 10.0%
+  [40/164] Completed... Current Pass@1: 7.5%
+  [50/164] Completed... Current Pass@1: 6.0%
+  [60/164] Completed... Current Pass@1: 6.7%
+  [70/164] Completed... Current Pass@1: 5.7%
+  [80/164] Completed... Current Pass@1: 5.0%
+  [90/164] Completed... Current Pass@1: 4.4%
+  [100/164] Completed... Current Pass@1: 4.0%
+  [110/164] Completed... Current Pass@1: 3.6%
+  [120/164] Completed... Current Pass@1: 3.3%
+  [130/164] Completed... Current Pass@1: 3.1%
+  [140/164] Completed... Current Pass@1: 2.9%
+  [150/164] Completed... Current Pass@1: 2.7%
+  [160/164] Completed... Current Pass@1: 2.5%
+  [164/164] Completed... Current Pass@1: 2.4%
+
+---------------------------------------------------------------------------------------------------------
+  Category                     | Total | Pass@1 (%) | AST Valid (%) | Rep-3 (%) | Num Recall | Num Prec
+---------------------------------------------------------------------------------------------------------
+  HumanEval                    | 164   |       2.4% |         98.8% |     24.4% |      23.6% | 36.7%
+---------------------------------------------------------------------------------------------------------
+  OVERALL PASS@1:       2.44% (95% CI: [0.61%, 4.88%])
+  OVERALL AST VALIDITY: 98.78%
+  Execution Breakdown:  {'PASSED': 4, 'FAILED_ASSERTION': 104, 'SYNTAX_ERROR': 2, 'TIMEOUT': 0, 'RUNTIME_EXCEPTION': 54, 'MEMORY_EXCEEDED': 0}
+
+  [GENERATION DYNAMICS & REPETITION METRICS]
+  Avg Token Length:     59.5 tokens | Early Exits (<=4 tok): 0.0%
+  N-Gram Repetition:    2-gram: 33.0% | 3-gram: 24.4% | 4-gram: 20.5%
+  Redundancy & Loops:   Line Repetition: 12.4% | Consecutive Dups: 4.3% | Degenerate Loops: 71.3%
+
+  [NUMERICAL & CONSTANT RETENTION (TASKS WITH PROMPT/DOCSTRING NUMBERS)]
+  Evaluated Tasks:      137 tasks containing explicit numeric specifications
+  Numeric Recall:       23.6% of required numbers appeared in completions
+  Numeric Precision:    36.7% of generated numbers were ground-truth matches
+  Exact Constant Match: 6.6% of tasks preserved ALL required numbers
+  Zero Numbers Emitted: 40.1% of tasks omitted numbers entirely (e.g. 'return val')
+  Hallucinated Numbers: 39.4% of tasks generated invented numbers
+=========================================================================================================
+
+[OK] Saved evaluation report to /Users/ivansamuel/Documents/Projects/telos/research/tpu_completed_2026-10-23/ar_100m_humaneval_functional.json
+

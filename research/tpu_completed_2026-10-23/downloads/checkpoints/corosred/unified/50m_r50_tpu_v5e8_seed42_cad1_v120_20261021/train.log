@@ -1,0 +1,583 @@
+============================================================================
+  TÉLOS UNIFIED TRAINER  |  Paradigm: COROSRED (Unified Continuous)
+  Hardware Backend:     PYTORCH (xla)
+  Target Parameters:    49,166,848 (~50M)
+  Batch Config:         batch_size=48, grad_accum=1, devices=8 (effective=384 seqs / 196,608 tok)
+  Training Steps:       12,716 steps | LR: 4.24e-04 -> 4.24e-05 (warmup=254)
+  Checkpoint Dir:       /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 (every 4000 steps)
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+  [Hardware] Launching multi-core PyTorch-XLA execution across 8 TPU cores via xmp.spawn...
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 0).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 5).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 1).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 4).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 7).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.60 floor], beta=[0.15->0.35], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Loading pre-tokenized dataset from /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/data/python_corpus_5b.bin...
+  Checkpoint Directory: /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 (Paradigm: COROSRED)
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 3).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 2).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 6).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [COROSRED-UNIFIED] Step      1/12716 | Loss: 9.0923 | C-CE: 9.085 | I-CE: 9.134 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.34 |   0.0 st/s |     1,769 tok/s | ETA: 23548.9m
+  [COROSRED-UNIFIED] Step      2/12716 | Loss: 9.1343 | C-CE: 9.139 | I-CE: 9.108 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.34 |   0.0 st/s |     1,729 tok/s | ETA: 24102.1m
+  [COROSRED-UNIFIED] Step      3/12716 | Loss: 9.0674 | C-CE: 9.062 | I-CE: 9.097 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.34 |   0.0 st/s |     2,586 tok/s | ETA: 16106.2m
+  [COROSRED-UNIFIED] Step      4/12716 | Loss: 9.0263 | C-CE: 9.026 | I-CE: 9.029 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.34 |   0.0 st/s |     3,441 tok/s | ETA: 12105.7m
+  [COROSRED-UNIFIED] Step      5/12716 | Loss: 8.9852 | C-CE: 8.990 | I-CE: 8.959 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.34 |   0.0 st/s |     4,292 tok/s | ETA: 9705.0m
+  [COROSRED-UNIFIED] Step     10/12716 | Loss: 8.6022 | C-CE: 8.605 | I-CE: 8.588 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.35 |   0.0 st/s |     8,491 tok/s | ETA: 4903.2m
+  [COROSRED-UNIFIED] Step     20/12716 | Loss: 8.0111 | C-CE: 7.999 | I-CE: 8.081 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.36 |   0.1 st/s |    16,628 tok/s | ETA: 2502.0m
+  [COROSRED-UNIFIED] Step     25/12716 | Loss: 8.1569 | C-CE: 8.216 | I-CE: 7.823 | α=0.85 β=0.15 γ=0.00 | Acc=0.22 AUC=0.37 |   0.1 st/s |    20,568 tok/s | ETA: 2021.9m
+  [COROSRED-UNIFIED] Step     30/12716 | Loss: 7.6104 | C-CE: 7.599 | I-CE: 7.675 | α=0.85 β=0.15 γ=0.00 | Acc=0.21 AUC=0.38 |   0.1 st/s |    24,427 tok/s | ETA: 1701.8m
+  [COROSRED-UNIFIED] Step     40/12716 | Loss: 7.1595 | C-CE: 7.117 | I-CE: 7.397 | α=0.85 β=0.15 γ=0.00 | Acc=0.20 AUC=0.39 |   0.2 st/s |    31,911 tok/s | ETA: 1301.6m
+  [COROSRED-UNIFIED] Step     50/12716 | Loss: 7.0874 | C-CE: 7.102 | I-CE: 7.006 | α=0.85 β=0.15 γ=0.00 | Acc=0.19 AUC=0.40 |   0.2 st/s |    38,856 tok/s | ETA: 1068.2m
+  [COROSRED-UNIFIED] Step     75/12716 | Loss: 6.4916 | C-CE: 6.494 | I-CE: 6.476 | α=0.85 β=0.15 γ=0.00 | Acc=0.18 AUC=0.42 |   0.3 st/s |    55,547 tok/s | ETA: 745.7m
+  [COROSRED-UNIFIED] Step    100/12716 | Loss: 6.0371 | C-CE: 6.003 | I-CE: 6.230 | α=0.85 β=0.15 γ=0.00 | Acc=0.20 AUC=0.44 |   0.4 st/s |    70,664 tok/s | ETA: 585.0m
+  [COROSRED-UNIFIED] Step    125/12716 | Loss: 5.5838 | C-CE: 5.506 | I-CE: 6.026 | α=0.85 β=0.15 γ=0.00 | Acc=0.24 AUC=0.45 |   0.4 st/s |    84,588 tok/s | ETA: 487.8m
+  [COROSRED-UNIFIED] Step    150/12716 | Loss: 5.3004 | C-CE: 5.296 | I-CE: 5.325 | α=0.85 β=0.15 γ=0.00 | Acc=0.28 AUC=0.46 |   0.5 st/s |    97,250 tok/s | ETA: 423.4m
+  [COROSRED-UNIFIED] Step    175/12716 | Loss: 5.0224 | C-CE: 5.044 | I-CE: 4.898 | α=0.85 β=0.15 γ=0.00 | Acc=0.31 AUC=0.47 |   0.6 st/s |   108,988 tok/s | ETA: 377.1m
+  [COROSRED-UNIFIED] Step    200/12716 | Loss: 4.4177 | C-CE: 4.390 | I-CE: 4.572 | α=0.85 β=0.15 γ=0.00 | Acc=0.33 AUC=0.47 |   0.6 st/s |   119,704 tok/s | ETA: 342.6m
+  [COROSRED-UNIFIED] Step    225/12716 | Loss: 4.8933 | C-CE: 4.929 | I-CE: 4.691 | α=0.85 β=0.15 γ=0.00 | Acc=0.36 AUC=0.48 |   0.7 st/s |   129,715 tok/s | ETA: 315.5m
+  [COROSRED-UNIFIED] Step    250/12716 | Loss: 4.8856 | C-CE: 4.840 | I-CE: 5.144 | α=0.85 β=0.15 γ=0.00 | Acc=0.38 AUC=0.49 |   0.7 st/s |   138,932 tok/s | ETA: 294.0m
+  [COROSRED-UNIFIED] Step    275/12716 | Loss: 4.5133 | C-CE: 4.496 | I-CE: 4.612 | α=0.85 β=0.15 γ=0.00 | Acc=0.40 AUC=0.50 |   0.8 st/s |   147,621 tok/s | ETA: 276.2m
+  [COROSRED-UNIFIED] Step    300/12716 | Loss: 4.0133 | C-CE: 4.033 | I-CE: 3.901 | α=0.85 β=0.15 γ=0.00 | Acc=0.41 AUC=0.50 |   0.8 st/s |   155,643 tok/s | ETA: 261.4m
+  [COROSRED-UNIFIED] Step    325/12716 | Loss: 4.1517 | C-CE: 4.201 | I-CE: 3.871 | α=0.85 β=0.15 γ=0.00 | Acc=0.42 AUC=0.50 |   0.6 st/s |   122,828 tok/s | ETA: 330.6m
+  [COROSRED-UNIFIED] Step    350/12716 | Loss: 3.8000 | C-CE: 3.841 | I-CE: 3.569 | α=0.85 β=0.15 γ=0.00 | Acc=0.43 AUC=0.50 |   0.7 st/s |   128,796 tok/s | ETA: 314.6m
+  [COROSRED-UNIFIED] Step    375/12716 | Loss: 3.5587 | C-CE: 3.541 | I-CE: 3.658 | α=0.85 β=0.15 γ=0.00 | Acc=0.43 AUC=0.50 |   0.7 st/s |   134,793 tok/s | ETA: 300.0m
+  [COROSRED-UNIFIED] Step    400/12716 | Loss: 3.7565 | C-CE: 3.802 | I-CE: 3.498 | α=0.85 β=0.15 γ=0.00 | Acc=0.44 AUC=0.49 |   0.7 st/s |   140,463 tok/s | ETA: 287.3m
+  [COROSRED-UNIFIED] Step    425/12716 | Loss: 3.7322 | C-CE: 3.745 | I-CE: 3.660 | α=0.85 β=0.15 γ=0.00 | Acc=0.43 AUC=0.48 |   0.7 st/s |   145,907 tok/s | ETA: 276.0m
+  [COROSRED-UNIFIED] Step    450/12716 | Loss: 3.6172 | C-CE: 3.722 | I-CE: 3.022 | α=0.85 β=0.15 γ=0.00 | Acc=0.43 AUC=0.48 |   0.8 st/s |   151,074 tok/s | ETA: 266.0m
+  [COROSRED-UNIFIED] Step    475/12716 | Loss: 4.1907 | C-CE: 4.282 | I-CE: 3.674 | α=0.85 β=0.15 γ=0.00 | Acc=0.44 AUC=0.47 |   0.8 st/s |   156,091 tok/s | ETA: 257.0m
+  [COROSRED-UNIFIED] Step    500/12716 | Loss: 3.9125 | C-CE: 3.994 | I-CE: 3.450 | α=0.85 β=0.15 γ=0.00 | Acc=0.44 AUC=0.47 |   0.8 st/s |   160,833 tok/s | ETA: 248.9m
+  [COROSRED-UNIFIED] Step    525/12716 | Loss: 3.7259 | C-CE: 3.768 | I-CE: 3.487 | α=0.85 β=0.15 γ=0.00 | Acc=0.45 AUC=0.47 |   0.8 st/s |   165,443 tok/s | ETA: 241.5m
+  [COROSRED-UNIFIED] Step    550/12716 | Loss: 3.6188 | C-CE: 3.776 | I-CE: 2.730 | α=0.85 β=0.15 γ=0.00 | Acc=0.45 AUC=0.47 |   0.9 st/s |   169,815 tok/s | ETA: 234.8m
+  [COROSRED-UNIFIED] Step    575/12716 | Loss: 2.9626 | C-CE: 2.976 | I-CE: 2.889 | α=0.85 β=0.15 γ=0.00 | Acc=0.46 AUC=0.47 |   0.9 st/s |   174,125 tok/s | ETA: 228.5m
+  [COROSRED-UNIFIED] Step    600/12716 | Loss: 2.7602 | C-CE: 2.705 | I-CE: 3.075 | α=0.85 β=0.15 γ=0.00 | Acc=0.47 AUC=0.47 |   0.9 st/s |   178,218 tok/s | ETA: 222.8m
+  [COROSRED-UNIFIED] Step    625/12716 | Loss: 2.7167 | C-CE: 2.774 | I-CE: 2.390 | α=0.85 β=0.15 γ=0.00 | Acc=0.47 AUC=0.46 |   0.9 st/s |   182,223 tok/s | ETA: 217.4m
+  [COROSRED-UNIFIED] Step    650/12716 | Loss: 2.9495 | C-CE: 3.025 | I-CE: 2.519 | α=0.85 β=0.15 γ=0.00 | Acc=0.47 AUC=0.46 |   0.9 st/s |   185,974 tok/s | ETA: 212.6m
+  [COROSRED-UNIFIED] Step    675/12716 | Loss: 2.7427 | C-CE: 2.781 | I-CE: 2.527 | α=0.85 β=0.15 γ=0.00 | Acc=0.48 AUC=0.46 |   1.0 st/s |   189,714 tok/s | ETA: 208.0m
+  [COROSRED-UNIFIED] Step    700/12716 | Loss: 2.5725 | C-CE: 2.581 | I-CE: 2.524 | α=0.85 β=0.15 γ=0.00 | Acc=0.49 AUC=0.46 |   1.0 st/s |   193,256 tok/s | ETA: 203.7m
+  [COROSRED-UNIFIED] Step    725/12716 | Loss: 2.9917 | C-CE: 3.106 | I-CE: 2.342 | α=0.85 β=0.15 γ=0.00 | Acc=0.50 AUC=0.45 |   1.0 st/s |   196,733 tok/s | ETA: 199.7m
+  [COROSRED-UNIFIED] Step    750/12716 | Loss: 2.8604 | C-CE: 2.869 | I-CE: 2.812 | α=0.85 β=0.15 γ=0.00 | Acc=0.50 AUC=0.45 |   1.0 st/s |   200,025 tok/s | ETA: 196.0m
+  [COROSRED-UNIFIED] Step    775/12716 | Loss: 2.5007 | C-CE: 2.589 | I-CE: 1.998 | α=0.85 β=0.15 γ=0.00 | Acc=0.50 AUC=0.45 |   1.0 st/s |   203,288 tok/s | ETA: 192.5m
+  [COROSRED-UNIFIED] Step    800/12716 | Loss: 2.3180 | C-CE: 2.285 | I-CE: 2.503 | α=0.85 β=0.15 γ=0.00 | Acc=0.50 AUC=0.45 |   1.0 st/s |   206,380 tok/s | ETA: 189.2m
+  [COROSRED-UNIFIED] Step    825/12716 | Loss: 2.7070 | C-CE: 2.661 | I-CE: 2.969 | α=0.85 β=0.15 γ=0.00 | Acc=0.51 AUC=0.45 |   1.1 st/s |   209,434 tok/s | ETA: 186.0m
+  [COROSRED-UNIFIED] Step    850/12716 | Loss: 2.5610 | C-CE: 2.629 | I-CE: 2.177 | α=0.85 β=0.15 γ=0.00 | Acc=0.51 AUC=0.44 |   1.1 st/s |   212,343 tok/s | ETA: 183.1m
+  [COROSRED-UNIFIED] Step    875/12716 | Loss: 2.9890 | C-CE: 3.069 | I-CE: 2.534 | α=0.85 β=0.15 γ=0.00 | Acc=0.52 AUC=0.44 |   1.1 st/s |   215,198 tok/s | ETA: 180.3m
+  [COROSRED-UNIFIED] Step    900/12716 | Loss: 2.1724 | C-CE: 2.257 | I-CE: 1.695 | α=0.85 β=0.15 γ=0.00 | Acc=0.53 AUC=0.45 |   1.1 st/s |   217,918 tok/s | ETA: 177.7m
+  [COROSRED-UNIFIED] Step    925/12716 | Loss: 2.2569 | C-CE: 2.345 | I-CE: 1.756 | α=0.85 β=0.15 γ=0.00 | Acc=0.53 AUC=0.45 |   1.1 st/s |   220,633 tok/s | ETA: 175.1m
+  [COROSRED-UNIFIED] Step    950/12716 | Loss: 2.2728 | C-CE: 2.250 | I-CE: 2.402 | α=0.85 β=0.15 γ=0.00 | Acc=0.53 AUC=0.45 |   1.1 st/s |   223,217 tok/s | ETA: 172.7m
+  [COROSRED-UNIFIED] Step    975/12716 | Loss: 2.3221 | C-CE: 2.450 | I-CE: 1.597 | α=0.85 β=0.15 γ=0.00 | Acc=0.54 AUC=0.45 |   1.1 st/s |   225,744 tok/s | ETA: 170.4m
+  [COROSRED-UNIFIED] Step   1000/12716 | Loss: 2.5512 | C-CE: 2.624 | I-CE: 2.140 | α=0.85 β=0.15 γ=0.00 | Acc=0.54 AUC=0.45 |   1.2 st/s |   228,133 tok/s | ETA: 168.3m
+  [COROSRED-UNIFIED] Step   1025/12716 | Loss: 2.2268 | C-CE: 2.262 | I-CE: 2.026 | α=0.85 β=0.15 γ=0.00 | Acc=0.55 AUC=0.45 |   1.2 st/s |   230,511 tok/s | ETA: 166.2m
+  [COROSRED-UNIFIED] Step   1050/12716 | Loss: 2.3986 | C-CE: 2.474 | I-CE: 1.974 | α=0.85 β=0.15 γ=0.00 | Acc=0.55 AUC=0.45 |   1.2 st/s |   232,752 tok/s | ETA: 164.2m
+  [COROSRED-UNIFIED] Step   1075/12716 | Loss: 2.1452 | C-CE: 2.223 | I-CE: 1.704 | α=0.85 β=0.15 γ=0.00 | Acc=0.55 AUC=0.45 |   1.2 st/s |   234,989 tok/s | ETA: 162.3m
+  [COROSRED-UNIFIED] Step   1100/12716 | Loss: 2.6970 | C-CE: 2.727 | I-CE: 2.524 | α=0.85 β=0.15 γ=0.00 | Acc=0.56 AUC=0.45 |   1.2 st/s |   237,126 tok/s | ETA: 160.5m
+  [COROSRED-UNIFIED] Step   1125/12716 | Loss: 2.2522 | C-CE: 2.372 | I-CE: 1.571 | α=0.85 β=0.15 γ=0.00 | Acc=0.56 AUC=0.45 |   1.2 st/s |   239,230 tok/s | ETA: 158.8m
+  [COROSRED-UNIFIED] Step   1150/12716 | Loss: 1.9899 | C-CE: 2.077 | I-CE: 1.496 | α=0.85 β=0.15 γ=0.00 | Acc=0.56 AUC=0.45 |   1.2 st/s |   241,196 tok/s | ETA: 157.1m
+  [COROSRED-UNIFIED] Step   1175/12716 | Loss: 2.1787 | C-CE: 2.227 | I-CE: 1.906 | α=0.85 β=0.15 γ=0.00 | Acc=0.57 AUC=0.45 |   1.2 st/s |   243,142 tok/s | ETA: 155.5m
+  [COROSRED-UNIFIED] Step   1200/12716 | Loss: 2.3352 | C-CE: 2.401 | I-CE: 1.964 | α=0.85 β=0.15 γ=0.00 | Acc=0.57 AUC=0.45 |   1.2 st/s |   244,980 tok/s | ETA: 154.0m
+  [COROSRED-UNIFIED] Step   1225/12716 | Loss: 2.1125 | C-CE: 2.189 | I-CE: 1.682 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   246,834 tok/s | ETA: 152.5m
+  [COROSRED-UNIFIED] Step   1250/12716 | Loss: 2.0909 | C-CE: 2.248 | I-CE: 1.202 | α=0.85 β=0.15 γ=0.00 | Acc=0.57 AUC=0.45 |   1.3 st/s |   248,569 tok/s | ETA: 151.2m
+  [COROSRED-UNIFIED] Step   1275/12716 | Loss: 2.1198 | C-CE: 2.236 | I-CE: 1.459 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   250,312 tok/s | ETA: 149.8m
+  [COROSRED-UNIFIED] Step   1300/12716 | Loss: 1.7814 | C-CE: 1.929 | I-CE: 0.943 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   252,013 tok/s | ETA: 148.4m
+  [COROSRED-UNIFIED] Step   1325/12716 | Loss: 2.0620 | C-CE: 2.080 | I-CE: 1.958 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.3 st/s |   253,737 tok/s | ETA: 147.1m
+  [COROSRED-UNIFIED] Step   1350/12716 | Loss: 2.1354 | C-CE: 2.253 | I-CE: 1.468 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   255,358 tok/s | ETA: 145.9m
+  [COROSRED-UNIFIED] Step   1375/12716 | Loss: 1.9391 | C-CE: 2.041 | I-CE: 1.362 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.3 st/s |   257,013 tok/s | ETA: 144.6m
+  [COROSRED-UNIFIED] Step   1400/12716 | Loss: 2.2604 | C-CE: 2.376 | I-CE: 1.607 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.3 st/s |   258,602 tok/s | ETA: 143.4m
+  [COROSRED-UNIFIED] Step   1425/12716 | Loss: 1.7251 | C-CE: 1.751 | I-CE: 1.581 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.3 st/s |   260,176 tok/s | ETA: 142.2m
+  [COROSRED-UNIFIED] Step   1450/12716 | Loss: 2.2563 | C-CE: 2.356 | I-CE: 1.692 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.3 st/s |   261,677 tok/s | ETA: 141.1m
+  [COROSRED-UNIFIED] Step   1475/12716 | Loss: 2.2094 | C-CE: 2.345 | I-CE: 1.439 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   263,215 tok/s | ETA: 139.9m
+  [COROSRED-UNIFIED] Step   1500/12716 | Loss: 1.9883 | C-CE: 2.028 | I-CE: 1.763 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.3 st/s |   264,660 tok/s | ETA: 138.9m
+  [COROSRED-UNIFIED] Step   1525/12716 | Loss: 2.1664 | C-CE: 2.299 | I-CE: 1.413 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.4 st/s |   266,163 tok/s | ETA: 137.8m
+  [COROSRED-UNIFIED] Step   1550/12716 | Loss: 1.9286 | C-CE: 2.089 | I-CE: 1.020 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.4 st/s |   267,586 tok/s | ETA: 136.7m
+  [COROSRED-UNIFIED] Step   1575/12716 | Loss: 1.9691 | C-CE: 2.021 | I-CE: 1.673 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.4 st/s |   268,984 tok/s | ETA: 135.7m
+  [COROSRED-UNIFIED] Step   1600/12716 | Loss: 1.9736 | C-CE: 2.035 | I-CE: 1.626 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.4 st/s |   270,299 tok/s | ETA: 134.8m
+  [COROSRED-UNIFIED] Step   1625/12716 | Loss: 1.8010 | C-CE: 1.871 | I-CE: 1.405 | α=0.85 β=0.15 γ=0.00 | Acc=0.58 AUC=0.45 |   1.4 st/s |   271,643 tok/s | ETA: 133.8m
+  [COROSRED-UNIFIED] Step   1650/12716 | Loss: 2.0511 | C-CE: 2.134 | I-CE: 1.584 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.4 st/s |   272,927 tok/s | ETA: 132.9m
+  [COROSRED-UNIFIED] Step   1675/12716 | Loss: 1.9515 | C-CE: 1.993 | I-CE: 1.715 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.4 st/s |   274,221 tok/s | ETA: 131.9m
+  [COROSRED-UNIFIED] Step   1700/12716 | Loss: 1.7469 | C-CE: 1.848 | I-CE: 1.175 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.4 st/s |   275,464 tok/s | ETA: 131.0m
+  [COROSRED-UNIFIED] Step   1725/12716 | Loss: 1.8444 | C-CE: 1.886 | I-CE: 1.609 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.4 st/s |   276,713 tok/s | ETA: 130.2m
+  [COROSRED-UNIFIED] Step   1750/12716 | Loss: 2.0297 | C-CE: 2.217 | I-CE: 0.967 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.4 st/s |   277,895 tok/s | ETA: 129.3m
+  [COROSRED-UNIFIED] Step   1775/12716 | Loss: 1.8696 | C-CE: 1.942 | I-CE: 1.461 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.4 st/s |   279,099 tok/s | ETA: 128.5m
+  [COROSRED-UNIFIED] Step   1800/12716 | Loss: 2.0709 | C-CE: 2.160 | I-CE: 1.565 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.4 st/s |   280,246 tok/s | ETA: 127.6m
+  [COROSRED-UNIFIED] Step   1825/12716 | Loss: 2.0203 | C-CE: 2.102 | I-CE: 1.558 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.4 st/s |   281,428 tok/s | ETA: 126.8m
+  [COROSRED-UNIFIED] Step   1850/12716 | Loss: 1.4924 | C-CE: 1.613 | I-CE: 0.810 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.46 |   1.4 st/s |   282,537 tok/s | ETA: 126.0m
+  [COROSRED-UNIFIED] Step   1875/12716 | Loss: 1.4846 | C-CE: 1.536 | I-CE: 1.194 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.46 |   1.4 st/s |   283,684 tok/s | ETA: 125.2m
+  [COROSRED-UNIFIED] Step   1900/12716 | Loss: 1.5038 | C-CE: 1.610 | I-CE: 0.904 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.46 |   1.4 st/s |   284,741 tok/s | ETA: 124.5m
+  [COROSRED-UNIFIED] Step   1925/12716 | Loss: 1.9999 | C-CE: 2.101 | I-CE: 1.427 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   285,845 tok/s | ETA: 123.7m
+  [COROSRED-UNIFIED] Step   1950/12716 | Loss: 1.8141 | C-CE: 1.922 | I-CE: 1.202 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   286,884 tok/s | ETA: 123.0m
+  [COROSRED-UNIFIED] Step   1975/12716 | Loss: 1.6955 | C-CE: 1.799 | I-CE: 1.108 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   287,928 tok/s | ETA: 122.2m
+  [COROSRED-UNIFIED] Step   2000/12716 | Loss: 1.6748 | C-CE: 1.727 | I-CE: 1.382 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   288,925 tok/s | ETA: 121.5m
+  [COROSRED-UNIFIED] Step   2025/12716 | Loss: 1.5769 | C-CE: 1.730 | I-CE: 0.710 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.5 st/s |   289,944 tok/s | ETA: 120.8m
+  [COROSRED-UNIFIED] Step   2050/12716 | Loss: 1.2019 | C-CE: 1.165 | I-CE: 1.412 | α=0.85 β=0.15 γ=0.00 | Acc=0.59 AUC=0.45 |   1.5 st/s |   290,890 tok/s | ETA: 120.1m
+  [COROSRED-UNIFIED] Step   2075/12716 | Loss: 1.8983 | C-CE: 1.974 | I-CE: 1.470 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   291,869 tok/s | ETA: 119.5m
+  [COROSRED-UNIFIED] Step   2100/12716 | Loss: 1.7732 | C-CE: 1.918 | I-CE: 0.955 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   292,753 tok/s | ETA: 118.8m
+  [COROSRED-UNIFIED] Step   2125/12716 | Loss: 0.9846 | C-CE: 1.094 | I-CE: 0.366 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   293,617 tok/s | ETA: 118.2m
+  [COROSRED-UNIFIED] Step   2150/12716 | Loss: 1.7457 | C-CE: 1.821 | I-CE: 1.322 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   294,418 tok/s | ETA: 117.6m
+  [COROSRED-UNIFIED] Step   2175/12716 | Loss: 1.5746 | C-CE: 1.687 | I-CE: 0.936 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   295,273 tok/s | ETA: 117.0m
+  [COROSRED-UNIFIED] Step   2200/12716 | Loss: 2.0379 | C-CE: 2.187 | I-CE: 1.192 | α=0.85 β=0.15 γ=0.00 | Acc=0.60 AUC=0.45 |   1.5 st/s |   296,057 tok/s | ETA: 116.4m
+  [COROSRED-UNIFIED] Step   2225/12716 | Loss: 1.7629 | C-CE: 1.798 | I-CE: 1.564 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   296,858 tok/s | ETA: 115.8m
+  [COROSRED-UNIFIED] Step   2250/12716 | Loss: 1.7580 | C-CE: 1.942 | I-CE: 0.716 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   297,597 tok/s | ETA: 115.2m
+  [COROSRED-UNIFIED] Step   2275/12716 | Loss: 1.7386 | C-CE: 1.801 | I-CE: 1.385 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   298,388 tok/s | ETA: 114.7m
+  [COROSRED-UNIFIED] Step   2300/12716 | Loss: 1.7407 | C-CE: 1.833 | I-CE: 1.220 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   299,122 tok/s | ETA: 114.1m
+  [COROSRED-UNIFIED] Step   2325/12716 | Loss: 1.9722 | C-CE: 2.081 | I-CE: 1.354 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   299,888 tok/s | ETA: 113.5m
+  [COROSRED-UNIFIED] Step   2350/12716 | Loss: 1.6401 | C-CE: 1.721 | I-CE: 1.180 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   300,604 tok/s | ETA: 113.0m
+  [COROSRED-UNIFIED] Step   2375/12716 | Loss: 1.7293 | C-CE: 1.780 | I-CE: 1.442 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   301,344 tok/s | ETA: 112.4m
+  [COROSRED-UNIFIED] Step   2400/12716 | Loss: 2.1404 | C-CE: 2.159 | I-CE: 2.036 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   302,036 tok/s | ETA: 111.9m
+  [COROSRED-UNIFIED] Step   2425/12716 | Loss: 1.9683 | C-CE: 2.105 | I-CE: 1.193 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   302,755 tok/s | ETA: 111.4m
+  [COROSRED-UNIFIED] Step   2450/12716 | Loss: 1.7233 | C-CE: 1.802 | I-CE: 1.275 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   303,419 tok/s | ETA: 110.9m
+  [COROSRED-UNIFIED] Step   2475/12716 | Loss: 1.9549 | C-CE: 2.047 | I-CE: 1.433 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   304,123 tok/s | ETA: 110.3m
+  [COROSRED-UNIFIED] Step   2500/12716 | Loss: 1.4667 | C-CE: 1.494 | I-CE: 1.310 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.6 st/s |   304,764 tok/s | ETA: 109.8m
+  [COROSRED-UNIFIED] Step   2525/12716 | Loss: 1.7231 | C-CE: 1.801 | I-CE: 1.280 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.6 st/s |   305,479 tok/s | ETA: 109.3m
+  [COROSRED-UNIFIED] Step   2550/12716 | Loss: 1.6857 | C-CE: 1.832 | I-CE: 0.858 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.4 st/s |   283,520 tok/s | ETA: 117.5m
+  [COROSRED-UNIFIED] Step   2575/12716 | Loss: 2.0487 | C-CE: 1.838 | I-CE: 3.242 | α=0.85 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.4 st/s |   284,263 tok/s | ETA: 116.9m
+  [COROSRED-UNIFIED] Step   2600/12716 | Loss: 1.2475 | C-CE: 1.338 | I-CE: 0.737 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.4 st/s |   284,930 tok/s | ETA: 116.3m
+  [COROSRED-UNIFIED] Step   2625/12716 | Loss: 3.4547 | C-CE: 3.827 | I-CE: 1.359 | α=0.85 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   285,607 tok/s | ETA: 115.8m
+  [COROSRED-UNIFIED] Step   2650/12716 | Loss: 1.9128 | C-CE: 2.029 | I-CE: 1.261 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   286,264 tok/s | ETA: 115.2m
+  [COROSRED-UNIFIED] Step   2675/12716 | Loss: 1.8542 | C-CE: 1.911 | I-CE: 1.533 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   286,949 tok/s | ETA: 114.7m
+  [COROSRED-UNIFIED] Step   2700/12716 | Loss: 1.9216 | C-CE: 2.049 | I-CE: 1.209 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   287,593 tok/s | ETA: 114.1m
+  [COROSRED-UNIFIED] Step   2725/12716 | Loss: 1.3730 | C-CE: 1.408 | I-CE: 1.177 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   288,262 tok/s | ETA: 113.6m
+  [COROSRED-UNIFIED] Step   2750/12716 | Loss: 1.8544 | C-CE: 1.958 | I-CE: 1.277 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   288,877 tok/s | ETA: 113.0m
+  [COROSRED-UNIFIED] Step   2775/12716 | Loss: 1.2887 | C-CE: 1.351 | I-CE: 0.942 | α=0.84 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   289,520 tok/s | ETA: 112.5m
+  [COROSRED-UNIFIED] Step   2800/12716 | Loss: 1.6353 | C-CE: 1.725 | I-CE: 1.136 | α=0.83 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   290,126 tok/s | ETA: 112.0m
+  [COROSRED-UNIFIED] Step   2825/12716 | Loss: 1.6947 | C-CE: 1.841 | I-CE: 0.884 | α=0.83 β=0.15 γ=0.00 | Acc=0.61 AUC=0.44 |   1.5 st/s |   290,761 tok/s | ETA: 111.5m
+  [COROSRED-UNIFIED] Step   2850/12716 | Loss: 1.5845 | C-CE: 1.655 | I-CE: 1.195 | α=0.83 β=0.15 γ=0.00 | Acc=0.61 AUC=0.45 |   1.5 st/s |   291,357 tok/s | ETA: 111.0m
+  [COROSRED-UNIFIED] Step   2875/12716 | Loss: 1.4507 | C-CE: 1.552 | I-CE: 0.892 | α=0.83 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   291,969 tok/s | ETA: 110.4m
+  [COROSRED-UNIFIED] Step   2900/12716 | Loss: 1.5316 | C-CE: 1.555 | I-CE: 1.404 | α=0.83 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   292,554 tok/s | ETA: 109.9m
+  [COROSRED-UNIFIED] Step   2925/12716 | Loss: 1.7477 | C-CE: 1.822 | I-CE: 1.338 | α=0.83 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   293,150 tok/s | ETA: 109.4m
+  [COROSRED-UNIFIED] Step   2950/12716 | Loss: 1.9126 | C-CE: 1.991 | I-CE: 1.479 | α=0.83 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   293,752 tok/s | ETA: 108.9m
+  [COROSRED-UNIFIED] Step   2975/12716 | Loss: 1.6345 | C-CE: 1.687 | I-CE: 1.348 | α=0.82 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   294,368 tok/s | ETA: 108.4m
+  [COROSRED-UNIFIED] Step   3000/12716 | Loss: 1.4654 | C-CE: 1.550 | I-CE: 1.000 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   294,963 tok/s | ETA: 107.9m
+  [COROSRED-UNIFIED] Step   3025/12716 | Loss: 1.6732 | C-CE: 1.805 | I-CE: 0.950 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   295,576 tok/s | ETA: 107.4m
+  [COROSRED-UNIFIED] Step   3050/12716 | Loss: 1.4352 | C-CE: 1.583 | I-CE: 0.626 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   296,158 tok/s | ETA: 106.9m
+  [COROSRED-UNIFIED] Step   3075/12716 | Loss: 0.2528 | C-CE: 0.270 | I-CE: 0.158 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   296,752 tok/s | ETA: 106.5m
+  [COROSRED-UNIFIED] Step   3100/12716 | Loss: 1.3171 | C-CE: 1.362 | I-CE: 1.071 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   297,309 tok/s | ETA: 106.0m
+  [COROSRED-UNIFIED] Step   3125/12716 | Loss: 0.2171 | C-CE: 0.227 | I-CE: 0.164 | α=0.82 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   297,883 tok/s | ETA: 105.5m
+  [COROSRED-UNIFIED] Step   3150/12716 | Loss: 1.7905 | C-CE: 1.830 | I-CE: 1.578 | α=0.81 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   298,425 tok/s | ETA: 105.0m
+  [COROSRED-UNIFIED] Step   3175/12716 | Loss: 1.9598 | C-CE: 2.084 | I-CE: 1.285 | α=0.81 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   298,992 tok/s | ETA: 104.6m
+  [COROSRED-UNIFIED] Step   3200/12716 | Loss: 1.4909 | C-CE: 1.559 | I-CE: 1.121 | α=0.81 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   299,521 tok/s | ETA: 104.1m
+  [COROSRED-UNIFIED] Step   3225/12716 | Loss: 1.5829 | C-CE: 1.739 | I-CE: 0.740 | α=0.81 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   300,057 tok/s | ETA: 103.6m
+  [COROSRED-UNIFIED] Step   3250/12716 | Loss: 1.8710 | C-CE: 1.995 | I-CE: 1.202 | α=0.81 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   300,569 tok/s | ETA: 103.2m
+  [COROSRED-UNIFIED] Step   3275/12716 | Loss: 1.6552 | C-CE: 1.756 | I-CE: 1.116 | α=0.81 β=0.15 γ=0.00 | Acc=0.64 AUC=0.46 |   1.5 st/s |   301,091 tok/s | ETA: 102.7m
+  [COROSRED-UNIFIED] Step   3300/12716 | Loss: 1.6078 | C-CE: 1.765 | I-CE: 0.767 | α=0.81 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.5 st/s |   301,595 tok/s | ETA: 102.3m
+  [COROSRED-UNIFIED] Step   3325/12716 | Loss: 1.5542 | C-CE: 1.711 | I-CE: 0.713 | α=0.80 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.5 st/s |   302,114 tok/s | ETA: 101.9m
+  [COROSRED-UNIFIED] Step   3350/12716 | Loss: 1.9261 | C-CE: 2.093 | I-CE: 1.036 | α=0.80 β=0.15 γ=0.00 | Acc=0.64 AUC=0.46 |   1.5 st/s |   302,608 tok/s | ETA: 101.4m
+  [COROSRED-UNIFIED] Step   3375/12716 | Loss: 1.5165 | C-CE: 1.594 | I-CE: 1.105 | α=0.80 β=0.15 γ=0.00 | Acc=0.64 AUC=0.46 |   1.5 st/s |   303,108 tok/s | ETA: 101.0m
+  [COROSRED-UNIFIED] Step   3400/12716 | Loss: 1.5877 | C-CE: 1.683 | I-CE: 1.083 | α=0.80 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   303,546 tok/s | ETA: 100.6m
+  [COROSRED-UNIFIED] Step   3425/12716 | Loss: 1.8663 | C-CE: 2.001 | I-CE: 1.150 | α=0.80 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   304,001 tok/s | ETA: 100.1m
+  [COROSRED-UNIFIED] Step   3450/12716 | Loss: 1.6284 | C-CE: 1.758 | I-CE: 0.940 | α=0.80 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   304,426 tok/s | ETA: 99.7m
+  [COROSRED-UNIFIED] Step   3475/12716 | Loss: 1.7589 | C-CE: 1.820 | I-CE: 1.434 | α=0.80 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   304,877 tok/s | ETA: 99.3m
+  [COROSRED-UNIFIED] Step   3500/12716 | Loss: 1.3717 | C-CE: 1.465 | I-CE: 0.879 | α=0.80 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   305,289 tok/s | ETA: 98.9m
+  [COROSRED-UNIFIED] Step   3525/12716 | Loss: 1.3300 | C-CE: 1.429 | I-CE: 0.807 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   305,739 tok/s | ETA: 98.5m
+  [COROSRED-UNIFIED] Step   3550/12716 | Loss: 1.5609 | C-CE: 1.670 | I-CE: 0.988 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   306,152 tok/s | ETA: 98.1m
+  [COROSRED-UNIFIED] Step   3575/12716 | Loss: 1.8714 | C-CE: 1.974 | I-CE: 1.332 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   306,586 tok/s | ETA: 97.7m
+  [COROSRED-UNIFIED] Step   3600/12716 | Loss: 0.9916 | C-CE: 1.060 | I-CE: 0.631 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   306,998 tok/s | ETA: 97.3m
+  [COROSRED-UNIFIED] Step   3625/12716 | Loss: 1.6598 | C-CE: 1.791 | I-CE: 0.973 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   307,422 tok/s | ETA: 96.9m
+  [COROSRED-UNIFIED] Step   3650/12716 | Loss: 1.7512 | C-CE: 1.914 | I-CE: 0.901 | α=0.79 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   307,842 tok/s | ETA: 96.5m
+  [COROSRED-UNIFIED] Step   3675/12716 | Loss: 1.8297 | C-CE: 1.959 | I-CE: 1.155 | α=0.79 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   308,290 tok/s | ETA: 96.1m
+  [COROSRED-UNIFIED] Step   3700/12716 | Loss: 1.6128 | C-CE: 1.781 | I-CE: 0.738 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   308,685 tok/s | ETA: 95.7m
+  [COROSRED-UNIFIED] Step   3725/12716 | Loss: 1.6571 | C-CE: 1.743 | I-CE: 1.209 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   309,104 tok/s | ETA: 95.3m
+  [COROSRED-UNIFIED] Step   3750/12716 | Loss: 1.7047 | C-CE: 1.795 | I-CE: 1.235 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   309,494 tok/s | ETA: 94.9m
+  [COROSRED-UNIFIED] Step   3775/12716 | Loss: 1.6324 | C-CE: 1.724 | I-CE: 1.158 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   309,914 tok/s | ETA: 94.5m
+  [COROSRED-UNIFIED] Step   3800/12716 | Loss: 1.3636 | C-CE: 1.410 | I-CE: 1.125 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   310,301 tok/s | ETA: 94.2m
+  [COROSRED-UNIFIED] Step   3825/12716 | Loss: 1.3853 | C-CE: 1.421 | I-CE: 1.199 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   310,703 tok/s | ETA: 93.8m
+  [COROSRED-UNIFIED] Step   3850/12716 | Loss: 1.2303 | C-CE: 1.261 | I-CE: 1.074 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   311,079 tok/s | ETA: 93.4m
+  [COROSRED-UNIFIED] Step   3875/12716 | Loss: 1.4816 | C-CE: 1.612 | I-CE: 0.815 | α=0.78 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   311,464 tok/s | ETA: 93.0m
+  [COROSRED-UNIFIED] Step   3900/12716 | Loss: 1.4785 | C-CE: 1.526 | I-CE: 1.236 | α=0.77 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   311,818 tok/s | ETA: 92.6m
+  [COROSRED-UNIFIED] Step   3925/12716 | Loss: 1.7337 | C-CE: 1.850 | I-CE: 1.142 | α=0.77 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   312,185 tok/s | ETA: 92.3m
+  [COROSRED-UNIFIED] Step   3950/12716 | Loss: 1.6547 | C-CE: 1.735 | I-CE: 1.246 | α=0.77 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.6 st/s |   312,578 tok/s | ETA: 91.9m
+  [COROSRED-UNIFIED] Step   3975/12716 | Loss: 1.4206 | C-CE: 1.507 | I-CE: 0.979 | α=0.77 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   312,943 tok/s | ETA: 91.5m
+  [COROSRED-UNIFIED] Step   4000/12716 | Loss: 1.2619 | C-CE: 1.259 | I-CE: 1.276 | α=0.77 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   313,254 tok/s | ETA: 91.2m
+
+  [Checkpoint Step   4000] Saving checkpoint weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt (214.5 MB)
+  [Checkpoint Step   4000] Successfully saved weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt
+
+  [COROSRED-UNIFIED] Step   4025/12716 | Loss: 1.3637 | C-CE: 1.476 | I-CE: 0.794 | α=0.77 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   298,986 tok/s | ETA: 95.3m
+  [COROSRED-UNIFIED] Step   4050/12716 | Loss: 1.4299 | C-CE: 1.479 | I-CE: 1.182 | α=0.77 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   299,262 tok/s | ETA: 94.9m
+  [COROSRED-UNIFIED] Step   4075/12716 | Loss: 1.6858 | C-CE: 1.787 | I-CE: 1.174 | α=0.77 β=0.15 γ=0.00 | Acc=0.62 AUC=0.44 |   1.5 st/s |   299,683 tok/s | ETA: 94.5m
+  [COROSRED-UNIFIED] Step   4100/12716 | Loss: 1.6974 | C-CE: 1.856 | I-CE: 0.898 | α=0.77 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   300,056 tok/s | ETA: 94.1m
+  [COROSRED-UNIFIED] Step   4125/12716 | Loss: 1.3845 | C-CE: 1.433 | I-CE: 1.140 | α=0.76 β=0.15 γ=0.00 | Acc=0.62 AUC=0.45 |   1.5 st/s |   300,467 tok/s | ETA: 93.7m
+  [COROSRED-UNIFIED] Step   4150/12716 | Loss: 1.9279 | C-CE: 2.000 | I-CE: 1.565 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   300,863 tok/s | ETA: 93.3m
+  [COROSRED-UNIFIED] Step   4175/12716 | Loss: 1.8034 | C-CE: 1.925 | I-CE: 1.196 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   301,264 tok/s | ETA: 92.9m
+  [COROSRED-UNIFIED] Step   4200/12716 | Loss: 1.2691 | C-CE: 1.266 | I-CE: 1.286 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   301,642 tok/s | ETA: 92.5m
+  [COROSRED-UNIFIED] Step   4225/12716 | Loss: 1.6583 | C-CE: 1.807 | I-CE: 0.917 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   302,037 tok/s | ETA: 92.1m
+  [COROSRED-UNIFIED] Step   4250/12716 | Loss: 1.3263 | C-CE: 1.411 | I-CE: 0.904 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   302,421 tok/s | ETA: 91.7m
+  [COROSRED-UNIFIED] Step   4275/12716 | Loss: 1.1507 | C-CE: 1.130 | I-CE: 1.252 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   302,817 tok/s | ETA: 91.3m
+  [COROSRED-UNIFIED] Step   4300/12716 | Loss: 1.9520 | C-CE: 2.137 | I-CE: 1.037 | α=0.76 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   303,186 tok/s | ETA: 91.0m
+  [COROSRED-UNIFIED] Step   4325/12716 | Loss: 1.6077 | C-CE: 1.756 | I-CE: 0.874 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   303,582 tok/s | ETA: 90.6m
+  [COROSRED-UNIFIED] Step   4350/12716 | Loss: 1.4851 | C-CE: 1.580 | I-CE: 1.016 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   303,956 tok/s | ETA: 90.2m
+  [COROSRED-UNIFIED] Step   4375/12716 | Loss: 1.6773 | C-CE: 1.833 | I-CE: 0.910 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   304,339 tok/s | ETA: 89.8m
+  [COROSRED-UNIFIED] Step   4400/12716 | Loss: 1.4700 | C-CE: 1.502 | I-CE: 1.313 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.5 st/s |   304,701 tok/s | ETA: 89.4m
+  [COROSRED-UNIFIED] Step   4425/12716 | Loss: 1.4741 | C-CE: 1.447 | I-CE: 1.608 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   305,082 tok/s | ETA: 89.1m
+  [COROSRED-UNIFIED] Step   4450/12716 | Loss: 1.5256 | C-CE: 1.767 | I-CE: 0.346 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   305,432 tok/s | ETA: 88.7m
+  [COROSRED-UNIFIED] Step   4475/12716 | Loss: 1.7359 | C-CE: 1.831 | I-CE: 1.270 | α=0.75 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   305,799 tok/s | ETA: 88.3m
+  [COROSRED-UNIFIED] Step   4500/12716 | Loss: 1.5479 | C-CE: 1.633 | I-CE: 1.134 | α=0.75 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   306,145 tok/s | ETA: 87.9m
+  [COROSRED-UNIFIED] Step   4525/12716 | Loss: 1.6568 | C-CE: 1.833 | I-CE: 0.803 | α=0.75 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   306,511 tok/s | ETA: 87.6m
+  [COROSRED-UNIFIED] Step   4550/12716 | Loss: 1.6790 | C-CE: 1.837 | I-CE: 0.913 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   306,851 tok/s | ETA: 87.2m
+  [COROSRED-UNIFIED] Step   4575/12716 | Loss: 1.3248 | C-CE: 1.430 | I-CE: 0.817 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   307,196 tok/s | ETA: 86.8m
+  [COROSRED-UNIFIED] Step   4600/12716 | Loss: 1.3815 | C-CE: 1.468 | I-CE: 0.963 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   307,494 tok/s | ETA: 86.5m
+  [COROSRED-UNIFIED] Step   4625/12716 | Loss: 1.3225 | C-CE: 1.351 | I-CE: 1.185 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   307,807 tok/s | ETA: 86.1m
+  [COROSRED-UNIFIED] Step   4650/12716 | Loss: 1.2325 | C-CE: 1.287 | I-CE: 0.970 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   308,106 tok/s | ETA: 85.8m
+  [COROSRED-UNIFIED] Step   4675/12716 | Loss: 1.6751 | C-CE: 1.840 | I-CE: 0.886 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   308,420 tok/s | ETA: 85.4m
+  [COROSRED-UNIFIED] Step   4700/12716 | Loss: 1.4924 | C-CE: 1.632 | I-CE: 0.825 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   308,710 tok/s | ETA: 85.1m
+  [COROSRED-UNIFIED] Step   4725/12716 | Loss: 1.6854 | C-CE: 1.822 | I-CE: 1.032 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   309,022 tok/s | ETA: 84.7m
+  [COROSRED-UNIFIED] Step   4750/12716 | Loss: 1.6490 | C-CE: 1.785 | I-CE: 1.003 | α=0.74 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   309,317 tok/s | ETA: 84.4m
+  [COROSRED-UNIFIED] Step   4775/12716 | Loss: 1.8172 | C-CE: 1.949 | I-CE: 1.191 | α=0.73 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   309,630 tok/s | ETA: 84.0m
+  [COROSRED-UNIFIED] Step   4800/12716 | Loss: 1.6186 | C-CE: 1.724 | I-CE: 1.118 | α=0.73 β=0.15 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   309,920 tok/s | ETA: 83.7m
+  [COROSRED-UNIFIED] Step   4825/12716 | Loss: 1.6287 | C-CE: 1.733 | I-CE: 1.137 | α=0.73 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   310,219 tok/s | ETA: 83.4m
+  [COROSRED-UNIFIED] Step   4850/12716 | Loss: 1.7615 | C-CE: 1.863 | I-CE: 1.280 | α=0.73 β=0.15 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   310,472 tok/s | ETA: 83.0m
+  [COROSRED-UNIFIED] Step   4875/12716 | Loss: 1.7960 | C-CE: 2.004 | I-CE: 0.817 | α=0.73 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   310,750 tok/s | ETA: 82.7m
+  [COROSRED-UNIFIED] Step   4900/12716 | Loss: 2.2024 | C-CE: 2.317 | I-CE: 1.666 | α=0.73 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   310,997 tok/s | ETA: 82.4m
+  [COROSRED-UNIFIED] Step   4925/12716 | Loss: 1.7543 | C-CE: 1.905 | I-CE: 1.047 | α=0.73 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   311,281 tok/s | ETA: 82.0m
+  [COROSRED-UNIFIED] Step   4950/12716 | Loss: 1.4116 | C-CE: 1.500 | I-CE: 0.998 | α=0.73 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   311,547 tok/s | ETA: 81.7m
+  [COROSRED-UNIFIED] Step   4975/12716 | Loss: 1.3087 | C-CE: 1.318 | I-CE: 1.267 | α=0.73 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   311,858 tok/s | ETA: 81.3m
+  [COROSRED-UNIFIED] Step   5000/12716 | Loss: 1.2826 | C-CE: 1.344 | I-CE: 0.996 | α=0.73 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   312,126 tok/s | ETA: 81.0m
+  [COROSRED-UNIFIED] Step   5025/12716 | Loss: 1.6184 | C-CE: 1.719 | I-CE: 1.149 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   312,386 tok/s | ETA: 80.7m
+  [COROSRED-UNIFIED] Step   5050/12716 | Loss: 1.4653 | C-CE: 1.580 | I-CE: 0.935 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   312,650 tok/s | ETA: 80.3m
+  [COROSRED-UNIFIED] Step   5075/12716 | Loss: 0.3911 | C-CE: 0.436 | I-CE: 0.182 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   312,928 tok/s | ETA: 80.0m
+  [COROSRED-UNIFIED] Step   5100/12716 | Loss: 1.8844 | C-CE: 2.076 | I-CE: 1.000 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   313,185 tok/s | ETA: 79.7m
+  [COROSRED-UNIFIED] Step   5125/12716 | Loss: 1.5557 | C-CE: 1.701 | I-CE: 0.888 | α=0.72 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   313,459 tok/s | ETA: 79.4m
+  [COROSRED-UNIFIED] Step   5150/12716 | Loss: 1.1847 | C-CE: 1.192 | I-CE: 1.151 | α=0.72 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   313,714 tok/s | ETA: 79.0m
+  [COROSRED-UNIFIED] Step   5175/12716 | Loss: 1.6901 | C-CE: 1.866 | I-CE: 0.884 | α=0.72 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   313,986 tok/s | ETA: 78.7m
+  [COROSRED-UNIFIED] Step   5200/12716 | Loss: 1.6239 | C-CE: 1.743 | I-CE: 1.080 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   314,232 tok/s | ETA: 78.4m
+  [COROSRED-UNIFIED] Step   5225/12716 | Loss: 1.4142 | C-CE: 1.509 | I-CE: 0.980 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   314,496 tok/s | ETA: 78.1m
+  [COROSRED-UNIFIED] Step   5250/12716 | Loss: 1.4844 | C-CE: 1.576 | I-CE: 1.067 | α=0.72 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   314,745 tok/s | ETA: 77.7m
+  [COROSRED-UNIFIED] Step   5275/12716 | Loss: 1.3124 | C-CE: 1.370 | I-CE: 1.053 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   315,007 tok/s | ETA: 77.4m
+  [COROSRED-UNIFIED] Step   5300/12716 | Loss: 1.4979 | C-CE: 1.629 | I-CE: 0.907 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   315,265 tok/s | ETA: 77.1m
+  [COROSRED-UNIFIED] Step   5325/12716 | Loss: 1.3669 | C-CE: 1.512 | I-CE: 0.713 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   315,536 tok/s | ETA: 76.8m
+  [COROSRED-UNIFIED] Step   5350/12716 | Loss: 1.7628 | C-CE: 1.908 | I-CE: 1.110 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   315,810 tok/s | ETA: 76.4m
+  [COROSRED-UNIFIED] Step   5375/12716 | Loss: 1.1015 | C-CE: 1.123 | I-CE: 1.004 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   316,102 tok/s | ETA: 76.1m
+  [COROSRED-UNIFIED] Step   5400/12716 | Loss: 1.5368 | C-CE: 1.705 | I-CE: 0.784 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   316,378 tok/s | ETA: 75.8m
+  [COROSRED-UNIFIED] Step   5425/12716 | Loss: 1.5893 | C-CE: 1.719 | I-CE: 1.010 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   316,672 tok/s | ETA: 75.4m
+  [COROSRED-UNIFIED] Step   5450/12716 | Loss: 1.2975 | C-CE: 1.373 | I-CE: 0.961 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   316,948 tok/s | ETA: 75.1m
+  [COROSRED-UNIFIED] Step   5475/12716 | Loss: 1.6252 | C-CE: 1.767 | I-CE: 0.992 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   317,228 tok/s | ETA: 74.8m
+  [COROSRED-UNIFIED] Step   5500/12716 | Loss: 1.0855 | C-CE: 1.098 | I-CE: 1.031 | α=0.71 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   317,496 tok/s | ETA: 74.5m
+  [COROSRED-UNIFIED] Step   5525/12716 | Loss: 1.3747 | C-CE: 1.480 | I-CE: 0.909 | α=0.71 β=0.16 γ=0.00 | Acc=0.63 AUC=0.45 |   1.6 st/s |   317,775 tok/s | ETA: 74.2m
+  [COROSRED-UNIFIED] Step   5550/12716 | Loss: 1.5390 | C-CE: 1.529 | I-CE: 1.583 | α=0.70 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   318,025 tok/s | ETA: 73.8m
+  [COROSRED-UNIFIED] Step   5575/12716 | Loss: 1.4947 | C-CE: 1.585 | I-CE: 1.098 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   318,270 tok/s | ETA: 73.5m
+  [COROSRED-UNIFIED] Step   5600/12716 | Loss: 1.5932 | C-CE: 1.658 | I-CE: 1.309 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   318,503 tok/s | ETA: 73.2m
+  [COROSRED-UNIFIED] Step   5625/12716 | Loss: 1.3116 | C-CE: 1.381 | I-CE: 1.008 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   318,737 tok/s | ETA: 72.9m
+  [COROSRED-UNIFIED] Step   5650/12716 | Loss: 0.9384 | C-CE: 1.016 | I-CE: 0.600 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   318,952 tok/s | ETA: 72.6m
+  [COROSRED-UNIFIED] Step   5675/12716 | Loss: 1.7037 | C-CE: 1.605 | I-CE: 2.133 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   319,183 tok/s | ETA: 72.3m
+  [COROSRED-UNIFIED] Step   5700/12716 | Loss: 1.7352 | C-CE: 1.805 | I-CE: 1.432 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   319,393 tok/s | ETA: 72.0m
+  [COROSRED-UNIFIED] Step   5725/12716 | Loss: 1.3999 | C-CE: 1.461 | I-CE: 1.134 | α=0.70 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   319,615 tok/s | ETA: 71.7m
+  [COROSRED-UNIFIED] Step   5750/12716 | Loss: 1.2992 | C-CE: 1.441 | I-CE: 0.685 | α=0.70 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   319,817 tok/s | ETA: 71.4m
+  [COROSRED-UNIFIED] Step   5775/12716 | Loss: 1.8465 | C-CE: 2.010 | I-CE: 1.142 | α=0.70 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   320,031 tok/s | ETA: 71.1m
+  [COROSRED-UNIFIED] Step   5800/12716 | Loss: 1.5074 | C-CE: 1.656 | I-CE: 0.868 | α=0.70 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   320,237 tok/s | ETA: 70.8m
+  [COROSRED-UNIFIED] Step   5825/12716 | Loss: 1.4153 | C-CE: 1.579 | I-CE: 0.713 | α=0.69 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   320,447 tok/s | ETA: 70.5m
+  [COROSRED-UNIFIED] Step   5850/12716 | Loss: 1.3525 | C-CE: 1.425 | I-CE: 1.041 | α=0.69 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   320,637 tok/s | ETA: 70.2m
+  [COROSRED-UNIFIED] Step   5875/12716 | Loss: 1.5070 | C-CE: 1.729 | I-CE: 0.559 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   320,845 tok/s | ETA: 69.9m
+  [COROSRED-UNIFIED] Step   5900/12716 | Loss: 1.3888 | C-CE: 1.524 | I-CE: 0.812 | α=0.69 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   321,046 tok/s | ETA: 69.6m
+  [COROSRED-UNIFIED] Step   5925/12716 | Loss: 1.5700 | C-CE: 1.787 | I-CE: 0.648 | α=0.69 β=0.16 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   321,249 tok/s | ETA: 69.3m
+  [COROSRED-UNIFIED] Step   5950/12716 | Loss: 1.5371 | C-CE: 1.641 | I-CE: 1.098 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   321,424 tok/s | ETA: 69.0m
+  [COROSRED-UNIFIED] Step   5975/12716 | Loss: 1.3733 | C-CE: 1.572 | I-CE: 0.534 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   321,636 tok/s | ETA: 68.7m
+  [COROSRED-UNIFIED] Step   6000/12716 | Loss: 1.9937 | C-CE: 2.225 | I-CE: 1.020 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   321,828 tok/s | ETA: 68.4m
+  [COROSRED-UNIFIED] Step   6025/12716 | Loss: 1.2706 | C-CE: 1.375 | I-CE: 0.832 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,045 tok/s | ETA: 68.1m
+  [COROSRED-UNIFIED] Step   6050/12716 | Loss: 1.7418 | C-CE: 1.926 | I-CE: 0.972 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,243 tok/s | ETA: 67.8m
+  [COROSRED-UNIFIED] Step   6075/12716 | Loss: 1.4494 | C-CE: 1.644 | I-CE: 0.638 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,437 tok/s | ETA: 67.5m
+  [COROSRED-UNIFIED] Step   6100/12716 | Loss: 1.6636 | C-CE: 1.790 | I-CE: 1.137 | α=0.69 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,615 tok/s | ETA: 67.2m
+  [COROSRED-UNIFIED] Step   6125/12716 | Loss: 1.8538 | C-CE: 1.729 | I-CE: 2.373 | α=0.68 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,815 tok/s | ETA: 66.9m
+  [COROSRED-UNIFIED] Step   6150/12716 | Loss: 1.8231 | C-CE: 1.967 | I-CE: 1.228 | α=0.68 β=0.16 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   322,977 tok/s | ETA: 66.6m
+  [COROSRED-UNIFIED] Step   6175/12716 | Loss: 1.5880 | C-CE: 1.749 | I-CE: 0.921 | α=0.68 β=0.17 γ=0.00 | Acc=0.65 AUC=0.46 |   1.6 st/s |   323,176 tok/s | ETA: 66.3m
+  [COROSRED-UNIFIED] Step   6200/12716 | Loss: 0.1921 | C-CE: 0.192 | I-CE: 0.191 | α=0.68 β=0.17 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   323,352 tok/s | ETA: 66.0m
+  [COROSRED-UNIFIED] Step   6225/12716 | Loss: 1.3821 | C-CE: 1.534 | I-CE: 0.759 | α=0.68 β=0.17 γ=0.00 | Acc=0.65 AUC=0.45 |   1.6 st/s |   323,541 tok/s | ETA: 65.7m
+  [COROSRED-UNIFIED] Step   6250/12716 | Loss: 1.5961 | C-CE: 1.790 | I-CE: 0.801 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   323,727 tok/s | ETA: 65.4m
+  [COROSRED-UNIFIED] Step   6275/12716 | Loss: 1.6067 | C-CE: 1.712 | I-CE: 1.176 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   323,928 tok/s | ETA: 65.2m
+  [COROSRED-UNIFIED] Step   6300/12716 | Loss: 1.4213 | C-CE: 1.567 | I-CE: 0.829 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   324,119 tok/s | ETA: 64.9m
+  [COROSRED-UNIFIED] Step   6325/12716 | Loss: 1.6421 | C-CE: 1.744 | I-CE: 1.228 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.6 st/s |   324,319 tok/s | ETA: 64.6m
+  [COROSRED-UNIFIED] Step   6350/12716 | Loss: 1.4573 | C-CE: 1.571 | I-CE: 0.997 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   324,489 tok/s | ETA: 64.3m
+  [COROSRED-UNIFIED] Step   6375/12716 | Loss: 1.4419 | C-CE: 1.556 | I-CE: 0.980 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   324,677 tok/s | ETA: 64.0m
+  [COROSRED-UNIFIED] Step   6400/12716 | Loss: 1.5405 | C-CE: 1.716 | I-CE: 0.831 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   324,831 tok/s | ETA: 63.7m
+  [COROSRED-UNIFIED] Step   6425/12716 | Loss: 1.6761 | C-CE: 1.824 | I-CE: 1.080 | α=0.68 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   325,008 tok/s | ETA: 63.4m
+  [COROSRED-UNIFIED] Step   6450/12716 | Loss: 1.4062 | C-CE: 1.615 | I-CE: 0.569 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   325,178 tok/s | ETA: 63.1m
+  [COROSRED-UNIFIED] Step   6475/12716 | Loss: 1.2276 | C-CE: 1.305 | I-CE: 0.918 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   325,362 tok/s | ETA: 62.9m
+  [COROSRED-UNIFIED] Step   6500/12716 | Loss: 0.9605 | C-CE: 1.034 | I-CE: 0.667 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   325,531 tok/s | ETA: 62.6m
+  [COROSRED-UNIFIED] Step   6525/12716 | Loss: 1.3280 | C-CE: 1.500 | I-CE: 0.645 | α=0.67 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   325,709 tok/s | ETA: 62.3m
+  [COROSRED-UNIFIED] Step   6550/12716 | Loss: 1.4033 | C-CE: 1.501 | I-CE: 1.017 | α=0.67 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   325,867 tok/s | ETA: 62.0m
+  [COROSRED-UNIFIED] Step   6575/12716 | Loss: 1.2772 | C-CE: 1.401 | I-CE: 0.789 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,030 tok/s | ETA: 61.7m
+  [COROSRED-UNIFIED] Step   6600/12716 | Loss: 1.6347 | C-CE: 1.687 | I-CE: 1.430 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,182 tok/s | ETA: 61.4m
+  [COROSRED-UNIFIED] Step   6625/12716 | Loss: 1.1393 | C-CE: 1.200 | I-CE: 0.901 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,346 tok/s | ETA: 61.2m
+  [COROSRED-UNIFIED] Step   6650/12716 | Loss: 1.4651 | C-CE: 1.518 | I-CE: 1.258 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,501 tok/s | ETA: 60.9m
+  [COROSRED-UNIFIED] Step   6675/12716 | Loss: 1.4901 | C-CE: 1.718 | I-CE: 0.601 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,665 tok/s | ETA: 60.6m
+  [COROSRED-UNIFIED] Step   6700/12716 | Loss: 1.3801 | C-CE: 1.590 | I-CE: 0.563 | α=0.67 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   326,821 tok/s | ETA: 60.3m
+  [COROSRED-UNIFIED] Step   6725/12716 | Loss: 1.0394 | C-CE: 1.095 | I-CE: 0.822 | α=0.67 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   326,991 tok/s | ETA: 60.0m
+  [COROSRED-UNIFIED] Step   6750/12716 | Loss: 1.6438 | C-CE: 1.806 | I-CE: 1.018 | α=0.67 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,136 tok/s | ETA: 59.8m
+  [COROSRED-UNIFIED] Step   6775/12716 | Loss: 1.5845 | C-CE: 1.729 | I-CE: 1.026 | α=0.67 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,295 tok/s | ETA: 59.5m
+  [COROSRED-UNIFIED] Step   6800/12716 | Loss: 1.5393 | C-CE: 1.677 | I-CE: 1.009 | α=0.66 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,452 tok/s | ETA: 59.2m
+  [COROSRED-UNIFIED] Step   6825/12716 | Loss: 1.4514 | C-CE: 1.655 | I-CE: 0.671 | α=0.66 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,608 tok/s | ETA: 58.9m
+  [COROSRED-UNIFIED] Step   6850/12716 | Loss: 1.6497 | C-CE: 1.714 | I-CE: 1.403 | α=0.66 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,747 tok/s | ETA: 58.6m
+  [COROSRED-UNIFIED] Step   6875/12716 | Loss: 1.2359 | C-CE: 1.468 | I-CE: 0.352 | α=0.66 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   327,906 tok/s | ETA: 58.4m
+  [COROSRED-UNIFIED] Step   6900/12716 | Loss: 1.3919 | C-CE: 1.509 | I-CE: 0.948 | α=0.66 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   328,040 tok/s | ETA: 58.1m
+  [COROSRED-UNIFIED] Step   6925/12716 | Loss: 1.4433 | C-CE: 1.609 | I-CE: 0.815 | α=0.66 β=0.17 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   328,199 tok/s | ETA: 57.8m
+  [COROSRED-UNIFIED] Step   6950/12716 | Loss: 1.5685 | C-CE: 1.751 | I-CE: 0.880 | α=0.66 β=0.17 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   328,343 tok/s | ETA: 57.5m
+  [COROSRED-UNIFIED] Step   6975/12716 | Loss: 1.2578 | C-CE: 1.429 | I-CE: 0.612 | α=0.66 β=0.18 γ=0.00 | Acc=0.63 AUC=0.45 |   1.7 st/s |   328,510 tok/s | ETA: 57.3m
+  [COROSRED-UNIFIED] Step   7000/12716 | Loss: 1.4601 | C-CE: 1.688 | I-CE: 0.602 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   328,652 tok/s | ETA: 57.0m
+  [COROSRED-UNIFIED] Step   7025/12716 | Loss: 1.3364 | C-CE: 1.520 | I-CE: 0.648 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   328,803 tok/s | ETA: 56.7m
+  [COROSRED-UNIFIED] Step   7050/12716 | Loss: 1.3746 | C-CE: 1.561 | I-CE: 0.678 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   328,940 tok/s | ETA: 56.4m
+  [COROSRED-UNIFIED] Step   7075/12716 | Loss: 1.2963 | C-CE: 1.481 | I-CE: 0.607 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   329,096 tok/s | ETA: 56.2m
+  [COROSRED-UNIFIED] Step   7100/12716 | Loss: 1.3198 | C-CE: 1.424 | I-CE: 0.932 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   329,237 tok/s | ETA: 55.9m
+  [COROSRED-UNIFIED] Step   7125/12716 | Loss: 1.5373 | C-CE: 1.713 | I-CE: 0.889 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   329,387 tok/s | ETA: 55.6m
+  [COROSRED-UNIFIED] Step   7150/12716 | Loss: 1.4836 | C-CE: 1.688 | I-CE: 0.729 | α=0.66 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   329,518 tok/s | ETA: 55.3m
+  [COROSRED-UNIFIED] Step   7175/12716 | Loss: 1.2207 | C-CE: 1.302 | I-CE: 0.921 | α=0.65 β=0.18 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   329,658 tok/s | ETA: 55.1m
+  [COROSRED-UNIFIED] Step   7200/12716 | Loss: 1.4007 | C-CE: 1.558 | I-CE: 0.825 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   329,786 tok/s | ETA: 54.8m
+  [COROSRED-UNIFIED] Step   7225/12716 | Loss: 1.6298 | C-CE: 1.697 | I-CE: 1.383 | α=0.65 β=0.18 γ=0.00 | Acc=0.63 AUC=0.44 |   1.7 st/s |   329,933 tok/s | ETA: 54.5m
+  [COROSRED-UNIFIED] Step   7250/12716 | Loss: 1.3661 | C-CE: 1.577 | I-CE: 0.597 | α=0.65 β=0.18 γ=0.00 | Acc=0.63 AUC=0.44 |   1.7 st/s |   330,066 tok/s | ETA: 54.3m
+  [COROSRED-UNIFIED] Step   7275/12716 | Loss: 0.4821 | C-CE: 0.561 | I-CE: 0.197 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,212 tok/s | ETA: 54.0m
+  [COROSRED-UNIFIED] Step   7300/12716 | Loss: 1.5675 | C-CE: 1.729 | I-CE: 0.983 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,344 tok/s | ETA: 53.7m
+  [COROSRED-UNIFIED] Step   7325/12716 | Loss: 1.6694 | C-CE: 1.880 | I-CE: 0.909 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,492 tok/s | ETA: 53.5m
+  [COROSRED-UNIFIED] Step   7350/12716 | Loss: 1.0789 | C-CE: 1.122 | I-CE: 0.922 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,628 tok/s | ETA: 53.2m
+  [COROSRED-UNIFIED] Step   7375/12716 | Loss: 1.2952 | C-CE: 1.445 | I-CE: 0.758 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,773 tok/s | ETA: 52.9m
+  [COROSRED-UNIFIED] Step   7400/12716 | Loss: 1.7670 | C-CE: 2.091 | I-CE: 0.607 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   330,905 tok/s | ETA: 52.6m
+  [COROSRED-UNIFIED] Step   7425/12716 | Loss: 1.2785 | C-CE: 1.462 | I-CE: 0.623 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   331,049 tok/s | ETA: 52.4m
+  [COROSRED-UNIFIED] Step   7450/12716 | Loss: 1.5211 | C-CE: 1.674 | I-CE: 0.978 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   331,177 tok/s | ETA: 52.1m
+  [COROSRED-UNIFIED] Step   7475/12716 | Loss: 1.1566 | C-CE: 1.236 | I-CE: 0.874 | α=0.65 β=0.18 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   331,320 tok/s | ETA: 51.8m
+  [COROSRED-UNIFIED] Step   7500/12716 | Loss: 1.5537 | C-CE: 1.786 | I-CE: 0.732 | α=0.65 β=0.18 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   331,444 tok/s | ETA: 51.6m
+  [COROSRED-UNIFIED] Step   7525/12716 | Loss: 1.5714 | C-CE: 1.767 | I-CE: 0.883 | α=0.65 β=0.18 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   331,580 tok/s | ETA: 51.3m
+  [COROSRED-UNIFIED] Step   7550/12716 | Loss: 1.2771 | C-CE: 1.425 | I-CE: 0.759 | α=0.65 β=0.18 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   331,709 tok/s | ETA: 51.0m
+  [COROSRED-UNIFIED] Step   7575/12716 | Loss: 0.2359 | C-CE: 0.273 | I-CE: 0.104 | α=0.65 β=0.18 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   331,844 tok/s | ETA: 50.8m
+  [COROSRED-UNIFIED] Step   7600/12716 | Loss: 1.1263 | C-CE: 1.224 | I-CE: 0.787 | α=0.64 β=0.18 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   331,966 tok/s | ETA: 50.5m
+  [COROSRED-UNIFIED] Step   7625/12716 | Loss: 1.5132 | C-CE: 1.697 | I-CE: 0.873 | α=0.64 β=0.19 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   332,114 tok/s | ETA: 50.2m
+  [COROSRED-UNIFIED] Step   7650/12716 | Loss: 1.6579 | C-CE: 1.838 | I-CE: 1.032 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   332,240 tok/s | ETA: 50.0m
+  [COROSRED-UNIFIED] Step   7675/12716 | Loss: 0.9978 | C-CE: 1.120 | I-CE: 0.575 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   332,385 tok/s | ETA: 49.7m
+  [COROSRED-UNIFIED] Step   7700/12716 | Loss: 1.3471 | C-CE: 1.523 | I-CE: 0.742 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   332,518 tok/s | ETA: 49.4m
+  [COROSRED-UNIFIED] Step   7725/12716 | Loss: 1.4181 | C-CE: 1.664 | I-CE: 0.575 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   332,660 tok/s | ETA: 49.2m
+  [COROSRED-UNIFIED] Step   7750/12716 | Loss: 1.1545 | C-CE: 1.269 | I-CE: 0.764 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   332,794 tok/s | ETA: 48.9m
+  [COROSRED-UNIFIED] Step   7775/12716 | Loss: 1.5238 | C-CE: 1.746 | I-CE: 0.765 | α=0.64 β=0.19 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   332,937 tok/s | ETA: 48.6m
+  [COROSRED-UNIFIED] Step   7800/12716 | Loss: 0.7537 | C-CE: 0.726 | I-CE: 0.849 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,062 tok/s | ETA: 48.4m
+  [COROSRED-UNIFIED] Step   7825/12716 | Loss: 1.6534 | C-CE: 1.822 | I-CE: 1.081 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,207 tok/s | ETA: 48.1m
+  [COROSRED-UNIFIED] Step   7850/12716 | Loss: 1.3527 | C-CE: 1.552 | I-CE: 0.680 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,342 tok/s | ETA: 47.8m
+  [COROSRED-UNIFIED] Step   7875/12716 | Loss: 1.0994 | C-CE: 1.276 | I-CE: 0.504 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,475 tok/s | ETA: 47.6m
+  [COROSRED-UNIFIED] Step   7900/12716 | Loss: 1.3918 | C-CE: 1.571 | I-CE: 0.792 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,587 tok/s | ETA: 47.3m
+  [COROSRED-UNIFIED] Step   7925/12716 | Loss: 1.4641 | C-CE: 1.668 | I-CE: 0.783 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,714 tok/s | ETA: 47.0m
+  [COROSRED-UNIFIED] Step   7950/12716 | Loss: 1.5476 | C-CE: 1.740 | I-CE: 0.907 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,828 tok/s | ETA: 46.8m
+  [COROSRED-UNIFIED] Step   7975/12716 | Loss: 1.2010 | C-CE: 1.231 | I-CE: 1.100 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   333,958 tok/s | ETA: 46.5m
+  [COROSRED-UNIFIED] Step   8000/12716 | Loss: 1.3391 | C-CE: 1.506 | I-CE: 0.787 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,084 tok/s | ETA: 46.3m
+
+  [Checkpoint Step   8000] Saving checkpoint weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt (214.5 MB)
+  [Checkpoint Step   8000] Successfully saved weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt
+
+  [COROSRED-UNIFIED] Step   8025/12716 | Loss: 1.5054 | C-CE: 1.684 | I-CE: 0.915 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,198 tok/s | ETA: 46.0m
+  [COROSRED-UNIFIED] Step   8050/12716 | Loss: 1.0539 | C-CE: 1.181 | I-CE: 0.634 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,344 tok/s | ETA: 45.7m
+  [COROSRED-UNIFIED] Step   8075/12716 | Loss: 1.4207 | C-CE: 1.505 | I-CE: 1.143 | α=0.64 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,505 tok/s | ETA: 45.5m
+  [COROSRED-UNIFIED] Step   8100/12716 | Loss: 1.5847 | C-CE: 1.844 | I-CE: 0.737 | α=0.63 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,653 tok/s | ETA: 45.2m
+  [COROSRED-UNIFIED] Step   8125/12716 | Loss: 1.3620 | C-CE: 1.525 | I-CE: 0.830 | α=0.63 β=0.19 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,813 tok/s | ETA: 44.9m
+  [COROSRED-UNIFIED] Step   8150/12716 | Loss: 1.0431 | C-CE: 1.099 | I-CE: 0.860 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   334,952 tok/s | ETA: 44.7m
+  [COROSRED-UNIFIED] Step   8175/12716 | Loss: 1.0384 | C-CE: 1.190 | I-CE: 0.547 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,097 tok/s | ETA: 44.4m
+  [COROSRED-UNIFIED] Step   8200/12716 | Loss: 1.3835 | C-CE: 1.450 | I-CE: 1.168 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,228 tok/s | ETA: 44.1m
+  [COROSRED-UNIFIED] Step   8225/12716 | Loss: 1.1996 | C-CE: 1.294 | I-CE: 0.897 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,368 tok/s | ETA: 43.9m
+  [COROSRED-UNIFIED] Step   8250/12716 | Loss: 1.3315 | C-CE: 1.444 | I-CE: 0.971 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,499 tok/s | ETA: 43.6m
+  [COROSRED-UNIFIED] Step   8275/12716 | Loss: 1.4402 | C-CE: 1.627 | I-CE: 0.843 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,642 tok/s | ETA: 43.4m
+  [COROSRED-UNIFIED] Step   8300/12716 | Loss: 1.2921 | C-CE: 1.400 | I-CE: 0.948 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   335,773 tok/s | ETA: 43.1m
+  [COROSRED-UNIFIED] Step   8325/12716 | Loss: 1.2092 | C-CE: 1.433 | I-CE: 0.500 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   335,899 tok/s | ETA: 42.8m
+  [COROSRED-UNIFIED] Step   8350/12716 | Loss: 1.4446 | C-CE: 1.645 | I-CE: 0.809 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   336,000 tok/s | ETA: 42.6m
+  [COROSRED-UNIFIED] Step   8375/12716 | Loss: 1.3704 | C-CE: 1.615 | I-CE: 0.600 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   336,117 tok/s | ETA: 42.3m
+  [COROSRED-UNIFIED] Step   8400/12716 | Loss: 1.4965 | C-CE: 1.710 | I-CE: 0.827 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   336,222 tok/s | ETA: 42.1m
+  [COROSRED-UNIFIED] Step   8425/12716 | Loss: 1.1861 | C-CE: 1.328 | I-CE: 0.742 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   336,347 tok/s | ETA: 41.8m
+  [COROSRED-UNIFIED] Step   8450/12716 | Loss: 1.2339 | C-CE: 1.393 | I-CE: 0.738 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   336,453 tok/s | ETA: 41.5m
+  [COROSRED-UNIFIED] Step   8475/12716 | Loss: 1.1697 | C-CE: 1.302 | I-CE: 0.757 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   336,575 tok/s | ETA: 41.3m
+  [COROSRED-UNIFIED] Step   8500/12716 | Loss: 1.3139 | C-CE: 1.518 | I-CE: 0.680 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   336,678 tok/s | ETA: 41.0m
+  [COROSRED-UNIFIED] Step   8525/12716 | Loss: 1.3647 | C-CE: 1.531 | I-CE: 0.853 | α=0.63 β=0.20 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   336,823 tok/s | ETA: 40.8m
+  [COROSRED-UNIFIED] Step   8550/12716 | Loss: 1.2232 | C-CE: 1.397 | I-CE: 0.689 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   336,958 tok/s | ETA: 40.5m
+  [COROSRED-UNIFIED] Step   8575/12716 | Loss: 1.3067 | C-CE: 1.507 | I-CE: 0.691 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   337,098 tok/s | ETA: 40.3m
+  [COROSRED-UNIFIED] Step   8600/12716 | Loss: 1.8058 | C-CE: 2.149 | I-CE: 0.756 | α=0.63 β=0.20 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   337,232 tok/s | ETA: 40.0m
+  [COROSRED-UNIFIED] Step   8625/12716 | Loss: 1.2724 | C-CE: 1.443 | I-CE: 0.751 | α=0.63 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   337,380 tok/s | ETA: 39.7m
+  [COROSRED-UNIFIED] Step   8650/12716 | Loss: 1.2569 | C-CE: 1.487 | I-CE: 0.559 | α=0.63 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   337,507 tok/s | ETA: 39.5m
+  [COROSRED-UNIFIED] Step   8675/12716 | Loss: 1.3209 | C-CE: 1.500 | I-CE: 0.779 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   337,626 tok/s | ETA: 39.2m
+  [COROSRED-UNIFIED] Step   8700/12716 | Loss: 1.1829 | C-CE: 1.275 | I-CE: 0.903 | α=0.62 β=0.21 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   337,755 tok/s | ETA: 39.0m
+  [COROSRED-UNIFIED] Step   8725/12716 | Loss: 1.5706 | C-CE: 1.746 | I-CE: 1.043 | α=0.62 β=0.21 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   337,901 tok/s | ETA: 38.7m
+  [COROSRED-UNIFIED] Step   8750/12716 | Loss: 1.1470 | C-CE: 1.203 | I-CE: 0.980 | α=0.62 β=0.21 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   338,023 tok/s | ETA: 38.4m
+  [COROSRED-UNIFIED] Step   8775/12716 | Loss: 1.2878 | C-CE: 1.522 | I-CE: 0.587 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   338,166 tok/s | ETA: 38.2m
+  [COROSRED-UNIFIED] Step   8800/12716 | Loss: 1.1492 | C-CE: 1.354 | I-CE: 0.538 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   338,293 tok/s | ETA: 37.9m
+  [COROSRED-UNIFIED] Step   8825/12716 | Loss: 1.5806 | C-CE: 1.845 | I-CE: 0.797 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   338,437 tok/s | ETA: 37.7m
+  [COROSRED-UNIFIED] Step   8850/12716 | Loss: 1.3839 | C-CE: 1.544 | I-CE: 0.911 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   338,566 tok/s | ETA: 37.4m
+  [COROSRED-UNIFIED] Step   8875/12716 | Loss: 1.5909 | C-CE: 1.759 | I-CE: 1.096 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   338,713 tok/s | ETA: 37.2m
+  [COROSRED-UNIFIED] Step   8900/12716 | Loss: 1.1577 | C-CE: 1.335 | I-CE: 0.638 | α=0.62 β=0.21 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   338,834 tok/s | ETA: 36.9m
+  [COROSRED-UNIFIED] Step   8925/12716 | Loss: 0.9646 | C-CE: 1.054 | I-CE: 0.702 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   338,960 tok/s | ETA: 36.6m
+  [COROSRED-UNIFIED] Step   8950/12716 | Loss: 1.3173 | C-CE: 1.502 | I-CE: 0.779 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   339,083 tok/s | ETA: 36.4m
+  [COROSRED-UNIFIED] Step   8975/12716 | Loss: 1.2908 | C-CE: 1.434 | I-CE: 0.875 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,221 tok/s | ETA: 36.1m
+  [COROSRED-UNIFIED] Step   9000/12716 | Loss: 1.4135 | C-CE: 1.630 | I-CE: 0.787 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,340 tok/s | ETA: 35.9m
+  [COROSRED-UNIFIED] Step   9025/12716 | Loss: 1.0484 | C-CE: 1.105 | I-CE: 0.886 | α=0.62 β=0.21 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,468 tok/s | ETA: 35.6m
+  [COROSRED-UNIFIED] Step   9050/12716 | Loss: 1.5615 | C-CE: 1.828 | I-CE: 0.795 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,574 tok/s | ETA: 35.4m
+  [COROSRED-UNIFIED] Step   9075/12716 | Loss: 1.1317 | C-CE: 1.349 | I-CE: 0.510 | α=0.62 β=0.22 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   339,694 tok/s | ETA: 35.1m
+  [COROSRED-UNIFIED] Step   9100/12716 | Loss: 1.2478 | C-CE: 1.453 | I-CE: 0.663 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,795 tok/s | ETA: 34.9m
+  [COROSRED-UNIFIED] Step   9125/12716 | Loss: 1.0593 | C-CE: 1.228 | I-CE: 0.580 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,908 tok/s | ETA: 34.6m
+  [COROSRED-UNIFIED] Step   9150/12716 | Loss: 0.9534 | C-CE: 1.133 | I-CE: 0.443 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   339,985 tok/s | ETA: 34.4m
+  [COROSRED-UNIFIED] Step   9175/12716 | Loss: 0.0823 | C-CE: 0.083 | I-CE: 0.080 | α=0.62 β=0.22 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   340,082 tok/s | ETA: 34.1m
+  [COROSRED-UNIFIED] Step   9200/12716 | Loss: 1.5000 | C-CE: 1.612 | I-CE: 1.185 | α=0.62 β=0.22 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   340,157 tok/s | ETA: 33.9m
+  [COROSRED-UNIFIED] Step   9225/12716 | Loss: 1.4917 | C-CE: 1.503 | I-CE: 1.459 | α=0.62 β=0.22 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   340,252 tok/s | ETA: 33.6m
+  [COROSRED-UNIFIED] Step   9250/12716 | Loss: 1.2326 | C-CE: 1.473 | I-CE: 0.561 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   340,331 tok/s | ETA: 33.4m
+  [COROSRED-UNIFIED] Step   9275/12716 | Loss: 1.3851 | C-CE: 1.690 | I-CE: 0.535 | α=0.62 β=0.22 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   340,425 tok/s | ETA: 33.1m
+  [COROSRED-UNIFIED] Step   9300/12716 | Loss: 1.2974 | C-CE: 1.464 | I-CE: 0.834 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   340,497 tok/s | ETA: 32.9m
+  [COROSRED-UNIFIED] Step   9325/12716 | Loss: 1.6819 | C-CE: 2.039 | I-CE: 0.694 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   340,590 tok/s | ETA: 32.6m
+  [COROSRED-UNIFIED] Step   9350/12716 | Loss: 0.1108 | C-CE: 0.125 | I-CE: 0.071 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   340,669 tok/s | ETA: 32.4m
+  [COROSRED-UNIFIED] Step   9375/12716 | Loss: 1.4184 | C-CE: 1.727 | I-CE: 0.570 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   340,762 tok/s | ETA: 32.1m
+  [COROSRED-UNIFIED] Step   9400/12716 | Loss: 1.1845 | C-CE: 1.323 | I-CE: 0.805 | α=0.62 β=0.22 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   340,838 tok/s | ETA: 31.9m
+  [COROSRED-UNIFIED] Step   9425/12716 | Loss: 1.6363 | C-CE: 1.836 | I-CE: 1.092 | α=0.61 β=0.23 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   340,928 tok/s | ETA: 31.6m
+  [COROSRED-UNIFIED] Step   9450/12716 | Loss: 1.0621 | C-CE: 1.169 | I-CE: 0.771 | α=0.61 β=0.23 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   341,005 tok/s | ETA: 31.4m
+  [COROSRED-UNIFIED] Step   9475/12716 | Loss: 1.6099 | C-CE: 1.818 | I-CE: 1.045 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,098 tok/s | ETA: 31.1m
+  [COROSRED-UNIFIED] Step   9500/12716 | Loss: 1.4175 | C-CE: 1.575 | I-CE: 0.992 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,163 tok/s | ETA: 30.9m
+  [COROSRED-UNIFIED] Step   9525/12716 | Loss: 1.0271 | C-CE: 1.196 | I-CE: 0.574 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,242 tok/s | ETA: 30.6m
+  [COROSRED-UNIFIED] Step   9550/12716 | Loss: 1.6355 | C-CE: 1.414 | I-CE: 2.231 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,303 tok/s | ETA: 30.4m
+  [COROSRED-UNIFIED] Step   9575/12716 | Loss: 1.5252 | C-CE: 1.789 | I-CE: 0.820 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,381 tok/s | ETA: 30.1m
+  [COROSRED-UNIFIED] Step   9600/12716 | Loss: 1.3628 | C-CE: 1.525 | I-CE: 0.930 | α=0.61 β=0.23 γ=0.00 | Acc=0.63 AUC=0.44 |   1.7 st/s |   341,440 tok/s | ETA: 29.9m
+  [COROSRED-UNIFIED] Step   9625/12716 | Loss: 1.4968 | C-CE: 1.761 | I-CE: 0.796 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,518 tok/s | ETA: 29.7m
+  [COROSRED-UNIFIED] Step   9650/12716 | Loss: 1.4099 | C-CE: 1.658 | I-CE: 0.754 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,588 tok/s | ETA: 29.4m
+  [COROSRED-UNIFIED] Step   9675/12716 | Loss: 1.1950 | C-CE: 1.417 | I-CE: 0.610 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.44 |   1.7 st/s |   341,676 tok/s | ETA: 29.2m
+  [COROSRED-UNIFIED] Step   9700/12716 | Loss: 1.1995 | C-CE: 1.268 | I-CE: 1.019 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   341,748 tok/s | ETA: 28.9m
+  [COROSRED-UNIFIED] Step   9725/12716 | Loss: 1.1653 | C-CE: 1.373 | I-CE: 0.621 | α=0.61 β=0.23 γ=0.00 | Acc=0.64 AUC=0.45 |   1.7 st/s |   341,835 tok/s | ETA: 28.7m
+  [COROSRED-UNIFIED] Step   9750/12716 | Loss: 1.2942 | C-CE: 1.366 | I-CE: 1.108 | α=0.61 β=0.23 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   341,899 tok/s | ETA: 28.4m
+  [COROSRED-UNIFIED] Step   9775/12716 | Loss: 1.3337 | C-CE: 1.542 | I-CE: 0.792 | α=0.61 β=0.24 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   341,976 tok/s | ETA: 28.2m
+  [COROSRED-UNIFIED] Step   9800/12716 | Loss: 1.2235 | C-CE: 1.309 | I-CE: 1.002 | α=0.61 β=0.24 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   342,036 tok/s | ETA: 27.9m
+  [COROSRED-UNIFIED] Step   9825/12716 | Loss: 1.2282 | C-CE: 1.491 | I-CE: 0.550 | α=0.61 β=0.24 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   342,114 tok/s | ETA: 27.7m
+  [COROSRED-UNIFIED] Step   9850/12716 | Loss: 1.2642 | C-CE: 1.566 | I-CE: 0.489 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,173 tok/s | ETA: 27.4m
+  [COROSRED-UNIFIED] Step   9875/12716 | Loss: 1.5165 | C-CE: 1.261 | I-CE: 2.172 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,252 tok/s | ETA: 27.2m
+  [COROSRED-UNIFIED] Step   9900/12716 | Loss: 0.9328 | C-CE: 1.117 | I-CE: 0.462 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,313 tok/s | ETA: 27.0m
+  [COROSRED-UNIFIED] Step   9925/12716 | Loss: 1.1682 | C-CE: 1.355 | I-CE: 0.693 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,388 tok/s | ETA: 26.7m
+  [COROSRED-UNIFIED] Step   9950/12716 | Loss: 1.3940 | C-CE: 1.619 | I-CE: 0.823 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,447 tok/s | ETA: 26.5m
+  [COROSRED-UNIFIED] Step   9975/12716 | Loss: 1.3079 | C-CE: 1.542 | I-CE: 0.716 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,524 tok/s | ETA: 26.2m
+  [COROSRED-UNIFIED] Step  10000/12716 | Loss: 1.2031 | C-CE: 1.247 | I-CE: 1.092 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,587 tok/s | ETA: 26.0m
+  [COROSRED-UNIFIED] Step  10025/12716 | Loss: 1.4646 | C-CE: 1.633 | I-CE: 1.041 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,663 tok/s | ETA: 25.7m
+  [COROSRED-UNIFIED] Step  10050/12716 | Loss: 1.1789 | C-CE: 1.395 | I-CE: 0.638 | α=0.61 β=0.24 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,719 tok/s | ETA: 25.5m
+  [COROSRED-UNIFIED] Step  10075/12716 | Loss: 1.4240 | C-CE: 1.641 | I-CE: 0.883 | α=0.61 β=0.24 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   342,791 tok/s | ETA: 25.2m
+  [COROSRED-UNIFIED] Step  10100/12716 | Loss: 1.2564 | C-CE: 1.413 | I-CE: 0.867 | α=0.61 β=0.25 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   342,847 tok/s | ETA: 25.0m
+  [COROSRED-UNIFIED] Step  10125/12716 | Loss: 1.7183 | C-CE: 1.664 | I-CE: 1.852 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   342,922 tok/s | ETA: 24.8m
+  [COROSRED-UNIFIED] Step  10150/12716 | Loss: 1.3847 | C-CE: 1.622 | I-CE: 0.800 | α=0.61 β=0.25 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   342,981 tok/s | ETA: 24.5m
+  [COROSRED-UNIFIED] Step  10175/12716 | Loss: 0.6771 | C-CE: 0.721 | I-CE: 0.568 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,048 tok/s | ETA: 24.3m
+  [COROSRED-UNIFIED] Step  10200/12716 | Loss: 1.1105 | C-CE: 1.310 | I-CE: 0.622 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,107 tok/s | ETA: 24.0m
+  [COROSRED-UNIFIED] Step  10225/12716 | Loss: 1.3289 | C-CE: 1.563 | I-CE: 0.758 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,178 tok/s | ETA: 23.8m
+  [COROSRED-UNIFIED] Step  10250/12716 | Loss: 1.5233 | C-CE: 1.744 | I-CE: 0.988 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,235 tok/s | ETA: 23.5m
+  [COROSRED-UNIFIED] Step  10275/12716 | Loss: 0.7802 | C-CE: 1.011 | I-CE: 0.221 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,303 tok/s | ETA: 23.3m
+  [COROSRED-UNIFIED] Step  10300/12716 | Loss: 1.5707 | C-CE: 1.912 | I-CE: 0.747 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,356 tok/s | ETA: 23.1m
+  [COROSRED-UNIFIED] Step  10325/12716 | Loss: 2.1434 | C-CE: 2.500 | I-CE: 1.286 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,427 tok/s | ETA: 22.8m
+  [COROSRED-UNIFIED] Step  10350/12716 | Loss: 1.2768 | C-CE: 1.446 | I-CE: 0.870 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,484 tok/s | ETA: 22.6m
+  [COROSRED-UNIFIED] Step  10375/12716 | Loss: 1.1932 | C-CE: 1.326 | I-CE: 0.877 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,553 tok/s | ETA: 22.3m
+  [COROSRED-UNIFIED] Step  10400/12716 | Loss: 1.2058 | C-CE: 1.386 | I-CE: 0.777 | α=0.61 β=0.25 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,608 tok/s | ETA: 22.1m
+  [COROSRED-UNIFIED] Step  10425/12716 | Loss: 1.3135 | C-CE: 1.396 | I-CE: 1.118 | α=0.61 β=0.26 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   343,675 tok/s | ETA: 21.8m
+  [COROSRED-UNIFIED] Step  10450/12716 | Loss: 0.8069 | C-CE: 0.977 | I-CE: 0.405 | α=0.61 β=0.26 γ=0.00 | Acc=0.65 AUC=0.44 |   1.7 st/s |   343,731 tok/s | ETA: 21.6m
+  [COROSRED-UNIFIED] Step  10475/12716 | Loss: 1.2778 | C-CE: 1.406 | I-CE: 0.975 | α=0.61 β=0.26 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   343,800 tok/s | ETA: 21.4m
+  [COROSRED-UNIFIED] Step  10500/12716 | Loss: 1.2174 | C-CE: 1.476 | I-CE: 0.611 | α=0.61 β=0.26 γ=0.00 | Acc=0.65 AUC=0.45 |   1.7 st/s |   343,851 tok/s | ETA: 21.1m
+  [COROSRED-UNIFIED] Step  10525/12716 | Loss: 1.2776 | C-CE: 1.464 | I-CE: 0.843 | α=0.61 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,915 tok/s | ETA: 20.9m
+  [COROSRED-UNIFIED] Step  10550/12716 | Loss: 1.4512 | C-CE: 1.655 | I-CE: 0.977 | α=0.61 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   343,962 tok/s | ETA: 20.6m
+  [COROSRED-UNIFIED] Step  10575/12716 | Loss: 1.1771 | C-CE: 1.307 | I-CE: 0.875 | α=0.61 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.7 st/s |   344,026 tok/s | ETA: 20.4m
+  [COROSRED-UNIFIED] Step  10600/12716 | Loss: 1.1794 | C-CE: 1.416 | I-CE: 0.633 | α=0.60 β=0.26 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   344,075 tok/s | ETA: 20.2m
+  [COROSRED-UNIFIED] Step  10625/12716 | Loss: 1.0326 | C-CE: 1.182 | I-CE: 0.687 | α=0.60 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,139 tok/s | ETA: 19.9m
+  [COROSRED-UNIFIED] Step  10650/12716 | Loss: 0.9249 | C-CE: 1.039 | I-CE: 0.663 | α=0.60 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,193 tok/s | ETA: 19.7m
+  [COROSRED-UNIFIED] Step  10675/12716 | Loss: 1.2942 | C-CE: 1.498 | I-CE: 0.829 | α=0.60 β=0.26 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,261 tok/s | ETA: 19.4m
+  [COROSRED-UNIFIED] Step  10700/12716 | Loss: 1.0521 | C-CE: 1.220 | I-CE: 0.669 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,320 tok/s | ETA: 19.2m
+  [COROSRED-UNIFIED] Step  10725/12716 | Loss: 1.2951 | C-CE: 1.625 | I-CE: 0.546 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,386 tok/s | ETA: 18.9m
+  [COROSRED-UNIFIED] Step  10750/12716 | Loss: 1.0324 | C-CE: 1.294 | I-CE: 0.441 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,437 tok/s | ETA: 18.7m
+  [COROSRED-UNIFIED] Step  10775/12716 | Loss: 1.0030 | C-CE: 1.089 | I-CE: 0.809 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,497 tok/s | ETA: 18.5m
+  [COROSRED-UNIFIED] Step  10800/12716 | Loss: 1.1951 | C-CE: 1.430 | I-CE: 0.668 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,547 tok/s | ETA: 18.2m
+  [COROSRED-UNIFIED] Step  10825/12716 | Loss: 0.9336 | C-CE: 1.082 | I-CE: 0.601 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,614 tok/s | ETA: 18.0m
+  [COROSRED-UNIFIED] Step  10850/12716 | Loss: 1.4232 | C-CE: 1.670 | I-CE: 0.873 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,671 tok/s | ETA: 17.7m
+  [COROSRED-UNIFIED] Step  10875/12716 | Loss: 0.6726 | C-CE: 0.675 | I-CE: 0.668 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,737 tok/s | ETA: 17.5m
+  [COROSRED-UNIFIED] Step  10900/12716 | Loss: 1.3645 | C-CE: 1.473 | I-CE: 1.125 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,794 tok/s | ETA: 17.3m
+  [COROSRED-UNIFIED] Step  10925/12716 | Loss: 1.1735 | C-CE: 1.361 | I-CE: 0.761 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,855 tok/s | ETA: 17.0m
+  [COROSRED-UNIFIED] Step  10950/12716 | Loss: 0.9472 | C-CE: 1.155 | I-CE: 0.489 | α=0.60 β=0.27 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,903 tok/s | ETA: 16.8m
+  [COROSRED-UNIFIED] Step  10975/12716 | Loss: 1.1721 | C-CE: 1.356 | I-CE: 0.769 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   344,972 tok/s | ETA: 16.5m
+  [COROSRED-UNIFIED] Step  11000/12716 | Loss: 1.4130 | C-CE: 1.695 | I-CE: 0.797 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,027 tok/s | ETA: 16.3m
+  [COROSRED-UNIFIED] Step  11025/12716 | Loss: 1.1764 | C-CE: 1.348 | I-CE: 0.803 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,096 tok/s | ETA: 16.1m
+  [COROSRED-UNIFIED] Step  11050/12716 | Loss: 1.5549 | C-CE: 1.918 | I-CE: 0.768 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,149 tok/s | ETA: 15.8m
+  [COROSRED-UNIFIED] Step  11075/12716 | Loss: 1.1129 | C-CE: 1.394 | I-CE: 0.504 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,215 tok/s | ETA: 15.6m
+  [COROSRED-UNIFIED] Step  11100/12716 | Loss: 1.1200 | C-CE: 1.352 | I-CE: 0.621 | α=0.60 β=0.28 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   345,267 tok/s | ETA: 15.3m
+  [COROSRED-UNIFIED] Step  11125/12716 | Loss: 1.1333 | C-CE: 1.422 | I-CE: 0.513 | α=0.60 β=0.28 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   345,333 tok/s | ETA: 15.1m
+  [COROSRED-UNIFIED] Step  11150/12716 | Loss: 1.4836 | C-CE: 1.625 | I-CE: 1.180 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,387 tok/s | ETA: 14.9m
+  [COROSRED-UNIFIED] Step  11175/12716 | Loss: 1.1597 | C-CE: 1.472 | I-CE: 0.495 | α=0.60 β=0.28 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   345,452 tok/s | ETA: 14.6m
+  [COROSRED-UNIFIED] Step  11200/12716 | Loss: 0.0767 | C-CE: 0.080 | I-CE: 0.069 | α=0.60 β=0.28 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   345,498 tok/s | ETA: 14.4m
+  [COROSRED-UNIFIED] Step  11225/12716 | Loss: 1.9910 | C-CE: 2.640 | I-CE: 0.618 | α=0.60 β=0.28 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,562 tok/s | ETA: 14.1m
+  [COROSRED-UNIFIED] Step  11250/12716 | Loss: 1.4548 | C-CE: 1.601 | I-CE: 1.145 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,615 tok/s | ETA: 13.9m
+  [COROSRED-UNIFIED] Step  11275/12716 | Loss: 1.3146 | C-CE: 1.562 | I-CE: 0.795 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,679 tok/s | ETA: 13.7m
+  [COROSRED-UNIFIED] Step  11300/12716 | Loss: 1.2919 | C-CE: 1.599 | I-CE: 0.650 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,732 tok/s | ETA: 13.4m
+  [COROSRED-UNIFIED] Step  11325/12716 | Loss: 0.8645 | C-CE: 0.856 | I-CE: 0.882 | α=0.60 β=0.29 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   345,795 tok/s | ETA: 13.2m
+  [COROSRED-UNIFIED] Step  11350/12716 | Loss: 1.4223 | C-CE: 1.701 | I-CE: 0.843 | α=0.60 β=0.29 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   345,846 tok/s | ETA: 12.9m
+  [COROSRED-UNIFIED] Step  11375/12716 | Loss: 1.1475 | C-CE: 1.326 | I-CE: 0.777 | α=0.60 β=0.29 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   345,909 tok/s | ETA: 12.7m
+  [COROSRED-UNIFIED] Step  11400/12716 | Loss: 1.5491 | C-CE: 1.516 | I-CE: 1.617 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   345,960 tok/s | ETA: 12.5m
+  [COROSRED-UNIFIED] Step  11425/12716 | Loss: 1.1771 | C-CE: 1.601 | I-CE: 0.305 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,019 tok/s | ETA: 12.2m
+  [COROSRED-UNIFIED] Step  11450/12716 | Loss: 1.1134 | C-CE: 1.258 | I-CE: 0.818 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,068 tok/s | ETA: 12.0m
+  [COROSRED-UNIFIED] Step  11475/12716 | Loss: 1.3896 | C-CE: 1.749 | I-CE: 0.655 | α=0.60 β=0.29 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,126 tok/s | ETA: 11.7m
+  [COROSRED-UNIFIED] Step  11500/12716 | Loss: 1.1939 | C-CE: 1.462 | I-CE: 0.648 | α=0.60 β=0.30 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   346,173 tok/s | ETA: 11.5m
+  [COROSRED-UNIFIED] Step  11525/12716 | Loss: 1.1865 | C-CE: 1.475 | I-CE: 0.601 | α=0.60 β=0.30 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,236 tok/s | ETA: 11.3m
+  [COROSRED-UNIFIED] Step  11550/12716 | Loss: 1.1435 | C-CE: 1.149 | I-CE: 1.132 | α=0.60 β=0.30 γ=0.00 | Acc=0.64 AUC=0.44 |   1.8 st/s |   346,281 tok/s | ETA: 11.0m
+  [COROSRED-UNIFIED] Step  11575/12716 | Loss: 1.3095 | C-CE: 1.607 | I-CE: 0.711 | α=0.60 β=0.30 γ=0.00 | Acc=0.64 AUC=0.44 |   1.8 st/s |   346,345 tok/s | ETA: 10.8m
+  [COROSRED-UNIFIED] Step  11600/12716 | Loss: 1.4817 | C-CE: 1.491 | I-CE: 1.463 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,391 tok/s | ETA: 10.6m
+  [COROSRED-UNIFIED] Step  11625/12716 | Loss: 1.1582 | C-CE: 1.427 | I-CE: 0.620 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,452 tok/s | ETA: 10.3m
+  [COROSRED-UNIFIED] Step  11650/12716 | Loss: 1.1016 | C-CE: 1.297 | I-CE: 0.712 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   346,498 tok/s | ETA: 10.1m
+  [COROSRED-UNIFIED] Step  11675/12716 | Loss: 1.3617 | C-CE: 1.681 | I-CE: 0.727 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,572 tok/s | ETA:  9.8m
+  [COROSRED-UNIFIED] Step  11700/12716 | Loss: 0.9694 | C-CE: 1.377 | I-CE: 0.162 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,633 tok/s | ETA:  9.6m
+  [COROSRED-UNIFIED] Step  11725/12716 | Loss: 1.7035 | C-CE: 1.824 | I-CE: 1.466 | α=0.60 β=0.30 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,706 tok/s | ETA:  9.4m
+  [COROSRED-UNIFIED] Step  11750/12716 | Loss: 1.3368 | C-CE: 1.633 | I-CE: 0.755 | α=0.60 β=0.31 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   346,770 tok/s | ETA:  9.1m
+  [COROSRED-UNIFIED] Step  11775/12716 | Loss: 1.1849 | C-CE: 1.494 | I-CE: 0.579 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,841 tok/s | ETA:  8.9m
+  [COROSRED-UNIFIED] Step  11800/12716 | Loss: 1.3522 | C-CE: 1.592 | I-CE: 0.884 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,898 tok/s | ETA:  8.7m
+  [COROSRED-UNIFIED] Step  11825/12716 | Loss: 1.0778 | C-CE: 1.347 | I-CE: 0.555 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   346,970 tok/s | ETA:  8.4m
+  [COROSRED-UNIFIED] Step  11850/12716 | Loss: 1.4435 | C-CE: 1.496 | I-CE: 1.341 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,031 tok/s | ETA:  8.2m
+  [COROSRED-UNIFIED] Step  11875/12716 | Loss: 1.6559 | C-CE: 2.014 | I-CE: 0.964 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,102 tok/s | ETA:  7.9m
+  [COROSRED-UNIFIED] Step  11900/12716 | Loss: 1.0730 | C-CE: 1.341 | I-CE: 0.557 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,162 tok/s | ETA:  7.7m
+  [COROSRED-UNIFIED] Step  11925/12716 | Loss: 1.2067 | C-CE: 1.512 | I-CE: 0.622 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,232 tok/s | ETA:  7.5m
+  [COROSRED-UNIFIED] Step  11950/12716 | Loss: 1.4761 | C-CE: 1.987 | I-CE: 0.501 | α=0.60 β=0.31 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,287 tok/s | ETA:  7.2m
+  [COROSRED-UNIFIED] Step  11975/12716 | Loss: 0.9350 | C-CE: 1.119 | I-CE: 0.585 | α=0.60 β=0.32 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,352 tok/s | ETA:  7.0m
+  [COROSRED-UNIFIED] Step  12000/12716 | Loss: 0.6162 | C-CE: 0.759 | I-CE: 0.346 | α=0.60 β=0.32 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,397 tok/s | ETA:  6.8m
+
+  [Checkpoint Step  12000] Saving checkpoint weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt (214.5 MB)
+  [Checkpoint Step  12000] Successfully saved weights to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt
+
+  [COROSRED-UNIFIED] Step  12025/12716 | Loss: 1.0395 | C-CE: 1.178 | I-CE: 0.778 | α=0.60 β=0.32 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   347,414 tok/s | ETA:  6.5m
+  [COROSRED-UNIFIED] Step  12050/12716 | Loss: 0.9847 | C-CE: 1.218 | I-CE: 0.545 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   347,461 tok/s | ETA:  6.3m
+  [COROSRED-UNIFIED] Step  12075/12716 | Loss: 0.9699 | C-CE: 1.159 | I-CE: 0.615 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   347,520 tok/s | ETA:  6.0m
+  [COROSRED-UNIFIED] Step  12100/12716 | Loss: 1.0856 | C-CE: 1.339 | I-CE: 0.613 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   347,580 tok/s | ETA:  5.8m
+  [COROSRED-UNIFIED] Step  12125/12716 | Loss: 1.7596 | C-CE: 2.398 | I-CE: 0.570 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   347,660 tok/s | ETA:  5.6m
+  [COROSRED-UNIFIED] Step  12150/12716 | Loss: 1.2578 | C-CE: 1.682 | I-CE: 0.469 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.44 |   1.8 st/s |   347,731 tok/s | ETA:  5.3m
+  [COROSRED-UNIFIED] Step  12175/12716 | Loss: 0.9169 | C-CE: 1.085 | I-CE: 0.607 | α=0.60 β=0.32 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   347,811 tok/s | ETA:  5.1m
+  [COROSRED-UNIFIED] Step  12200/12716 | Loss: 0.9993 | C-CE: 1.094 | I-CE: 0.825 | α=0.60 β=0.33 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   347,881 tok/s | ETA:  4.9m
+  [COROSRED-UNIFIED] Step  12225/12716 | Loss: 1.1715 | C-CE: 1.466 | I-CE: 0.630 | α=0.60 β=0.33 γ=0.00 | Acc=0.65 AUC=0.45 |   1.8 st/s |   347,957 tok/s | ETA:  4.6m
+  [COROSRED-UNIFIED] Step  12250/12716 | Loss: 1.1116 | C-CE: 1.294 | I-CE: 0.777 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,024 tok/s | ETA:  4.4m
+  [COROSRED-UNIFIED] Step  12275/12716 | Loss: 1.1600 | C-CE: 1.359 | I-CE: 0.797 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,100 tok/s | ETA:  4.2m
+  [COROSRED-UNIFIED] Step  12300/12716 | Loss: 1.8143 | C-CE: 2.319 | I-CE: 0.897 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,165 tok/s | ETA:  3.9m
+  [COROSRED-UNIFIED] Step  12325/12716 | Loss: 1.0470 | C-CE: 1.130 | I-CE: 0.897 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,237 tok/s | ETA:  3.7m
+  [COROSRED-UNIFIED] Step  12350/12716 | Loss: 1.3215 | C-CE: 1.585 | I-CE: 0.846 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,296 tok/s | ETA:  3.4m
+  [COROSRED-UNIFIED] Step  12375/12716 | Loss: 0.7697 | C-CE: 0.889 | I-CE: 0.556 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,370 tok/s | ETA:  3.2m
+  [COROSRED-UNIFIED] Step  12400/12716 | Loss: 1.0740 | C-CE: 1.344 | I-CE: 0.591 | α=0.60 β=0.33 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,427 tok/s | ETA:  3.0m
+  [COROSRED-UNIFIED] Step  12425/12716 | Loss: 1.1221 | C-CE: 1.344 | I-CE: 0.726 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,481 tok/s | ETA:  2.7m
+  [COROSRED-UNIFIED] Step  12450/12716 | Loss: 1.2220 | C-CE: 1.494 | I-CE: 0.738 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,526 tok/s | ETA:  2.5m
+  [COROSRED-UNIFIED] Step  12475/12716 | Loss: 1.1769 | C-CE: 1.373 | I-CE: 0.830 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,592 tok/s | ETA:  2.3m
+  [COROSRED-UNIFIED] Step  12500/12716 | Loss: 1.0750 | C-CE: 1.388 | I-CE: 0.522 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,647 tok/s | ETA:  2.0m
+  [COROSRED-UNIFIED] Step  12525/12716 | Loss: 1.4440 | C-CE: 1.877 | I-CE: 0.681 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,710 tok/s | ETA:  1.8m
+  [COROSRED-UNIFIED] Step  12550/12716 | Loss: 1.2082 | C-CE: 1.422 | I-CE: 0.833 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,757 tok/s | ETA:  1.6m
+  [COROSRED-UNIFIED] Step  12575/12716 | Loss: 1.1520 | C-CE: 1.401 | I-CE: 0.716 | α=0.60 β=0.34 γ=0.00 | Acc=0.66 AUC=0.45 |   1.8 st/s |   348,823 tok/s | ETA:  1.3m
+  [COROSRED-UNIFIED] Step  12600/12716 | Loss: 1.2698 | C-CE: 1.578 | I-CE: 0.733 | α=0.60 β=0.34 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   348,876 tok/s | ETA:  1.1m
+  [COROSRED-UNIFIED] Step  12625/12716 | Loss: 1.2473 | C-CE: 1.528 | I-CE: 0.759 | α=0.60 β=0.35 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   348,941 tok/s | ETA:  0.9m
+  [COROSRED-UNIFIED] Step  12650/12716 | Loss: 0.9086 | C-CE: 0.994 | I-CE: 0.760 | α=0.60 β=0.35 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   348,994 tok/s | ETA:  0.6m
+  [COROSRED-UNIFIED] Step  12675/12716 | Loss: 1.1623 | C-CE: 1.427 | I-CE: 0.705 | α=0.60 β=0.35 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   349,055 tok/s | ETA:  0.4m
+  [COROSRED-UNIFIED] Step  12700/12716 | Loss: 1.4189 | C-CE: 1.735 | I-CE: 0.875 | α=0.60 β=0.35 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   349,105 tok/s | ETA:  0.2m
+  [COROSRED-UNIFIED] Step  12716/12716 | Loss: 0.9822 | C-CE: 1.272 | I-CE: 0.486 | α=0.60 β=0.35 γ=0.00 | Acc=0.67 AUC=0.45 |   1.8 st/s |   349,145 tok/s | ETA:  0.0m
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt (214.5 MB)
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 119.34 minutes.
+  Saved standalone model artifact to /kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/
+======================================================================

@@ -1,0 +1,582 @@
+============================================================================
+  TÉLOS UNIFIED TRAINER  |  Paradigm: AR
+  Hardware Backend:     PYTORCH (xla)
+  Target Parameters:    49,166,848 (~50M)
+  Batch Config:         batch_size=48, grad_accum=1, devices=8 (effective=384 seqs / 196,608 tok)
+  Training Steps:       12,716 steps | LR: 4.24e-04 -> 4.24e-05 (warmup=254)
+  Checkpoint Dir:       /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 (every 4000 steps)
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+  [Hardware] Launching multi-core PyTorch-XLA execution across 8 TPU cores via xmp.spawn...
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+/usr/local/lib/python3.12/site-packages/torch_xla/__init__.py:258: UserWarning: `tensorflow` can conflict with `torch-xla`. Prefer `tensorflow-cpu` when using PyTorch/XLA. To silence this warning, `pip uninstall -y tensorflow && pip install tensorflow-cpu`. If you are in a notebook environment such as Colab or Kaggle, restart your notebook runtime afterwards.
+  warnings.warn(
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 6).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 5).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 0).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 1).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 7).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 3).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 2).
+  [Hardware] Detected PyTorch-XLA TPU Topology (8 Cores, Rank 4).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  Loading pre-tokenized dataset from /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/data/python_corpus_5b.bin...
+  Checkpoint Directory: /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 (Paradigm: AR)
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [Precision] TPU model parameters kept in float32 (AdamW updates preserved; forward pass autocast to bfloat16).
+  [AR] Step      1/12716 | Loss: 9.1105 | CE: 9.110 | LR: 1.67e-06 |   0.0 st/s |     3,799 tok/s | ETA: 10966.2m
+  [AR] Step      2/12716 | Loss: 9.1175 | CE: 9.117 | LR: 3.34e-06 |   0.0 st/s |     3,081 tok/s | ETA: 13523.5m
+  [AR] Step      3/12716 | Loss: 9.0974 | CE: 9.097 | LR: 5.01e-06 |   0.0 st/s |     4,547 tok/s | ETA: 9160.9m
+  [AR] Step      4/12716 | Loss: 9.0961 | CE: 9.096 | LR: 6.68e-06 |   0.0 st/s |     6,047 tok/s | ETA: 6888.9m
+  [AR] Step      5/12716 | Loss: 9.0495 | CE: 9.050 | LR: 8.35e-06 |   0.0 st/s |     7,538 tok/s | ETA: 5525.8m
+  [AR] Step     10/12716 | Loss: 8.7908 | CE: 8.791 | LR: 1.67e-05 |   0.1 st/s |    14,939 tok/s | ETA: 2786.9m
+  [AR] Step     20/12716 | Loss: 8.1110 | CE: 8.111 | LR: 3.34e-05 |   0.1 st/s |    29,397 tok/s | ETA: 1415.2m
+  [AR] Step     25/12716 | Loss: 8.1689 | CE: 8.169 | LR: 4.18e-05 |   0.2 st/s |    36,430 tok/s | ETA: 1141.5m
+  [AR] Step     30/12716 | Loss: 7.7231 | CE: 7.723 | LR: 5.01e-05 |   0.2 st/s |    43,352 tok/s | ETA: 958.9m
+  [AR] Step     40/12716 | Loss: 7.1070 | CE: 7.107 | LR: 6.68e-05 |   0.3 st/s |    56,891 tok/s | ETA: 730.1m
+  [AR] Step     50/12716 | Loss: 7.1096 | CE: 7.110 | LR: 8.35e-05 |   0.4 st/s |    69,697 tok/s | ETA: 595.5m
+  [AR] Step     75/12716 | Loss: 6.4402 | CE: 6.440 | LR: 1.25e-04 |   0.5 st/s |   100,905 tok/s | ETA: 410.5m
+  [AR] Step    100/12716 | Loss: 5.8988 | CE: 5.899 | LR: 1.67e-04 |   0.7 st/s |   129,957 tok/s | ETA: 318.1m
+  [AR] Step    125/12716 | Loss: 5.5000 | CE: 5.500 | LR: 2.09e-04 |   0.8 st/s |   157,505 tok/s | ETA: 261.9m
+  [AR] Step    150/12716 | Loss: 5.1674 | CE: 5.167 | LR: 2.51e-04 |   0.9 st/s |   182,949 tok/s | ETA: 225.1m
+  [AR] Step    175/12716 | Loss: 4.8583 | CE: 4.858 | LR: 2.92e-04 |   1.1 st/s |   207,266 tok/s | ETA: 198.3m
+  [AR] Step    200/12716 | Loss: 4.3545 | CE: 4.355 | LR: 3.34e-04 |   1.2 st/s |   229,479 tok/s | ETA: 178.7m
+  [AR] Step    225/12716 | Loss: 4.7840 | CE: 4.784 | LR: 3.76e-04 |   1.3 st/s |   251,168 tok/s | ETA: 163.0m
+  [AR] Step    250/12716 | Loss: 4.8887 | CE: 4.889 | LR: 4.18e-04 |   1.4 st/s |   270,338 tok/s | ETA: 151.1m
+  [AR] Step    275/12716 | Loss: 4.5869 | CE: 4.587 | LR: 4.24e-04 |   1.5 st/s |   289,455 tok/s | ETA: 140.8m
+  [AR] Step    300/12716 | Loss: 3.9591 | CE: 3.959 | LR: 4.24e-04 |   1.6 st/s |   306,409 tok/s | ETA: 132.8m
+  [AR] Step    325/12716 | Loss: 4.0389 | CE: 4.039 | LR: 4.24e-04 |   1.3 st/s |   253,403 tok/s | ETA: 160.2m
+  [AR] Step    350/12716 | Loss: 3.7230 | CE: 3.723 | LR: 4.24e-04 |   1.2 st/s |   245,323 tok/s | ETA: 165.2m
+  [AR] Step    375/12716 | Loss: 3.5532 | CE: 3.553 | LR: 4.24e-04 |   1.3 st/s |   258,219 tok/s | ETA: 156.6m
+  [AR] Step    400/12716 | Loss: 3.7164 | CE: 3.716 | LR: 4.24e-04 |   1.4 st/s |   270,324 tok/s | ETA: 149.3m
+  [AR] Step    425/12716 | Loss: 3.6920 | CE: 3.692 | LR: 4.24e-04 |   1.4 st/s |   282,409 tok/s | ETA: 142.6m
+  [AR] Step    450/12716 | Loss: 3.4581 | CE: 3.458 | LR: 4.24e-04 |   1.5 st/s |   293,528 tok/s | ETA: 136.9m
+  [AR] Step    475/12716 | Loss: 4.0632 | CE: 4.063 | LR: 4.24e-04 |   1.5 st/s |   304,642 tok/s | ETA: 131.7m
+  [AR] Step    500/12716 | Loss: 3.7557 | CE: 3.756 | LR: 4.24e-04 |   1.6 st/s |   314,846 tok/s | ETA: 127.1m
+  [AR] Step    525/12716 | Loss: 3.6845 | CE: 3.685 | LR: 4.24e-04 |   1.7 st/s |   325,156 tok/s | ETA: 122.9m
+  [AR] Step    550/12716 | Loss: 3.4705 | CE: 3.471 | LR: 4.24e-04 |   1.7 st/s |   334,731 tok/s | ETA: 119.1m
+  [AR] Step    575/12716 | Loss: 2.9964 | CE: 2.996 | LR: 4.24e-04 |   1.8 st/s |   344,338 tok/s | ETA: 115.5m
+  [AR] Step    600/12716 | Loss: 2.7990 | CE: 2.799 | LR: 4.24e-04 |   1.8 st/s |   353,199 tok/s | ETA: 112.4m
+  [AR] Step    625/12716 | Loss: 2.6205 | CE: 2.620 | LR: 4.23e-04 |   1.8 st/s |   362,367 tok/s | ETA: 109.3m
+  [AR] Step    650/12716 | Loss: 2.8628 | CE: 2.863 | LR: 4.23e-04 |   1.9 st/s |   370,814 tok/s | ETA: 106.6m
+  [AR] Step    675/12716 | Loss: 2.6934 | CE: 2.693 | LR: 4.23e-04 |   1.9 st/s |   379,446 tok/s | ETA: 104.0m
+  [AR] Step    700/12716 | Loss: 2.5660 | CE: 2.566 | LR: 4.23e-04 |   2.0 st/s |   387,369 tok/s | ETA: 101.6m
+  [AR] Step    725/12716 | Loss: 2.8326 | CE: 2.833 | LR: 4.23e-04 |   2.0 st/s |   395,549 tok/s | ETA: 99.3m
+  [AR] Step    750/12716 | Loss: 2.8413 | CE: 2.841 | LR: 4.23e-04 |   2.1 st/s |   403,203 tok/s | ETA: 97.2m
+  [AR] Step    775/12716 | Loss: 2.4151 | CE: 2.415 | LR: 4.23e-04 |   2.1 st/s |   411,073 tok/s | ETA: 95.2m
+  [AR] Step    800/12716 | Loss: 2.3968 | CE: 2.397 | LR: 4.22e-04 |   2.1 st/s |   418,085 tok/s | ETA: 93.4m
+  [AR] Step    825/12716 | Loss: 2.7345 | CE: 2.734 | LR: 4.22e-04 |   2.2 st/s |   425,444 tok/s | ETA: 91.6m
+  [AR] Step    850/12716 | Loss: 2.4499 | CE: 2.450 | LR: 4.22e-04 |   2.2 st/s |   432,110 tok/s | ETA: 90.0m
+  [AR] Step    875/12716 | Loss: 2.9258 | CE: 2.926 | LR: 4.22e-04 |   2.2 st/s |   439,103 tok/s | ETA: 88.4m
+  [AR] Step    900/12716 | Loss: 2.0537 | CE: 2.054 | LR: 4.22e-04 |   2.3 st/s |   445,396 tok/s | ETA: 86.9m
+  [AR] Step    925/12716 | Loss: 2.2639 | CE: 2.264 | LR: 4.22e-04 |   2.3 st/s |   451,903 tok/s | ETA: 85.5m
+  [AR] Step    950/12716 | Loss: 2.3503 | CE: 2.350 | LR: 4.21e-04 |   2.3 st/s |   457,734 tok/s | ETA: 84.2m
+  [AR] Step    975/12716 | Loss: 2.2485 | CE: 2.248 | LR: 4.21e-04 |   2.4 st/s |   463,803 tok/s | ETA: 83.0m
+  [AR] Step   1000/12716 | Loss: 2.5419 | CE: 2.542 | LR: 4.21e-04 |   2.4 st/s |   469,481 tok/s | ETA: 81.8m
+  [AR] Step   1025/12716 | Loss: 2.2633 | CE: 2.263 | LR: 4.21e-04 |   2.4 st/s |   475,358 tok/s | ETA: 80.6m
+  [AR] Step   1050/12716 | Loss: 2.4322 | CE: 2.432 | LR: 4.20e-04 |   2.4 st/s |   480,666 tok/s | ETA: 79.5m
+  [AR] Step   1075/12716 | Loss: 2.1261 | CE: 2.126 | LR: 4.20e-04 |   2.5 st/s |   486,252 tok/s | ETA: 78.4m
+  [AR] Step   1100/12716 | Loss: 2.6339 | CE: 2.634 | LR: 4.20e-04 |   2.5 st/s |   491,307 tok/s | ETA: 77.5m
+  [AR] Step   1125/12716 | Loss: 2.2283 | CE: 2.228 | LR: 4.20e-04 |   2.5 st/s |   496,700 tok/s | ETA: 76.5m
+  [AR] Step   1150/12716 | Loss: 1.9344 | CE: 1.934 | LR: 4.19e-04 |   2.6 st/s |   501,558 tok/s | ETA: 75.6m
+  [AR] Step   1175/12716 | Loss: 2.2409 | CE: 2.241 | LR: 4.19e-04 |   2.6 st/s |   506,677 tok/s | ETA: 74.6m
+  [AR] Step   1200/12716 | Loss: 2.3453 | CE: 2.345 | LR: 4.19e-04 |   2.6 st/s |   511,197 tok/s | ETA: 73.8m
+  [AR] Step   1225/12716 | Loss: 2.1337 | CE: 2.134 | LR: 4.19e-04 |   2.6 st/s |   515,999 tok/s | ETA: 73.0m
+  [AR] Step   1250/12716 | Loss: 1.9872 | CE: 1.987 | LR: 4.18e-04 |   2.6 st/s |   520,051 tok/s | ETA: 72.2m
+  [AR] Step   1275/12716 | Loss: 2.0369 | CE: 2.037 | LR: 4.18e-04 |   2.7 st/s |   524,767 tok/s | ETA: 71.4m
+  [AR] Step   1300/12716 | Loss: 1.6638 | CE: 1.664 | LR: 4.18e-04 |   2.7 st/s |   528,743 tok/s | ETA: 70.7m
+  [AR] Step   1325/12716 | Loss: 2.1107 | CE: 2.111 | LR: 4.17e-04 |   2.7 st/s |   533,316 tok/s | ETA: 70.0m
+  [AR] Step   1350/12716 | Loss: 2.1234 | CE: 2.123 | LR: 4.17e-04 |   2.7 st/s |   536,940 tok/s | ETA: 69.4m
+  [AR] Step   1375/12716 | Loss: 1.9133 | CE: 1.913 | LR: 4.17e-04 |   2.8 st/s |   541,346 tok/s | ETA: 68.6m
+  [AR] Step   1400/12716 | Loss: 2.2581 | CE: 2.258 | LR: 4.16e-04 |   2.8 st/s |   545,005 tok/s | ETA: 68.0m
+  [AR] Step   1425/12716 | Loss: 1.8058 | CE: 1.806 | LR: 4.16e-04 |   2.8 st/s |   549,257 tok/s | ETA: 67.4m
+  [AR] Step   1450/12716 | Loss: 2.2786 | CE: 2.279 | LR: 4.16e-04 |   2.8 st/s |   552,593 tok/s | ETA: 66.8m
+  [AR] Step   1475/12716 | Loss: 2.1664 | CE: 2.166 | LR: 4.15e-04 |   2.8 st/s |   556,624 tok/s | ETA: 66.2m
+  [AR] Step   1500/12716 | Loss: 2.0726 | CE: 2.073 | LR: 4.15e-04 |   2.8 st/s |   559,655 tok/s | ETA: 65.7m
+  [AR] Step   1525/12716 | Loss: 2.1207 | CE: 2.121 | LR: 4.15e-04 |   2.9 st/s |   563,498 tok/s | ETA: 65.1m
+  [AR] Step   1550/12716 | Loss: 1.7850 | CE: 1.785 | LR: 4.14e-04 |   2.9 st/s |   566,387 tok/s | ETA: 64.6m
+  [AR] Step   1575/12716 | Loss: 2.0531 | CE: 2.053 | LR: 4.14e-04 |   2.9 st/s |   570,287 tok/s | ETA: 64.0m
+  [AR] Step   1600/12716 | Loss: 2.0089 | CE: 2.009 | LR: 4.13e-04 |   2.9 st/s |   573,269 tok/s | ETA: 63.5m
+  [AR] Step   1625/12716 | Loss: 1.8644 | CE: 1.864 | LR: 4.13e-04 |   2.9 st/s |   576,896 tok/s | ETA: 63.0m
+  [AR] Step   1650/12716 | Loss: 2.0548 | CE: 2.055 | LR: 4.13e-04 |   2.9 st/s |   579,695 tok/s | ETA: 62.6m
+  [AR] Step   1675/12716 | Loss: 2.0469 | CE: 2.047 | LR: 4.12e-04 |   3.0 st/s |   583,146 tok/s | ETA: 62.0m
+  [AR] Step   1700/12716 | Loss: 1.7080 | CE: 1.708 | LR: 4.12e-04 |   3.0 st/s |   585,876 tok/s | ETA: 61.6m
+  [AR] Step   1725/12716 | Loss: 1.8821 | CE: 1.882 | LR: 4.11e-04 |   3.0 st/s |   589,140 tok/s | ETA: 61.1m
+  [AR] Step   1750/12716 | Loss: 1.9526 | CE: 1.953 | LR: 4.11e-04 |   3.0 st/s |   591,966 tok/s | ETA: 60.7m
+  [AR] Step   1775/12716 | Loss: 1.9601 | CE: 1.960 | LR: 4.10e-04 |   3.0 st/s |   595,414 tok/s | ETA: 60.2m
+  [AR] Step   1800/12716 | Loss: 2.0967 | CE: 2.097 | LR: 4.10e-04 |   3.0 st/s |   598,404 tok/s | ETA: 59.8m
+  [AR] Step   1825/12716 | Loss: 2.0786 | CE: 2.079 | LR: 4.09e-04 |   3.1 st/s |   601,741 tok/s | ETA: 59.3m
+  [AR] Step   1850/12716 | Loss: 1.4474 | CE: 1.447 | LR: 4.09e-04 |   3.1 st/s |   604,523 tok/s | ETA: 58.9m
+  [AR] Step   1875/12716 | Loss: 1.5544 | CE: 1.554 | LR: 4.09e-04 |   3.1 st/s |   607,661 tok/s | ETA: 58.5m
+  [AR] Step   1900/12716 | Loss: 1.5775 | CE: 1.578 | LR: 4.08e-04 |   3.1 st/s |   609,950 tok/s | ETA: 58.1m
+  [AR] Step   1925/12716 | Loss: 2.0398 | CE: 2.040 | LR: 4.08e-04 |   3.1 st/s |   612,760 tok/s | ETA: 57.7m
+  [AR] Step   1950/12716 | Loss: 1.8620 | CE: 1.862 | LR: 4.07e-04 |   3.1 st/s |   615,208 tok/s | ETA: 57.3m
+  [AR] Step   1975/12716 | Loss: 1.7532 | CE: 1.753 | LR: 4.07e-04 |   3.1 st/s |   618,049 tok/s | ETA: 56.9m
+  [AR] Step   2000/12716 | Loss: 1.7343 | CE: 1.734 | LR: 4.06e-04 |   3.2 st/s |   620,440 tok/s | ETA: 56.6m
+  [AR] Step   2025/12716 | Loss: 1.5190 | CE: 1.519 | LR: 4.06e-04 |   3.2 st/s |   623,229 tok/s | ETA: 56.2m
+  [AR] Step   2050/12716 | Loss: 1.3517 | CE: 1.352 | LR: 4.05e-04 |   3.2 st/s |   625,550 tok/s | ETA: 55.9m
+  [AR] Step   2075/12716 | Loss: 1.9423 | CE: 1.942 | LR: 4.04e-04 |   3.2 st/s |   628,225 tok/s | ETA: 55.5m
+  [AR] Step   2100/12716 | Loss: 1.7581 | CE: 1.758 | LR: 4.04e-04 |   3.2 st/s |   630,278 tok/s | ETA: 55.2m
+  [AR] Step   2125/12716 | Loss: 0.9872 | CE: 0.987 | LR: 4.03e-04 |   3.2 st/s |   632,732 tok/s | ETA: 54.8m
+  [AR] Step   2150/12716 | Loss: 1.7405 | CE: 1.741 | LR: 4.03e-04 |   3.2 st/s |   634,789 tok/s | ETA: 54.5m
+  [AR] Step   2175/12716 | Loss: 1.6156 | CE: 1.616 | LR: 4.02e-04 |   3.2 st/s |   637,309 tok/s | ETA: 54.2m
+  [AR] Step   2200/12716 | Loss: 2.0610 | CE: 2.061 | LR: 4.02e-04 |   3.3 st/s |   639,458 tok/s | ETA: 53.9m
+  [AR] Step   2225/12716 | Loss: 2.3193 | CE: 2.319 | LR: 4.01e-04 |   3.3 st/s |   641,784 tok/s | ETA: 53.6m
+  [AR] Step   2250/12716 | Loss: 1.5408 | CE: 1.541 | LR: 4.01e-04 |   3.3 st/s |   643,816 tok/s | ETA: 53.3m
+  [AR] Step   2275/12716 | Loss: 1.8087 | CE: 1.809 | LR: 4.00e-04 |   3.3 st/s |   646,206 tok/s | ETA: 52.9m
+  [AR] Step   2300/12716 | Loss: 1.7133 | CE: 1.713 | LR: 3.99e-04 |   3.3 st/s |   648,110 tok/s | ETA: 52.7m
+  [AR] Step   2325/12716 | Loss: 1.9546 | CE: 1.955 | LR: 3.99e-04 |   3.3 st/s |   650,374 tok/s | ETA: 52.4m
+  [AR] Step   2350/12716 | Loss: 1.7638 | CE: 1.764 | LR: 3.98e-04 |   3.3 st/s |   652,145 tok/s | ETA: 52.1m
+  [AR] Step   2375/12716 | Loss: 1.8005 | CE: 1.801 | LR: 3.98e-04 |   3.3 st/s |   654,256 tok/s | ETA: 51.8m
+  [AR] Step   2400/12716 | Loss: 2.3384 | CE: 2.338 | LR: 3.97e-04 |   3.3 st/s |   656,038 tok/s | ETA: 51.5m
+  [AR] Step   2425/12716 | Loss: 1.8956 | CE: 1.896 | LR: 3.96e-04 |   3.3 st/s |   658,255 tok/s | ETA: 51.2m
+  [AR] Step   2450/12716 | Loss: 1.7320 | CE: 1.732 | LR: 3.96e-04 |   3.4 st/s |   659,959 tok/s | ETA: 51.0m
+  [AR] Step   2475/12716 | Loss: 1.9213 | CE: 1.921 | LR: 3.95e-04 |   3.4 st/s |   661,992 tok/s | ETA: 50.7m
+  [AR] Step   2500/12716 | Loss: 1.6688 | CE: 1.669 | LR: 3.94e-04 |   3.4 st/s |   663,747 tok/s | ETA: 50.4m
+  [AR] Step   2525/12716 | Loss: 1.7987 | CE: 1.799 | LR: 3.94e-04 |   3.4 st/s |   665,859 tok/s | ETA: 50.2m
+  [AR] Step   2550/12716 | Loss: 1.6326 | CE: 1.633 | LR: 3.93e-04 |   3.4 st/s |   667,622 tok/s | ETA: 49.9m
+  [AR] Step   2575/12716 | Loss: 2.3911 | CE: 2.391 | LR: 3.93e-04 |   3.4 st/s |   669,625 tok/s | ETA: 49.6m
+  [AR] Step   2600/12716 | Loss: 1.2728 | CE: 1.273 | LR: 3.92e-04 |   3.4 st/s |   671,433 tok/s | ETA: 49.4m
+  [AR] Step   2625/12716 | Loss: 3.1531 | CE: 3.153 | LR: 3.91e-04 |   3.4 st/s |   673,508 tok/s | ETA: 49.1m
+  [AR] Step   2650/12716 | Loss: 1.9678 | CE: 1.968 | LR: 3.90e-04 |   3.4 st/s |   675,268 tok/s | ETA: 48.8m
+  [AR] Step   2675/12716 | Loss: 1.8812 | CE: 1.881 | LR: 3.90e-04 |   3.4 st/s |   677,359 tok/s | ETA: 48.6m
+  [AR] Step   2700/12716 | Loss: 1.9413 | CE: 1.941 | LR: 3.89e-04 |   3.5 st/s |   679,057 tok/s | ETA: 48.3m
+  [AR] Step   2725/12716 | Loss: 1.4665 | CE: 1.466 | LR: 3.88e-04 |   3.5 st/s |   681,044 tok/s | ETA: 48.1m
+  [AR] Step   2750/12716 | Loss: 1.8270 | CE: 1.827 | LR: 3.88e-04 |   3.5 st/s |   682,392 tok/s | ETA: 47.9m
+  [AR] Step   2775/12716 | Loss: 1.3790 | CE: 1.379 | LR: 3.87e-04 |   3.5 st/s |   684,239 tok/s | ETA: 47.6m
+  [AR] Step   2800/12716 | Loss: 1.6663 | CE: 1.666 | LR: 3.86e-04 |   3.5 st/s |   685,548 tok/s | ETA: 47.4m
+  [AR] Step   2825/12716 | Loss: 1.7162 | CE: 1.716 | LR: 3.86e-04 |   3.5 st/s |   687,383 tok/s | ETA: 47.2m
+  [AR] Step   2850/12716 | Loss: 1.6353 | CE: 1.635 | LR: 3.85e-04 |   3.5 st/s |   688,665 tok/s | ETA: 46.9m
+  [AR] Step   2875/12716 | Loss: 1.4359 | CE: 1.436 | LR: 3.84e-04 |   3.5 st/s |   690,510 tok/s | ETA: 46.7m
+  [AR] Step   2900/12716 | Loss: 1.6930 | CE: 1.693 | LR: 3.83e-04 |   3.5 st/s |   691,722 tok/s | ETA: 46.5m
+  [AR] Step   2925/12716 | Loss: 1.8477 | CE: 1.848 | LR: 3.83e-04 |   3.5 st/s |   693,559 tok/s | ETA: 46.3m
+  [AR] Step   2950/12716 | Loss: 1.9423 | CE: 1.942 | LR: 3.82e-04 |   3.5 st/s |   694,719 tok/s | ETA: 46.1m
+  [AR] Step   2975/12716 | Loss: 1.8022 | CE: 1.802 | LR: 3.81e-04 |   3.5 st/s |   696,464 tok/s | ETA: 45.8m
+  [AR] Step   3000/12716 | Loss: 1.4633 | CE: 1.463 | LR: 3.80e-04 |   3.5 st/s |   697,594 tok/s | ETA: 45.6m
+  [AR] Step   3025/12716 | Loss: 1.6026 | CE: 1.603 | LR: 3.80e-04 |   3.6 st/s |   699,340 tok/s | ETA: 45.4m
+  [AR] Step   3050/12716 | Loss: 1.2721 | CE: 1.272 | LR: 3.79e-04 |   3.6 st/s |   700,549 tok/s | ETA: 45.2m
+  [AR] Step   3075/12716 | Loss: 0.2470 | CE: 0.247 | LR: 3.78e-04 |   3.6 st/s |   702,254 tok/s | ETA: 45.0m
+  [AR] Step   3100/12716 | Loss: 1.4170 | CE: 1.417 | LR: 3.77e-04 |   3.6 st/s |   703,385 tok/s | ETA: 44.8m
+  [AR] Step   3125/12716 | Loss: 0.1874 | CE: 0.187 | LR: 3.76e-04 |   3.6 st/s |   705,113 tok/s | ETA: 44.6m
+  [AR] Step   3150/12716 | Loss: 1.9188 | CE: 1.919 | LR: 3.76e-04 |   3.6 st/s |   706,140 tok/s | ETA: 44.4m
+  [AR] Step   3175/12716 | Loss: 1.9635 | CE: 1.963 | LR: 3.75e-04 |   3.6 st/s |   707,677 tok/s | ETA: 44.2m
+  [AR] Step   3200/12716 | Loss: 1.6019 | CE: 1.602 | LR: 3.74e-04 |   3.6 st/s |   708,559 tok/s | ETA: 44.0m
+  [AR] Step   3225/12716 | Loss: 1.5060 | CE: 1.506 | LR: 3.73e-04 |   3.6 st/s |   710,069 tok/s | ETA: 43.8m
+  [AR] Step   3250/12716 | Loss: 1.8621 | CE: 1.862 | LR: 3.72e-04 |   3.6 st/s |   710,791 tok/s | ETA: 43.6m
+  [AR] Step   3275/12716 | Loss: 1.7409 | CE: 1.741 | LR: 3.72e-04 |   3.6 st/s |   712,330 tok/s | ETA: 43.4m
+  [AR] Step   3300/12716 | Loss: 1.4914 | CE: 1.491 | LR: 3.71e-04 |   3.6 st/s |   713,363 tok/s | ETA: 43.3m
+  [AR] Step   3325/12716 | Loss: 1.4471 | CE: 1.447 | LR: 3.70e-04 |   3.6 st/s |   714,862 tok/s | ETA: 43.0m
+  [AR] Step   3350/12716 | Loss: 1.8660 | CE: 1.866 | LR: 3.69e-04 |   3.6 st/s |   715,705 tok/s | ETA: 42.9m
+  [AR] Step   3375/12716 | Loss: 1.6040 | CE: 1.604 | LR: 3.68e-04 |   3.6 st/s |   717,116 tok/s | ETA: 42.7m
+  [AR] Step   3400/12716 | Loss: 1.5849 | CE: 1.585 | LR: 3.67e-04 |   3.7 st/s |   717,936 tok/s | ETA: 42.5m
+  [AR] Step   3425/12716 | Loss: 1.8582 | CE: 1.858 | LR: 3.66e-04 |   3.7 st/s |   719,269 tok/s | ETA: 42.3m
+  [AR] Step   3450/12716 | Loss: 1.6324 | CE: 1.632 | LR: 3.66e-04 |   3.7 st/s |   720,291 tok/s | ETA: 42.2m
+  [AR] Step   3475/12716 | Loss: 1.8883 | CE: 1.888 | LR: 3.65e-04 |   3.7 st/s |   721,602 tok/s | ETA: 42.0m
+  [AR] Step   3500/12716 | Loss: 1.4984 | CE: 1.498 | LR: 3.64e-04 |   3.7 st/s |   722,442 tok/s | ETA: 41.8m
+  [AR] Step   3525/12716 | Loss: 1.3941 | CE: 1.394 | LR: 3.63e-04 |   3.7 st/s |   723,783 tok/s | ETA: 41.6m
+  [AR] Step   3550/12716 | Loss: 1.6428 | CE: 1.643 | LR: 3.62e-04 |   3.7 st/s |   724,531 tok/s | ETA: 41.5m
+  [AR] Step   3575/12716 | Loss: 1.8396 | CE: 1.840 | LR: 3.61e-04 |   3.7 st/s |   725,943 tok/s | ETA: 41.3m
+  [AR] Step   3600/12716 | Loss: 0.9815 | CE: 0.981 | LR: 3.60e-04 |   3.7 st/s |   726,697 tok/s | ETA: 41.1m
+  [AR] Step   3625/12716 | Loss: 1.6104 | CE: 1.610 | LR: 3.59e-04 |   3.7 st/s |   727,982 tok/s | ETA: 40.9m
+  [AR] Step   3650/12716 | Loss: 1.7237 | CE: 1.724 | LR: 3.58e-04 |   3.7 st/s |   728,666 tok/s | ETA: 40.8m
+  [AR] Step   3675/12716 | Loss: 1.8585 | CE: 1.859 | LR: 3.58e-04 |   3.7 st/s |   729,960 tok/s | ETA: 40.6m
+  [AR] Step   3700/12716 | Loss: 1.6188 | CE: 1.619 | LR: 3.57e-04 |   3.7 st/s |   730,832 tok/s | ETA: 40.4m
+  [AR] Step   3725/12716 | Loss: 1.7152 | CE: 1.715 | LR: 3.56e-04 |   3.7 st/s |   732,152 tok/s | ETA: 40.2m
+  [AR] Step   3750/12716 | Loss: 1.7971 | CE: 1.797 | LR: 3.55e-04 |   3.7 st/s |   732,906 tok/s | ETA: 40.1m
+  [AR] Step   3775/12716 | Loss: 1.7287 | CE: 1.729 | LR: 3.54e-04 |   3.7 st/s |   734,170 tok/s | ETA: 39.9m
+  [AR] Step   3800/12716 | Loss: 1.4314 | CE: 1.431 | LR: 3.53e-04 |   3.7 st/s |   734,925 tok/s | ETA: 39.8m
+  [AR] Step   3825/12716 | Loss: 1.2189 | CE: 1.219 | LR: 3.52e-04 |   3.7 st/s |   736,161 tok/s | ETA: 39.6m
+  [AR] Step   3850/12716 | Loss: 1.3138 | CE: 1.314 | LR: 3.51e-04 |   3.7 st/s |   736,889 tok/s | ETA: 39.4m
+  [AR] Step   3875/12716 | Loss: 1.5679 | CE: 1.568 | LR: 3.50e-04 |   3.8 st/s |   738,171 tok/s | ETA: 39.2m
+  [AR] Step   3900/12716 | Loss: 1.6011 | CE: 1.601 | LR: 3.49e-04 |   3.8 st/s |   738,845 tok/s | ETA: 39.1m
+  [AR] Step   3925/12716 | Loss: 1.7654 | CE: 1.765 | LR: 3.48e-04 |   3.8 st/s |   740,016 tok/s | ETA: 38.9m
+  [AR] Step   3950/12716 | Loss: 1.6018 | CE: 1.602 | LR: 3.47e-04 |   3.8 st/s |   740,648 tok/s | ETA: 38.8m
+  [AR] Step   3975/12716 | Loss: 1.5331 | CE: 1.533 | LR: 3.46e-04 |   3.8 st/s |   741,782 tok/s | ETA: 38.6m
+  [AR] Step   4000/12716 | Loss: 1.4793 | CE: 1.479 | LR: 3.45e-04 |   3.8 st/s |   742,428 tok/s | ETA: 38.5m
+
+  [Checkpoint Step   4000] Saving checkpoint weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt (213.5 MB)
+  [Checkpoint Step   4000] Successfully saved weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_4000.pt
+
+  [AR] Step   4025/12716 | Loss: 1.4483 | CE: 1.448 | LR: 3.44e-04 |   3.8 st/s |   742,971 tok/s | ETA: 38.3m
+  [AR] Step   4050/12716 | Loss: 1.5780 | CE: 1.578 | LR: 3.43e-04 |   3.8 st/s |   743,698 tok/s | ETA: 38.2m
+  [AR] Step   4075/12716 | Loss: 1.7872 | CE: 1.787 | LR: 3.42e-04 |   3.8 st/s |   744,797 tok/s | ETA: 38.0m
+  [AR] Step   4100/12716 | Loss: 1.7133 | CE: 1.713 | LR: 3.41e-04 |   3.8 st/s |   745,459 tok/s | ETA: 37.9m
+  [AR] Step   4125/12716 | Loss: 1.3931 | CE: 1.393 | LR: 3.40e-04 |   3.8 st/s |   746,555 tok/s | ETA: 37.7m
+  [AR] Step   4150/12716 | Loss: 1.9787 | CE: 1.979 | LR: 3.39e-04 |   3.8 st/s |   747,198 tok/s | ETA: 37.6m
+  [AR] Step   4175/12716 | Loss: 1.8178 | CE: 1.818 | LR: 3.38e-04 |   3.8 st/s |   748,326 tok/s | ETA: 37.4m
+  [AR] Step   4200/12716 | Loss: 1.5253 | CE: 1.525 | LR: 3.37e-04 |   3.8 st/s |   748,897 tok/s | ETA: 37.3m
+  [AR] Step   4225/12716 | Loss: 1.7765 | CE: 1.777 | LR: 3.36e-04 |   3.8 st/s |   749,964 tok/s | ETA: 37.1m
+  [AR] Step   4250/12716 | Loss: 1.3948 | CE: 1.395 | LR: 3.35e-04 |   3.8 st/s |   750,547 tok/s | ETA: 37.0m
+  [AR] Step   4275/12716 | Loss: 1.3045 | CE: 1.305 | LR: 3.34e-04 |   3.8 st/s |   751,620 tok/s | ETA: 36.8m
+  [AR] Step   4300/12716 | Loss: 1.9050 | CE: 1.905 | LR: 3.33e-04 |   3.8 st/s |   752,240 tok/s | ETA: 36.7m
+  [AR] Step   4325/12716 | Loss: 1.6449 | CE: 1.645 | LR: 3.32e-04 |   3.8 st/s |   753,276 tok/s | ETA: 36.5m
+  [AR] Step   4350/12716 | Loss: 1.5500 | CE: 1.550 | LR: 3.31e-04 |   3.8 st/s |   753,847 tok/s | ETA: 36.4m
+  [AR] Step   4375/12716 | Loss: 1.6808 | CE: 1.681 | LR: 3.30e-04 |   3.8 st/s |   754,863 tok/s | ETA: 36.2m
+  [AR] Step   4400/12716 | Loss: 1.6102 | CE: 1.610 | LR: 3.29e-04 |   3.8 st/s |   755,512 tok/s | ETA: 36.1m
+  [AR] Step   4425/12716 | Loss: 1.7035 | CE: 1.704 | LR: 3.28e-04 |   3.8 st/s |   756,514 tok/s | ETA: 35.9m
+  [AR] Step   4450/12716 | Loss: 1.2291 | CE: 1.229 | LR: 3.27e-04 |   3.9 st/s |   757,021 tok/s | ETA: 35.8m
+  [AR] Step   4475/12716 | Loss: 1.7633 | CE: 1.763 | LR: 3.26e-04 |   3.9 st/s |   758,037 tok/s | ETA: 35.6m
+  [AR] Step   4500/12716 | Loss: 1.5703 | CE: 1.570 | LR: 3.25e-04 |   3.9 st/s |   758,638 tok/s | ETA: 35.5m
+  [AR] Step   4525/12716 | Loss: 1.5918 | CE: 1.592 | LR: 3.24e-04 |   3.9 st/s |   759,675 tok/s | ETA: 35.3m
+  [AR] Step   4550/12716 | Loss: 1.7134 | CE: 1.713 | LR: 3.23e-04 |   3.9 st/s |   760,192 tok/s | ETA: 35.2m
+  [AR] Step   4575/12716 | Loss: 1.4132 | CE: 1.413 | LR: 3.22e-04 |   3.9 st/s |   761,160 tok/s | ETA: 35.0m
+  [AR] Step   4600/12716 | Loss: 1.4642 | CE: 1.464 | LR: 3.21e-04 |   3.9 st/s |   761,661 tok/s | ETA: 34.9m
+  [AR] Step   4625/12716 | Loss: 1.5106 | CE: 1.511 | LR: 3.20e-04 |   3.9 st/s |   762,616 tok/s | ETA: 34.8m
+  [AR] Step   4650/12716 | Loss: 1.3142 | CE: 1.314 | LR: 3.19e-04 |   3.9 st/s |   763,119 tok/s | ETA: 34.6m
+  [AR] Step   4675/12716 | Loss: 1.6520 | CE: 1.652 | LR: 3.17e-04 |   3.9 st/s |   764,084 tok/s | ETA: 34.5m
+  [AR] Step   4700/12716 | Loss: 1.6011 | CE: 1.601 | LR: 3.16e-04 |   3.9 st/s |   764,512 tok/s | ETA: 34.4m
+  [AR] Step   4725/12716 | Loss: 1.7406 | CE: 1.741 | LR: 3.15e-04 |   3.9 st/s |   765,487 tok/s | ETA: 34.2m
+  [AR] Step   4750/12716 | Loss: 1.7361 | CE: 1.736 | LR: 3.14e-04 |   3.9 st/s |   765,845 tok/s | ETA: 34.1m
+  [AR] Step   4775/12716 | Loss: 1.8887 | CE: 1.889 | LR: 3.13e-04 |   3.9 st/s |   766,485 tok/s | ETA: 33.9m
+  [AR] Step   4800/12716 | Loss: 1.7078 | CE: 1.708 | LR: 3.12e-04 |   3.9 st/s |   766,901 tok/s | ETA: 33.8m
+  [AR] Step   4825/12716 | Loss: 1.7557 | CE: 1.756 | LR: 3.11e-04 |   3.9 st/s |   767,538 tok/s | ETA: 33.7m
+  [AR] Step   4850/12716 | Loss: 1.8677 | CE: 1.868 | LR: 3.10e-04 |   3.9 st/s |   767,934 tok/s | ETA: 33.6m
+  [AR] Step   4875/12716 | Loss: 1.8010 | CE: 1.801 | LR: 3.09e-04 |   3.9 st/s |   768,589 tok/s | ETA: 33.4m
+  [AR] Step   4900/12716 | Loss: 1.6678 | CE: 1.668 | LR: 3.08e-04 |   3.9 st/s |   769,018 tok/s | ETA: 33.3m
+  [AR] Step   4925/12716 | Loss: 1.7486 | CE: 1.749 | LR: 3.07e-04 |   3.9 st/s |   769,668 tok/s | ETA: 33.2m
+  [AR] Step   4950/12716 | Loss: 1.5248 | CE: 1.525 | LR: 3.05e-04 |   3.9 st/s |   770,222 tok/s | ETA: 33.0m
+  [AR] Step   4975/12716 | Loss: 1.4831 | CE: 1.483 | LR: 3.04e-04 |   3.9 st/s |   771,040 tok/s | ETA: 32.9m
+  [AR] Step   5000/12716 | Loss: 1.4073 | CE: 1.407 | LR: 3.03e-04 |   3.9 st/s |   771,527 tok/s | ETA: 32.8m
+  [AR] Step   5025/12716 | Loss: 1.6094 | CE: 1.609 | LR: 3.02e-04 |   3.9 st/s |   772,249 tok/s | ETA: 32.6m
+  [AR] Step   5050/12716 | Loss: 1.4830 | CE: 1.483 | LR: 3.01e-04 |   3.9 st/s |   772,739 tok/s | ETA: 32.5m
+  [AR] Step   5075/12716 | Loss: 0.3499 | CE: 0.350 | LR: 3.00e-04 |   3.9 st/s |   773,502 tok/s | ETA: 32.4m
+  [AR] Step   5100/12716 | Loss: 1.7971 | CE: 1.797 | LR: 2.99e-04 |   3.9 st/s |   774,035 tok/s | ETA: 32.2m
+  [AR] Step   5125/12716 | Loss: 1.6297 | CE: 1.630 | LR: 2.98e-04 |   3.9 st/s |   774,758 tok/s | ETA: 32.1m
+  [AR] Step   5150/12716 | Loss: 1.3584 | CE: 1.358 | LR: 2.96e-04 |   3.9 st/s |   775,271 tok/s | ETA: 32.0m
+  [AR] Step   5175/12716 | Loss: 1.7046 | CE: 1.705 | LR: 2.95e-04 |   3.9 st/s |   775,998 tok/s | ETA: 31.8m
+  [AR] Step   5200/12716 | Loss: 1.6602 | CE: 1.660 | LR: 2.94e-04 |   3.9 st/s |   776,479 tok/s | ETA: 31.7m
+  [AR] Step   5225/12716 | Loss: 1.3754 | CE: 1.375 | LR: 2.93e-04 |   4.0 st/s |   777,213 tok/s | ETA: 31.6m
+  [AR] Step   5250/12716 | Loss: 1.5509 | CE: 1.551 | LR: 2.92e-04 |   4.0 st/s |   777,661 tok/s | ETA: 31.5m
+  [AR] Step   5275/12716 | Loss: 1.4189 | CE: 1.419 | LR: 2.91e-04 |   4.0 st/s |   778,367 tok/s | ETA: 31.3m
+  [AR] Step   5300/12716 | Loss: 1.5879 | CE: 1.588 | LR: 2.90e-04 |   4.0 st/s |   778,829 tok/s | ETA: 31.2m
+  [AR] Step   5325/12716 | Loss: 1.4391 | CE: 1.439 | LR: 2.88e-04 |   4.0 st/s |   779,703 tok/s | ETA: 31.1m
+  [AR] Step   5350/12716 | Loss: 1.8081 | CE: 1.808 | LR: 2.87e-04 |   4.0 st/s |   780,323 tok/s | ETA: 30.9m
+  [AR] Step   5375/12716 | Loss: 1.2949 | CE: 1.295 | LR: 2.86e-04 |   4.0 st/s |   780,990 tok/s | ETA: 30.8m
+  [AR] Step   5400/12716 | Loss: 1.5906 | CE: 1.591 | LR: 2.85e-04 |   4.0 st/s |   781,313 tok/s | ETA: 30.7m
+  [AR] Step   5425/12716 | Loss: 1.5909 | CE: 1.591 | LR: 2.84e-04 |   4.0 st/s |   781,818 tok/s | ETA: 30.6m
+  [AR] Step   5450/12716 | Loss: 1.4442 | CE: 1.444 | LR: 2.83e-04 |   4.0 st/s |   782,181 tok/s | ETA: 30.4m
+  [AR] Step   5475/12716 | Loss: 1.7128 | CE: 1.713 | LR: 2.81e-04 |   4.0 st/s |   782,925 tok/s | ETA: 30.3m
+  [AR] Step   5500/12716 | Loss: 1.2100 | CE: 1.210 | LR: 2.80e-04 |   4.0 st/s |   783,351 tok/s | ETA: 30.2m
+  [AR] Step   5525/12716 | Loss: 1.4459 | CE: 1.446 | LR: 2.79e-04 |   4.0 st/s |   784,013 tok/s | ETA: 30.1m
+  [AR] Step   5550/12716 | Loss: 1.5285 | CE: 1.529 | LR: 2.78e-04 |   4.0 st/s |   784,533 tok/s | ETA: 29.9m
+  [AR] Step   5575/12716 | Loss: 1.5644 | CE: 1.564 | LR: 2.77e-04 |   4.0 st/s |   785,291 tok/s | ETA: 29.8m
+  [AR] Step   5600/12716 | Loss: 1.6323 | CE: 1.632 | LR: 2.76e-04 |   4.0 st/s |   785,824 tok/s | ETA: 29.7m
+  [AR] Step   5625/12716 | Loss: 1.3972 | CE: 1.397 | LR: 2.74e-04 |   4.0 st/s |   786,505 tok/s | ETA: 29.5m
+  [AR] Step   5650/12716 | Loss: 1.0416 | CE: 1.042 | LR: 2.73e-04 |   4.0 st/s |   787,025 tok/s | ETA: 29.4m
+  [AR] Step   5675/12716 | Loss: 1.9689 | CE: 1.969 | LR: 2.72e-04 |   4.0 st/s |   787,716 tok/s | ETA: 29.3m
+  [AR] Step   5700/12716 | Loss: 1.7733 | CE: 1.773 | LR: 2.71e-04 |   4.0 st/s |   788,147 tok/s | ETA: 29.2m
+  [AR] Step   5725/12716 | Loss: 1.6018 | CE: 1.602 | LR: 2.70e-04 |   4.0 st/s |   788,744 tok/s | ETA: 29.0m
+  [AR] Step   5750/12716 | Loss: 1.4020 | CE: 1.402 | LR: 2.69e-04 |   4.0 st/s |   789,246 tok/s | ETA: 28.9m
+  [AR] Step   5775/12716 | Loss: 1.8969 | CE: 1.897 | LR: 2.67e-04 |   4.0 st/s |   789,969 tok/s | ETA: 28.8m
+  [AR] Step   5800/12716 | Loss: 1.4743 | CE: 1.474 | LR: 2.66e-04 |   4.0 st/s |   790,449 tok/s | ETA: 28.7m
+  [AR] Step   5825/12716 | Loss: 1.4661 | CE: 1.466 | LR: 2.65e-04 |   4.0 st/s |   791,180 tok/s | ETA: 28.5m
+  [AR] Step   5850/12716 | Loss: 1.4573 | CE: 1.457 | LR: 2.64e-04 |   4.0 st/s |   791,664 tok/s | ETA: 28.4m
+  [AR] Step   5875/12716 | Loss: 1.4134 | CE: 1.413 | LR: 2.63e-04 |   4.0 st/s |   792,328 tok/s | ETA: 28.3m
+  [AR] Step   5900/12716 | Loss: 1.4249 | CE: 1.425 | LR: 2.61e-04 |   4.0 st/s |   792,790 tok/s | ETA: 28.2m
+  [AR] Step   5925/12716 | Loss: 1.5444 | CE: 1.544 | LR: 2.60e-04 |   4.0 st/s |   793,550 tok/s | ETA: 28.0m
+  [AR] Step   5950/12716 | Loss: 1.5901 | CE: 1.590 | LR: 2.59e-04 |   4.0 st/s |   794,026 tok/s | ETA: 27.9m
+  [AR] Step   5975/12716 | Loss: 1.4192 | CE: 1.419 | LR: 2.58e-04 |   4.0 st/s |   794,756 tok/s | ETA: 27.8m
+  [AR] Step   6000/12716 | Loss: 2.0115 | CE: 2.011 | LR: 2.57e-04 |   4.0 st/s |   795,039 tok/s | ETA: 27.7m
+  [AR] Step   6025/12716 | Loss: 1.4005 | CE: 1.401 | LR: 2.55e-04 |   4.0 st/s |   795,541 tok/s | ETA: 27.6m
+  [AR] Step   6050/12716 | Loss: 1.9248 | CE: 1.925 | LR: 2.54e-04 |   4.0 st/s |   795,790 tok/s | ETA: 27.4m
+  [AR] Step   6075/12716 | Loss: 1.5376 | CE: 1.538 | LR: 2.53e-04 |   4.1 st/s |   796,442 tok/s | ETA: 27.3m
+  [AR] Step   6100/12716 | Loss: 1.8144 | CE: 1.814 | LR: 2.52e-04 |   4.1 st/s |   796,676 tok/s | ETA: 27.2m
+  [AR] Step   6125/12716 | Loss: 2.0510 | CE: 2.051 | LR: 2.51e-04 |   4.1 st/s |   797,154 tok/s | ETA: 27.1m
+  [AR] Step   6150/12716 | Loss: 1.9187 | CE: 1.919 | LR: 2.49e-04 |   4.1 st/s |   797,400 tok/s | ETA: 27.0m
+  [AR] Step   6175/12716 | Loss: 1.6703 | CE: 1.670 | LR: 2.48e-04 |   4.1 st/s |   797,876 tok/s | ETA: 26.9m
+  [AR] Step   6200/12716 | Loss: 0.2244 | CE: 0.224 | LR: 2.47e-04 |   4.1 st/s |   798,149 tok/s | ETA: 26.8m
+  [AR] Step   6225/12716 | Loss: 1.4633 | CE: 1.463 | LR: 2.46e-04 |   4.1 st/s |   798,625 tok/s | ETA: 26.6m
+  [AR] Step   6250/12716 | Loss: 1.5731 | CE: 1.573 | LR: 2.45e-04 |   4.1 st/s |   798,851 tok/s | ETA: 26.5m
+  [AR] Step   6275/12716 | Loss: 1.8088 | CE: 1.809 | LR: 2.43e-04 |   4.1 st/s |   799,321 tok/s | ETA: 26.4m
+  [AR] Step   6300/12716 | Loss: 1.5428 | CE: 1.543 | LR: 2.42e-04 |   4.1 st/s |   799,563 tok/s | ETA: 26.3m
+  [AR] Step   6325/12716 | Loss: 1.7900 | CE: 1.790 | LR: 2.41e-04 |   4.1 st/s |   800,040 tok/s | ETA: 26.2m
+  [AR] Step   6350/12716 | Loss: 1.5527 | CE: 1.553 | LR: 2.40e-04 |   4.1 st/s |   800,320 tok/s | ETA: 26.1m
+  [AR] Step   6375/12716 | Loss: 1.5862 | CE: 1.586 | LR: 2.39e-04 |   4.1 st/s |   800,829 tok/s | ETA: 25.9m
+  [AR] Step   6400/12716 | Loss: 1.6134 | CE: 1.613 | LR: 2.37e-04 |   4.1 st/s |   801,118 tok/s | ETA: 25.8m
+  [AR] Step   6425/12716 | Loss: 1.7782 | CE: 1.778 | LR: 2.36e-04 |   4.1 st/s |   801,615 tok/s | ETA: 25.7m
+  [AR] Step   6450/12716 | Loss: 1.3685 | CE: 1.369 | LR: 2.35e-04 |   4.1 st/s |   801,929 tok/s | ETA: 25.6m
+  [AR] Step   6475/12716 | Loss: 1.3864 | CE: 1.386 | LR: 2.34e-04 |   4.1 st/s |   802,395 tok/s | ETA: 25.5m
+  [AR] Step   6500/12716 | Loss: 1.1376 | CE: 1.138 | LR: 2.33e-04 |   4.1 st/s |   802,678 tok/s | ETA: 25.4m
+  [AR] Step   6525/12716 | Loss: 1.4192 | CE: 1.419 | LR: 2.31e-04 |   4.1 st/s |   803,141 tok/s | ETA: 25.3m
+  [AR] Step   6550/12716 | Loss: 1.4762 | CE: 1.476 | LR: 2.30e-04 |   4.1 st/s |   803,448 tok/s | ETA: 25.1m
+  [AR] Step   6575/12716 | Loss: 1.3980 | CE: 1.398 | LR: 2.29e-04 |   4.1 st/s |   804,085 tok/s | ETA: 25.0m
+  [AR] Step   6600/12716 | Loss: 1.8080 | CE: 1.808 | LR: 2.28e-04 |   4.1 st/s |   804,492 tok/s | ETA: 24.9m
+  [AR] Step   6625/12716 | Loss: 1.2680 | CE: 1.268 | LR: 2.27e-04 |   4.1 st/s |   805,116 tok/s | ETA: 24.8m
+  [AR] Step   6650/12716 | Loss: 1.7381 | CE: 1.738 | LR: 2.25e-04 |   4.1 st/s |   805,514 tok/s | ETA: 24.7m
+  [AR] Step   6675/12716 | Loss: 1.4898 | CE: 1.490 | LR: 2.24e-04 |   4.1 st/s |   806,125 tok/s | ETA: 24.6m
+  [AR] Step   6700/12716 | Loss: 1.3786 | CE: 1.379 | LR: 2.23e-04 |   4.1 st/s |   806,529 tok/s | ETA: 24.4m
+  [AR] Step   6725/12716 | Loss: 1.2079 | CE: 1.208 | LR: 2.22e-04 |   4.1 st/s |   807,125 tok/s | ETA: 24.3m
+  [AR] Step   6750/12716 | Loss: 1.6839 | CE: 1.684 | LR: 2.21e-04 |   4.1 st/s |   807,520 tok/s | ETA: 24.2m
+  [AR] Step   6775/12716 | Loss: 1.6513 | CE: 1.651 | LR: 2.19e-04 |   4.1 st/s |   808,130 tok/s | ETA: 24.1m
+  [AR] Step   6800/12716 | Loss: 1.6589 | CE: 1.659 | LR: 2.18e-04 |   4.1 st/s |   808,555 tok/s | ETA: 24.0m
+  [AR] Step   6825/12716 | Loss: 1.5549 | CE: 1.555 | LR: 2.17e-04 |   4.1 st/s |   809,177 tok/s | ETA: 23.9m
+  [AR] Step   6850/12716 | Loss: 1.8045 | CE: 1.805 | LR: 2.16e-04 |   4.1 st/s |   809,211 tok/s | ETA: 23.8m
+  [AR] Step   6875/12716 | Loss: 1.0550 | CE: 1.055 | LR: 2.15e-04 |   4.1 st/s |   809,629 tok/s | ETA: 23.6m
+  [AR] Step   6900/12716 | Loss: 1.4910 | CE: 1.491 | LR: 2.13e-04 |   4.1 st/s |   809,843 tok/s | ETA: 23.5m
+  [AR] Step   6925/12716 | Loss: 1.4948 | CE: 1.495 | LR: 2.12e-04 |   4.1 st/s |   810,245 tok/s | ETA: 23.4m
+  [AR] Step   6950/12716 | Loss: 1.6798 | CE: 1.680 | LR: 2.11e-04 |   4.1 st/s |   810,453 tok/s | ETA: 23.3m
+  [AR] Step   6975/12716 | Loss: 1.3527 | CE: 1.353 | LR: 2.10e-04 |   4.1 st/s |   810,849 tok/s | ETA: 23.2m
+  [AR] Step   7000/12716 | Loss: 1.4417 | CE: 1.442 | LR: 2.09e-04 |   4.1 st/s |   811,017 tok/s | ETA: 23.1m
+  [AR] Step   7025/12716 | Loss: 1.4563 | CE: 1.456 | LR: 2.07e-04 |   4.1 st/s |   811,434 tok/s | ETA: 23.0m
+  [AR] Step   7050/12716 | Loss: 1.4121 | CE: 1.412 | LR: 2.06e-04 |   4.1 st/s |   811,614 tok/s | ETA: 22.9m
+  [AR] Step   7075/12716 | Loss: 1.3862 | CE: 1.386 | LR: 2.05e-04 |   4.1 st/s |   812,016 tok/s | ETA: 22.8m
+  [AR] Step   7100/12716 | Loss: 1.4475 | CE: 1.447 | LR: 2.04e-04 |   4.1 st/s |   812,213 tok/s | ETA: 22.7m
+  [AR] Step   7125/12716 | Loss: 1.6231 | CE: 1.623 | LR: 2.03e-04 |   4.1 st/s |   812,584 tok/s | ETA: 22.5m
+  [AR] Step   7150/12716 | Loss: 1.6645 | CE: 1.665 | LR: 2.01e-04 |   4.1 st/s |   812,784 tok/s | ETA: 22.4m
+  [AR] Step   7175/12716 | Loss: 1.3238 | CE: 1.324 | LR: 2.00e-04 |   4.1 st/s |   813,222 tok/s | ETA: 22.3m
+  [AR] Step   7200/12716 | Loss: 1.4991 | CE: 1.499 | LR: 1.99e-04 |   4.1 st/s |   813,441 tok/s | ETA: 22.2m
+  [AR] Step   7225/12716 | Loss: 1.6983 | CE: 1.698 | LR: 1.98e-04 |   4.1 st/s |   813,830 tok/s | ETA: 22.1m
+  [AR] Step   7250/12716 | Loss: 1.4130 | CE: 1.413 | LR: 1.97e-04 |   4.1 st/s |   814,004 tok/s | ETA: 22.0m
+  [AR] Step   7275/12716 | Loss: 0.5191 | CE: 0.519 | LR: 1.96e-04 |   4.1 st/s |   814,345 tok/s | ETA: 21.9m
+  [AR] Step   7300/12716 | Loss: 1.6968 | CE: 1.697 | LR: 1.94e-04 |   4.1 st/s |   814,539 tok/s | ETA: 21.8m
+  [AR] Step   7325/12716 | Loss: 1.7987 | CE: 1.799 | LR: 1.93e-04 |   4.1 st/s |   814,870 tok/s | ETA: 21.7m
+  [AR] Step   7350/12716 | Loss: 1.2328 | CE: 1.233 | LR: 1.92e-04 |   4.1 st/s |   815,052 tok/s | ETA: 21.6m
+  [AR] Step   7375/12716 | Loss: 1.4605 | CE: 1.461 | LR: 1.91e-04 |   4.1 st/s |   815,416 tok/s | ETA: 21.5m
+  [AR] Step   7400/12716 | Loss: 1.7338 | CE: 1.734 | LR: 1.90e-04 |   4.1 st/s |   815,601 tok/s | ETA: 21.4m
+  [AR] Step   7425/12716 | Loss: 1.3518 | CE: 1.352 | LR: 1.89e-04 |   4.2 st/s |   815,929 tok/s | ETA: 21.2m
+  [AR] Step   7450/12716 | Loss: 1.6399 | CE: 1.640 | LR: 1.87e-04 |   4.2 st/s |   816,032 tok/s | ETA: 21.1m
+  [AR] Step   7475/12716 | Loss: 1.3506 | CE: 1.351 | LR: 1.86e-04 |   4.2 st/s |   816,350 tok/s | ETA: 21.0m
+  [AR] Step   7500/12716 | Loss: 1.6176 | CE: 1.618 | LR: 1.85e-04 |   4.2 st/s |   816,498 tok/s | ETA: 20.9m
+  [AR] Step   7525/12716 | Loss: 1.6669 | CE: 1.667 | LR: 1.84e-04 |   4.2 st/s |   816,849 tok/s | ETA: 20.8m
+  [AR] Step   7550/12716 | Loss: 1.3859 | CE: 1.386 | LR: 1.83e-04 |   4.2 st/s |   817,057 tok/s | ETA: 20.7m
+  [AR] Step   7575/12716 | Loss: 0.2030 | CE: 0.203 | LR: 1.82e-04 |   4.2 st/s |   817,459 tok/s | ETA: 20.6m
+  [AR] Step   7600/12716 | Loss: 1.2594 | CE: 1.259 | LR: 1.80e-04 |   4.2 st/s |   817,623 tok/s | ETA: 20.5m
+  [AR] Step   7625/12716 | Loss: 1.6436 | CE: 1.644 | LR: 1.79e-04 |   4.2 st/s |   818,012 tok/s | ETA: 20.4m
+  [AR] Step   7650/12716 | Loss: 1.7743 | CE: 1.774 | LR: 1.78e-04 |   4.2 st/s |   818,245 tok/s | ETA: 20.3m
+  [AR] Step   7675/12716 | Loss: 1.0871 | CE: 1.087 | LR: 1.77e-04 |   4.2 st/s |   818,629 tok/s | ETA: 20.2m
+  [AR] Step   7700/12716 | Loss: 1.4860 | CE: 1.486 | LR: 1.76e-04 |   4.2 st/s |   818,839 tok/s | ETA: 20.1m
+  [AR] Step   7725/12716 | Loss: 1.4565 | CE: 1.457 | LR: 1.75e-04 |   4.2 st/s |   819,210 tok/s | ETA: 20.0m
+  [AR] Step   7750/12716 | Loss: 1.2643 | CE: 1.264 | LR: 1.73e-04 |   4.2 st/s |   819,409 tok/s | ETA: 19.9m
+  [AR] Step   7775/12716 | Loss: 1.5826 | CE: 1.583 | LR: 1.72e-04 |   4.2 st/s |   819,811 tok/s | ETA: 19.7m
+  [AR] Step   7800/12716 | Loss: 0.9765 | CE: 0.976 | LR: 1.71e-04 |   4.2 st/s |   820,015 tok/s | ETA: 19.6m
+  [AR] Step   7825/12716 | Loss: 1.7849 | CE: 1.785 | LR: 1.70e-04 |   4.2 st/s |   820,322 tok/s | ETA: 19.5m
+  [AR] Step   7850/12716 | Loss: 1.4361 | CE: 1.436 | LR: 1.69e-04 |   4.2 st/s |   820,599 tok/s | ETA: 19.4m
+  [AR] Step   7875/12716 | Loss: 1.1642 | CE: 1.164 | LR: 1.68e-04 |   4.2 st/s |   821,041 tok/s | ETA: 19.3m
+  [AR] Step   7900/12716 | Loss: 1.5551 | CE: 1.555 | LR: 1.67e-04 |   4.2 st/s |   821,320 tok/s | ETA: 19.2m
+  [AR] Step   7925/12716 | Loss: 1.5251 | CE: 1.525 | LR: 1.66e-04 |   4.2 st/s |   821,726 tok/s | ETA: 19.1m
+  [AR] Step   7950/12716 | Loss: 1.6332 | CE: 1.633 | LR: 1.64e-04 |   4.2 st/s |   821,981 tok/s | ETA: 19.0m
+  [AR] Step   7975/12716 | Loss: 1.5047 | CE: 1.505 | LR: 1.63e-04 |   4.2 st/s |   822,423 tok/s | ETA: 18.9m
+  [AR] Step   8000/12716 | Loss: 1.3620 | CE: 1.362 | LR: 1.62e-04 |   4.2 st/s |   822,734 tok/s | ETA: 18.8m
+
+  [Checkpoint Step   8000] Saving checkpoint weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt (213.5 MB)
+  [Checkpoint Step   8000] Successfully saved weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_8000.pt
+
+  [AR] Step   8025/12716 | Loss: 1.6149 | CE: 1.615 | LR: 1.61e-04 |   4.2 st/s |   822,903 tok/s | ETA: 18.7m
+  [AR] Step   8050/12716 | Loss: 1.1344 | CE: 1.134 | LR: 1.60e-04 |   4.2 st/s |   822,971 tok/s | ETA: 18.6m
+  [AR] Step   8075/12716 | Loss: 1.5406 | CE: 1.541 | LR: 1.59e-04 |   4.2 st/s |   823,330 tok/s | ETA: 18.5m
+  [AR] Step   8100/12716 | Loss: 1.6457 | CE: 1.646 | LR: 1.58e-04 |   4.2 st/s |   823,352 tok/s | ETA: 18.4m
+  [AR] Step   8125/12716 | Loss: 1.4494 | CE: 1.449 | LR: 1.57e-04 |   4.2 st/s |   823,789 tok/s | ETA: 18.3m
+  [AR] Step   8150/12716 | Loss: 1.1666 | CE: 1.167 | LR: 1.56e-04 |   4.2 st/s |   823,843 tok/s | ETA: 18.2m
+  [AR] Step   8175/12716 | Loss: 1.1632 | CE: 1.163 | LR: 1.54e-04 |   4.2 st/s |   824,240 tok/s | ETA: 18.1m
+  [AR] Step   8200/12716 | Loss: 1.5254 | CE: 1.525 | LR: 1.53e-04 |   4.2 st/s |   824,286 tok/s | ETA: 18.0m
+  [AR] Step   8225/12716 | Loss: 1.3517 | CE: 1.352 | LR: 1.52e-04 |   4.2 st/s |   824,702 tok/s | ETA: 17.8m
+  [AR] Step   8250/12716 | Loss: 1.5574 | CE: 1.557 | LR: 1.51e-04 |   4.2 st/s |   824,931 tok/s | ETA: 17.7m
+  [AR] Step   8275/12716 | Loss: 1.5598 | CE: 1.560 | LR: 1.50e-04 |   4.2 st/s |   825,331 tok/s | ETA: 17.6m
+  [AR] Step   8300/12716 | Loss: 1.4917 | CE: 1.492 | LR: 1.49e-04 |   4.2 st/s |   825,597 tok/s | ETA: 17.5m
+  [AR] Step   8325/12716 | Loss: 1.2779 | CE: 1.278 | LR: 1.48e-04 |   4.2 st/s |   825,998 tok/s | ETA: 17.4m
+  [AR] Step   8350/12716 | Loss: 1.5752 | CE: 1.575 | LR: 1.47e-04 |   4.2 st/s |   826,205 tok/s | ETA: 17.3m
+  [AR] Step   8375/12716 | Loss: 1.4158 | CE: 1.416 | LR: 1.46e-04 |   4.2 st/s |   826,594 tok/s | ETA: 17.2m
+  [AR] Step   8400/12716 | Loss: 1.6096 | CE: 1.610 | LR: 1.45e-04 |   4.2 st/s |   826,862 tok/s | ETA: 17.1m
+  [AR] Step   8425/12716 | Loss: 1.2359 | CE: 1.236 | LR: 1.44e-04 |   4.2 st/s |   827,284 tok/s | ETA: 17.0m
+  [AR] Step   8450/12716 | Loss: 1.3912 | CE: 1.391 | LR: 1.43e-04 |   4.2 st/s |   827,545 tok/s | ETA: 16.9m
+  [AR] Step   8475/12716 | Loss: 1.3201 | CE: 1.320 | LR: 1.42e-04 |   4.2 st/s |   827,966 tok/s | ETA: 16.8m
+  [AR] Step   8500/12716 | Loss: 1.4084 | CE: 1.408 | LR: 1.40e-04 |   4.2 st/s |   828,213 tok/s | ETA: 16.7m
+  [AR] Step   8525/12716 | Loss: 1.5546 | CE: 1.555 | LR: 1.39e-04 |   4.2 st/s |   828,625 tok/s | ETA: 16.6m
+  [AR] Step   8550/12716 | Loss: 1.3619 | CE: 1.362 | LR: 1.38e-04 |   4.2 st/s |   828,842 tok/s | ETA: 16.5m
+  [AR] Step   8575/12716 | Loss: 1.4615 | CE: 1.461 | LR: 1.37e-04 |   4.2 st/s |   829,218 tok/s | ETA: 16.4m
+  [AR] Step   8600/12716 | Loss: 1.9725 | CE: 1.973 | LR: 1.36e-04 |   4.2 st/s |   829,477 tok/s | ETA: 16.3m
+  [AR] Step   8625/12716 | Loss: 1.4527 | CE: 1.453 | LR: 1.35e-04 |   4.2 st/s |   829,888 tok/s | ETA: 16.2m
+  [AR] Step   8650/12716 | Loss: 1.1511 | CE: 1.151 | LR: 1.34e-04 |   4.2 st/s |   830,105 tok/s | ETA: 16.1m
+  [AR] Step   8675/12716 | Loss: 1.4284 | CE: 1.428 | LR: 1.33e-04 |   4.2 st/s |   830,499 tok/s | ETA: 15.9m
+  [AR] Step   8700/12716 | Loss: 1.2904 | CE: 1.290 | LR: 1.32e-04 |   4.2 st/s |   830,713 tok/s | ETA: 15.8m
+  [AR] Step   8725/12716 | Loss: 1.6743 | CE: 1.674 | LR: 1.31e-04 |   4.2 st/s |   831,101 tok/s | ETA: 15.7m
+  [AR] Step   8750/12716 | Loss: 1.3885 | CE: 1.388 | LR: 1.30e-04 |   4.2 st/s |   831,351 tok/s | ETA: 15.6m
+  [AR] Step   8775/12716 | Loss: 1.3518 | CE: 1.352 | LR: 1.29e-04 |   4.2 st/s |   831,731 tok/s | ETA: 15.5m
+  [AR] Step   8800/12716 | Loss: 1.2948 | CE: 1.295 | LR: 1.28e-04 |   4.2 st/s |   831,912 tok/s | ETA: 15.4m
+  [AR] Step   8825/12716 | Loss: 1.6261 | CE: 1.626 | LR: 1.27e-04 |   4.2 st/s |   832,279 tok/s | ETA: 15.3m
+  [AR] Step   8850/12716 | Loss: 1.5941 | CE: 1.594 | LR: 1.26e-04 |   4.2 st/s |   832,512 tok/s | ETA: 15.2m
+  [AR] Step   8875/12716 | Loss: 1.7585 | CE: 1.758 | LR: 1.25e-04 |   4.2 st/s |   832,854 tok/s | ETA: 15.1m
+  [AR] Step   8900/12716 | Loss: 1.3348 | CE: 1.335 | LR: 1.24e-04 |   4.2 st/s |   833,079 tok/s | ETA: 15.0m
+  [AR] Step   8925/12716 | Loss: 1.1509 | CE: 1.151 | LR: 1.23e-04 |   4.2 st/s |   833,439 tok/s | ETA: 14.9m
+  [AR] Step   8950/12716 | Loss: 1.4279 | CE: 1.428 | LR: 1.22e-04 |   4.2 st/s |   833,661 tok/s | ETA: 14.8m
+  [AR] Step   8975/12716 | Loss: 1.4271 | CE: 1.427 | LR: 1.21e-04 |   4.2 st/s |   834,044 tok/s | ETA: 14.7m
+  [AR] Step   9000/12716 | Loss: 1.4641 | CE: 1.464 | LR: 1.20e-04 |   4.2 st/s |   834,239 tok/s | ETA: 14.6m
+  [AR] Step   9025/12716 | Loss: 1.2371 | CE: 1.237 | LR: 1.19e-04 |   4.2 st/s |   834,582 tok/s | ETA: 14.5m
+  [AR] Step   9050/12716 | Loss: 1.6605 | CE: 1.661 | LR: 1.18e-04 |   4.2 st/s |   834,777 tok/s | ETA: 14.4m
+  [AR] Step   9075/12716 | Loss: 1.1891 | CE: 1.189 | LR: 1.17e-04 |   4.2 st/s |   835,118 tok/s | ETA: 14.3m
+  [AR] Step   9100/12716 | Loss: 1.3432 | CE: 1.343 | LR: 1.16e-04 |   4.2 st/s |   835,311 tok/s | ETA: 14.2m
+  [AR] Step   9125/12716 | Loss: 1.1458 | CE: 1.146 | LR: 1.15e-04 |   4.3 st/s |   835,654 tok/s | ETA: 14.1m
+  [AR] Step   9150/12716 | Loss: 0.9798 | CE: 0.980 | LR: 1.15e-04 |   4.3 st/s |   835,846 tok/s | ETA: 14.0m
+  [AR] Step   9175/12716 | Loss: 0.0819 | CE: 0.082 | LR: 1.14e-04 |   4.3 st/s |   836,208 tok/s | ETA: 13.9m
+  [AR] Step   9200/12716 | Loss: 1.6590 | CE: 1.659 | LR: 1.13e-04 |   4.3 st/s |   836,433 tok/s | ETA: 13.8m
+  [AR] Step   9225/12716 | Loss: 1.5025 | CE: 1.503 | LR: 1.12e-04 |   4.3 st/s |   836,802 tok/s | ETA: 13.7m
+  [AR] Step   9250/12716 | Loss: 1.3441 | CE: 1.344 | LR: 1.11e-04 |   4.3 st/s |   836,993 tok/s | ETA: 13.6m
+  [AR] Step   9275/12716 | Loss: 1.5544 | CE: 1.554 | LR: 1.10e-04 |   4.3 st/s |   837,367 tok/s | ETA: 13.5m
+  [AR] Step   9300/12716 | Loss: 1.4224 | CE: 1.422 | LR: 1.09e-04 |   4.3 st/s |   837,587 tok/s | ETA: 13.4m
+  [AR] Step   9325/12716 | Loss: 1.7546 | CE: 1.755 | LR: 1.08e-04 |   4.3 st/s |   837,972 tok/s | ETA: 13.3m
+  [AR] Step   9350/12716 | Loss: 0.0910 | CE: 0.091 | LR: 1.07e-04 |   4.3 st/s |   838,173 tok/s | ETA: 13.2m
+  [AR] Step   9375/12716 | Loss: 1.5270 | CE: 1.527 | LR: 1.06e-04 |   4.3 st/s |   838,519 tok/s | ETA: 13.1m
+  [AR] Step   9400/12716 | Loss: 1.3366 | CE: 1.337 | LR: 1.05e-04 |   4.3 st/s |   838,634 tok/s | ETA: 13.0m
+  [AR] Step   9425/12716 | Loss: 1.8198 | CE: 1.820 | LR: 1.04e-04 |   4.3 st/s |   838,906 tok/s | ETA: 12.9m
+  [AR] Step   9450/12716 | Loss: 1.2669 | CE: 1.267 | LR: 1.04e-04 |   4.3 st/s |   839,012 tok/s | ETA: 12.8m
+  [AR] Step   9475/12716 | Loss: 1.7986 | CE: 1.799 | LR: 1.03e-04 |   4.3 st/s |   839,261 tok/s | ETA: 12.7m
+  [AR] Step   9500/12716 | Loss: 1.5821 | CE: 1.582 | LR: 1.02e-04 |   4.3 st/s |   839,380 tok/s | ETA: 12.6m
+  [AR] Step   9525/12716 | Loss: 1.1216 | CE: 1.122 | LR: 1.01e-04 |   4.3 st/s |   839,638 tok/s | ETA: 12.5m
+  [AR] Step   9550/12716 | Loss: 1.7975 | CE: 1.797 | LR: 1.00e-04 |   4.3 st/s |   839,749 tok/s | ETA: 12.4m
+  [AR] Step   9575/12716 | Loss: 1.7248 | CE: 1.725 | LR: 9.92e-05 |   4.3 st/s |   839,998 tok/s | ETA: 12.3m
+  [AR] Step   9600/12716 | Loss: 1.5805 | CE: 1.581 | LR: 9.84e-05 |   4.3 st/s |   840,071 tok/s | ETA: 12.2m
+  [AR] Step   9625/12716 | Loss: 1.6708 | CE: 1.671 | LR: 9.75e-05 |   4.3 st/s |   840,301 tok/s | ETA: 12.1m
+  [AR] Step   9650/12716 | Loss: 1.5909 | CE: 1.591 | LR: 9.67e-05 |   4.3 st/s |   840,378 tok/s | ETA: 12.0m
+  [AR] Step   9675/12716 | Loss: 1.2942 | CE: 1.294 | LR: 9.58e-05 |   4.3 st/s |   840,625 tok/s | ETA: 11.9m
+  [AR] Step   9700/12716 | Loss: 1.3974 | CE: 1.397 | LR: 9.50e-05 |   4.3 st/s |   840,710 tok/s | ETA: 11.8m
+  [AR] Step   9725/12716 | Loss: 1.2737 | CE: 1.274 | LR: 9.42e-05 |   4.3 st/s |   840,925 tok/s | ETA: 11.7m
+  [AR] Step   9750/12716 | Loss: 1.5026 | CE: 1.503 | LR: 9.34e-05 |   4.3 st/s |   840,995 tok/s | ETA: 11.6m
+  [AR] Step   9775/12716 | Loss: 1.5349 | CE: 1.535 | LR: 9.25e-05 |   4.3 st/s |   841,216 tok/s | ETA: 11.5m
+  [AR] Step   9800/12716 | Loss: 1.3773 | CE: 1.377 | LR: 9.17e-05 |   4.3 st/s |   841,295 tok/s | ETA: 11.4m
+  [AR] Step   9825/12716 | Loss: 1.3588 | CE: 1.359 | LR: 9.09e-05 |   4.3 st/s |   841,522 tok/s | ETA: 11.3m
+  [AR] Step   9850/12716 | Loss: 1.4740 | CE: 1.474 | LR: 9.01e-05 |   4.3 st/s |   841,629 tok/s | ETA: 11.2m
+  [AR] Step   9875/12716 | Loss: 1.7667 | CE: 1.767 | LR: 8.93e-05 |   4.3 st/s |   841,866 tok/s | ETA: 11.1m
+  [AR] Step   9900/12716 | Loss: 1.0035 | CE: 1.004 | LR: 8.85e-05 |   4.3 st/s |   841,957 tok/s | ETA: 11.0m
+  [AR] Step   9925/12716 | Loss: 1.3429 | CE: 1.343 | LR: 8.78e-05 |   4.3 st/s |   842,199 tok/s | ETA: 10.9m
+  [AR] Step   9950/12716 | Loss: 1.6100 | CE: 1.610 | LR: 8.70e-05 |   4.3 st/s |   842,299 tok/s | ETA: 10.8m
+  [AR] Step   9975/12716 | Loss: 1.4748 | CE: 1.475 | LR: 8.62e-05 |   4.3 st/s |   842,562 tok/s | ETA: 10.7m
+  [AR] Step  10000/12716 | Loss: 1.2808 | CE: 1.281 | LR: 8.55e-05 |   4.3 st/s |   842,676 tok/s | ETA: 10.6m
+  [AR] Step  10025/12716 | Loss: 1.6017 | CE: 1.602 | LR: 8.47e-05 |   4.3 st/s |   843,007 tok/s | ETA: 10.5m
+  [AR] Step  10050/12716 | Loss: 1.3330 | CE: 1.333 | LR: 8.39e-05 |   4.3 st/s |   843,063 tok/s | ETA: 10.4m
+  [AR] Step  10075/12716 | Loss: 1.6283 | CE: 1.628 | LR: 8.32e-05 |   4.3 st/s |   843,298 tok/s | ETA: 10.3m
+  [AR] Step  10100/12716 | Loss: 1.4930 | CE: 1.493 | LR: 8.25e-05 |   4.3 st/s |   843,357 tok/s | ETA: 10.2m
+  [AR] Step  10125/12716 | Loss: 1.9346 | CE: 1.935 | LR: 8.17e-05 |   4.3 st/s |   843,563 tok/s | ETA: 10.1m
+  [AR] Step  10150/12716 | Loss: 1.5826 | CE: 1.583 | LR: 8.10e-05 |   4.3 st/s |   843,621 tok/s | ETA: 10.0m
+  [AR] Step  10175/12716 | Loss: 0.8420 | CE: 0.842 | LR: 8.03e-05 |   4.3 st/s |   843,816 tok/s | ETA:  9.9m
+  [AR] Step  10200/12716 | Loss: 1.2189 | CE: 1.219 | LR: 7.96e-05 |   4.3 st/s |   843,888 tok/s | ETA:  9.8m
+  [AR] Step  10225/12716 | Loss: 1.4557 | CE: 1.456 | LR: 7.88e-05 |   4.3 st/s |   844,142 tok/s | ETA:  9.7m
+  [AR] Step  10250/12716 | Loss: 1.5678 | CE: 1.568 | LR: 7.81e-05 |   4.3 st/s |   844,305 tok/s | ETA:  9.6m
+  [AR] Step  10275/12716 | Loss: 0.7131 | CE: 0.713 | LR: 7.74e-05 |   4.3 st/s |   844,622 tok/s | ETA:  9.5m
+  [AR] Step  10300/12716 | Loss: 1.7404 | CE: 1.740 | LR: 7.68e-05 |   4.3 st/s |   844,787 tok/s | ETA:  9.4m
+  [AR] Step  10325/12716 | Loss: 2.3202 | CE: 2.320 | LR: 7.61e-05 |   4.3 st/s |   845,106 tok/s | ETA:  9.3m
+  [AR] Step  10350/12716 | Loss: 1.4710 | CE: 1.471 | LR: 7.54e-05 |   4.3 st/s |   845,216 tok/s | ETA:  9.2m
+  [AR] Step  10375/12716 | Loss: 1.4262 | CE: 1.426 | LR: 7.47e-05 |   4.3 st/s |   845,505 tok/s | ETA:  9.1m
+  [AR] Step  10400/12716 | Loss: 1.3844 | CE: 1.384 | LR: 7.41e-05 |   4.3 st/s |   845,660 tok/s | ETA:  9.0m
+  [AR] Step  10425/12716 | Loss: 1.5614 | CE: 1.561 | LR: 7.34e-05 |   4.3 st/s |   845,979 tok/s | ETA:  8.9m
+  [AR] Step  10450/12716 | Loss: 0.9427 | CE: 0.943 | LR: 7.27e-05 |   4.3 st/s |   846,158 tok/s | ETA:  8.8m
+  [AR] Step  10475/12716 | Loss: 1.4742 | CE: 1.474 | LR: 7.21e-05 |   4.3 st/s |   846,447 tok/s | ETA:  8.7m
+  [AR] Step  10500/12716 | Loss: 1.3896 | CE: 1.390 | LR: 7.15e-05 |   4.3 st/s |   846,605 tok/s | ETA:  8.6m
+  [AR] Step  10525/12716 | Loss: 1.5608 | CE: 1.561 | LR: 7.08e-05 |   4.3 st/s |   846,886 tok/s | ETA:  8.5m
+  [AR] Step  10550/12716 | Loss: 1.6360 | CE: 1.636 | LR: 7.02e-05 |   4.3 st/s |   847,044 tok/s | ETA:  8.4m
+  [AR] Step  10575/12716 | Loss: 1.3550 | CE: 1.355 | LR: 6.96e-05 |   4.3 st/s |   847,304 tok/s | ETA:  8.3m
+  [AR] Step  10600/12716 | Loss: 1.3000 | CE: 1.300 | LR: 6.90e-05 |   4.3 st/s |   847,456 tok/s | ETA:  8.2m
+  [AR] Step  10625/12716 | Loss: 1.2280 | CE: 1.228 | LR: 6.83e-05 |   4.3 st/s |   847,734 tok/s | ETA:  8.1m
+  [AR] Step  10650/12716 | Loss: 1.0965 | CE: 1.096 | LR: 6.77e-05 |   4.3 st/s |   847,887 tok/s | ETA:  8.0m
+  [AR] Step  10675/12716 | Loss: 1.4688 | CE: 1.469 | LR: 6.71e-05 |   4.3 st/s |   848,164 tok/s | ETA:  7.9m
+  [AR] Step  10700/12716 | Loss: 1.2560 | CE: 1.256 | LR: 6.66e-05 |   4.3 st/s |   848,314 tok/s | ETA:  7.8m
+  [AR] Step  10725/12716 | Loss: 1.2467 | CE: 1.247 | LR: 6.60e-05 |   4.3 st/s |   848,608 tok/s | ETA:  7.7m
+  [AR] Step  10750/12716 | Loss: 1.1158 | CE: 1.116 | LR: 6.54e-05 |   4.3 st/s |   848,759 tok/s | ETA:  7.6m
+  [AR] Step  10775/12716 | Loss: 1.1425 | CE: 1.142 | LR: 6.48e-05 |   4.3 st/s |   849,033 tok/s | ETA:  7.5m
+  [AR] Step  10800/12716 | Loss: 1.3170 | CE: 1.317 | LR: 6.43e-05 |   4.3 st/s |   849,213 tok/s | ETA:  7.4m
+  [AR] Step  10825/12716 | Loss: 1.0567 | CE: 1.057 | LR: 6.37e-05 |   4.3 st/s |   849,490 tok/s | ETA:  7.3m
+  [AR] Step  10850/12716 | Loss: 1.6723 | CE: 1.672 | LR: 6.32e-05 |   4.3 st/s |   849,604 tok/s | ETA:  7.2m
+  [AR] Step  10875/12716 | Loss: 0.8449 | CE: 0.845 | LR: 6.26e-05 |   4.3 st/s |   849,871 tok/s | ETA:  7.1m
+  [AR] Step  10900/12716 | Loss: 1.6218 | CE: 1.622 | LR: 6.21e-05 |   4.3 st/s |   849,911 tok/s | ETA:  7.0m
+  [AR] Step  10925/12716 | Loss: 1.4060 | CE: 1.406 | LR: 6.16e-05 |   4.3 st/s |   850,177 tok/s | ETA:  6.9m
+  [AR] Step  10950/12716 | Loss: 1.0663 | CE: 1.066 | LR: 6.10e-05 |   4.3 st/s |   850,194 tok/s | ETA:  6.8m
+  [AR] Step  10975/12716 | Loss: 1.4065 | CE: 1.406 | LR: 6.05e-05 |   4.3 st/s |   850,448 tok/s | ETA:  6.7m
+  [AR] Step  11000/12716 | Loss: 1.6337 | CE: 1.634 | LR: 6.00e-05 |   4.3 st/s |   850,474 tok/s | ETA:  6.6m
+  [AR] Step  11025/12716 | Loss: 1.3300 | CE: 1.330 | LR: 5.95e-05 |   4.3 st/s |   850,742 tok/s | ETA:  6.5m
+  [AR] Step  11050/12716 | Loss: 1.6458 | CE: 1.646 | LR: 5.90e-05 |   4.3 st/s |   850,780 tok/s | ETA:  6.4m
+  [AR] Step  11075/12716 | Loss: 1.2962 | CE: 1.296 | LR: 5.85e-05 |   4.3 st/s |   851,064 tok/s | ETA:  6.3m
+  [AR] Step  11100/12716 | Loss: 1.2490 | CE: 1.249 | LR: 5.81e-05 |   4.3 st/s |   851,176 tok/s | ETA:  6.2m
+  [AR] Step  11125/12716 | Loss: 1.2398 | CE: 1.240 | LR: 5.76e-05 |   4.3 st/s |   851,434 tok/s | ETA:  6.1m
+  [AR] Step  11150/12716 | Loss: 1.7689 | CE: 1.769 | LR: 5.71e-05 |   4.3 st/s |   851,565 tok/s | ETA:  6.0m
+  [AR] Step  11175/12716 | Loss: 1.3531 | CE: 1.353 | LR: 5.67e-05 |   4.3 st/s |   851,840 tok/s | ETA:  5.9m
+  [AR] Step  11200/12716 | Loss: 0.0694 | CE: 0.069 | LR: 5.62e-05 |   4.3 st/s |   851,972 tok/s | ETA:  5.8m
+  [AR] Step  11225/12716 | Loss: 2.1260 | CE: 2.126 | LR: 5.58e-05 |   4.3 st/s |   852,238 tok/s | ETA:  5.7m
+  [AR] Step  11250/12716 | Loss: 1.6236 | CE: 1.624 | LR: 5.53e-05 |   4.3 st/s |   852,360 tok/s | ETA:  5.6m
+  [AR] Step  11275/12716 | Loss: 1.5187 | CE: 1.519 | LR: 5.49e-05 |   4.3 st/s |   852,589 tok/s | ETA:  5.5m
+  [AR] Step  11300/12716 | Loss: 1.4852 | CE: 1.485 | LR: 5.45e-05 |   4.3 st/s |   852,716 tok/s | ETA:  5.4m
+  [AR] Step  11325/12716 | Loss: 1.0980 | CE: 1.098 | LR: 5.40e-05 |   4.3 st/s |   852,980 tok/s | ETA:  5.3m
+  [AR] Step  11350/12716 | Loss: 1.6219 | CE: 1.622 | LR: 5.36e-05 |   4.3 st/s |   853,121 tok/s | ETA:  5.2m
+  [AR] Step  11375/12716 | Loss: 1.3488 | CE: 1.349 | LR: 5.32e-05 |   4.3 st/s |   853,401 tok/s | ETA:  5.1m
+  [AR] Step  11400/12716 | Loss: 1.7063 | CE: 1.706 | LR: 5.28e-05 |   4.3 st/s |   853,554 tok/s | ETA:  5.1m
+  [AR] Step  11425/12716 | Loss: 1.2413 | CE: 1.241 | LR: 5.24e-05 |   4.3 st/s |   853,808 tok/s | ETA:  5.0m
+  [AR] Step  11450/12716 | Loss: 1.3298 | CE: 1.330 | LR: 5.21e-05 |   4.3 st/s |   853,921 tok/s | ETA:  4.9m
+  [AR] Step  11475/12716 | Loss: 1.6066 | CE: 1.607 | LR: 5.17e-05 |   4.3 st/s |   854,172 tok/s | ETA:  4.8m
+  [AR] Step  11500/12716 | Loss: 1.3933 | CE: 1.393 | LR: 5.13e-05 |   4.3 st/s |   854,295 tok/s | ETA:  4.7m
+  [AR] Step  11525/12716 | Loss: 1.3451 | CE: 1.345 | LR: 5.10e-05 |   4.3 st/s |   854,571 tok/s | ETA:  4.6m
+  [AR] Step  11550/12716 | Loss: 1.3338 | CE: 1.334 | LR: 5.06e-05 |   4.3 st/s |   854,703 tok/s | ETA:  4.5m
+  [AR] Step  11575/12716 | Loss: 1.4633 | CE: 1.463 | LR: 5.03e-05 |   4.3 st/s |   854,970 tok/s | ETA:  4.4m
+  [AR] Step  11600/12716 | Loss: 1.7252 | CE: 1.725 | LR: 4.99e-05 |   4.3 st/s |   854,975 tok/s | ETA:  4.3m
+  [AR] Step  11625/12716 | Loss: 1.3422 | CE: 1.342 | LR: 4.96e-05 |   4.3 st/s |   855,209 tok/s | ETA:  4.2m
+  [AR] Step  11650/12716 | Loss: 1.2519 | CE: 1.252 | LR: 4.93e-05 |   4.3 st/s |   855,210 tok/s | ETA:  4.1m
+  [AR] Step  11675/12716 | Loss: 1.4991 | CE: 1.499 | LR: 4.90e-05 |   4.4 st/s |   855,434 tok/s | ETA:  4.0m
+  [AR] Step  11700/12716 | Loss: 0.9067 | CE: 0.907 | LR: 4.87e-05 |   4.4 st/s |   855,453 tok/s | ETA:  3.9m
+  [AR] Step  11725/12716 | Loss: 1.8633 | CE: 1.863 | LR: 4.84e-05 |   4.4 st/s |   855,679 tok/s | ETA:  3.8m
+  [AR] Step  11750/12716 | Loss: 1.6556 | CE: 1.656 | LR: 4.81e-05 |   4.4 st/s |   855,646 tok/s | ETA:  3.7m
+  [AR] Step  11775/12716 | Loss: 1.4042 | CE: 1.404 | LR: 4.78e-05 |   4.4 st/s |   855,835 tok/s | ETA:  3.6m
+  [AR] Step  11800/12716 | Loss: 1.5906 | CE: 1.591 | LR: 4.75e-05 |   4.4 st/s |   855,965 tok/s | ETA:  3.5m
+  [AR] Step  11825/12716 | Loss: 1.2356 | CE: 1.236 | LR: 4.72e-05 |   4.4 st/s |   856,188 tok/s | ETA:  3.4m
+  [AR] Step  11850/12716 | Loss: 1.5627 | CE: 1.563 | LR: 4.70e-05 |   4.4 st/s |   856,156 tok/s | ETA:  3.3m
+  [AR] Step  11875/12716 | Loss: 1.9128 | CE: 1.913 | LR: 4.67e-05 |   4.4 st/s |   856,336 tok/s | ETA:  3.2m
+  [AR] Step  11900/12716 | Loss: 1.1524 | CE: 1.152 | LR: 4.65e-05 |   4.4 st/s |   856,381 tok/s | ETA:  3.1m
+  [AR] Step  11925/12716 | Loss: 1.3059 | CE: 1.306 | LR: 4.62e-05 |   4.4 st/s |   856,572 tok/s | ETA:  3.0m
+  [AR] Step  11950/12716 | Loss: 1.6359 | CE: 1.636 | LR: 4.60e-05 |   4.4 st/s |   856,555 tok/s | ETA:  2.9m
+  [AR] Step  11975/12716 | Loss: 1.1524 | CE: 1.152 | LR: 4.57e-05 |   4.4 st/s |   856,767 tok/s | ETA:  2.8m
+  [AR] Step  12000/12716 | Loss: 0.6916 | CE: 0.692 | LR: 4.55e-05 |   4.4 st/s |   856,805 tok/s | ETA:  2.7m
+
+  [Checkpoint Step  12000] Saving checkpoint weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt...
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt (213.5 MB)
+  [Checkpoint Step  12000] Successfully saved weights to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_step_12000.pt
+
+  [AR] Step  12025/12716 | Loss: 1.3012 | CE: 1.301 | LR: 4.53e-05 |   4.4 st/s |   856,787 tok/s | ETA:  2.6m
+  [AR] Step  12050/12716 | Loss: 1.1276 | CE: 1.128 | LR: 4.51e-05 |   4.4 st/s |   856,784 tok/s | ETA:  2.5m
+  [AR] Step  12075/12716 | Loss: 1.1655 | CE: 1.166 | LR: 4.49e-05 |   4.4 st/s |   857,013 tok/s | ETA:  2.5m
+  [AR] Step  12100/12716 | Loss: 1.1975 | CE: 1.197 | LR: 4.47e-05 |   4.4 st/s |   857,068 tok/s | ETA:  2.4m
+  [AR] Step  12125/12716 | Loss: 2.0235 | CE: 2.024 | LR: 4.45e-05 |   4.4 st/s |   857,326 tok/s | ETA:  2.3m
+  [AR] Step  12150/12716 | Loss: 1.4697 | CE: 1.470 | LR: 4.44e-05 |   4.4 st/s |   857,359 tok/s | ETA:  2.2m
+  [AR] Step  12175/12716 | Loss: 1.0702 | CE: 1.070 | LR: 4.42e-05 |   4.4 st/s |   857,629 tok/s | ETA:  2.1m
+  [AR] Step  12200/12716 | Loss: 1.1886 | CE: 1.189 | LR: 4.40e-05 |   4.4 st/s |   857,642 tok/s | ETA:  2.0m
+  [AR] Step  12225/12716 | Loss: 1.3627 | CE: 1.363 | LR: 4.39e-05 |   4.4 st/s |   857,881 tok/s | ETA:  1.9m
+  [AR] Step  12250/12716 | Loss: 1.3235 | CE: 1.324 | LR: 4.37e-05 |   4.4 st/s |   857,887 tok/s | ETA:  1.8m
+  [AR] Step  12275/12716 | Loss: 1.3772 | CE: 1.377 | LR: 4.36e-05 |   4.4 st/s |   858,130 tok/s | ETA:  1.7m
+  [AR] Step  12300/12716 | Loss: 2.1304 | CE: 2.130 | LR: 4.35e-05 |   4.4 st/s |   858,199 tok/s | ETA:  1.6m
+  [AR] Step  12325/12716 | Loss: 1.2496 | CE: 1.250 | LR: 4.34e-05 |   4.4 st/s |   858,455 tok/s | ETA:  1.5m
+  [AR] Step  12350/12716 | Loss: 1.4842 | CE: 1.484 | LR: 4.32e-05 |   4.4 st/s |   858,566 tok/s | ETA:  1.4m
+  [AR] Step  12375/12716 | Loss: 0.8596 | CE: 0.860 | LR: 4.31e-05 |   4.4 st/s |   858,805 tok/s | ETA:  1.3m
+  [AR] Step  12400/12716 | Loss: 1.3035 | CE: 1.303 | LR: 4.30e-05 |   4.4 st/s |   858,796 tok/s | ETA:  1.2m
+  [AR] Step  12425/12716 | Loss: 1.3590 | CE: 1.359 | LR: 4.29e-05 |   4.4 st/s |   859,036 tok/s | ETA:  1.1m
+  [AR] Step  12450/12716 | Loss: 1.4629 | CE: 1.463 | LR: 4.29e-05 |   4.4 st/s |   859,055 tok/s | ETA:  1.0m
+  [AR] Step  12475/12716 | Loss: 1.4460 | CE: 1.446 | LR: 4.28e-05 |   4.4 st/s |   859,312 tok/s | ETA:  0.9m
+  [AR] Step  12500/12716 | Loss: 1.1852 | CE: 1.185 | LR: 4.27e-05 |   4.4 st/s |   859,428 tok/s | ETA:  0.8m
+  [AR] Step  12525/12716 | Loss: 1.6802 | CE: 1.680 | LR: 4.26e-05 |   4.4 st/s |   859,699 tok/s | ETA:  0.7m
+  [AR] Step  12550/12716 | Loss: 1.5095 | CE: 1.510 | LR: 4.26e-05 |   4.4 st/s |   859,841 tok/s | ETA:  0.6m
+  [AR] Step  12575/12716 | Loss: 1.4074 | CE: 1.407 | LR: 4.25e-05 |   4.4 st/s |   860,106 tok/s | ETA:  0.5m
+  [AR] Step  12600/12716 | Loss: 1.5475 | CE: 1.547 | LR: 4.25e-05 |   4.4 st/s |   860,254 tok/s | ETA:  0.4m
+  [AR] Step  12625/12716 | Loss: 1.4770 | CE: 1.477 | LR: 4.25e-05 |   4.4 st/s |   860,532 tok/s | ETA:  0.3m
+  [AR] Step  12650/12716 | Loss: 1.1898 | CE: 1.190 | LR: 4.25e-05 |   4.4 st/s |   860,651 tok/s | ETA:  0.3m
+  [AR] Step  12675/12716 | Loss: 1.4124 | CE: 1.412 | LR: 4.24e-05 |   4.4 st/s |   860,904 tok/s | ETA:  0.2m
+  [AR] Step  12700/12716 | Loss: 1.7201 | CE: 1.720 | LR: 4.24e-05 |   4.4 st/s |   861,043 tok/s | ETA:  0.1m
+  [AR] Step  12716/12716 | Loss: 1.1154 | CE: 1.115 | LR: 4.24e-05 |   4.4 st/s |   861,211 tok/s | ETA:  0.0m
+  [Checkpoint Verified] Successfully saved /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt (213.5 MB)
+======================================================================
+  AR PyTorch Training Complete! Total time: 48.39 minutes.
+  Saved standalone model artifact to /kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/
+======================================================================

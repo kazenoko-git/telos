@@ -1,0 +1,85 @@
+{
+  "model_checkpoint": "/Users/ivansamuel/Documents/Projects/telos/research/tpu_completed_2026-10-23/downloads/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt",
+  "backend": "pytorch",
+  "paradigm": "corosred",
+  "vocab_size": 8192,
+  "timestamp": 1792759496,
+  "mode": "anticheat",
+  "benchmark_type": "code",
+  "language": "auto",
+  "suites_evaluated": [
+    "code"
+  ],
+  "code": {
+    "anticheat": {
+      "total_probes_evaluated": 200,
+      "span_breakdown": {
+        "span_1": {
+          "count": 200,
+          "exact_match_pct": 11.0,
+          "token_accuracy_pct": 11.0,
+          "suffix_copy_rate_pct": 1.0,
+          "prefix_copy_rate_pct": 0.0
+        },
+        "span_2": {
+          "count": 200,
+          "exact_match_pct": 11.0,
+          "token_accuracy_pct": 11.25,
+          "suffix_copy_rate_pct": 1.0,
+          "prefix_copy_rate_pct": 0.0
+        },
+        "span_4": {
+          "count": 200,
+          "exact_match_pct": 11.0,
+          "token_accuracy_pct": 11.25,
+          "suffix_copy_rate_pct": 1.0,
+          "prefix_copy_rate_pct": 0.0
+        },
+        "span_8": {
+          "count": 200,
+          "exact_match_pct": 11.0,
+          "token_accuracy_pct": 11.25,
+          "suffix_copy_rate_pct": 1.0,
+          "prefix_copy_rate_pct": 0.0
+        }
+      },
+      "is_suspect_cheater": false,
+      "cheat_mode": null
+    }
+  },
+  "anticheat": {
+    "total_probes_evaluated": 200,
+    "span_breakdown": {
+      "span_1": {
+        "count": 200,
+        "exact_match_pct": 11.0,
+        "token_accuracy_pct": 11.0,
+        "suffix_copy_rate_pct": 1.0,
+        "prefix_copy_rate_pct": 0.0
+      },
+      "span_2": {
+        "count": 200,
+        "exact_match_pct": 11.0,
+        "token_accuracy_pct": 11.25,
+        "suffix_copy_rate_pct": 1.0,
+        "prefix_copy_rate_pct": 0.0
+      },
+      "span_4": {
+        "count": 200,
+        "exact_match_pct": 11.0,
+        "token_accuracy_pct": 11.25,
+        "suffix_copy_rate_pct": 1.0,
+        "prefix_copy_rate_pct": 0.0
+      },
+      "span_8": {
+        "count": 200,
+        "exact_match_pct": 11.0,
+        "token_accuracy_pct": 11.25,
+        "suffix_copy_rate_pct": 1.0,
+        "prefix_copy_rate_pct": 0.0
+      }
+    },
+    "is_suspect_cheater": false,
+    "cheat_mode": null
+  }
+}
