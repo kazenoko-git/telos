@@ -820,7 +820,11 @@ function explainLiveError(error) {
   if (node?.op === "linear" && sizes) {
     const [got, expected] = [Number(sizes[2]), Number(sizes[3])];
     error.message = `Gets ${got} numbers from ${node.inputs[0] || "its input"}, but in features is ${expected}.`;
-    error.fix = { label: `Use ${got}`, apply: () => { node.params.in_features = got; } };
+    const shared = sharedName(node.params.in_features);
+    error.fix = { label: `Use ${got}`, apply: () => {
+      if (shared) graph.sizes[shared] = got;
+      else node.params.in_features = got;
+    } };
   }
   const pair = error.message.match(/size of tensor a \((\d+)\) must match the size of tensor b \((\d+)\)/);
   if (node && pair) {
@@ -829,12 +833,16 @@ function explainLiveError(error) {
   }
   if (node && /divisible by num_heads/.test(error.message)) {
     // Each head gets an equal share of the numbers, so the count must divide evenly.
-    const width = node.params.embed_dim;
-    const asked = node.params.num_heads;
+    const width = sizeOf(node.params.embed_dim);
+    const asked = sizeOf(node.params.num_heads);
     const fits = Array.from({ length: width }, (_, i) => i + 1).filter(heads => width % heads === 0);
     const nearest = fits.reduce((best, heads) => Math.abs(heads - asked) < Math.abs(best - asked) ? heads : best, 1);
     error.message = `${width} numbers cannot be shared equally between ${asked} heads.`;
-    error.fix = { label: `Use ${nearest} heads`, apply: () => { node.params.num_heads = nearest; } };
+    const shared = sharedName(node.params.num_heads);
+    error.fix = { label: `Use ${nearest} heads`, apply: () => {
+      if (shared) graph.sizes[shared] = nearest;
+      else node.params.num_heads = nearest;
+    } };
   }
 }
 

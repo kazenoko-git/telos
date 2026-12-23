@@ -177,6 +177,8 @@ function renderStack(g) {
   const stack = $("block-stack");
   stack.replaceChildren();
   renderGuide(stack, g);
+  const sizes = sizesBar(g);
+  if (sizes) stack.append(sizes);
   function piece(id, category, label) {
     const row = element("section", "", "stack-piece");
     row.dataset.id = id;
@@ -245,7 +247,7 @@ function renderStack(g) {
 
   for (const [id, input] of Object.entries(g.inputs)) {
     const row = piece(id, "io", "Start with " + id);
-    const shape = input.shape?.join(" × ") || input.type;
+    const shape = input.shape?.map(sizeOf).join(" × ") || input.type;
     const description = element("span", g.training?.adapter === "colors" && id === "color"
       ? "Red · Green · Blue" : shape);
     description.title = shape;
@@ -305,7 +307,12 @@ function renderStack(g) {
         row.append(label);
         continue;
       }
-      if (typeof value !== "number" || key === "max_steps") continue;
+      const linked = sharedName(value);
+      if ((typeof value !== "number" && !linked) || key === "max_steps") continue;
+      if (linked || key !== "steps") {
+        row.append(sizeField(node, key, value, g));
+        continue;
+      }
       const label = element("label", key.replaceAll("_", " "));
       const field = element("input");
       if (parameterHints[key]) {
@@ -528,6 +535,140 @@ function blockOutcome(id) {
 }
 
 // Propagate a width only across shape-preserving blocks and matching inputs.
+// Shared sizes: a setting written "$d_model" takes its number from graph.sizes, so changing the
+// size once changes every block that uses it. The engine swaps the names in (apply_sizes).
+function sharedName(value) {
+  return typeof value === "string" && value.startsWith("$") ? value.slice(1) : null;
+}
+
+function sizeOf(value) {
+  const name = sharedName(value);
+  return name ? graph.sizes?.[name] : value;
+}
+
+function setSize(name, value) {
+  editGraph(() => { graph.sizes = { ...(graph.sizes || {}), [name]: value }; }, true);
+}
+
+function sizeField(node, key, value, g) {
+  const label = element("label", key.replaceAll("_", " "));
+  if (parameterHints[key]) label.title = parameterHints[key];
+  const name = sharedName(value);
+  const field = element("input");
+  field.inputMode = "numeric";
+  field.setAttribute("list", "shared-sizes");
+  field.setAttribute("aria-label", key.replaceAll("_", " "));
+  field.value = name ? String(graph.sizes?.[name] ?? "?") : String(value);
+  if (name) {
+    // The name sits in front of the number; clicking it gives the block its own number again.
+    const pill = button(name, () => editGraph(() => { node.params[key] = graph.sizes?.[name] ?? 1; }, true), "size-pill");
+    pill.title = `Shared size. Changing ${graph.sizes?.[name]} here changes every block that uses ${name}. Click the name to give this block its own number.`;
+    label.classList.add("is-linked");
+    label.append(pill);
+  }
+  field.onchange = () => {
+    const typed = field.value.trim().replace(/^\$/, "");
+    if (Object.hasOwn(graph.sizes || {}, typed)) {
+      return editGraph(() => { node.params[key] = "$" + typed; }, true);
+    }
+    const number = Number(typed);
+    if (typed === "" || !Number.isFinite(number)) {
+      field.value = name ? String(graph.sizes?.[name]) : String(value);
+      return status("Enter a number, or the name of a shared size.", true);
+    }
+    if (name) return setSize(name, number);
+    editGraph(() => {
+      node.params[key] = number;
+      if (key === "out_channels" || key === "out_features") matchWidths(g, node.id, key.replace("out_", "in_"), value, number);
+    }, true);
+  };
+  label.append(field);
+  return label;
+}
+
+// Settings that hold a size worth sharing: widths, channels and head counts.
+const SHAREABLE = /features|_dim$|^dim$|channels|normalized_shape|num_heads|embedding_dim|hidden/;
+
+function sizeSuggestion(g) {
+  const uses = new Map();
+  for (const node of g.nodes) {
+    for (const [key, value] of Object.entries(node.params || {})) {
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 2 || !SHAREABLE.test(key)) continue;
+      const family = /heads/.test(key) ? "heads" : /channels/.test(key) ? "channels" : "width";
+      const entry = uses.get(family + value) || { value, family, places: [] };
+      entry.places.push([node, key]);
+      uses.set(family + value, entry);
+    }
+  }
+  // An input's last size (its width or channels) usually means the same thing.
+  for (const [id, input] of Object.entries(g.inputs)) {
+    const shape = input.shape || [];
+    const index = shape.length >= 4 ? 1 : shape.length - 1;
+    const entry = uses.get((shape.length >= 4 ? "channels" : "width") + shape[index]);
+    if (index > 0 && entry) entry.places.push([input, "shape", index]);
+  }
+  const best = [...uses.values()].filter(entry => entry.places.length >= 3).sort((a, b) => b.places.length - a.places.length)[0];
+  if (!best) return null;
+  const language = g.nodes.some(node => ["attention", "embedding", "cross_attention"].includes(node.op));
+  const base = { heads: "n_heads", channels: "channels", width: language ? "d_model" : "width" }[best.family];
+  let name = base;
+  for (let n = 2; Object.hasOwn(graph.sizes || {}, name); n++) name = base + "_" + n;
+  return { ...best, name };
+}
+
+function sizesBar(g) {
+  const sizes = graph.sizes || {};
+  const suggestion = sizeSuggestion(g);
+  if (!Object.keys(sizes).length && !suggestion) return null;
+  const bar = element("section", "", "sizes-bar");
+  bar.setAttribute("aria-label", "Shared sizes");
+  bar.append(element("strong", "Shared sizes"));
+  const names = element("datalist");
+  names.id = "shared-sizes";
+  for (const [name, value] of Object.entries(sizes)) {
+    names.append(new Option(String(value) + " · " + name, name));
+    const used = countUses(name);
+    const chip = element("label", "", "size-chip");
+    chip.title = `${name} is used by ${used} setting${used === 1 ? "" : "s"}. Change it here to change them all.`;
+    const input = element("input");
+    input.inputMode = "numeric";
+    input.value = String(value);
+    input.setAttribute("aria-label", name);
+    input.onchange = () => {
+      const number = Number(input.value);
+      if (!Number.isInteger(number) || number < 1) { input.value = String(value); return status("A shared size is a whole number above zero.", true); }
+      setSize(name, number);
+    };
+    chip.append(element("span", name), input);
+    if (!used) chip.append(iconOnly(button("", () => editGraph(() => {
+      const { [name]: _, ...rest } = graph.sizes;
+      graph.sizes = rest;
+    }, true), "size-remove"), "x", "Remove " + name));
+    bar.append(chip);
+  }
+  if (suggestion) {
+    const offer = button("", () => editGraph(() => {
+      graph.sizes = { ...(graph.sizes || {}), [suggestion.name]: suggestion.value };
+      for (const [owner, key, index] of suggestion.places) {
+        if (key === "shape") owner.shape[index] = "$" + suggestion.name;
+        else owner.params[key] = "$" + suggestion.name;
+      }
+    }, true), "size-offer");
+    offer.append(element("span", `${suggestion.value} is used in ${suggestion.places.length} places`), element("strong", "Share as " + suggestion.name));
+    bar.append(offer);
+  }
+  bar.append(names);
+  return bar;
+}
+
+function countUses(name) {
+  const all = [graph, ...Object.values(graph.subgraphs || {})];
+  const mark = "$" + name;
+  return all.reduce((sum, spec) => sum
+    + (spec.nodes || []).reduce((n, node) => n + Object.values(node.params || {}).filter(value => value === mark).length, 0)
+    + Object.values(spec.inputs || {}).reduce((n, input) => n + (input.shape || []).filter(dim => dim === mark).length, 0), 0);
+}
+
 function matchWidths(g, id, key, previous, width, seen = new Set()) {
   if (seen.has(id)) return;
   seen.add(id);
