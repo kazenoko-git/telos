@@ -1,0 +1,81 @@
+{
+  "target_commit": "3eb97d4d67544de660bbf805d2563fd2f1c6d7f5",
+  "status": "BLOCKED",
+  "reason": "Physical NVIDIA CUDA accelerator hardware, NVIDIA driver, and CUDA-enabled PyTorch build unavailable in execution environment",
+  "timestamp": "2026-11-19T20:53:00Z",
+  "hardware_probed": {
+    "system": "Darwin",
+    "release": "27.2.0",
+    "machine": "arm64",
+    "chipset": "Apple M5 Pro",
+    "physical_cuda_detected": false,
+    "nvidia_driver_detected": false,
+    "nvidia_smi_detected": false,
+    "cuda_device_count": 0,
+    "accelerator_type": null
+  },
+  "environment": {
+    "python_executable": "/Users/ivansamuel/Documents/Projects/telos/.venv/bin/python",
+    "python_version": "3.13.14",
+    "torch_version": "2.13.0",
+    "torch_cuda_available": false,
+    "torch_cuda_is_built": false,
+    "torch_cuda_device_count": 0,
+    "torch_mps_available": true,
+    "cuda_visible_devices": null,
+    "cuda_home": null
+  },
+  "probed_commands": [
+    {
+      "command": "which nvidia-smi",
+      "exit_code": 1,
+      "output": "nvidia-smi not found"
+    },
+    {
+      "command": ".venv/bin/python -c 'import torch; print(torch.cuda.is_available())'",
+      "exit_code": 0,
+      "output": "False"
+    },
+    {
+      "command": ".venv/bin/python -c 'import torch; print(torch.backends.cuda.is_built())'",
+      "exit_code": 0,
+      "output": "False"
+    },
+    {
+      "command": ".venv/bin/python -c \"import torch; from telos.models.transformer import TelosTransformer; from telos.training.trainer_pytorch import UnifiedPyTorchTrainer; m = TelosTransformer(32, 16, 1, 2, 8, is_causal=True); t = UnifiedPyTorchTrainer('ar', m, {'model': {'vocab_size': 32, 'seq_len': 8, 'd_model': 16}, 'training': {'precision': 'float32', 'max_steps': 1, 'warmup_steps': 0, 'batch_size': 2, 'max_lr': .001}, 'data': {'synthetic': True}, 'checkpoint': {'checkpoint_dir': '/tmp/test_cuda_probe'}}, 'cuda'); print(t.device)\"",
+      "exit_code": 0,
+      "output": "cpu"
+    }
+  ],
+  "policy_compliance": {
+    "substituted_cpu_as_accelerator": false,
+    "substituted_mock_as_accelerator": false,
+    "silent_paid_resource_provisioning": false,
+    "note": "Per validation policy, CPU execution and mock tests are strictly distinguished from accelerator verification. Mocked or CPU execution cannot validate physical CUDA mixed-precision BF16/FP16 behavior, GradScaler unscaling/underflow on device, or real kernel execution overhead."
+  },
+  "required_validations_on_physical_cuda": [
+    {
+      "name": "Native BF16 Selection & FP16 Fallback",
+      "target_hardware": "NVIDIA T4 (Turing CC 7.5, non-native BF16) vs A100/H100/RTX 3090/4090 (Ampere/Ada/Hopper CC >= 8.0, native BF16)",
+      "validation_criteria": "Verify requesting precision='bf16' on non-native BF16 falls back to FP16 with GradScaler and finishes training updates with finite loss; verify on native hardware that BF16 remains active without GradScaler."
+    },
+    {
+      "name": "Disabled Gradient Clipping (grad_clip <= 0)",
+      "target_hardware": "Any NVIDIA CUDA GPU (e.g. T4, A100, RTX 3090/4090)",
+      "validation_criteria": "Verify grad_clip=0 and negative values (e.g. -1.0) do not invoke clip_grad_norm_ and preserve nonzero gradients and parameter updates in both ordinary and GradScaler paths; confirm positive clipping actively limits gradient norms."
+    },
+    {
+      "name": "COROSred Diagnostic Gating",
+      "target_hardware": "Any NVIDIA CUDA GPU (e.g. T4, A100, RTX 3090/4090)",
+      "validation_criteria": "Verify compute_metrics=False preserves identical loss, gradients, and RNG state compared to compute_metrics=True on matched batches; measure reduction in GPU execution time when skipping diagnostic metrics."
+    }
+  ],
+  "reproduction_commands": [
+    "# Inspect physical CUDA device capabilities",
+    "python -c 'import torch; print(\"CUDA:\", torch.cuda.is_available(), torch.cuda.get_device_name(0), \"CC:\", torch.cuda.get_device_capability(0), \"BF16:\", torch.cuda.is_bf16_supported())'",
+    "# Run unit regressions on CUDA host",
+    "pytest tests/test_training_optimization_fixes.py tests/test_corosred_unified.py -v",
+    "# Run synthetic CUDA training benchmark to validate native precision and clipping",
+    "python -m telos.train --config configs/cuda_benchmark.yaml --device cuda"
+  ]
+}

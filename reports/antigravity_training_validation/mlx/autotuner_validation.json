@@ -1,0 +1,28 @@
+{
+  "fence_retention": {
+    "normal_async_defers": true,
+    "eager_eval_defers": false,
+    "eager_eval_retains_fence": true,
+    "stage_profile_defers": false,
+    "stage_profile_retains_fence": true
+  },
+  "autotuner_parity": {
+    "honors_compiled_accumulation": true,
+    "honors_async_accumulation": true,
+    "honors_async_eval": true,
+    "honors_eval_policy": true,
+    "fence_timing_included": true,
+    "trial_step_status": "ok",
+    "trial_eager_status": "ok"
+  },
+  "autotuner_isolation": {
+    "params_match": true,
+    "rng_match": true,
+    "autotune_status": "ok",
+    "selected_plan": {
+      "batch_size": 4,
+      "grad_accum": 1,
+      "checkpointing": false
+    }
+  }
+}
