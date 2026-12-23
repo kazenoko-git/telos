@@ -38,6 +38,28 @@ function renderPosttrainFields(tool, state) {
   editor.hidden = true;
   const write = button("Write examples", () => openEditor(), "flow-link");
   write.prepend(uiIcon("plus"));
+  // Or from a Hugging Face dataset, matched to the method and saved to the workspace.
+  const fromHub = button("From Hugging Face", () => openHub(), "flow-link");
+  fromHub.prepend(uiIcon("cloud"));
+  const sources = element("div", "", "examples-sources");
+  sources.append(write, fromHub);
+  const hubBox = element("div");
+  let hubPanel = null;
+  function openHub() {
+    editor.hidden = true;
+    sources.hidden = true;
+    hubPanel = hubExamplesPanel({
+      method: () => input("method").value || "sft",
+      onSaved: saved => {
+        hubPanel = null;
+        sources.hidden = false;
+        set("data", saved.path);
+        void loadLibrary(true).then(() => input("data").dispatchEvent(new Event("input"))).catch(() => {});
+      },
+      onClose: () => { hubPanel = null; sources.hidden = false; },
+    });
+    hubBox.replaceChildren(hubPanel);
+  }
   function editorRow(prompt = "", response = "") {
     const row = element("div", "", "example-row");
     const ask = element("textarea");
@@ -56,7 +78,7 @@ function renderPosttrainFields(tool, state) {
   }
   function openEditor() {
     editor.hidden = false;
-    write.hidden = true;
+    sources.hidden = true;
     if (!editor.children.length) {
       const list = element("div", "", "example-rows");
       list.append(editorRow(), editorRow(), editorRow());
@@ -77,12 +99,12 @@ function renderPosttrainFields(tool, state) {
         try {
           const saved = await invoke("examples", { action: "save", request: { rows: pairs, name: name.value || "examples" } });
           editor.hidden = true;
-          write.hidden = false;
+          sources.hidden = false;
           set("data", saved.path);
-          void loadLibrary(true).catch(() => {});
+          void loadLibrary(true).then(() => input("data").dispatchEvent(new Event("input"))).catch(() => {});
         } catch (error) { summary.textContent = String(error); summary.dataset.state = "error"; }
       }, "primary-action");
-      const cancel = button("Cancel", () => { editor.hidden = true; write.hidden = false; });
+      const cancel = button("Cancel", () => { editor.hidden = true; sources.hidden = false; });
       const actions = element("div", "", "example-actions");
       actions.append(another, name, cancel, saveButton);
       editor.append(element("p", "A few examples are enough to see a change. Each one is a prompt and the answer you want.", "training-hint"), list, actions);
@@ -98,7 +120,7 @@ function renderPosttrainFields(tool, state) {
     const fit = state.examples?.methods;
     const chosen = input("method").value;
     cards.replaceChildren(...Object.entries(METHODS).map(([key, method]) => {
-      const card = button("", () => { set("method", key); paintMethods(); }, "method-card");
+      const card = button("", () => { set("method", key); paintMethods(); hubPanel?.rematch(); }, "method-card");
       card.setAttribute("role", "radio");
       card.setAttribute("aria-checked", String(chosen === key));
       const usable = !fit || fit.includes(key);
@@ -143,7 +165,7 @@ function renderPosttrainFields(tool, state) {
   void checkExamples();
   return [
     flowStep(1, "Start from", "A model you trained or downloaded. It stays as it is; the changes are saved separately.", rows.checkpoint),
-    flowStep(2, "Teach it with", "Examples in a JSONL file, one per line.", rows.data, summary, write, editor),
+    flowStep(2, "Teach it with", "Examples from your Library, a Hugging Face dataset, or written here.", rows.data, summary, sources, editor, hubBox),
     flowStep(3, "How it learns", "", cards, rows.method),
     flowStep(4, "How long", "", rows["max-steps"]),
     more,
