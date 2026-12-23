@@ -88,7 +88,9 @@ def load_adapter(
             or list(path_obj.glob("checkpoint_step_*.pt"))
         ))
     ):
-        return TelosNativeAdapter(checkpoint_path=path_obj, **kwargs)
+        # Hugging Face options such as revision do not apply to a local checkpoint.
+        native = {key: kwargs[key] for key in ("config", "tokenizer") if key in kwargs}
+        return TelosNativeAdapter(checkpoint_path=path_obj, **native)
 
     # Hugging Face Transformers (Default for outside open-weights: Gemma 4, Ternary Bonsai 27B, etc.)
     try:
