@@ -49,6 +49,7 @@ const ICONS = {
 
   // Kinds of data a connection carries
   globe: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9 M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9",
+  download: "M12 4v11 M7 10l5 5 5-5 M5 19h14",
   cloud: "M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z",
   "kind-tokens": "M5 7h3v10H5z M10.5 7h3v10h-3z M16 7h3v10h-3z",
   "kind-vector": "M3 12h18 M6 10v4 M10 10v4 M14 10v4 M18 10v4",

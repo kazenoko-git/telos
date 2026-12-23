@@ -97,7 +97,7 @@ function libraryMeta(item) {
     item.paradigm && optionLabels[item.paradigm],
     item.bytes ? formatBytes(item.bytes) : null,
     libraryWhen(item.modified),
-    item.runTitle ? "from " + item.runTitle : null,
+    item.runTitle ? "from " + item.runTitle : item.hub ? "from Hugging Face" : null,
   ].filter(Boolean).join(" · ");
 }
 
@@ -186,7 +186,8 @@ function renderLibraryView() {
 // What an item holds, in one line: a model's shape, a token count, or the first words of text.
 function libraryPreview(item) {
   if (item.kind === "checkpoint") {
-    return [item.layers && item.width && `${item.layers} layers × ${item.width}`,
+    return [item.adapter ? "Fine-tuned changes" : item.hub, familyName(item.family),
+      item.layers && item.width && `${item.layers} layers × ${item.width}`,
       item.steps && `${item.steps.toLocaleString()} training steps`].filter(Boolean).join(" · ");
   }
   if (item.kind === "tokens" && item.total_tokens) {
@@ -194,6 +195,11 @@ function libraryPreview(item) {
   }
   return item.preview ? `“${item.preview}”` : "";
 }
+
+// A Hugging Face model family as people write it: qwen3 → Qwen3, phi3 → Phi-3.
+const FAMILY_NAMES = { qwen2: "Qwen2", qwen3: "Qwen3", qwen3_moe: "Qwen3 MoE", qwen3_5_moe: "Qwen3.5 MoE", qwen3_5_moe_text: "Qwen3.5 MoE",
+  llama: "Llama", mistral: "Mistral", phi3: "Phi-3", gemma4: "Gemma 4", gemma4_text: "Gemma 4", lfm2_moe: "LFM2 MoE" };
+const familyName = family => family ? FAMILY_NAMES[family] || family : "";
 
 const LIBRARY_ICONS = { checkpoint: "layers", tokens: "kind-tokens", config: "sliders", results: "check" };
 const PICKER_WORDS = { checkpoint: "a model", tokens: "tokens", jsonl: "training examples", text: "text", config: "a settings file" };
@@ -221,10 +227,15 @@ function libraryPicks(tool, spec, input, state) {
   menu.hidden = true;
   wrap.append(card, menu);
   let typing = false;
+  // Models also come from Hugging Face: a second source in the same menu, and the download
+  // that was started from it, shown on the card until it lands and is chosen.
+  const models = kinds.includes("checkpoint");
+  let source = "library", finder = null, pending = null;
   const value = () => input.value.trim();
   const found = path => path && libraryItems.find(item => kinds.includes(item.kind)
     && [absolutePath(path), absolutePath(checkpointFolder(path)), absolutePath(path).replace(/[\\/]$/, "")].includes(item.path));
   const choose = path => {
+    pending = null;
     state.fields[spec.key] = path;
     input.value = path;
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -247,7 +258,35 @@ function libraryPicks(tool, spec, input, state) {
     pick.append(icon, text);
     return pick;
   };
+  // A model that only fits in 4 bits is fine-tuned that way.
+  const useHub = (path, model) => {
+    choose(path);
+    const weights = model?.finetune && tool === "posttrain" && wrap.closest("form, section, main")?.querySelector("#task-input-finetune");
+    if (weights) {
+      weights.value = model.finetune;
+      state.fields.finetune = model.finetune;
+      weights.dispatchEvent(new Event("change", { bubbles: true }));
+      if (weights.tagName === "SELECT" && typeof refreshSelect === "function") refreshSelect(weights);
+    }
+  };
+  function paintPending() {
+    const download = modelDownloads.get(pending.id);
+    const icon = element("span", "", "picker-icon");
+    icon.append(uiIcon("cloud"));
+    const text = element("span", "", "picker-text");
+    const status = element("span", "", "hub-fit downloading");
+    if (download?.state === "failed") {
+      status.className = "hub-fit failed";
+      status.textContent = downloadWords(download);
+    } else {
+      status.append(downloadBar(download), element("span", downloadWords(download)));
+    }
+    text.append(element("strong", pending.id), status);
+    card.replaceChildren(icon, text, uiIcon("chevron", "picker-chevron"));
+    card.classList.remove("empty");
+  }
   function paint() {
+    if (pending && !value()) return paintPending();
     const path = value(), item = found(path);
     const icon = element("span", "", "picker-icon");
     icon.append(uiIcon(item ? LIBRARY_ICONS[item.kind] || "file" : path ? "file" : "plus"));
@@ -261,7 +300,8 @@ function libraryPicks(tool, spec, input, state) {
     } else {
       const count = libraryItems.filter(entry => kinds.includes(entry.kind) && !pickRefusal(tool, spec.key, entry)).length;
       text.append(element("strong", "Choose " + (PICKER_WORDS[kinds[0]] || spec.label.toLowerCase())),
-        element("span", count ? `${count} in the Library` : "Nothing in the Library yet · browse for a file", "picker-meta"));
+        element("span", models ? (count ? `${count} in the Library, or one from Hugging Face` : "Get one from Hugging Face, or browse for a folder")
+          : count ? `${count} in the Library` : "Nothing in the Library yet · browse for a file", "picker-meta"));
     }
     const chevron = uiIcon("chevron", "picker-chevron");
     card.replaceChildren(icon, text, chevron);
@@ -287,8 +327,30 @@ function libraryPicks(tool, spec, input, state) {
     });
     for (const action of [browse, paste].filter(Boolean)) action.type = "button";
     other.append(...[browse, paste].filter(Boolean));
+    const sources = models && element("div", "", "device-options picker-sources");
+    if (sources) {
+      sources.setAttribute("role", "group");
+      sources.setAttribute("aria-label", "Where the model comes from");
+      for (const [key, label] of [["library", usable.length ? `In your Library (${usable.length})` : "In your Library"], ["hub", "From Hugging Face"]]) {
+        const option = button(label, () => { source = key; fill(); (key === "hub" ? menu.querySelector(".hub-finder input") : menu.querySelector(".picker-item:not(:disabled)"))?.focus(); });
+        option.type = "button";
+        option.setAttribute("aria-pressed", String(source === key));
+        sources.append(option);
+      }
+    }
+    if (source === "hub") {
+      finder ??= hubModelFinder(useHub, model => {
+        pending = model;
+        if (value()) { input.value = ""; state.fields[spec.key] = ""; input.dispatchEvent(new Event("input", { bubbles: true })); }
+        close();
+        paint();
+      });
+      menu.replaceChildren(sources, finder, other);
+      return;
+    }
     menu.replaceChildren(
-      ...(usable.length ? usable.map(item => row(item, "")) : [element("p", "Nothing usable here yet. Train or prepare one, or browse for a file.", "picker-empty")]),
+      ...[sources].filter(Boolean),
+      ...(usable.length ? usable.map(item => row(item, "")) : [element("p", "Nothing usable here yet. Train or prepare one, get one from Hugging Face, or browse for a file.", "picker-empty")]),
       ...(refused.length ? [element("p", "Can’t be used here", "picker-heading"), ...refused.slice(0, 4).map(item => row(item, pickRefusal(tool, spec.key, item)))] : []),
       other,
     );
@@ -317,6 +379,7 @@ function libraryPicks(tool, spec, input, state) {
   });
   input.addEventListener("input", paint);
   input.addEventListener("blur", () => { if (typing && value()) { typing = false; paint(); } });
+  if (models) onDownloadChange(wrap, () => { if (pending) paint(); });
   paint();
   void loadLibrary().then(paint).catch(() => {});
   return wrap;
@@ -338,3 +401,18 @@ function emptyTaskBlocks(tool) {
 }
 
 $("library-refresh").onclick = () => void showLibraryView(true);
+// Get a model here too: it lands in the list, with Try it, Evaluate and Fine-tune beside it.
+$("library-hub").onclick = () => {
+  const panel = $("library-hub-panel"), open = panel.hidden;
+  panel.hidden = !open;
+  $("library-hub").setAttribute("aria-expanded", String(open));
+  if (open && !panel.firstChild) {
+    panel.append(hubModelFinder(() => {
+      libraryFilter = "all";
+      renderLibraryView();
+      panel.hidden = true;
+      $("library-hub").setAttribute("aria-expanded", "false");
+    }));
+  }
+  if (open) panel.querySelector("input")?.focus();
+};

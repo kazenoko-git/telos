@@ -26,6 +26,7 @@
   <script src="runs.js" defer></script>
   <script src="runs-compare.js" defer></script>
   <script src="library.js" defer></script>
+  <script src="hub-models.js" defer></script>
   <script src="workspace-tabs.js" defer></script>
   <script src="hosting.js" defer></script>
 </head>
@@ -287,7 +288,9 @@
   </main>
   <main id="library-view" class="library-view" hidden>
     <header class="task-title"><div><h1>Library</h1><p>Your models, tokens, training data and scores, each with the run that made it.</p></div>
-      <button id="library-refresh" type="button">Refresh</button></header>
+      <div class="library-head-actions"><button id="library-hub" type="button" aria-expanded="false">Get a model</button>
+      <button id="library-refresh" type="button">Refresh</button></div></header>
+    <section id="library-hub-panel" class="library-hub-panel" aria-label="Get a model from Hugging Face" hidden></section>
     <div id="library-filters" class="library-filters" role="group" aria-label="Show"></div>
     <div id="library-list" class="library-list" aria-live="polite"></div>
   </main>

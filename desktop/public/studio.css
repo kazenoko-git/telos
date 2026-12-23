@@ -2141,3 +2141,38 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .compare-hint button { font-size: 12px; padding: 4px 9px; }
 .own-options { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .own-options .optional-grid { margin: 0; }
+
+/* Models from Hugging Face: a second source in every model picker, the Library and Evaluation. */
+.picker-sources { margin: 4px 4px 6px; }
+.picker-sources button { flex: 1 1 0; min-height: 28px; }
+.picker-menu:has(.hub-finder) { max-height: 460px; }
+.hub-finder { display: grid; gap: 6px; padding: 4px; }
+.hub-finder input[type="search"] { width: 100%; }
+.hub-finder .picker-heading { margin: 6px 8px 0; }
+.hub-finder .picker-heading:empty { display: none; }
+.hub-results { display: grid; gap: 2px; }
+.hub-model { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; }
+.hub-model:hover { background: var(--tint); }
+.hub-model.refused { opacity: .55; }
+.hub-model.refused:hover { background: transparent; }
+.hub-owner { color: var(--muted); font-weight: 500; }
+.hub-fit { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.hub-fit.yes, .hub-fit.maybe, .hub-fit.no { padding-left: 13px; position: relative; }
+.hub-fit.yes::before, .hub-fit.maybe::before, .hub-fit.no::before { content: ""; position: absolute; left: 1px; top: 50%; width: 7px; height: 7px;
+  margin-top: -3.5px; border-radius: 50%; background: currentColor; }
+.hub-fit.yes { color: var(--pass-ink); }
+.hub-fit.maybe { color: var(--warn-ink); }
+.hub-fit.no { color: var(--muted); }
+.hub-action { display: flex; gap: 6px; flex: 0 0 auto; }
+.hub-action button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 12px; font-size: 13px; }
+.hub-action button svg { width: 14px; height: 14px; }
+.hub-action .hub-page { padding: 4px 8px; }
+.hub-note { margin: 4px 8px 2px; font-size: 12px; color: var(--muted); }
+.download-bar { flex: 0 0 72px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.download-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .5s linear; }
+.picker-card .hub-fit.downloading { color: var(--accent-dark); }
+.library-head-actions { display: flex; gap: 8px; }
+.library-hub-panel { margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.playground-add .picker-sources { margin: 4px 0 10px; max-width: 360px; }
+.playground-add .hub-finder { padding: 0; }
+.hub-fit.failed { color: var(--danger); white-space: normal; }
