@@ -3,6 +3,8 @@ and show the same prompts answered before and after training.
 
     python -m telos.desktop_finetune check   < {"path": ...}
     python -m telos.desktop_finetune save    < {"rows": [...], "name": ...}
+    python -m telos.desktop_finetune hub_match < {"dataset": ..., "method": ..., "mapping": {...}}
+    python -m telos.desktop_finetune hub_save  < {"dataset": ..., "method": ..., "mapping": ..., "config": ..., "split": ..., "limit": ...}
     python -m telos.desktop_finetune run --checkpoint=… --data=… --output=… [posttrain options]
 """
 
@@ -133,6 +135,17 @@ def main():
             result = check(str(request.get("path", "")))
         elif action == "save":
             result = save(request.get("rows") or [], request.get("name") or "examples")
+        elif action in ("hub_match", "hub_save", "hub_suggested"):
+            from telos import desktop_hub_examples as hub
+            method = str(request.get("method") or "sft")
+            if action == "hub_suggested":
+                result = hub.suggested(method)
+            elif action == "hub_match":
+                result = hub.match(request.get("dataset", ""), method, request.get("mapping"),
+                                   request.get("config"), request.get("split"))
+            else:
+                result = hub.save(request.get("dataset", ""), method, request.get("mapping") or {},
+                                  request.get("config"), request.get("split"), request.get("limit") or 1000)
         else:
             raise ValueError("Unknown fine-tuning action")
     except (OSError, ValueError, TypeError) as error:
