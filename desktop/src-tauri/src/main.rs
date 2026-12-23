@@ -130,6 +130,38 @@ async fn run_blueprint(request: Value) -> Result<Value, String> {
 }
 
 #[tauri::command]
+async fn hub(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_hub"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+// A dataset's page on Hugging Face, where its terms are accepted. Nothing else opens.
+fn hub_page(url: &str) -> bool {
+    url.strip_prefix("https://huggingface.co/datasets/").is_some_and(|rest| {
+        rest.split('/').count() == 2
+            && rest.chars().all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
+            && !rest.contains("..")
+    })
+}
+
+#[tauri::command]
+fn open_hub_page(url: String) -> Result<(), String> {
+    if !hub_page(&url) {
+        return Err("Only Hugging Face dataset pages open from here.".into());
+    }
+    #[cfg(target_os = "macos")]
+    let mut command = Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut command = Command::new("explorer");
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = Command::new("xdg-open");
+    command.arg(&url).spawn().map(|_| ()).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 async fn provider_action(request: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         run_python(&["telos.desktop_connections"], Some(&request.to_string()))
@@ -269,6 +301,8 @@ fn main() {
             tools::stop_tool,
             tools::pick_tool_path,
             runs::save_run,
+            hub,
+            open_hub_page,
             library::list_library,
             library::path_kinds,
             library::read_results,
@@ -281,4 +315,16 @@ fn main() {
                 tools::on_exit(app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_dataset_pages_open() {
+        assert!(super::hub_page("https://huggingface.co/datasets/roneneldan/TinyStories"));
+        for url in ["https://huggingface.co/datasets/a", "https://evil.com/datasets/a/b", "https://huggingface.co/datasets/a/b/../c",
+                    "https://huggingface.co/datasets/a/b;rm", "file:///etc/passwd"] {
+            assert!(!super::hub_page(url), "{url}");
+        }
+    }
 }
