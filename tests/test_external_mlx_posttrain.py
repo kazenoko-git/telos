@@ -424,7 +424,8 @@ def test_posttrain_memory_guard_checks_rss_and_swap(monkeypatch):
             guard.check(force=True)
 
 
-def test_downloaded_model_pads_to_its_examples_not_its_whole_context(tmp_path):
+@pytest.mark.parametrize("method", ["sft", "dpo", "grpo"])
+def test_downloaded_model_pads_to_its_examples_not_its_whole_context(tmp_path, method):
     """A Hub model's context (131K tokens here) must not become the padded batch width."""
     import mlx.core as mx
 
@@ -432,7 +433,8 @@ def test_downloaded_model_pads_to_its_examples_not_its_whole_context(tmp_path):
     config = json.loads((ckpt / "config.json").read_text())
     (ckpt / "config.json").write_text(json.dumps({**config, "max_position_embeddings": 131072}))
     data = tmp_path / "data.jsonl"
-    data.write_text(json.dumps({"prompt": "t2 t3", "response": "t4 t5"}))
-    final = posttrain(ckpt, data, tmp_path / "out", method="sft", hardware="mlx", finetune="lora",
-                      lora_rank=4, max_steps=1, batch_size=1)
+    data.write_text(json.dumps({"prompt": "t2 t3", "response": "t4 t5", "chosen": "t4", "rejected": "t6", "answer": "t4"}))
+    extra = {"group_size": 2, "max_new_tokens": 2} if method == "grpo" else {}
+    final = posttrain(ckpt, data, tmp_path / "out", method=method, hardware="mlx", finetune="lora",
+                      lora_rank=4, max_steps=1, batch_size=1, **extra)
     assert final.name == "model.adapter.safetensors"

@@ -830,6 +830,9 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         prepared, eos, pad = grpo.prepare_prompts(
             records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids,
         )
+        # As below: the longest prompt and its answer, not a downloaded model's whole context.
+        longest = max((len(prefix) for _, prefix in prepared), default=0) + rl["max_new_tokens"]
+        max_length = min(max_length, -(-longest // 64) * 64)
         reward = grpo.reward_function(rl["reward"])
     else:
         special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
