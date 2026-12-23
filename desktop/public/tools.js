@@ -524,39 +524,6 @@ function buildOptionalSection(title, fieldNodes, openByDefault = false) {
   return details;
 }
 
-function renderDataprepFields(tool, state) {
-  const fieldsByKey = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
-  state.sourceMode ??= state.fields.dataset && !state.fields.corpus ? "huggingface" : "local";
-
-  const modeWrap = element("div", undefined, "task-field full source-mode-field");
-  modeWrap.append(element("label", "Source type"));
-  const seg = element("div", undefined, "device-options");
-  seg.setAttribute("role", "group");
-  seg.setAttribute("aria-label", "Dataset source type");
-
-  const errNote = element("p", "", "field-error");
-  errNote.setAttribute("role", "alert");
-  errNote.hidden = true;
-  errNote.id = "dataprep-source-error";
-
-  const localBtn = button("Local corpus", () => setMode("local"));
-  const hfBtn = button("Hugging Face dataset", () => setMode("huggingface"));
-  seg.append(localBtn, hfBtn);
-  modeWrap.append(seg);
-
-  function setMode(mode) {
-    state.sourceMode = mode;
-    localBtn.setAttribute("aria-pressed", String(mode === "local"));
-    hfBtn.setAttribute("aria-pressed", String(mode === "huggingface"));
-    fieldsByKey.corpus.hidden = mode !== "local";
-    fieldsByKey.dataset.hidden = mode !== "huggingface";
-    errNote.hidden = true;
-  }
-
-  setMode(state.sourceMode);
-  return [modeWrap, fieldsByKey.corpus, fieldsByKey.dataset, errNote, fieldsByKey["text-key"], fieldsByKey.tokenizer, fieldsByKey.output];
-}
-
 function renderPretrainFields(tool, state) {
   const rows = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
   const field = key => rows[key].querySelector("#task-input-" + key);
@@ -632,7 +599,7 @@ function refreshTrainingPreview() {
 // What each field is called in a "Needs: …" line.
 const NEED_WORDS = {
   checkpoint: "a model", prompt: "a prompt", model: "a model", config: "a settings file",
-  corpus: "text to learn from", dataset: "a dataset name", "text-key": "the text column",
+  corpus: "text to learn from", dataset: "a dataset", "text-key": "the text column",
 };
 const needWord = (tool, key) => tool === "pretrain" && key === "data" ? "tokens"
   : tool === "posttrain" && key === "data" ? "training examples" : NEED_WORDS[key] || desktopTools[tool].fields.find(f => f.key === key)?.label.toLowerCase();
@@ -656,6 +623,7 @@ async function readiness(tool, state) {
     const key = (state.sourceMode || "local") === "local" ? "corpus" : "dataset";
     if (!value(key)) needs.push({ key, text: needWord(tool, key) });
     else if (key === "dataset" && !/^[\w.-]+\/[\w.-]+$/.test(value(key))) needs.push({ key, text: "a dataset name like org/name" });
+    else if (key === "dataset" && state.hubNeedsAccess) needs.push({ key, text: "access to this dataset" });
   }
   // Paths the user filled: something must be there, of the right kind.
   const paths = specs.filter(spec => (spec.kind === "path" || spec.key === "model") && !["checkpoint-dir"].includes(spec.key))
@@ -694,7 +662,12 @@ async function refreshReady() {
   if (!needs.length) line.replaceChildren(uiIcon("check"), element("span", "Ready"));
   else {
     line.replaceChildren(element("span", "Needs"), ...needs.map(need => {
-      const item = button(need.text, () => { const input = $("task-input-" + need.key); input?.closest("details")?.setAttribute("open", ""); input?.focus(); });
+      const item = button(need.text, () => {
+        const input = $("task-input-" + need.key);
+        input?.closest("details")?.setAttribute("open", "");
+        // A field the form fills for you (the dataset) jumps to what fills it.
+        (input && !input.closest("[hidden]") ? input : $("hub-search"))?.focus();
+      });
       item.type = "button";
       return item;
     }));
@@ -718,7 +691,7 @@ function showTool(name) {
     posttrain: "Choose a saved model and training examples to refine its responses.",
     project: state.fields.source ? "Train a copy on this computer. Your original stays editable." : "Choose an open or saved Blueprint to train on this computer.",
     pretrain: "Choose your data, objective and model size. Télos builds the training configuration automatically.",
-    dataprep: "Convert a local corpus or Hugging Face dataset into a token file.",
+    dataprep: "Find text to learn from, see it before it downloads, and turn it into tokens.",
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
     test: "Run the unified verification suite across architecture, attention, loss, training and sampling.",
     bench: "Measure training throughput and latency on your selected hardware.",
