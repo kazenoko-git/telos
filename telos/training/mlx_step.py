@@ -53,7 +53,14 @@ class MLXTrainingStep:
                 model.update(tree_map(lambda p: p.astype(mx.bfloat16), master))
             else:
                 optimizer.update(model, grads)
-            return loss, metric
+            # Flatten once when tracing, rather than rebuilding parameter trees
+            # on the host for every compiled update. Return array values so async
+            # submission never retains mutable model/optimizer dictionaries.
+            targets = [model.parameters(), optimizer.state, (loss, metric)]
+            if master is not None:
+                targets.append(master)
+            arrays = tuple(v for _, v in tree_flatten(targets))
+            return loss, metric, arrays
 
         self._full_step = mx.compile(full_step, inputs=state, outputs=state)
 
@@ -75,12 +82,8 @@ class MLXTrainingStep:
         if self._full_step is None:
             self._build_full_step()
         batch = next(batches)
-        result = self._full_step(*(batch if isinstance(batch, tuple) else (batch,)))
-        targets = [self.model.parameters(), self.optimizer.state, result]
-        if hasattr(self.optimizer, "master_params"):
-            targets.append(self.optimizer.master_params)
-        # Store array values, never mutable dictionaries captured by compilation.
-        arrays = [v for _, v in tree_flatten(targets)]
+        loss, metric, arrays = self._full_step(*(batch if isinstance(batch, tuple) else (batch,)))
+        result = (loss, metric)
         if asynchronous:
             mx.async_eval(*arrays)
             if self._pending is not None:

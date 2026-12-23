@@ -70,3 +70,56 @@ def test_compiled_random_state_advances_and_replays():
     first, second = run(), run()
     assert len(set(first)) == 5
     np.testing.assert_allclose(first, second, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("master", [False, True])
+def test_async_updates_match_sync_state_and_saved_weights(master, tmp_path):
+    """Draining an async update must finish moments, masters and saved weights."""
+    def as_numpy(value):
+        if isinstance(value, mx.array) and value.dtype == mx.bfloat16:
+            value = value.astype(mx.float32)
+        return np.asarray(value)
+
+    mx.random.seed(81)
+    reference = nn.Linear(8, 4)
+    if master:
+        reference.set_dtype(mx.bfloat16)
+    candidate = nn.Linear(8, 4)
+    candidate.update(reference.parameters())
+    reference.use_master_weights = candidate.use_master_weights = master
+
+    def make(model):
+        optimizer = optim.AdamW(1e-3, bias_correction=True)
+        def loss(m, x):
+            value = mx.mean(m(x).astype(mx.float32) ** 2)
+            return value, value
+        grad_fn = nn.value_and_grad(model, loss)
+        def micro(x):
+            (a, b), g = grad_fn(model, x)
+            return a, b, g
+        return MLXTrainingStep(model, optimizer, micro), optimizer
+
+    ref, ref_opt = make(reference)
+    actual, opt = make(candidate)
+    x = mx.ones((3, 8)).astype(mx.bfloat16 if master else mx.float32)
+    for i in range(8):
+        opt.learning_rate = ref_opt.learning_rate = [1e-3, 0.0, 2e-4, 4e-4][i % 4]
+        expected = ref([x])
+        observed = actual([x], asynchronous=i != 5)
+    actual.synchronize()
+    actual.synchronize()
+    for left, right in [(reference.parameters(), candidate.parameters()),
+                        (ref_opt.state, opt.state)]:
+        a, b = tree_flatten(left), tree_flatten(right)
+        assert [k for k, _ in a] == [k for k, _ in b]
+        for (_, v), (_, w) in zip(a, b):
+            np.testing.assert_array_equal(as_numpy(v), as_numpy(w))
+    if master:
+        for (_, v), (_, w) in zip(tree_flatten(ref_opt.master_params), tree_flatten(opt.master_params)):
+            np.testing.assert_array_equal(as_numpy(v), as_numpy(w))
+    np.testing.assert_array_equal(np.asarray(expected[0]), np.asarray(observed[0]))
+    path = tmp_path / 'weights.safetensors'
+    candidate.save_weights(str(path))
+    saved = mx.load(str(path))
+    for key, value in tree_flatten(reference.parameters()):
+        np.testing.assert_array_equal(as_numpy(value), as_numpy(saved[key]))
