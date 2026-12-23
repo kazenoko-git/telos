@@ -202,6 +202,32 @@ function showElapsed(state) {
   elapsed.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+// A failed run's log, said in plain words. The traceback stays in Details for experts.
+function explainFailure(output = "") {
+  const text = output.slice(-20000);
+  const file = text.match(/No such file or directory: '([^']+)'/)?.[1];
+  const rules = [
+    [/out of memory|OutOfMemoryError|Insufficient Memory|kIOGPUCommandBufferCallbackErrorOutOfMemory/i,
+      "The model did not fit in memory. Choose a smaller model size, a shorter context or a smaller batch."],
+    [/No module named '?mlx/i, "MLX is not installed in this Python. Choose Auto or CPU under Run on."],
+    [/CUDA (is not available|unavailable)|no CUDA GPUs|Torch not compiled with CUDA/i, "This computer has no NVIDIA GPU that PyTorch can use. Choose Auto or CPU under Run on."],
+    [/tokenizer[^\n]{0,80}(not found|missing|does not exist)|(no|missing) tokenizer/i, "This model has no tokenizer saved with it, so Télos cannot turn text into its tokens. Use a model trained on real text."],
+    [/Address already in use|port .* in use/i, "That port is already taken by another program. Choose a different port."],
+    [/\b(401|403)\b|gated repo|Unauthorized|access token (is )?(invalid|required)/i, "The model or dataset needs access you have not been given yet. Sign in under Accounts, or accept its terms on Hugging Face."],
+    [/ConnectionError|Failed to resolve|Network is unreachable|timed out/i, "Télos could not reach the internet. Check the connection and try again."],
+  ];
+  if (file) return `Télos could not find ${file.split(/[\\/]/).pop()}. Choose it again, or check that it was not moved.`;
+  for (const [pattern, words] of rules) {
+    if (pattern.test(text)) return words;
+  }
+  // The last "SomethingError: message" line usually says it best; an engine refusal is already plain words.
+  const lines = text.trim().split("\n").map(line => line.trim()).filter(Boolean);
+  const raised = [...lines].reverse().find(line => /^[\w.]*(Error|Exception): /.test(line));
+  const message = raised ? raised.replace(/^[\w.]*(Error|Exception): /, "") : lines.length === 1 ? lines[0] : "";
+  if (message && message.length < 240 && !/Traceback|File "/.test(message)) return message.charAt(0).toUpperCase() + message.slice(1).replace(/([^.!?])$/, "$1.");
+  return "The run stopped with an error. Details has the full log.";
+}
+
 function taskResult(state) {
   showElapsed(state);
   const run = state.run;
@@ -237,7 +263,7 @@ function taskResult(state) {
     test: "Waiting for the first check…",
   };
   const message = !run ? "" :
-    run.status === "Failed" ? (details.hidden ? "Run failed. Check your inputs and try again." : "Run failed. Open Details for the error.") :
+    run.status === "Failed" ? explainFailure(run.output) :
     run.status === "Complete" ? (details.hidden ? "Run complete." : "Finished. Open Details to inspect the output.") :
     run.status === "Budget exhausted" ? "The local job limit stopped this job. Check the last saved checkpoint." :
     run.status === "Stopped" ? "This run was stopped." :
