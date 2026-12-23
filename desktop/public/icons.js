@@ -40,6 +40,13 @@ const ICONS = {
   appearance: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z",
   search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13 M15.5 15.5 20 20",
 
+  // Kinds of data a connection carries
+  "kind-tokens": "M5 7h3v10H5z M10.5 7h3v10h-3z M16 7h3v10h-3z",
+  "kind-vector": "M3 12h18 M6 10v4 M10 10v4 M14 10v4 M18 10v4",
+  "kind-sequence": "M3 6h18 M3 12h18 M3 18h18",
+  "kind-image": "M4 4h16v16H4z M4 15l5-5 4 4 2-2 5 5 M15 8h.01",
+  "kind-volume": "M4 9l4-4h12v11l-4 4H4z M4 9h12v11 M16 9l4-4",
+
   // Workspaces (tabs and the launcher)
   "view-Generate": "M5 5h14v10H9l-4 4z M9 9h6 M9 12h4",
   "view-Serve": "M4 5h16v5H4z M4 14h16v5H4z M7 7.5h1 M7 16.5h1",

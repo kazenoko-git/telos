@@ -853,7 +853,7 @@ function draggableBlock(button, op) {
     if (blocksMode) return stackDrag(start, catalog[op].label, target => {
       if (!target.dataset.socket || !catalog[op].ports.length) return createNode(op);
       createNode(op, { socket: target.dataset.socket, index: target.dataset.index });
-    });
+    }, undefined, op);
     if (start.button !== 0) return;
     const ghost = element("div", catalog[op].label, "drag-block");
     let target;
@@ -1576,6 +1576,7 @@ async function init() {
     ]);
     $("task-description").textContent = "Restoring workspaces…";
     catalog = schema.operators;
+    kindHelp = schema.kinds || {};
     templates = schema.examples;
     workspaceDatasets = schema.datasets || {};
     const placeholder = element("option", "Choose a template");

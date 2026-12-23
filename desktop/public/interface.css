@@ -418,3 +418,14 @@
 .wiring .stack-piece.can-feed:hover, .stack-piece.drop-here { box-shadow: 0 0 0 2px var(--accent); }
 .stack-piece.cannot-feed { box-shadow: 0 0 0 2px var(--danger, #b3261e); }
 .link-ghost { position: fixed; z-index: 1000; height: 2px; background: var(--accent); transform-origin: 0 50%; pointer-events: none; border-radius: 1px; }
+
+/* Kinds: the tab under a block takes the shape of the data it gives, and its output line names it. */
+.stack-kind { display: inline-flex; color: var(--block); }
+.stack-kind .workspace-icon { width: 13px; height: 13px; }
+.stack-piece[data-kind="vector"]:not(:last-child)::after { border-radius: 0 0 7px 7px; }
+.stack-piece[data-kind="sequence"]:not(:last-child)::after { width: 52px; border-radius: 0 0 3px 3px;
+  background: repeating-linear-gradient(90deg, var(--fill) 0 14px, transparent 14px 19px); border-bottom-style: dashed; }
+.stack-piece[data-kind="image"]:not(:last-child)::after { width: 32px; height: 11px; bottom: -8px; border-radius: 0 0 2px 2px; }
+.stack-piece[data-kind="volume"]:not(:last-child)::after { width: 32px; height: 11px; bottom: -8px; border-radius: 0 0 2px 2px; border-bottom-style: double; border-bottom-width: 4px; }
+.stack-piece[data-kind="tokens"]:not(:last-child)::after { width: 30px; clip-path: polygon(0 0, 100% 0, 50% 100%); height: 10px; border: 0; }
+.drag-block.refused { background: var(--danger, #b3261e); color: #fff; max-width: 320px; white-space: normal; }

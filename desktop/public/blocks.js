@@ -1,3 +1,41 @@
+// What a tensor holds, read from its shape with the batch first (mirrors telos.desktop_schema).
+function dataKind(value) {
+  if (!Array.isArray(value?.shape)) return null;
+  if (/^(u?int|long)/.test(value.dtype || "")) return "tokens";
+  return { 2: "vector", 3: "sequence", 4: "image", 5: "volume" }[value.shape.length] ?? null;
+}
+
+// The kind a connection carries, from the latest live check; null when it is not known yet.
+function kindOf(ref) {
+  if (!ref || !lastReport || activeSubgraph) return null;
+  const [id, port] = ref.split(":");
+  let value = lastReport.inputs?.[id] ?? lastReport.nodes?.[id];
+  if (port !== undefined) value = Array.isArray(value) ? value[Number(port)] : value?.[port];
+  return dataKind(value);
+}
+
+let kindHelp = {};
+const KIND_WORDS = { tokens: "tokens", vector: "a vector", sequence: "a sequence", image: "an image", volume: "a 3D volume" };
+const KIND_FIXES = {
+  "image>vector": "Add Flatten or Global maximum before it.",
+  "image>sequence": "Add Flatten or Reshape before it.",
+  "vector>sequence": "Add Unsqueeze or Reshape before it.",
+  "vector>image": "Add Reshape before it.",
+  "sequence>vector": "Add Mean reduce or Flatten before it.",
+  "sequence>image": "Add Reshape before it.",
+};
+
+// Why block `op` cannot take what `ref` carries as its first input, or null when it fits.
+function misfit(op, ref) {
+  const accepts = catalog[op]?.accepts || [];
+  const kind = kindOf(ref);
+  if (!accepts.length || !kind || accepts.includes(kind)) return null;
+  const wanted = accepts.map(k => KIND_WORDS[k]).join(" or ");
+  const fix = kind === "tokens" ? "Add an Embedding before it."
+    : KIND_FIXES[`${kind}>${accepts[0]}`] || "";
+  return `${catalog[op].label} takes ${wanted}, but ${ref.split(":")[0]} gives ${KIND_WORDS[kind]}. ${fix}`.trim();
+}
+
 // One stack slot represents exactly one consumer edge, including a model output.
 function blockSlot(g, id, index) {
   const container = id === "$outputs" ? g.outputs : g.nodes.find(n => n.id === id).inputs;
@@ -37,10 +75,10 @@ function stackDestination(target, moving) {
   return socket === "$outputs" ? "Return " + index : socket;
 }
 
-function stackDrag(event, label, onDrop, moving) {
+function stackDrag(event, label, onDrop, moving, op = moving?.op) {
   if (event.button !== 0 || event.target.closest("input, select, textarea, summary, .stack-action, .stack-link")) return;
   const ghost = element("div", label, "drag-block");
-  let target;
+  let target, refused, refusal;
   const view = $("graph-view");
   function move(e) {
     if (e.pointerId !== event.pointerId) return;
@@ -63,10 +101,18 @@ function stackDrag(event, label, onDrop, moving) {
     if (moving && hit?.closest("#operator-library")) target = $("operator-library");
     const destination = stackDestination(target, moving);
     if (!destination) target = null;
-    previous?.classList.remove("drop-here");
+    // A block that cannot take what arrives at this spot is refused, and the ghost says why.
+    const why = target?.dataset.socket && op && misfit(op, blockSlot(activeGraph(), target.dataset.socket, target.dataset.index).value);
+    previous?.classList.remove("drop-here", "cannot-feed");
+    refused?.classList.remove("cannot-feed");
+    refused = why ? target.closest(".stack-piece") : null;
+    refused?.classList.add("cannot-feed");
+    refusal = why;
+    if (why) target = null;
     target?.classList.add("drop-here");
-    ghost.textContent = target === $("operator-library") ? "Remove " + label :
-      target ? label + " → " + destination : "Drop on an input";
+    ghost.classList.toggle("refused", Boolean(why));
+    ghost.textContent = why || (target === $("operator-library") ? "Remove " + label :
+      target ? label + " → " + destination : "Drop on an input");
   }
   function cancel(e) {
     if (e.type === "keydown") {
@@ -98,9 +144,11 @@ function stackDrag(event, label, onDrop, moving) {
     window.removeEventListener("pointerup", finish);
     window.removeEventListener("pointercancel", finish);
     target?.classList.remove("drop-here");
+    refused?.classList.remove("cannot-feed");
     if (!ghost.isConnected) return;
     ghost.remove();
     if (e.type === "pointercancel") return;
+    if (refusal && !target) status(refusal, true);
     const stop = click => { if (click.isTrusted) click.stopImmediatePropagation(); };
     window.addEventListener("click", stop, true);
     setTimeout(() => window.removeEventListener("click", stop, true), 0);
@@ -175,7 +223,7 @@ function renderStack(g) {
       row.append(wrap);
       return;
     }
-    const chip = button("", () => wireFrom(id, slot), "stack-link");
+    const chip = button("", () => wireFrom(id, slot, index), "stack-link");
     chip.append(element("span", label, "stack-link-port"),
       element("span", slot.value ? "from " + slot.value.replace(":", " › ") : "Connect…", "stack-link-source"));
     chip.classList.toggle("is-empty", !slot.value);
@@ -183,13 +231,13 @@ function renderStack(g) {
     const source = () => $("block-stack").querySelector(`.stack-piece[data-id="${CSS.escape(slot.value.split(":")[0])}"]`);
     chip.onpointerenter = () => slot.value && source()?.classList.add("is-source");
     chip.onpointerleave = () => source()?.classList.remove("is-source");
-    chip.onpointerdown = event => linkDrag(event, id, slot);
+    chip.onpointerdown = event => linkDrag(event, id, slot, index);
     wrap.append(chip);
     row.append(wrap);
   }
 
-  function wireFrom(id, slot) {
-    pickSource(inputRefs(id).filter(Boolean), ref => { slot.value = ref; });
+  function wireFrom(id, slot, index) {
+    pickSource(fittingSources(id, index), ref => { slot.value = ref; });
     for (const piece of $("block-stack").querySelectorAll(".stack-piece")) {
       piece.classList.toggle("can-feed", pickingSource.choices.has(piece.dataset.id));
     }
@@ -202,6 +250,8 @@ function renderStack(g) {
       ? "Red · Green · Blue" : shape);
     description.title = shape;
     row.append(description);
+    const gives = dataKind(lastReport?.inputs?.[id] ?? input);
+    if (gives) row.dataset.kind = gives;
   }
   for (const node of g.nodes) {
     const spec = catalog[node.op];
@@ -213,6 +263,8 @@ function renderStack(g) {
       heading.setAttribute("aria-description", heading.title);
     }
     const outcome = blockOutcome(node.id);
+    const gives = dataKind(lastReport?.nodes?.[node.id]);
+    if (gives && !activeSubgraph) row.dataset.kind = gives;
     if (outcome.classList.contains("is-error")) row.append(outcome);
     else row.querySelector(".stack-head .stack-action").before(outcome);
     const ports = node.op === "subgraph" && graph.subgraphs?.[sub]
@@ -335,9 +387,9 @@ function renderStack(g) {
 
 
 // Dragging from an input's chip onto a block wires that block in as the source.
-function linkDrag(event, id, slot) {
+function linkDrag(event, id, slot, index) {
   if (event.button !== 0) return;
-  const choices = new Set(inputRefs(id).filter(Boolean));
+  const choices = new Set(fittingSources(id, index));
   let line, over;
   const move = e => {
     if (!line && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 5) return;
@@ -359,10 +411,22 @@ function linkDrag(event, id, slot) {
     window.addEventListener("click", stop, { capture: true, once: true });
     setTimeout(() => window.removeEventListener("click", stop, true), 0);
     if (over && choices.has(over.dataset.id)) editGraph(() => { slot.value = over.dataset.id; }, true);
-    else if (over) status(`${over.dataset.id} comes after this block, so it cannot feed it.`, true);
+    else if (over) status(sourceRefusal(id, index, over.dataset.id), true);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
+}
+
+// Sources that may feed input `index` of block `id`: earlier blocks whose data it can take.
+function fittingSources(id, index) {
+  const op = activeGraph().nodes.find(node => node.id === id)?.op;
+  return inputRefs(id).filter(ref => ref && !(op && Number(index) === 0 && misfit(op, ref)));
+}
+
+function sourceRefusal(id, index, source) {
+  const op = activeGraph().nodes.find(node => node.id === id)?.op;
+  if (!inputRefs(id).includes(source)) return `${source} comes after this block, so it cannot feed it.`;
+  return (op && Number(index) === 0 && misfit(op, source)) || `${source} cannot feed this input.`;
 }
 
 // What a block gives the next one: its output shape and its own weights, or why it cannot run.
@@ -377,6 +441,13 @@ function blockOutcome(id) {
   }
   const value = lastReport?.nodes?.[id];
   if (!value) return line;
+  const kind = dataKind(value);
+  if (kind) {
+    const badge = element("span", "", "stack-kind");
+    badge.append(uiIcon("kind-" + kind));
+    badge.title = `Gives ${KIND_WORDS[kind]}: ${kindHelp[kind] || ""}`.replace(/: $/, "");
+    line.append(badge);
+  }
   line.append(element("span", "→ " + formatTensor(value), "stack-shape"));
   const weights = lastReport.node_parameters?.[id];
   if (weights) line.append(element("span", compactCount(weights) + " weights", "stack-weights"));
