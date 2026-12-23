@@ -231,7 +231,7 @@ Teach it with offers **In your Library**, **From Hugging Face** and **Write exam
 ### Phase 12 — Evaluation for every kind of model
 
 **Language models**
-- Every bundled suite, grouped (maths, science, code in seven languages, reasoning, tool use, security, documents, probes) and searchable, each saying what it measures and where it comes from.
+- Every bundled suite, grouped (maths, science, code in six languages and React, reasoning, tool use, security, documents, probes) and searchable, each saying what it measures and where it comes from.
 - **From Hugging Face:** any dataset with questions and answers becomes a test, matched like Phase 11.
 - **Your own test:** a JSONL or CSV file, or questions written in the app, with a way to grade: exact answer, contains, a number, multiple choice, the code runs, a pattern, or judged by another model you choose.
 - **Your own text:** how well a model predicts it (perplexity), to compare models on your domain.
