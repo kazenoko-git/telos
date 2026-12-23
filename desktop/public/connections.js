@@ -37,13 +37,18 @@ const providerUses = {
 // Each check runs once per visit and again on Refresh, or when you come back from signing in.
 const signingIn = new Set();
 
-function checkProvider(name, paint) {
+// Accounts may be drawn again while a check runs, so the answer goes to whichever row is on screen.
+function paintProvider(name) {
+  document.querySelector(`#connections [data-provider="${CSS.escape(name)}"]`)?.paint();
+}
+
+function checkProvider(name) {
   connectionStates.set(name, { state: "checking", status: "Checking…" });
-  paint();
+  paintProvider(name);
   providerAction(name, "check")
     .then(result => connectionStates.set(name, { state: result.state || "unknown", status: result.status }))
     .catch(error => connectionStates.set(name, { state: "unknown", status: String(error.message || error) }))
-    .finally(paint);
+    .finally(() => paintProvider(name));
 }
 
 function connectionRow(name, providers) {
@@ -85,9 +90,10 @@ function connectionRow(name, providers) {
     }
     row.replaceChildren(label, actions);
   };
-  if (!connectionStates.has(name)) checkProvider(name, paint);
-  else paint();
-  row.recheck = () => checkProvider(name, paint);
+  row.dataset.provider = name;
+  row.paint = paint;
+  row.recheck = () => checkProvider(name);
+  paint();
   return row;
 }
 
@@ -100,13 +106,14 @@ function renderConnections(accounts) {
     const group = element("section", "", "provider-group");
     group.append(element("h2", heading));
     for (const name of Object.keys(providers)) {
-      const row = connectionRow(name, providers);
-      row.dataset.provider = name;
-      group.append(row);
+      group.append(connectionRow(name, providers));
     }
     groups.push(group);
   }
   panel.replaceChildren(...groups, element("p", "Signing in opens the service’s own command in Terminal, so Télos never sees your passwords. Each service bills you itself.", "provider-note"));
+  for (const name of [...Object.keys(computeSources), ...Object.keys(researchAccounts)]) {
+    if (!connectionStates.has(name)) checkProvider(name);
+  }
 }
 
 // Coming back from Terminal after signing in checks those services again.
