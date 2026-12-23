@@ -310,13 +310,16 @@
 #dataset-hint { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #blueprint-dock #blueprint-training-result {
   font: 12px/1.4 var(--sans, system-ui);
-  border-block: 1px solid var(--line);
-  padding: 12px 0;
-  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
 }
+.last-run-facts { color: var(--muted); font-variant-numeric: tabular-nums; flex: 1 0 100%; order: 3; }
+#blueprint-training-result .last-run-open { margin-left: auto; flex: none; font-size: 12px; padding: 3px 9px; }
 .loss-header, .audio-controls { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .loss-header span { color: var(--accent); font-variant-numeric: tabular-nums; }
-#blueprint-training-result canvas { display: block; width: 100%; max-height: 68px; margin: 8px 0; }
 .run-metrics { display: grid; grid-template-columns: auto 1fr; gap: 5px; margin: 0; width: 100%; font-size: 11px; }
 .run-metrics dt { color: var(--muted); }
 .run-metrics dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; font-weight: 550; }
@@ -330,8 +333,7 @@
 #run-details summary:hover { color: var(--ink); }
 #run-details > div:not(:empty) { padding: 10px 0; border-top: 1px solid var(--line); }
 #run-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-#blueprint-dock #blueprint-training-result { padding: 10px 0 0; border-bottom: none; }
-#blueprint-training-result canvas { max-height: 44px; }
+#blueprint-dock #blueprint-training-result { padding: 8px 0 0; }
 #blueprint-run-status:empty { display: none; }
 
 .function-editor { flex-basis: 100%; min-width: 0; }

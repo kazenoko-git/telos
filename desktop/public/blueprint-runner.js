@@ -225,56 +225,20 @@ function metricTable(entries) {
   return table;
 }
 
-function renderTraining(result) {
+// The full chart and details live on the run page; the dock keeps one line so the canvas never jumps.
+function renderTraining(result, record) {
   const summary = $("blueprint-training-result");
-  const curve = element("canvas");
-  curve.width = 420;
-  curve.height = 108;
-  const points = result.loss_history;
-  const low = Math.min(...points), high = Math.max(...points);
-  const pen = curve.getContext("2d");
-  pen.strokeStyle = getComputedStyle(summary).getPropertyValue("--accent").trim();
-  pen.lineWidth = 3;
-  pen.lineJoin = "round";
-  pen.beginPath();
-  points.forEach((v,i) => {
-    const x = 4 + 412 * i / Math.max(1, points.length - 1);
-    const y = 101 - 94 * (v-low) / (high-low || 1);
-    pen.lineTo(x,y);
-  });
-  pen.stroke();
-  const shade = pen.createLinearGradient(0,0,0,curve.height);
-  shade.addColorStop(0, pen.strokeStyle);
-  shade.addColorStop(1, "transparent");
-  pen.lineTo(416,curve.height);
-  pen.lineTo(4,curve.height);
-  pen.closePath();
-  pen.globalAlpha = 0.16;
-  pen.fillStyle = shade;
-  pen.fill();
-  curve.setAttribute("aria-label", "Training loss from " + points[0] + " to " + points.at(-1));
-  const header = element("div", "", "loss-header");
-  header.append(element("strong","Training loss"),element("span",points[0].toFixed(4) + " → " + result.last_loss.toFixed(4)));
-  const rows = [
-    ["Best loss", result.best_loss.toFixed(4) + " · step " + result.best_step],
-    ["Updates", result.steps.toLocaleString()],
-    ["Examples", result.samples.toLocaleString()],
-    ["Run time", result.elapsed_seconds.toFixed(2) + " s"],
-    ["Throughput", result.updates_per_second.toFixed(1) + " steps/s"],
-    ["Trainable weights", result.trainable.toLocaleString()],
-    ["Checkpoint", (result.checkpoint_bytes/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + " KiB"],
-  ];
-
   const accuracy = result.metrics?.accuracy;
-  summary.replaceChildren(header, curve);
-  if (Number.isFinite(accuracy)) {
-    const score = element("div", "", "loss-header");
-    score.append(element("strong","Training accuracy"), element("span", (accuracy * 100).toFixed(1) + "%"));
-    score.title = "Correct guesses on practice examples. Try new examples to see how well the model generalizes.";
-    summary.append(score);
-  }
-  $("training-details").replaceChildren(metricTable(rows));
-  $("run-details").hidden = false;
+  const facts = [
+    "loss " + result.loss_history[0].toFixed(4) + " → " + result.last_loss.toFixed(4),
+    Number.isFinite(accuracy) ? (accuracy * 100).toFixed(1) + "% accuracy" : null,
+    result.steps.toLocaleString() + " updates",
+    formatDuration(result.elapsed_seconds),
+  ].filter(Boolean);
+  const line = element("span", facts.join(" · "), "last-run-facts");
+  if (Number.isFinite(accuracy)) line.title = "Correct guesses on practice examples. Try new examples to see how well the model generalizes.";
+  summary.replaceChildren(element("strong", "Last run"), line);
+  if (record) summary.append(button("Open run", () => openRun(record.id), "last-run-open"));
   summary.hidden = false;
 }
 
@@ -356,16 +320,8 @@ async function runBlueprintAction(action) {
     }
     if (action === "train") {
       $("blueprint-checkpoint").value = result.checkpoint;
-      renderTraining(result);
+      renderTraining(result, blueprintRun?.record);
       if (result.adapter === "colors") renderGraph();
-      const out = $("training-details");
-      if (result.routing_utilization) {
-        out.append(renderBarGroup("Expert utilization", result.routing_utilization.map((_, i) => `Expert ${i}`), result.routing_utilization));
-      }
-      if (result.param_ownership) {
-        const lines = Object.entries(result.param_ownership).map(([g, names]) => `${g}: ${names.length} tensors`);
-        out.append(element("pre", `Optimizer ownership:\n${lines.join("\n")}`, "preview-tensors"));
-      }
       blueprintRunStatus.textContent = "";
       return;
     }

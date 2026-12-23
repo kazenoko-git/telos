@@ -157,6 +157,9 @@ function finishBlueprintRun(record, result) {
       ["Trainable weights", result.trainable.toLocaleString()],
     ],
     memory: result.memory,
+    experts: result.routing_utilization,
+    ownership: result.param_ownership &&
+      Object.entries(result.param_ownership).map(([group, names]) => [group, names.length + " tensors"]),
     outputs: { checkpoint: result.checkpoint },
   });
 }
@@ -270,6 +273,9 @@ function renderRunPage(record) {
       ["Peak tensor memory", formatBytes(m.total)],
     ])));
   }
+  if (record.experts?.length) parts.push(runSection("Expert utilization",
+    renderBarGroup("Share of routed tokens", record.experts.map((_, i) => `Expert ${i}`), record.experts)));
+  if (record.ownership?.length) parts.push(runSection("Optimizer ownership", runTable(record.ownership)));
   if (record.details?.length) parts.push(runSection("Settings", runTable(record.details)));
   const outputs = runOutputs(record);
   if (outputs) parts.push(outputs);
