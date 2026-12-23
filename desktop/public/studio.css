@@ -1931,3 +1931,17 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .picker-empty { margin: 10px 12px; font-size: 13px; color: var(--muted); }
 .picker-other { display: flex; gap: 6px; padding: 8px; margin-top: 4px; border-top: 1px solid var(--line); }
 .picker-other button { font-size: 12px; padding: 4px 10px; }
+
+/* Evaluation scores in the result panel. */
+.score-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.score-bars { display: grid; gap: 6px; margin-top: 12px; }
+.score-bar { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 8px; font-size: 12px; }
+.score-bar > span:first-child { color: var(--muted); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-bar::before { content: ""; grid-column: 2; grid-row: 1; height: 8px; border-radius: 4px; background: var(--line); }
+.score-fill { grid-column: 2; grid-row: 1; height: 8px; border-radius: 4px; background: var(--accent); }
+.score-bar strong { text-align: right; font-variant-numeric: tabular-nums; }
+.score-answers { display: grid; gap: 8px; margin-top: 14px; }
+.score-answers > strong { font-size: 13px; }
+.score-answer { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.score-question { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; }
+.score-answer pre { margin: 6px 0 0; max-height: 4.6em; overflow: hidden; white-space: pre-wrap; font-size: 11px; color: var(--muted); }

@@ -53,6 +53,83 @@ function chart(rows) {
   return wrapper;
 }
 
+// What each grading outcome means, for the sentence under the score.
+const OUTCOME_WORDS = {
+  correct: "right", incorrect: "wrong", wrong_answer: "wrong", malformed_response: "not in the form the test can read",
+  refused: "refused", timeout: "too slow", error: "errors", empty_response: "empty",
+};
+// The question inside a test prompt, without the instructions and document around it.
+function questionOf(prompt = "") {
+  return prompt.match(/Question:\s*(.+)/)?.[1]?.trim() || prompt.trim().split("\n").filter(Boolean).at(-1) || "";
+}
+
+// An evaluation's scores, read from its results file once the run completes.
+function scoreBlocks(state, path) {
+  if (state.scores?.path !== path) {
+    state.scores = { path, loading: true };
+    invoke("read_results", { path }).then(found => { state.scores = { path, found }; })
+      .catch(error => { state.scores = { path, error: String(error) }; })
+      .finally(() => { if (state === currentTaskState()) taskResult(state); });
+  }
+  const { found, error, loading } = state.scores;
+  if (loading) return [element("p", "Reading the scores…", "empty-result")];
+  if (error) return [element("p", error, "empty-result")];
+  const blocks = [];
+  for (const [name, track] of Object.entries(found.tracks || {})) {
+    const summary = track.summary || {};
+    const attempted = summary.attempted ?? 0, correct = summary.correct ?? 0;
+    const cards = element("div", "", "metrics");
+    cards.append(metric("Correct", `${correct} / ${attempted}`),
+      metric("Score", attempted ? Math.round(100 * correct / attempted) + "%" : "–"));
+    if (Object.keys(found.tracks).length > 1) cards.prepend(metric("Track", name.replaceAll("_", " ")));
+    blocks.push(cards);
+    const outcomes = Object.entries(summary.outcomes || {}).filter(([kind]) => kind !== "correct");
+    if (outcomes.length) {
+      const words = outcomes.map(([kind, count]) => `${count} ${OUTCOME_WORDS[kind] || kind.replaceAll("_", " ")}`).join(", ");
+      const unreadable = summary.outcomes?.malformed_response === attempted && attempted;
+      blocks.push(element("p", unreadable
+        ? "None of the answers were in the form the test reads, so none could be marked right. A model trained on plain text needs fine-tuning on question-and-answer examples first."
+        : `Not right: ${words}.`, "score-note"));
+    }
+    const categories = Object.entries(summary.categories || {});
+    if (categories.length > 1) {
+      const bars = element("div", "", "score-bars");
+      for (const [category, { attempted: tried = 0, correct: right = 0 }] of categories) {
+        const bar = element("div", "", "score-bar");
+        const fill = element("span", "", "score-fill");
+        fill.style.width = tried ? (100 * right / tried) + "%" : "0";
+        bar.append(element("span", category.replaceAll("_", " ")), fill, element("strong", `${right}/${tried}`));
+        bars.append(bar);
+      }
+      blocks.push(bars);
+    }
+    if (track.records?.length) {
+      const list = element("div", "", "score-answers");
+      list.append(element("strong", "Some of its answers"));
+      const seen = new Set();
+      const distinct = track.records.filter(record => !seen.has(questionOf(record.prompt)) && seen.add(questionOf(record.prompt)));
+      for (const record of distinct.slice(0, 4)) {
+        const item = element("div", "", "score-answer");
+        const head = element("div", "", "score-question");
+        head.append(element("span", questionOf(record.prompt)), element("span", record.correct ? "Right" : "Not right", record.correct ? "badge pass" : "badge"));
+        item.append(head, element("pre", (record.answer || "").trim() || "(no answer)"));
+        list.append(item);
+      }
+      blocks.push(list);
+    }
+  }
+  if (!blocks.length) {
+    const numbers = Object.entries(found.values || {}).filter(([, value]) => typeof value === "number").slice(0, 6);
+    if (numbers.length) {
+      const cards = element("div", "", "metrics");
+      for (const [key, value] of numbers) cards.append(metric(key.replaceAll("_", " "), Number.isInteger(value) ? value.toLocaleString() : value.toFixed(3)));
+      blocks.push(cards);
+    }
+  }
+  if (found.note) blocks.push(element("p", found.note, "path"));
+  return blocks;
+}
+
 function visualization(run, state) {
   const output = run.output.trim();
   const lines = output.split(/\r?\n|\r/).filter(Boolean);
@@ -125,8 +202,9 @@ function visualization(run, state) {
       }
       if (rendered.rows.length) blocks.push(table);
     }
-    const reportPath = state.fields.output || desktopTools[run.name].fields.find(f => f.key === "output")?.default;
-    const htmlPath = state.fields["html-report"] || desktopTools[run.name].fields.find(f => f.key === "html-report")?.default;
+    const reportPath = state.fields.output || savedTo(run.output);
+    const htmlPath = state.fields["html-report"] || savedTo(run.output, "report");
+    if (!blocks.length && run.status === "Complete" && reportPath) blocks.push(...scoreBlocks(state, reportPath));
     if (blocks.length && (reportPath || htmlPath)) {
       const loc = [reportPath && `JSON: ${reportPath}`, htmlPath && `HTML: ${htmlPath}`].filter(Boolean).join(" · ");
       blocks.push(element("p", loc, "path"));
