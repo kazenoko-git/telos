@@ -120,7 +120,7 @@ fn failure(error: impl ToString) -> String {
     error.to_string()
 }
 
-fn workspace() -> Result<PathBuf, String> {
+pub(crate) fn workspace() -> Result<PathBuf, String> {
     env::var_os("TELOS_WORKSPACE")
         .map(PathBuf::from)
         .map_or_else(|| env::current_dir().map_err(failure), Ok)

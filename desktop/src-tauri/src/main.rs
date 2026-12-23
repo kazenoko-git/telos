@@ -7,6 +7,7 @@ use std::{
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
+mod runs;
 mod tools;
 
 fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
@@ -265,7 +266,9 @@ fn main() {
             tools::start_tool,
             tools::tool_status,
             tools::stop_tool,
-            tools::pick_tool_path
+            tools::pick_tool_path,
+            runs::save_run,
+            runs::list_runs
         ])
         .build(tauri::generate_context!())
         .expect("could not launch Télos Desktop")
