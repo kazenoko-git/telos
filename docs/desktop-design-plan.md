@@ -64,89 +64,95 @@ Done when: going from a finished training run to generating and evaluating with 
 
 **Status: done 2026-12-23.** Checked in the app: Library → Prepare tokens on `train.txt` → Train with these tokens → a 200-step next-token run → Generate and Evaluate from the Recent row, with no typed path. The Library scans the workspace and links each item to the run that made it. Practice checkpoints (random tokens, no tokenizer) and diffusion checkpoints are labelled, and Generate and Serve are not offered for them. Training's old "Choose from workspace…" list was removed, replaced by the Recent row. Two engine bugs were fixed along the way: evaluating a local checkpoint passed a Hugging Face `revision` it could not accept, and pretraining's checkpoint line was not recognized.
 
-## Re-plan after Phase 3 (2026-12-23)
+## Re-plan: Télos Desktop should feel like Scratch (2026-12-23)
 
-Phases 1–3 made the app remember what it did. They did not change what each tab *is*: a form over one CLI command. Each form shows 4–12 of the 11–64 options its command takes, every run starts without checking its inputs, and nothing helps compare, inspect or decide. A lab like Artificial Analysis could open Evaluation and score one model on one suite, and that is all.
+**North star.** Someone who has never trained a model, a child even, can build an architecture, train it and see it work, without asking an AI assistant for help. People ask Claude or Astra to design architectures because doing it themselves is complicated. Desktop should make that unnecessary.
 
-| Tab | Desktop fields | Engine options | What is missing beyond the options |
-|---|---|---|---|
-| Training · Pretrain | 12 | 64 (`telos pretrain`) | Tokenizer choice, model geometry, learning-rate schedule, resume, seed, starting checkpoint, samples while training |
-| Training · Fine-tune | 7 | 44 (`telos posttrain`) | Learning rate, LoRA rank/alpha/targets, max length, DPO beta, GRPO reward, distillation teacher, resume; no data check, no before/after comparison |
-| Generate | 4 | 21 (`telos generate`) | Temperature, top-k/p, seed, stop, context length; no chat, no history, no side-by-side models |
-| Serve | 5 | 20 (`telos serve`) | API key, chat template, context length, request limits; no test request or client snippet |
-| Evaluation | 5 | 31 (`telos eval`) | Several models in one run (the engine already takes `--models`), endpoints, temperature, output length, thinking, case IDs, resume; the result says "Finished" with no score |
-| Datasets | 5 | 14 (`telos dataprep`) | Split, tokenizer training, vocab size; no preview, format detection or validation |
-| Benchmarks | 4 | 11 (`telos bench`) | Batch, accumulation, context length, autotune; no comparison between machines or runs |
+**The four rules,** which apply to every screen and not just Blueprints:
 
-**Principle: the CLI is the floor, not the ceiling.** Every workspace follows *Prepare → Check → Run → Review → Next*. Desktop adds what a terminal cannot: previews, checks before anything starts, recommendations, live samples, side-by-side comparison and history.
+1. **Elegant.** Look at any item and everything you need is there, and nothing else.
+2. **Every icon matches** what it stands for, in one visual language.
+3. **Fluid.** Nothing jumps, flickers or waits without saying why.
+4. **No friction.** Every step that can be removed is removed. Every choice the app can make well, it makes.
 
-Two failures found today show why checking first matters. Generating from a practice checkpoint died on a tokenizer mismatch, and evaluating a local checkpoint crashed in the engine. Both surfaced only after Python started, as a traceback.
+**What Scratch and Teachable Machine do that we do not.** (From what I know of them, not re-researched.) Scratch blocks only fit where they are valid, so a syntax error cannot happen. Their color and shape show the category and what fits. Clicking a block runs it at once. Teachable Machine puts the whole job on one page: gather, train, preview, with the result live. Both have a low floor (start in seconds) and a high ceiling (power is there when you look for it). Neither shows a file path, a log or a stack trace.
 
-### Phase 4 — Every option, checked before it runs
+### What breaks the rules today
 
-The foundation for every later phase.
+Found during Phases 1–3, in the app and the code.
 
-1. **Forms from the engine.** Export each command's parser (name, type, default, choices, help) into the Desktop tool specs. Each tab keeps its short curated form and adds **All options**, grouped and searchable, with the CLI's help text. A test fails if a spec falls behind its parser, so the app can no longer lag the CLI.
-2. **Preflight for every run.** Before a job starts: inputs exist; the tokenizer matches the checkpoint's vocabulary; the checkpoint fits the tool (next-token for Generate and Serve); the JSONL fields match the chosen method; memory, time and disk space are enough. A failed check names the field and the fix, instead of a traceback.
-3. **Saved setups.** Save any form as a named setup, start from one, and rerun a past run's exact settings from Runs.
+| Rule | Where | What happens |
+|---|---|---|
+| Icons | Blueprint blocks | 82 blocks use text glyphs: 34 letters ("Wx", "th", "sm"), 39 math symbols. 9 fall back to a generic ◇. GRU and Until share ↻; Unsqueeze and Clamp share []. |
+| Icons | Whole app | Three icon systems: line-drawn tab icons, a second button set that quietly falls back to an arrow for unknown names, and text glyphs for blocks. |
+| Friction | Blueprints | Blocks connect by picking an input from a dropdown, not by snapping together. Wrong connections are possible and found only by "Check graph". |
+| Friction | Every form | File paths in text boxes, such as `/Users/…/Library/Application Support/Telos Desktop/Workspace/checkpoints/ar`. Recent picks help, but the path is still the main control. |
+| Friction | Defaults | Training defaults to Masked diffusion, which Generate cannot use. Practice data makes checkpoints that nothing can prompt. The automatic checkpoint folder overwrote an earlier model without asking. |
+| Friction | Failures | Problems appear only after a job starts, as "Run failed. Open Details" over a Python traceback (tokenizer mismatch, adapter crash). |
+| Elegant | Results | A finished evaluation says "Finished. Open Details to inspect the output", with no score. |
+| Elegant | Tabs | Library actions open a new tab every time, so the strip fills with "Generate (2)" and "Training (2)" and scrolls under the pointer. |
+| Elegant | Words | "Text field: content", "Case limit", "Results JSON: evaluation.json", "CSV with labels last" ask beginners for engine details. |
+| Elegant | Blueprints | "Check graph" is a second clay button competing with Train. Research crowds the canvas. Account screens are duplicated. |
 
-### Phase 5 — Data you can see
+### Design rules that follow
 
-1. **Preview and detect.** Show sample rows for any file or Hugging Face dataset, and detect its shape: plain text, chat messages, prompt/response, preference pairs.
-2. **Validate for the job.** Check rows against the chosen method (SFT, DPO, GRPO, distillation). Count empty, duplicate and too-long rows, with a token-length histogram against the context length.
-3. **Split and tokenize.** Held-out split, and tokenizer training or reuse (`--train-tokenizer` and `--vocab-size` exist). The Library records which tokenizer goes with which data.
+- **One screen, one job, one primary action.** Everything else is secondary or one step away.
+- **Choose things, never type paths.** Models, data and results are picked by name, with a preview. Paths live behind a "Show in Finder" or "Copy path" action.
+- **Impossible is unbuildable.** If a combination cannot work (a block whose shape does not fit, a diffusion model in Generate, data in the wrong format for a method), the app does not offer it, and says why when you look.
+- **Every change shows its effect at once:** shapes, parameter count and a sample output, without pressing Run.
+- **Defaults that work end to end.** The first thing anyone tries succeeds, from building through training to generating.
+- **Plain words first.** Engine terms appear in a tooltip or under "More", never as a field label.
+- **Low floor, high ceiling.** All engine options stay reachable through the block inspector or "More", never on the first screen.
+- **One icon language,** one motion style, and no layout jumps when content changes.
 
-### Phase 6 — Training as a guided workflow
+### Phase 4 — Design foundation, for the whole app
 
-Aimed at Unsloth Studio and Axolotl.
+1. **One icon set.** Draw every block, tab and action in the tab icons' line style. A test checks that every operator and action has its own icon, and that no two share one.
+2. **One button and icon component** with no silent fallbacks. A missing icon fails a test, not the user's eye.
+3. **Plain-language pass** on every label, placeholder and status, with engine names kept as secondary text.
+4. **Primary-action audit:** one clay button per screen.
+5. **Motion and layout rules.** Results open in place without moving what you are looking at; panels slide instead of popping; long work shows progress, never a bare spinner.
+6. **Tabs that reuse.** Opening something that is already open goes to its tab, and the strip never scrolls under the pointer.
 
-1. **Fine-tune:** choose a base model (Library checkpoints first) → data from Phase 5 → method cards that say what each method needs → recommended defaults by model size, with every option a click away → preflight → start.
-2. **While it runs:** training and held-out loss, sample outputs from a fixed prompt set at each save, Stop and Resume (`--resume` and `--save-every` exist).
-3. **After:** base and tuned model side by side on the same prompts, a one-click evaluation of the difference, then Serve or export.
-4. **Pretraining gets the same:** tokenizer step, model geometry, samples during training, resume, and runs compared on one chart.
+### Phase 5 — Blueprints like Scratch
 
-### Phase 7 — Evaluation as a lab bench
+1. **Snap together.** Drag a block from the palette onto the stack and it snaps into place, wired to the block above. Skip connections are dragged from one block to another. The dropdown wiring goes.
+2. **Shape and color show what fits.** Each block's edges and color show the kind of data it takes and gives (sequence, image, vector). A block that does not fit cannot be dropped, and hovering says why.
+3. **Live shapes everywhere.** Every block shows its output shape and parameter count as you edit, so "Check graph" is not needed.
+4. **Click a block to peek.** Run the graph up to that block on a sample and show its output: numbers, an image or text.
+5. **Start from something that works.** Starter models (an image classifier, a tiny language model, a color namer) that train in seconds and show predictions on the same screen, then remix.
+6. **The canvas keeps its space,** with layout that uses the width, shared dimensions such as `d_model`, and a palette ordered by relevance (from the previous plan's Blueprint phase).
 
-1. **Contenders, not a model field.** Several models in one evaluation: Library checkpoints, saved endpoints from Endpoints and Accounts, and Hugging Face IDs. Each shows where it runs and whether it is ready.
-2. **A suite set, not a suite.** Several suites and document tracks at once, each described by what it tests and how many cases it has. Desktop queues one engine call per suite if the engine takes only one.
-3. **Shared, visible settings.** Temperature, output length, thinking, prompt template, case limit or fixed case IDs, repeats, applied to every contender and saved with the run.
-4. **A leaderboard result.** A models × suites score table with case counts, then per-case drill-down with each model's answer beside the reference and the grade. Latency, tokens and cost where the backend reports them.
-5. **History and export.** Compare with earlier evaluations, rerun the same setup, and export JSON, CSV and the engine's HTML report.
+### Phase 6 — No friction anywhere else
 
-Done when: a local checkpoint, a hosted endpoint and a Hugging Face model are scored on two suites in one setup, read as a table with per-case answers, and rerun later from Runs.
+1. **Pickers, not paths,** in every tab: the Library becomes the picker, with name, kind, run and a preview.
+2. **Defaults that work end to end.** A new checkpoint never overwrites an old one. Practice runs are clearly marked and never offered where they cannot work. The default objective is one that Generate can use.
+3. **Ready checks instead of failures.** Each run shows "Ready" or "Needs: …" before Start, in plain words, so no Python traceback reaches the screen in normal use.
+4. **Results on the screen.** Scores, samples and charts in the result panel. The log is for experts, behind Details.
 
-### Phase 8 — Playground and serving
+### Phase 7 — Every job as a guided flow
 
-1. **Generate becomes a playground:** chat with history and a system prompt, sampling controls, two or more models side by side on the same prompt, and saved prompt sets that fine-tuning samples and evaluation reuse.
-2. **Serve:** API key, chat template, context length and limits; a test request panel; copyable `curl` and OpenAI-client snippets; a served endpoint becomes an Evaluation contender in one click.
+Each flow follows the same rules, with power kept one step away.
 
-### Phase 9 — Runs as experiment tracking
+1. **Data you can see:** preview rows, detected format, problems shown before training.
+2. **Train and fine-tune:** choose a model → data → method → start, with samples while training and the before/after comparison.
+3. **Playground:** chat and models side by side, replacing the one-prompt Generate form.
+4. **Evaluation:** several models × several suites, shared settings, a results table with each model's answer per case. Endpoints and Hugging Face models are contenders too.
+5. **More options:** generated from each engine command's parser, grouped and searchable, and hidden until asked for. A test keeps them in step with the CLI.
 
-Select runs to compare: overlaid loss curves, a settings diff and a results diff. Tags and notes, rerun, archive.
+### Phase 8 — Polish and comparison
 
-### Phase 10 — Blueprints, the editor nobody else has
+Runs compared side by side (overlaid charts, the differences in settings and results). One Accounts screen. Provider status checks automatically. Every screen checked in dark mode, compact density and the smallest window.
 
-1. **Graph keeps its space.** At 1200 px with Research open the canvas gets at least half the window. Title and subtitle never truncate at the default size; secondary actions move to the overflow menu; the zoom toolbar never covers nodes.
-2. **Layout uses the width.** Branches and residual paths spread horizontally; Fit centers the graph.
-3. **Visible wiring in Blocks view.** Show skip connections as a side rail, and let users wire by dragging as well as by dropdown.
-4. **Shared dimensions.** Named variables such as `d_model` and `n_heads` that blocks reference; changing one updates every block.
-5. **Palette by relevance.** Order by the current architecture, recent use and search; collapse to a rail when space is short.
-6. **One primary action.** "Check graph" becomes secondary; Train stays the single clay button.
+### Order and why
 
-### Phase 11 — Setup screens and polish
-
-1. **Merge account surfaces.** Endpoints keeps endpoint management; sign-in lives in Accounts only.
-2. **Provider rows.** Check status automatically on open, show a status dot, and keep one main action per row with the rest in a menu.
-3. **Training form.** Merge "Train on" and "Hardware" into one choice of where to run, and rename "Language model" to "Pretrain".
-4. **Verify dark mode, compact density and the smallest window** for every workspace.
+The foundation (Phase 4) comes first because every later phase draws on its icons, words and motion. Blueprints (Phase 5) is next because it is the north star. Phases 6–8 apply the same rules to every other tab.
 
 ### To check before each phase
 
-- Phase 4: whether every parser can be imported without loading torch, so the export stays fast.
-- Phase 5: what formats `telos posttrain` already detects, so Desktop validates the same way the engine reads.
-- Phase 6: whether `telos posttrain` can start from a Hugging Face base model or only from a Télos checkpoint.
-- Phase 7: whether one `telos eval` call takes several suites, and what timing and per-case data the report holds.
-- Competitor notes come from the earlier live review of Unsloth Studio; Axolotl and the others have not been rechecked.
+- Phase 4: whether one icon style can stay legible at 16 px for 80-plus blocks, and which existing outlines can be reused.
+- Phase 5: whether the graph format can store snap order and skip links without changing saved Blueprints, and how fast a partial "peek" run is on CPU.
+- Phase 7: what formats `telos posttrain` detects, whether it can start from a Hugging Face model, and whether `telos eval` takes several suites in one call.
 
 ## Out of scope
 
