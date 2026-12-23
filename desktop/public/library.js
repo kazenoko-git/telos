@@ -274,9 +274,9 @@ function libraryPicks(tool, spec, input, state) {
     const icon = element("span", "", "picker-icon");
     icon.append(uiIcon("cloud"));
     const text = element("span", "", "picker-text");
-    const status = element("span", "", "hub-fit downloading");
+    const status = element("span", "", "model-fit downloading");
     if (download?.state === "failed") {
-      status.className = "hub-fit failed";
+      status.className = "model-fit failed";
       status.textContent = downloadWords(download);
     } else {
       status.append(downloadBar(download), element("span", downloadWords(download)));
@@ -332,7 +332,7 @@ function libraryPicks(tool, spec, input, state) {
       sources.setAttribute("role", "group");
       sources.setAttribute("aria-label", "Where the model comes from");
       for (const [key, label] of [["library", usable.length ? `In your Library (${usable.length})` : "In your Library"], ["hub", "From Hugging Face"]]) {
-        const option = button(label, () => { source = key; fill(); (key === "hub" ? menu.querySelector(".hub-finder input") : menu.querySelector(".picker-item:not(:disabled)"))?.focus(); });
+        const option = button(label, () => { source = key; fill(); (key === "hub" ? menu.querySelector(".model-finder input") : menu.querySelector(".picker-item:not(:disabled)"))?.focus(); });
         option.type = "button";
         option.setAttribute("aria-pressed", String(source === key));
         sources.append(option);
