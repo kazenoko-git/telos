@@ -1860,8 +1860,11 @@ dialog::backdrop { background: #0a102348; }
 .library-path { color: var(--muted); font: 11px/1.4 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .library-actions button { font-size: 12px; padding: 4px 10px; }
-.library-actions .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
-.library-actions .primary-action:hover { background: var(--accent-dark); }
+/* One clay button on screen: a row's main action turns clay only on the row you point at. */
+.library-actions .primary-action { transition: background-color .15s, border-color .15s, color .15s; }
+.library-item:is(:hover, :focus-within) .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
+.library-item:is(:hover, :focus-within) .primary-action:hover { background: var(--accent-dark); }
+.runs-empty .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
 .library-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .library-picks-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
 .library-pick { display: grid; justify-items: start; gap: 1px; text-align: left; padding: 4px 10px; max-width: 220px; }
