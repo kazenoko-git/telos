@@ -271,6 +271,7 @@ fn main() {
             runs::save_run,
             library::list_library,
             library::path_kinds,
+            library::read_results,
             runs::list_runs
         ])
         .build(tauri::generate_context!())

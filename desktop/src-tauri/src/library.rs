@@ -161,6 +161,46 @@ pub fn path_kinds(paths: Vec<String>) -> Result<Vec<&'static str>, String> {
     Ok(paths.iter().take(32).map(|path| path_kind(&root, path.trim())).collect())
 }
 
+fn clip(value: &Value, limit: usize) -> Value {
+    value.as_str().map_or_else(|| value.clone(), |text| {
+        let mut chars = text.chars();
+        let head: String = chars.by_ref().take(limit).collect();
+        json!(if chars.next().is_some() { head + "…" } else { head })
+    })
+}
+
+// A scores file, cut down to what the result panel shows: each track's summary and its first
+// answers, so a 512-question file never crosses to the page whole.
+fn results_summary(found: &Value) -> Value {
+    let mut tracks = serde_json::Map::new();
+    for (name, track) in found["tracks"].as_object().into_iter().flatten() {
+        let records: Vec<Value> = track["records"].as_array().into_iter().flatten().take(6).map(|record| json!({
+            "case": record["case_id"], "category": record["category"],
+            "prompt": clip(&record["prompt"], 600), "answer": clip(&record["raw_completion"], 240),
+            "correct": record["grade"]["answer_correct"], "outcome": record["grade"]["outcome"],
+        })).collect();
+        tracks.insert(name.clone(), json!({ "summary": track["summary"], "records": records }));
+    }
+    // Other suites keep their top-level numbers and words.
+    let scalars: serde_json::Map<String, Value> = found.as_object().into_iter().flatten()
+        .filter(|(_, value)| value.is_number() || value.is_string() || value.is_boolean())
+        .take(40).map(|(key, value)| (key.clone(), clip(value, 200))).collect();
+    json!({ "suite": found["suite"], "note": found["display_note"], "tracks": tracks, "values": scalars })
+}
+
+#[tauri::command]
+pub async fn read_results(path: String) -> Result<Value, String> {
+    let root = crate::tools::workspace()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = root.join(path.trim());
+        if path.extension().and_then(|ext| ext.to_str()) != Some("json") { return Err("Scores are saved as .json".into()); }
+        let meta = fs::metadata(&path).map_err(|_| "The scores file is not there any more.".to_string())?;
+        if meta.len() > 64 << 20 { return Err("The scores file is too large to show.".into()); }
+        let found: Value = serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        Ok(results_summary(&found))
+    }).await.map_err(|error| error.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +237,12 @@ mod tests {
         assert_eq!((run["paradigm"].as_str(), run["practice"].as_bool()), (Some("ar"), Some(true)));
         let kinds: Vec<_> = ["checkpoints/run", "data.bin", "checkpoints", "nothing.bin"].iter().map(|p| path_kind(&root, p)).collect();
         assert_eq!(kinds, ["model", "file", "folder", "missing"]);
+        let scores = json!({"suite": "document512", "tracks": {"direct_qa": {"summary": {"correct": 1, "attempted": 2},
+            "records": [{"case_id": "a", "prompt": "x".repeat(700), "raw_completion": "4", "grade": {"answer_correct": true, "outcome": "correct"}}]}}});
+        let shown = results_summary(&scores);
+        assert_eq!(shown["tracks"]["direct_qa"]["summary"]["correct"], 1);
+        assert_eq!(shown["tracks"]["direct_qa"]["records"][0]["correct"], true);
+        assert_eq!(shown["tracks"]["direct_qa"]["records"][0]["prompt"].as_str().unwrap().chars().count(), 601);
         fs::remove_dir_all(&root).unwrap();
     }
 }
