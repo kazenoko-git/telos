@@ -275,16 +275,19 @@ it("keeps legacy API keys usable before email verification and after it", async 
   expect((await requestModels()).status).toBe(200);
 });
 
-it("serves the portal only at /account with isolated assets", async () => {
+it("serves the unified homepage at / and the portal at /account with isolated assets", async () => {
   const assets = vi.spyOn(env.ASSETS, "fetch").mockImplementation(async input => {
     const request = input instanceof Request ? input : new Request(String(input));
     return new Response(new URL(request.url).pathname);
   });
+  expect(await (await call("/")).text()).toBe("/home");
   expect(await (await call("/account")).text()).toBe("/");
   expect(await (await call("/hosting-assets/app.js")).text()).toBe("/app.js");
+  expect(await (await call("/hosting-assets/site.css")).text()).toBe("/site.css");
+  expect(await (await call("/hosting-assets/site.js")).text()).toBe("/site.js");
+  expect(await (await call("/account/privacy")).text()).toBe("/privacy");
   assets.mockClear();
-  expect((await call("/")).status).toBe(404);
-  expect((await call("/research-paper" )).status).toBe(404);
+  expect((await call("/research-paper")).status).toBe(404);
   expect(assets).not.toHaveBeenCalled();
 });
 

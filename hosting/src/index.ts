@@ -291,9 +291,11 @@ app.get("*", c => {
   }
   const asset = new URL(c.req.url);
   if (asset.origin !== c.env.ACCOUNT_ORIGIN) throw new HTTPException(404, { message: "Unknown page." });
-  if (asset.pathname === "/account" || asset.pathname === "/account/") asset.pathname = "/";
-  else if (["/hosting-assets/telos-logo.png", "/hosting-assets/app.js", "/hosting-assets/style.css"].includes(asset.pathname)) asset.pathname = asset.pathname.slice("/hosting-assets".length);
-  else throw new HTTPException(404, { message: "Account page not found." });
+  if (asset.pathname === "/") asset.pathname = "/home";
+  else if (asset.pathname === "/account" || asset.pathname === "/account/") asset.pathname = "/";
+  else if (asset.pathname === "/account/privacy") asset.pathname = "/privacy";
+  else if (["/hosting-assets/telos-logo.png", "/hosting-assets/app.js", "/hosting-assets/style.css", "/hosting-assets/site.css", "/hosting-assets/site.js"].includes(asset.pathname)) asset.pathname = asset.pathname.slice("/hosting-assets".length);
+  else throw new HTTPException(404, { message: "Page not found." });
   return c.env.ASSETS.fetch(new Request(asset, c.req.raw));
 });
 

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Télos · Hosting privacy</title><link rel="stylesheet" href="/hosting-assets/style.css"></head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="brand">Télos <span class="brand-greek">τέλος</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/#library">Library</a>
+      <a href="/#hosting">Tunnel &amp; Host</a>
+      <a href="/#research">Research</a>
+      <a href="https://github.com/kazenoko-git/telos" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <div class="header-actions">
+      <a href="/account" class="header-cta">Hosting account →</a>
+    </div>
+  </div>
+</header>
+<main>
+<h1>Telos hosting privacy</h1><p>Updated 27 November 2026. This page describes the hosted account portal and model gateway at telos.wingit.tech/account and tls.wingit.tech.</p>
+<section><h2>Account data</h2><p>We store your email address, account identifier, endpoint reservations and sharing settings. If you choose email/password sign-in, we store a salted password hash. Google or GitHub sign-in stores the provider name and stable account identifier. We request identity and email access, not access to your repositories, Gmail or Google Drive. Provider sign-in access tokens are used during sign-in and are not stored by the account service.</p>
+<p>Management sessions, consumer API keys and verification/reset links are stored as hashes. API-key names, prefixes and revocation history are retained for management. Short-lived provider sign-in attempts contain the temporary information needed to complete sign-in. Hosted connections also require private tunnel and origin credentials.</p></section>
+<section><h2>How data is used and processed</h2><p>We use account data to authenticate you, reserve endpoints, enforce access permissions, manage keys and send requested verification or recovery messages. Cloudflare operates the hosting infrastructure, database and tunnels. Resend processes account emails when selected as the sending provider; Cloudflare email delivery is used during the initial testing configuration. The selected email provider receives your destination address and the account email content, including its single-use link. Google and GitHub process sign-in according to their own privacy policies.</p>
+<p>The infrastructure processes connection metadata such as IP addresses, request paths and user agents for request handling, security and diagnostics. The portal does not include advertising trackers. Security logs must not intentionally include passwords, full API keys or email action tokens.</p></section>
+<section><h2>Model requests and shared hosts</h2><p>Inference requests are forwarded to the model host you select, and responses stream back through the gateway. The account database does not store inference prompt or response text. The selected model host receives your prompts and may keep its own logs. Shared models can be operated by other people: review the host before sending sensitive information. Offering a model to the shared pool makes its endpoint and model identifier discoverable to other signed-in users.</p></section>
+<section><h2>Retention and choices</h2><p>Account and endpoint records remain until removed through administration. Revoked key metadata may remain as account history. Expiration makes a session or action link unusable; expiration is not a promise that every related record is immediately deleted. Infrastructure and email providers have their own retention policies.</p>
+<p>You can revoke or rotate keys and stop sharing an endpoint in the portal. For account deletion, correction or privacy questions, contact <a href="mailto:kazenoko.main@gmail.com">kazenoko.main@gmail.com</a>. Requests require ownership verification. Revoking Telos access in Google or GitHub stops that provider authorization; it does not by itself delete your Telos account or revoke separately issued Telos API keys.</p></section>
+<p class="portal-footer"><a href="/">← Back to Télos</a> · <a href="/account">Hosting account</a></p>
+</main></body></html>
