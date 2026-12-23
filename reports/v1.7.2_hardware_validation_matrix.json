@@ -1,0 +1,120 @@
+{
+  "version": "1.7.2",
+  "git_commit_sha": "1d22c138a239a5f2755d16545f0833b08aa367d1",
+  "timestamp_utc": "2026-11-16T14:48:51Z",
+  "overall_verdict": "PARTIALLY_VALIDATED",
+  "disciplined_status_breakdown": {
+    "cuda_passed": 14,
+    "cuda_failed_closed": 1,
+    "cuda_untested": 4,
+    "xla_blocked": 1,
+    "xla_passed": 0,
+    "xla_untested": 4
+  },
+  "environments": {
+    "cuda": {
+      "session": "colab-v172-gpu (Google Colab)",
+      "accelerator": "NVIDIA Tesla T4",
+      "architecture": "Turing sm_75",
+      "device_memory_bytes": 16106127360,
+      "driver_version": "580.82.07",
+      "cuda_version": "13.0.3",
+      "pytorch_version": "2.14.1+cu130",
+      "python_version": "3.13.16",
+      "host_os": "Linux 6.6.137+ (x86_64)",
+      "status": "VALIDATED"
+    },
+    "xla": {
+      "session": "colab-v172-tpu (Google Colab)",
+      "accelerator": "Google Cloud TPU v5e-1",
+      "runtime_backend": "PyTorch-XLA (legacy PJRT)",
+      "status": "BLOCKED",
+      "blocker_reason": "Google Colab backend TPU pool capacity exhaustion (HTTP 503 Service Unavailable / outcome: 2 on POST /tun/m/assign?accelerator=V5E1)"
+    }
+  },
+  "cuda_matrix": {
+    "pretrain": [
+      {"id": "pretrain-ar", "leaves_checked": 47, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "status": "PASS"},
+      {"id": "pretrain-mdlm", "leaves_checked": 49, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "status": "PASS"},
+      {"id": "pretrain-undlm", "leaves_checked": 49, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "status": "PASS"},
+      {"id": "pretrain-corosred", "leaves_checked": 63, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "status": "PASS"}
+    ],
+    "posttrain_sft": [
+      {"id": "sft-full", "leaves_checked": 47, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "status": "PASS"},
+      {"id": "sft-lora", "leaves_checked": 70, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "frozen_base_verified": true, "status": "PASS"},
+      {"id": "sft-qlora", "leaves_checked": 84, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "frozen_base_verified": true, "nf4_buffers_intact": true, "status": "PASS"}
+    ],
+    "posttrain_dpo": [
+      {"id": "dpo-lora", "steps_executed": 8, "leaves_checked": 96, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "frozen_base_verified": true, "status": "PASS"},
+      {"id": "dpo-qlora", "steps_executed": 8, "leaves_checked": 124, "interrupted_resume_parity": "EXACT", "max_abs_diff": 0.0, "frozen_base_verified": true, "nf4_buffers_intact": true, "status": "PASS"},
+      {
+        "id": "dpo-full",
+        "steps_executed": 20,
+        "leaves_checked": 47,
+        "interrupted_resume_parity": "1-2 ULP difference on 47 elements of tok_embeddings.weight (max 5.58e-09)",
+        "step_2_checkpoint_parity": "EXACT (diff=0)",
+        "divergent_elements": 47,
+        "total_embedding_elements": 262144,
+        "divergent_ratio": 0.000179,
+        "non_embedding_leaves_matching": 46,
+        "root_cause_status": "Hypothesis of atomicAdd scatter accumulation on duplicate tokens is unproven on device without preserved diagnostic",
+        "status": "FAIL-CLOSED"
+      }
+    ],
+    "diagnostics": {
+      "adapter_export_gpu_logits_parity": {
+        "lora_fp32_max_diff": 8.4937e-07,
+        "lora_fp16_max_diff": 0.0031738,
+        "qlora_fp32_max_diff": 8.9407e-07,
+        "qlora_fp16_max_diff": 0.0067444,
+        "reloaded_adapter_max_diff": 0.0,
+        "status": "PASS"
+      },
+      "nf4_memory_retention": {
+        "without_recompute_dense_bytes_retained": 1048576,
+        "with_recompute_dense_bytes_retained": 0,
+        "dense_retention_eliminated": true,
+        "without_recompute_peak_allocated_bytes": 18566656,
+        "with_recompute_peak_allocated_bytes": 21646848,
+        "peak_allocated_delta_bytes": 3080192,
+        "status": "PASS"
+      },
+      "compile_abba_benchmark": {
+        "eager_throughput_tokens_per_sec": 7028.58,
+        "compiled_throughput_tokens_per_sec": 18529.89,
+        "measured_work_seconds_eager": 0.546,
+        "measured_work_seconds_compiled": 0.207,
+        "warmed_speedup_ratio": 2.636,
+        "e2e_wall_seconds_eager": 8.59,
+        "e2e_wall_seconds_compiled": 38.26,
+        "e2e_slowdown_ratio": 4.454,
+        "status": "PASS"
+      }
+    },
+    "explicitly_untested": [
+      "multi-device collectives and global token normalization (single GPU)",
+      "long-run convergence",
+      "representative corpus throughput",
+      "full-model QLoRA peak memory"
+    ]
+  },
+  "xla_matrix": {
+    "status": "BLOCKED",
+    "http_error": 503,
+    "http_error_text": "Service Unavailable",
+    "colab_outcome_code": 2,
+    "staged_diagnostics": [
+      "reports/xla_v172_validation_artifacts/inspect_initial_tpu.py",
+      "reports/xla_v172_validation_artifacts/diagnose_xla_v172.py",
+      "reports/xla_v172_validation_artifacts/reproduce_xla_v172_validation.sh",
+      "reports/xla_v172_validation_artifacts/blocker_details.json",
+      "reports/xla_v172_validation_artifacts/colab_tpu_allocation_failure.log"
+    ],
+    "explicitly_untested": [
+      "physical TPU v5e-1 execution for v1.7.2",
+      "multi-chip pod collectives",
+      "hardware-side QLoRA backward wrapper execution",
+      "on-device adapter forward logit parity"
+    ]
+  }
+}

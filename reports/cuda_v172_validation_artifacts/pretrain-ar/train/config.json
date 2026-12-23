@@ -1,0 +1,46 @@
+{
+  "model": {
+    "vocab_size": 256,
+    "seq_len": 16,
+    "max_seq_len": 16,
+    "d_model": 128,
+    "n_layers": 1,
+    "n_heads": 2,
+    "n_kv_heads": 2,
+    "tied_embeddings": true,
+    "use_reliability_head": false,
+    "mask_token_id": 1,
+    "paradigm": "ar",
+    "is_causal": true
+  },
+  "training": {
+    "autotune": false,
+    "batch_size": 2,
+    "gradient_accumulation": 1,
+    "max_steps": 20,
+    "max_lr": 0.003,
+    "min_lr": 0.0001,
+    "warmup_steps": 1,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "precision": "bf16",
+    "seed": 42,
+    "default_cadence": 1,
+    "lr_cadence": 1,
+    "sched_cadence": 1,
+    "cadence": 1
+  },
+  "checkpoint": {
+    "checkpoint_dir": "/content/telos-v172-cuda/pretrain-ar/train",
+    "save_every_steps": 1
+  },
+  "data": {
+    "synthetic": true
+  },
+  "_resolved_params": 246144,
+  "_backend": "pytorch",
+  "_device": "cuda",
+  "_device_count": 1,
+  "seed": 42,
+  "paradigm": "ar"
+}

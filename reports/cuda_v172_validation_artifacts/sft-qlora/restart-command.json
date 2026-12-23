@@ -1,0 +1,19 @@
+[
+  "/usr/bin/python3",
+  "-m",
+  "telos.validation.hardware",
+  "--worker",
+  "--hardware",
+  "cuda",
+  "--output",
+  "/content/telos-v172-cuda/sft-qlora",
+  "--task",
+  "train",
+  "--steps",
+  "20",
+  "--seq-len",
+  "64",
+  "--case",
+  "sft-qlora",
+  "--restart"
+]

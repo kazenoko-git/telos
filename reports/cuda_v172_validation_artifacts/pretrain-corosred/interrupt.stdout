@@ -1,0 +1,18 @@
+============================================================================
+  TÉLOS UNIFIED TRAINER  |  Paradigm: COROSRED (Unified Continuous)
+  Hardware Backend:     PYTORCH (cuda)
+  Target Parameters:    246,144 (~12M)
+  Batch Config:         batch_size=2, grad_accum=1 (effective=2 seqs / 32 tok)
+  Training Steps:       20 steps | LR: 3.00e-03 -> 1.00e-04 (warmup=1)
+  Checkpoint Dir:       /content/telos-v172-cuda/pretrain-corosred/train (every 1 steps)
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.50 floor], beta=[0.15->0.35], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /content/telos-v172-cuda/pretrain-corosred/train (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/20 | Loss: 5.5654 | C-CE: 5.560 | I-CE: 5.594 | α=0.85 β=0.15 γ=0.00 | Acc=0.67 AUC=0.33 |   2.0 st/s |        65 tok/s | ETA:  0.2m
+
+  [Checkpoint Step      1] Saving checkpoint weights to /content/telos-v172-cuda/pretrain-corosred/train/checkpoint_step_1.pt...
+  [Dual Probe Step      1] Causal Top-1: 0.5% | C-CE: 5.579 | Infill Top-1: 0.2% | I-CE: 5.589 | LRH AUC: 0.605
+  [Checkpoint Step      1] Successfully saved weights to /content/telos-v172-cuda/pretrain-corosred/train/checkpoint_step_1.pt
+

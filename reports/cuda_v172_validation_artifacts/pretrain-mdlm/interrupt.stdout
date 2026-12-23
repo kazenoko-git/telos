@@ -1,0 +1,15 @@
+============================================================================
+  TÉLOS UNIFIED TRAINER  |  Paradigm: MDLM
+  Hardware Backend:     PYTORCH (cuda)
+  Target Parameters:    246,144 (~12M)
+  Batch Config:         batch_size=2, grad_accum=1 (effective=2 seqs / 32 tok)
+  Training Steps:       20 steps | LR: 3.00e-03 -> 1.00e-04 (warmup=1)
+  Checkpoint Dir:       /content/telos-v172-cuda/pretrain-mdlm/train (every 1 steps)
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /content/telos-v172-cuda/pretrain-mdlm/train (Paradigm: MDLM)
+  [MDLM] Step      1/20 | Loss: 10.1000 | CE: 5.663 | LR: 3.00e-03 |   2.8 st/s |        88 tok/s | ETA:  0.1m
+
+  [Checkpoint Step      1] Saving checkpoint weights to /content/telos-v172-cuda/pretrain-mdlm/train/checkpoint_step_1.pt...
+  [Checkpoint Step      1] Successfully saved weights to /content/telos-v172-cuda/pretrain-mdlm/train/checkpoint_step_1.pt
+

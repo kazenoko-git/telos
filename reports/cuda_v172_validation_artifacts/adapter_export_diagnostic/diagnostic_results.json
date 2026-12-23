@@ -1,0 +1,42 @@
+{
+  "modes": {
+    "lora": {
+      "invariants": {
+        "frozen_params": 20,
+        "adapter_params": 28,
+        "buffers": 3,
+        "verified": true
+      },
+      "parity": {
+        "fp32_max_diff": 8.493661880493164e-07,
+        "fp32_mean_diff": 5.4532602433710053e-08,
+        "fp32_tolerance": 0.0001,
+        "fp32_pass": true,
+        "fp16_max_diff": 0.003173828125,
+        "fp16_mean_diff": 0.00018991070101037621,
+        "fp16_tolerance": 0.01,
+        "fp16_pass": true,
+        "reloaded_exact_match": true
+      }
+    },
+    "qlora": {
+      "invariants": {
+        "frozen_params": 6,
+        "adapter_params": 28,
+        "buffers": 45,
+        "verified": true
+      },
+      "parity": {
+        "fp32_max_diff": 8.940696716308594e-07,
+        "fp32_mean_diff": 5.631791921700824e-08,
+        "fp32_tolerance": 0.0001,
+        "fp32_pass": true,
+        "fp16_max_diff": 0.006744384765625,
+        "fp16_mean_diff": 0.0002631614916026592,
+        "fp16_tolerance": 0.01,
+        "fp16_pass": true,
+        "reloaded_exact_match": true
+      }
+    }
+  }
+}

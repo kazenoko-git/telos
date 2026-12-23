@@ -1,0 +1,80 @@
+2026-11-16 14:47:11,015 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED'}
+2026-11-16 14:47:11,015 - colab_cli.client - DEBUG - Response: 200 OK
+2026-11-16 14:47:11,015 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:17:10 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:47:11,015 - colab_cli.client - DEBUG - Response Body: )]}'
+{"acc":"v5e1","nbh":"890ce0a0_0902_4baa_ac2e_616939e31186........","p":false,"token":"REDACTED","variant":"TPU"}
+
+2026-11-16 14:47:11,016 - colab_cli.client - DEBUG - Request: POST https://colab.research.google.com/tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1
+2026-11-16 14:47:11,016 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:47:12,282 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "POST /tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 503 None
+2026-11-16 14:47:12,353 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Goog-Colab-Token': 'REDACTED', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED', 'Content-Length': '0'}
+2026-11-16 14:47:12,353 - colab_cli.client - DEBUG - Response: 503 Service Unavailable
+2026-11-16 14:47:12,353 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:17:12 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:47:12,353 - colab_cli.client - DEBUG - Response Body: )]}'
+{"endpoint":"","sub":0,"subTier":0,"outcome":2,"variant":0,"machineShape":0,"accelerator":""}
+
+2026-11-16 14:47:12,353 - colab_cli.client - WARNING - Assignment request failed; retrying in 40s
+2026-11-16 14:47:52,357 - colab_cli.client - DEBUG - Request: GET https://colab.research.google.com/tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1
+2026-11-16 14:47:52,357 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:47:52,724 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "GET /tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 200 None
+2026-11-16 14:47:52,725 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED'}
+2026-11-16 14:47:52,725 - colab_cli.client - DEBUG - Response: 200 OK
+2026-11-16 14:47:52,725 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:17:52 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:47:52,725 - colab_cli.client - DEBUG - Response Body: )]}'
+{"acc":"v5e1","nbh":"890ce0a0_0902_4baa_ac2e_616939e31186........","p":false,"token":"REDACTED","variant":"TPU"}
+
+2026-11-16 14:47:52,726 - colab_cli.client - DEBUG - Request: POST https://colab.research.google.com/tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1
+2026-11-16 14:47:52,726 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:47:53,944 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "POST /tun/m/assign?nbh=890ce0a0_0902_4baa_ac2e_616939e31186........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 503 None
+2026-11-16 14:47:53,952 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Goog-Colab-Token': 'REDACTED', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED', 'Content-Length': '0'}
+2026-11-16 14:47:53,954 - colab_cli.client - DEBUG - Response: 503 Service Unavailable
+2026-11-16 14:47:53,954 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:17:53 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:47:53,954 - colab_cli.client - DEBUG - Response Body: )]}'
+{"endpoint":"","sub":0,"subTier":0,"outcome":2,"variant":0,"machineShape":0,"accelerator":""}
+
+2026-11-16 14:49:23,716 - keyring.backend - DEBUG - Loading KWallet
+2026-11-16 14:49:23,716 - keyring.backend - DEBUG - Loading SecretService
+2026-11-16 14:49:23,716 - keyring.backend - DEBUG - Loading Windows
+2026-11-16 14:49:23,717 - keyring.backend - DEBUG - Loading chainer
+2026-11-16 14:49:23,717 - keyring.backend - DEBUG - Loading libsecret
+2026-11-16 14:49:23,717 - keyring.backend - DEBUG - Loading macOS
+2026-11-16 14:49:23,727 - urllib3.util.retry - DEBUG - Converted retries value: 3 -> Retry(total=3, connect=None, read=None, redirect=None, status=None)
+2026-11-16 14:49:23,727 - colab_cli.client - DEBUG - Request: GET https://colab.research.google.com/tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1
+2026-11-16 14:49:23,727 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:49:23,730 - urllib3.connectionpool - DEBUG - Starting new HTTPS connection (1): colab.research.google.com:443
+2026-11-16 14:49:25,293 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "GET /tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 200 None
+2026-11-16 14:49:25,299 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED'}
+2026-11-16 14:49:25,299 - colab_cli.client - DEBUG - Response: 200 OK
+2026-11-16 14:49:25,299 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:19:25 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:49:25,299 - colab_cli.client - DEBUG - Response Body: )]}'
+{"acc":"v5e1","nbh":"7425edf3_056f_4b6f_a464_dd2cd527d519........","p":false,"token":"REDACTED","variant":"TPU"}
+
+2026-11-16 14:49:25,300 - colab_cli.client - DEBUG - Request: POST https://colab.research.google.com/tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1
+2026-11-16 14:49:25,300 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:49:25,726 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "POST /tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 503 None
+2026-11-16 14:49:25,732 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Goog-Colab-Token': 'REDACTED', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED', 'Content-Length': '0'}
+2026-11-16 14:49:25,732 - colab_cli.client - DEBUG - Response: 503 Service Unavailable
+2026-11-16 14:49:25,732 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:19:25 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:49:25,732 - colab_cli.client - DEBUG - Response Body: )]}'
+{"endpoint":"","sub":0,"subTier":0,"outcome":2,"variant":0,"machineShape":0,"accelerator":""}
+
+2026-11-16 14:49:25,732 - colab_cli.client - WARNING - Assignment request failed; retrying in 10s
+2026-11-16 14:49:35,735 - colab_cli.client - DEBUG - Request: GET https://colab.research.google.com/tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1
+2026-11-16 14:49:35,735 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:49:36,067 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "GET /tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 200 None
+2026-11-16 14:49:36,073 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED'}
+2026-11-16 14:49:36,073 - colab_cli.client - DEBUG - Response: 200 OK
+2026-11-16 14:49:36,073 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:19:35 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:49:36,073 - colab_cli.client - DEBUG - Response Body: )]}'
+{"acc":"v5e1","nbh":"7425edf3_056f_4b6f_a464_dd2cd527d519........","p":false,"token":"REDACTED","variant":"TPU"}
+
+2026-11-16 14:49:36,075 - colab_cli.client - DEBUG - Request: POST https://colab.research.google.com/tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1
+2026-11-16 14:49:36,075 - colab_cli.client - DEBUG - Params: {'authuser': '0'}
+2026-11-16 14:49:37,391 - urllib3.connectionpool - DEBUG - https://colab.research.google.com:443 "POST /tun/m/assign?nbh=7425edf3_056f_4b6f_a464_dd2cd527d519........&variant=TPU&accelerator=V5E1&authuser=0 HTTP/1.1" 503 None
+2026-11-16 14:49:37,391 - colab_cli.client - DEBUG - Request Headers: {'User-Agent': 'python-requests/2.34.2', 'Accept-Encoding': 'gzip, deflate, zstd', 'Accept': 'application/json', 'Connection': 'keep-alive', 'X-Goog-Colab-Token': 'REDACTED', 'X-Colab-Client-Agent': 'colab-cli', 'x-goog-api-client': 'cred-type/u', 'authorization': 'Bearer REDACTED', 'Content-Length': '0'}
+2026-11-16 14:49:37,391 - colab_cli.client - DEBUG - Response: 503 Service Unavailable
+2026-11-16 14:49:37,391 - colab_cli.client - DEBUG - Response Headers: {'Content-Type': 'text/plain; charset=utf-8', 'Date': 'Mon, 16 Nov 2026 09:19:37 GMT', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'X-Xss-Protection': '0', 'Transfer-Encoding': 'chunked', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'}
+2026-11-16 14:49:37,392 - colab_cli.client - DEBUG - Response Body: )]}'
+{"endpoint":"","sub":0,"subTier":0,"outcome":2,"variant":0,"machineShape":0,"accelerator":""}
+
+2026-11-16 14:49:37,392 - colab_cli.client - WARNING - Assignment request failed; retrying in 20s

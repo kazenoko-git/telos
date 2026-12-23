@@ -1,0 +1,57 @@
+{
+  "target_version": "v1.7.2",
+  "git_commit": "1d22c138a239a5f2755d16545f0833b08aa367d1",
+  "hardware_target": "Google Cloud TPU v5e-1",
+  "runtime_backend": "PyTorch-XLA (legacy PJRT)",
+  "status": "BLOCKED",
+  "reason": "Google Colab backend TPU pool capacity exhaustion (HTTP 503 Service Unavailable / outcome: 2)",
+  "attempts": [
+    {
+      "timestamp": "2026-11-16T14:41:29Z",
+      "command": "colab new -s colab-v172-tpu --tpu v5e1",
+      "http_status": 503,
+      "response_body": {
+        "endpoint": "",
+        "sub": 0,
+        "subTier": 0,
+        "outcome": 2,
+        "variant": 0,
+        "machineShape": 0,
+        "accelerator": ""
+      }
+    },
+    {
+      "timestamp": "2026-11-16T14:43:58Z",
+      "command": "COLAB_CLI_RETRIES=3 COLAB_CLI_RETRY_BACKOFF=10 colab new -s colab-v172-tpu --tpu v5e1",
+      "http_status": 503,
+      "response_body": {
+        "endpoint": "",
+        "sub": 0,
+        "subTier": 0,
+        "outcome": 2,
+        "variant": 0,
+        "machineShape": 0,
+        "accelerator": ""
+      }
+    },
+    {
+      "timestamp": "2026-11-16T14:45:41Z",
+      "command": "colab new -s colab-v172-tpu --tpu v5e1",
+      "http_status": 503,
+      "response_body": {
+        "endpoint": "",
+        "sub": 0,
+        "subTier": 0,
+        "outcome": 2,
+        "variant": 0,
+        "machineShape": 0,
+        "accelerator": ""
+      }
+    }
+  ],
+  "concurrency_state": {
+    "active_assignments": 0,
+    "colab_v172_gpu_stopped_at": "2026-11-16T14:38:44Z"
+  },
+  "compliance_note": "Per task instruction ('If the legacy XLA runtime is unavailable, report that blocker rather than silently substituting another TPU backend') and user guidelines ('Never loosen assertions or silently work around failures'), no fallback backend was substituted. XLA status is recorded as BLOCKED."
+}

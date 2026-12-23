@@ -1,0 +1,18 @@
+[
+  "/usr/bin/python3",
+  "-m",
+  "telos.validation.hardware",
+  "--worker",
+  "--hardware",
+  "cuda",
+  "--output",
+  "/content/telos-v172-cuda/pretrain-corosred",
+  "--task",
+  "train",
+  "--steps",
+  "20",
+  "--seq-len",
+  "64",
+  "--case",
+  "pretrain-corosred"
+]
