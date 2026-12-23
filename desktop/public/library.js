@@ -41,7 +41,9 @@ function absolutePath(path) {
 
 // Training logs name the weights file; the index lists the folder, which every tool accepts.
 function checkpointFolder(path) {
-  return path.replace(/[\\/](checkpoint_final|checkpoint_step_\d+)\.pt$/, "");
+  // Weights saved by training (.pt) or fine-tuning (.safetensors) belong to the folder that holds them.
+  return path.replace(/[\\/](checkpoint_final|checkpoint_step_\d+)\.pt$/, "")
+    .replace(/[\\/](model|checkpoint_step_\d+)(\.adapter)?\.safetensors$/, "");
 }
 
 function mergeRunOutputs(items) {
