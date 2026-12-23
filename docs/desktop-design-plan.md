@@ -40,6 +40,8 @@ Phases are ordered by how much they fix per change. Each phase ends with capture
 
 Done when: estimating on the MoE blueprint reports about 96k parameters, and a Blueprint run appears in Live while running and after finishing.
 
+**Status: done 2026-12-23.** The dense-transformer estimator cannot model custom graphs and rejects models under about 1M parameters, so Blueprints now show memory measured during Train instead (weights, gradients, optimizer state and the largest update's saved activations; Python overhead excluded). Training-form estimates follow the form's size, context and batch.
+
 ### Phase 2 — Runs are kept
 
 1. **Run record.** Every job (Blueprint train/run, pretrain, post-train, eval, bench) writes a small record: kind, source tab, config summary, start/end, status, metrics series, output paths. Store it in the workspace under Application Support.
