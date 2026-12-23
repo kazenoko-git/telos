@@ -7,6 +7,7 @@ use std::{
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
+mod library;
 mod runs;
 mod tools;
 
@@ -268,6 +269,7 @@ fn main() {
             tools::stop_tool,
             tools::pick_tool_path,
             runs::save_run,
+            library::list_library,
             runs::list_runs
         ])
         .build(tauri::generate_context!())
