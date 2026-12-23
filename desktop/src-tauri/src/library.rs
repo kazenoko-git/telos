@@ -18,6 +18,9 @@ fn modified(meta: &fs::Metadata) -> u64 {
 
 fn is_checkpoint_file(name: &str) -> bool {
     name == "checkpoint_final.pt" || name == "model.safetensors"
+        // A Hugging Face model in shards, and the changes a fine-tune saves beside its base.
+        || name == "model.safetensors.index.json" || name == "model.adapter.safetensors"
+        || (name.starts_with("model-") && name.ends_with(".safetensors"))
         || (name.starts_with("checkpoint_step_") && name.ends_with(".pt") && !name.ends_with(".resume.pt"))
 }
 
@@ -52,6 +55,20 @@ fn describe_checkpoint(dir: &Path, found: &mut Value) {
     let Some(config) = small.then(|| fs::read(&config).ok()).flatten()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return };
     if let Some(paradigm) = config["paradigm"].as_str() { found["paradigm"] = json!(paradigm); }
+    // A Hugging Face model: its family and shape, and the repository it was downloaded from.
+    if let Some(family) = config["model_type"].as_str().filter(|family| *family != "telos") {
+        found["family"] = json!(family);
+        for (key, value) in [("layers", &config["num_hidden_layers"]), ("width", &config["hidden_size"])] {
+            if value.is_u64() { found[key] = value.clone(); }
+        }
+        if config["posttrain"].is_object() { found["adapter"] = json!(true); }
+    }
+    let marker = dir.join("telos-download.json");
+    if let Some(repo) = fs::read(&marker).ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|marker| marker["repo"].as_str().map(str::to_owned)) {
+        found["hub"] = json!(repo);
+    }
     if config["data"]["synthetic"] == json!(true) { found["practice"] = json!(true); }
     // The shape and training length, for the picker's preview.
     for (key, value) in [("layers", &config["model"]["n_layers"]), ("width", &config["model"]["d_model"]),
@@ -214,6 +231,23 @@ pub async fn read_results(path: String) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_downloaded_hub_models() {
+        let root = std::env::temp_dir().join(format!("telos-library-hub-{}", std::process::id()));
+        let model = root.join("models/Qwen--Qwen3-0.6B");
+        fs::create_dir_all(&model).unwrap();
+        fs::write(model.join("config.json"), br#"{"model_type":"qwen3","num_hidden_layers":28,"hidden_size":1024}"#).unwrap();
+        fs::write(model.join("model.safetensors.index.json"), b"{}").unwrap();
+        fs::write(model.join("model-00001-of-00002.safetensors"), b"abc").unwrap();
+        fs::write(model.join("model-00002-of-00002.safetensors"), b"de").unwrap();
+        fs::write(model.join("telos-download.json"), br#"{"repo":"Qwen/Qwen3-0.6B"}"#).unwrap();
+        let found = index(&root).into_iter().find(|item| item["kind"] == "checkpoint").unwrap();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!((found["family"].as_str(), found["hub"].as_str(), found["layers"].as_u64()),
+                   (Some("qwen3"), Some("Qwen/Qwen3-0.6B"), Some(28)));
+        assert_eq!(found["bytes"].as_u64(), Some(7));
+    }
 
     #[test]
     fn finds_checkpoint_folders_and_data_files() {
