@@ -51,6 +51,8 @@ Done when: estimating on the MoE blueprint reports about 96k parameters, and a B
 
 Done when: a finished run can be reopened after switching tabs and restarting the app, and the canvas height no longer changes when a run finishes.
 
+**Status: done 2026-12-23.** Runs got their own **Runs** tab instead of Training segments. Records are JSON files in `Workspace/.telos/runs/`; Generate and Serve are not recorded. Blueprints show one "Last run" line with **Open run**, and a preview line above it (updates, data, optimizer, batch, device, time estimated from the last finished run of that blueprint, startup excluded). Not checked yet: dark mode, narrow windows, and a full pretrain or post-train run with a checkpoint.
+
 ### Phase 3 — A library of what you made
 
 1. **Artifact index** of datasets, token files, blueprints, checkpoints and evaluation reports, built from run records plus a scan of the workspace.
