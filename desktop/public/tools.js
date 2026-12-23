@@ -740,6 +740,7 @@ function showTool(name) {
     rendered = tool.fields.map(spec => taskField(spec, state));
   }
 
+  if (OPTION_TOOLS.has(name) && !state.compute?.provider) rendered.push(allOptionsSection(name, state));
   $("task-fields").replaceChildren(...rendered);
   renderCompute(name, state);
   refreshTrainingPreview();
@@ -884,6 +885,7 @@ function installDesktopTools(tools) {
     const tab = browserTabs.find(item => item.id === currentTab);
     const state = currentTaskState();
     const submitted = { ...state.fields };
+    if (Object.keys(state.more || {}).length) submitted.more = JSON.stringify(state.more);
     if (name === "project" && !submitted.source) return;
     if (name === "pretrain") {
       for (const spec of desktopTools.pretrain.fields) {
