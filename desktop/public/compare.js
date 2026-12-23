@@ -71,7 +71,11 @@ function renderEvalFields(tool, state) {
   hubRow.append(hubBox, addHub);
   const urlRow = element("div", "", "contender-add");
   urlRow.append(urlBox, nameBox, addUrl);
-  const elsewhere = buildOptionalSection("A model from Hugging Face or an address", [hubRow, urlRow, addNote], false);
+  // Downloaded models run here like your own; a typed name or an address is asked as it is.
+  const finder = hubModelFinder(path => add({ kind: "local", path }));
+  const typed = element("p", "Or name any Hugging Face model, or a server that answers like OpenAI:", "training-hint");
+  const none = !libraryItems.some(item => item.kind === "checkpoint" && promptable(item));
+  const elsewhere = buildOptionalSection("From Hugging Face or an address", [finder, typed, hubRow, urlRow, addNote], none);
 
   // 2. What they are asked.
   const suiteCards = element("div", "", "suite-cards");
