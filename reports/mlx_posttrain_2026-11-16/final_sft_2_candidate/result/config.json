@@ -1,0 +1,39 @@
+{
+  "paradigm": "ar",
+  "model": {
+    "vocab_size": 4096,
+    "d_model": 512,
+    "n_layers": 14,
+    "n_heads": 2,
+    "n_kv_heads": 2,
+    "max_seq_len": 256,
+    "seq_len": null,
+    "dropout": 0.0,
+    "tied_embeddings": true,
+    "is_causal": true,
+    "use_reliability_head": false,
+    "packed_projections": false,
+    "use_grad_checkpoint": false
+  },
+  "posttrain": {
+    "method": "sft",
+    "source_checkpoint": "/Users/ivansamuel/Documents/Projects/telos-mlx-posttrain/reports/mlx_posttrain_2026-11-16/final_sft_2_candidate/base.pt",
+    "step": 256,
+    "backend": "mlx",
+    "options": {
+      "finetune": "full",
+      "lora_rank": 16,
+      "lora_alpha": 32.0,
+      "lora_dropout": 0.0,
+      "lora_targets": null,
+      "precision": "bf16",
+      "compile_step": true,
+      "padding": "auto",
+      "cache_reference": true,
+      "reference_cache_size": 128,
+      "base_sha256": "e1a59d1416e6c1820ac6b2f70d4bfdde5dadf031de8c45487199ac7713fd4c21",
+      "base_checkpoint": "/Users/ivansamuel/Documents/Projects/telos-mlx-posttrain/reports/mlx_posttrain_2026-11-16/final_sft_2_candidate/base.pt",
+      "quantization": null
+    }
+  }
+}
