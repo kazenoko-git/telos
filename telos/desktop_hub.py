@@ -15,9 +15,9 @@ ROWS = "https://datasets-server.huggingface.co"
 STARTERS = [
     {"id": "Trelis/tiny-shakespeare", "title": "Shakespeare", "icon": "starter-writer",
      "blurb": "Plays by Shakespeare. Small and quick: a classic first model.", "tokens": ""},
-    {"id": "roneneldan/TinyStories", "title": "Simple stories", "icon": "file",
+    {"id": "roneneldan/TinyStories", "title": "Simple stories", "icon": "book",
      "blurb": "Short stories in simple words, written for small models.", "tokens": "10000000"},
-    {"id": "codeparrot/codeparrot-clean-valid", "title": "Python code", "icon": "op-linear",
+    {"id": "codeparrot/codeparrot-clean-valid", "title": "Python code", "icon": "code",
      "blurb": "Python files from public GitHub projects.", "tokens": "10000000"},
 ]
 
