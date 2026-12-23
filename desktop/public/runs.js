@@ -101,8 +101,11 @@ function toolRunDetails(name, fields) {
     .map(spec => [spec.label, String(fields[spec.key]).slice(0, 240)]);
 }
 
-function startToolRun(task, fields) {
+function startToolRun(task, submitted) {
   if (!RUN_KINDS[task.name]) return;
+  // The form sends only edited fields; the job fills in the rest from the tool's defaults.
+  const defaults = Object.fromEntries((desktopTools[task.name]?.fields || []).map(spec => [spec.key, spec.default]));
+  const fields = { ...defaults, ...submitted };
   task.record = startRunRecord(task.name, toolRunTitle(task.name, fields), activeView, toolRunDetails(task.name, fields));
   task.record.fields = fields;
 }
