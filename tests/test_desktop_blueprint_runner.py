@@ -42,3 +42,18 @@ def test_inline_function_training_and_reload_require_approval(tmp_path, monkeypa
     with pytest.raises(ValueError, match="trusted"):
         run(request)
     assert run(dict(request, trusted_python=True))["kind"] == "audio"
+
+
+def test_training_reports_measured_tensor_memory(tmp_path, monkeypatch):
+    import json
+    from telos.desktop_schema import examples
+
+    monkeypatch.chdir(tmp_path)
+    trained = run({"action": "train", "source": json.dumps(examples()["lstm"]), "steps": 2, "optimizer": "adamw"})
+    memory = trained["memory"]
+    assert memory["device"] == "cpu"
+    assert memory["weights"] == memory["gradients"] == 4 * trained["trainable"]
+    # AdamW keeps two float32 moments per parameter plus a step counter per tensor.
+    assert 2 * memory["weights"] <= memory["optimizer"] < 2 * memory["weights"] + 1024
+    assert memory["activations"] > 0
+    assert memory["total"] == sum(memory[key] for key in ("weights", "gradients", "optimizer", "activations"))

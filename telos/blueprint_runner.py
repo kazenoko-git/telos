@@ -153,6 +153,77 @@ def _downsample(values, limit=40):
     return [round(values[min(len(values) - 1, round(i * step))], 5) for i in range(limit)]
 
 
+def _tensor_bytes(tensors):
+    return sum(t.numel() * t.element_size() for t in tensors if torch.is_tensor(t))
+
+
+class _MemoryMeter:
+    """Measure training tensor memory on any device during a real run.
+
+    Activations are the tensors autograd saves for backward. Their bytes are
+    summed per micro-step, counting each storage once, and the largest step is
+    kept. Weights, gradients and optimizer state are read from the tensors.
+    """
+
+    def __init__(self, model):
+        self._model = model
+        self._params = None
+        self._seen = set()
+        self._step = 0
+        self.activations = 0
+        self.optimizers = []
+
+    def _pack(self, tensor):
+        if self._params is None:
+            # Read after the model moves to its device. Weights saved for backward count as weights.
+            self._params = {(p.device, p.untyped_storage().data_ptr()) for p in self._model.parameters()}
+        storage = tensor.untyped_storage()
+        key = (tensor.device, storage.data_ptr())
+        if key not in self._seen and key not in self._params:
+            self._seen.add(key)
+            self._step += storage.nbytes()
+            self.activations = max(self.activations, self._step)
+        return tensor
+
+    def step_done(self):
+        self._seen.clear()
+        self._step = 0
+
+    @contextlib.contextmanager
+    def watch(self):
+        from torch.optim.optimizer import register_optimizer_step_post_hook
+
+        def seen(optimizer, *_):
+            if all(optimizer is not known for known in self.optimizers):
+                self.optimizers.append(optimizer)
+            self.step_done()
+
+        hook = register_optimizer_step_post_hook(seen)
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+        try:
+            with torch.autograd.graph.saved_tensors_hooks(self._pack, lambda tensor: tensor):
+                yield self
+        finally:
+            hook.remove()
+
+    def report(self, model, device):
+        params = list(model.parameters())
+        state = [value for optimizer in self.optimizers for entry in optimizer.state.values()
+                 for value in entry.values()]
+        result = {
+            "device": device,
+            "weights": _tensor_bytes(params),
+            "gradients": _tensor_bytes(p.grad for p in params),
+            "optimizer": _tensor_bytes(state),
+            "activations": self.activations,
+        }
+        result["total"] = sum(result[key] for key in ("weights", "gradients", "optimizer", "activations"))
+        if device == "cuda":
+            result["allocator_peak"] = torch.cuda.max_memory_allocated()
+        return result
+
+
 def _load_tabular(folder, feat_dim, num_classes=4):
     if folder:
         if not Path(folder).is_file():
@@ -270,7 +341,7 @@ def _paired_data(adapter, request, inputs, graph):
     return {name: x}, {key: y}, rate
 
 
-def _train(request, model, inputs, graph, fingerprint, *, managed=False):
+def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=None):
     adapter = _detect_adapter(request, inputs, graph)
     if request.get("dataset") and adapter not in {"image", "text", "tabular", "points", "volume", "audio", "video", "sequence", "paired"}:
         raise ValueError(f"{adapter} currently supports only the built-in dataset.")
@@ -310,6 +381,8 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False):
         if not pending:
             optimizer.zero_grad(set_to_none=True)
         (loss / accum).backward()
+        if meter:
+            meter.step_done()
         pending.append(float(loss.detach()))
         if len(pending) == accum:
             optimizer.step()
@@ -555,6 +628,8 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False):
         "last_loss": losses[-1],
         "metrics": metrics,
     }
+    if meter:
+        result["memory"] = meter.report(model, device)
     if param_ownership:
         result["param_ownership"] = param_ownership
     if routing_utilization is not None:
@@ -744,7 +819,9 @@ def run(request, *, managed=False):
         raise TypeError("build_model() must return a torch.nn.Module.")
     action = request["action"]
     if action == "train":
-        return _train(request, model, inputs, graph, fingerprint, managed=managed)
+        meter = _MemoryMeter(model)
+        with meter.watch():
+            return _train(request, model, inputs, graph, fingerprint, managed=managed, meter=meter)
     if action == "sample":
         return _sample(request, model, inputs, graph, fingerprint)
     raise ValueError("Unknown Blueprint action.")
