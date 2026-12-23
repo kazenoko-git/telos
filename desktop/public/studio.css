@@ -1774,7 +1774,12 @@ dialog::backdrop { background: #0a102348; }
   max-width: 1180px;
   margin-inline: auto;
 }
-@container (max-width: 720px) { .runs-body { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 720px) {
+  .runs-body { grid-template-columns: minmax(0, 1fr); }
+  /* Narrow: the runs become one row of cards, so the chosen run's page sits right under them. */
+  .runs-list { position: static; grid-auto-flow: column; grid-auto-columns: minmax(190px, 230px); overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .run-row .run-item { height: 100%; }
+}
 .runs-list { display: grid; gap: 6px; position: sticky; top: 0; }
 .runs-list:empty { display: none; }
 .run-item {

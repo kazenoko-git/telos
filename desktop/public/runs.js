@@ -11,6 +11,7 @@ const ACTIVE_STATUSES = new Set(["Starting", "Running", "Stopping"]);
 let savedRuns = [];
 let runsLoaded = false;
 let selectedRunId;
+let runRowShown;
 const liveRuns = new Map();
 
 function runId() {
@@ -290,6 +291,11 @@ function renderRuns() {
     renderRunPage(savedRuns.find(run => run.id === selectedRunId));
     if (compareRunIds.size === 1) comparisonHint();
   }
+  // In a row of cards the chosen run may be off to the side; bring it in.
+  const current = list.querySelector('[aria-current="true"]')?.parentElement;
+  // Only when the choice changes, so picking runs to compare leaves the row where it is.
+  if (current && runRowShown !== selectedRunId && list.scrollWidth > list.clientWidth + 1) list.scrollLeft = current.offsetLeft - list.offsetLeft - 8;
+  runRowShown = selectedRunId;
 }
 
 function emptyRuns() {
