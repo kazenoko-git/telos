@@ -121,6 +121,8 @@ Left for later phases: the tab strip still scrolls when tabs overflow; panels cl
 
 ### Phase 5 — Blueprints like Scratch
 
+**Progress (2026-12-23): items 1–3 done.** After each edit, the app quietly builds the model on example data (about half a second). Every block then shows its output shape, its own weights and its kind of data: tokens, vector, sequence, image or volume. The tab under a block takes the shape of the data it gives. A broken block shows the problem in place, in plain words, with a one-click fix for size mismatches, so "Check graph" now appears only for Python. Stack order is the wiring, so the input dropdowns are gone. Skip connections are chips you click or drag onto a source. Blocks declare the kinds they take (`ACCEPTS` in `telos/desktop_schema.py`, checked against all 18 examples by `tests/test_blueprint_data_kinds.py`). Drops and wiring that don't fit are refused with the reason and a suggested block. A dropped block is sized to what feeds it. Items 4–6 remain.
+
 1. **Snap together.** Drag a block from the palette onto the stack and it snaps into place, wired to the block above. Skip connections are dragged from one block to another. The dropdown wiring goes.
 2. **Shape and color show what fits.** Each block's edges and color show the kind of data it takes and gives (sequence, image, vector). A block that does not fit cannot be dropped, and hovering says why.
 3. **Live shapes everywhere.** Every block shows its output shape and parameter count as you edit, so "Check graph" is not needed.
