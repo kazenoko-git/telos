@@ -111,7 +111,8 @@ function hubExamplesPanel({ method, onSaved, onClose }) {
         const label = element("label", "", "examples-hub-part");
         const pick = element("select");
         const special = Object.keys(MATCH_WORDS).filter(key => found.mapping[part] === key);
-        const options = [...special, ...found.columns];
+        // Better and worse answers may be whole conversations; the last answer in each is used.
+        const options = [...new Set([...special, ...found.columns, ...(part === "chosen" || part === "rejected" ? found.chat_columns : [])])];
         if (!found.mapping[part]) pick.append(Object.assign(element("option", "Choose a column"), { value: "" }));
         for (const option of options) {
           const choice = element("option", MATCH_WORDS[option] || option);
