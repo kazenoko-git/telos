@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gc
 import time
 from pathlib import Path
 
@@ -36,7 +37,8 @@ def _total_param_bytes(model: BitMoETransformerMLX) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark Telos Alpha 1 (2.25B-A377M) compiled Metal 2-bit decode.")
     parser.add_argument("--config", default="configs/ar/bitmoe_2.25b_a377m_v5e8.yaml")
-    parser.add_argument("--checkpoint", default=None, help="Optional PyTorch .pt checkpoint to losslessly convert & benchmark.")
+    parser.add_argument("--checkpoint", default=None, help="Optional PyTorch .pt checkpoint or packed MLX directory to benchmark.")
+    parser.add_argument("--export-mlx", default=None, help="Optional directory to export packed 2-bit MLX safetensors + config.json.")
     parser.add_argument("--lm-head-bits", type=int, default=4, choices=[4, 8, 16], help="LM head quantization bits (default: 4).")
     parser.add_argument("--no-compile", action="store_true", help="Disable mx.compile (for A/B comparison).")
     parser.add_argument("--prompt-len", type=int, default=128)
@@ -55,18 +57,35 @@ def main() -> None:
     print("=" * 76, flush=True)
 
     t0 = time.time()
+    step_num = None
     if args.checkpoint:
-        import torch
+        ckpt_path = Path(args.checkpoint).expanduser().resolve()
+        if ckpt_path.is_dir() and (ckpt_path / "model.safetensors").exists():
+            model, meta = BitMoETransformerMLX.from_packed_mlx(ckpt_path, lm_head_bits=args.lm_head_bits)
+            step_num = meta.get("metadata", {}).get("global_step")
+            src_desc = f"packed MLX ({ckpt_path.name})"
+        else:
+            import torch
 
-        ckpt = torch.load(Path(args.checkpoint), map_location="cpu", weights_only=False)
-        sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
-        model = BitMoETransformerMLX.from_pytorch_state_dict(model_cfg, sd, lm_head_bits=args.lm_head_bits)
-        src_desc = f"checkpoint ({args.checkpoint})"
+            try:
+                ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True, mmap=True)
+            except Exception:
+                ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+            sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
+            step_num = ckpt.get("global_step") if isinstance(ckpt, dict) else None
+            model = BitMoETransformerMLX.from_pytorch_state_dict(model_cfg, sd, lm_head_bits=args.lm_head_bits)
+            mx.eval(model.parameters())
+            del sd, ckpt
+            gc.collect()
+            src_desc = f"checkpoint ({args.checkpoint})"
     else:
         model = BitMoETransformerMLX.from_config_random(model_cfg, lm_head_bits=args.lm_head_bits)
         src_desc = "random packed 2-bit ternary"
     mx.eval(model.parameters())
     load_s = time.time() - t0
+    if args.export_mlx:
+        export_dir = model.save_packed_mlx(args.export_mlx, metadata={"global_step": step_num})
+        print(f"  [Export] Saved packed 2-bit MLX model to {export_dir}", flush=True)
 
     total_mb = _total_param_bytes(model) / (1024 ** 2)
     print(f"  Loaded {src_desc} in {load_s:.2f}s | Packed Metal footprint: {total_mb:.1f} MiB", flush=True)

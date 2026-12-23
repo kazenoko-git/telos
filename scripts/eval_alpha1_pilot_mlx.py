@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import time
@@ -396,11 +397,11 @@ def main() -> None:
     parser.add_argument("--top-p", type=float, default=0.9, help="Nucleus sampling top-p.")
     parser.add_argument("--rep-penalty", type=float, default=1.15, help="Repetition penalty for sampled completions (1.0 = off).")
     parser.add_argument("--val-shard", default="/tmp/alpha1_pilot_shards/shard_0000.bin", help="Optional uint16 shard for held-out PPL & teacher-forced MTP eval.")
+    parser.add_argument("--export-mlx", default=None, help="Optional directory to export packed 2-bit MLX safetensors + config.json.")
     parser.add_argument("--skip-speed-bench", action="store_true", help="Skip compiled T=1 / MTP throughput microbenchmark.")
     args = parser.parse_args()
 
     from tokenizers import Tokenizer
-    import torch
 
     tok_path = Path(args.tokenizer).expanduser().resolve()
     tokenizer = Tokenizer.from_file(str(tok_path))
@@ -413,19 +414,35 @@ def main() -> None:
 
     ckpt_path, relay_state = _resolve_checkpoint(args)
     t0 = time.time()
-    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-    sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
-    if isinstance(ckpt, dict) and isinstance(ckpt.get("config"), dict) and "model" in ckpt["config"]:
-        model_cfg = ckpt["config"]["model"]
+    if ckpt_path.is_dir() and (ckpt_path / "model.safetensors").exists():
+        model, meta = BitMoETransformerMLX.from_packed_mlx(ckpt_path, lm_head_bits=args.lm_head_bits)
+        model_cfg = meta["model"]
+        step_num = meta.get("metadata", {}).get("global_step")
     else:
-        with open(args.config, "r", encoding="utf-8") as f:
-            model_cfg = yaml.safe_load(f)["model"]
+        import torch
 
-    step_num = ckpt.get("global_step") if isinstance(ckpt, dict) else None
-    model = BitMoETransformerMLX.from_pytorch_state_dict(model_cfg, sd, lm_head_bits=args.lm_head_bits)
+        try:
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True, mmap=True)
+        except Exception:
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
+        if isinstance(ckpt, dict) and isinstance(ckpt.get("config"), dict) and "model" in ckpt["config"]:
+            model_cfg = ckpt["config"]["model"]
+        else:
+            with open(args.config, "r", encoding="utf-8") as f:
+                model_cfg = yaml.safe_load(f)["model"]
+        step_num = ckpt.get("global_step") if isinstance(ckpt, dict) else None
+        model = BitMoETransformerMLX.from_pytorch_state_dict(model_cfg, sd, lm_head_bits=args.lm_head_bits)
+        mx.eval(model.parameters())
+        # Release 18 GB PyTorch checkpoint & optimizer state immediately after packing to Metal
+        del sd, ckpt
+        gc.collect()
     mx.eval(model.parameters())
     load_s = time.time() - t0
     mem_mb = _total_param_bytes(model) / (1024 ** 2)
+    if args.export_mlx:
+        export_dir = model.save_packed_mlx(args.export_mlx, metadata={"global_step": step_num, "source": ckpt_path.name})
+        print(f"  [Export] Saved packed 2-bit MLX model ({mem_mb:.1f} MiB) to {export_dir}", flush=True)
 
     print(f"  Checkpoint:   {ckpt_path.name} (step={step_num}, loaded & packed in {load_s:.2f}s)", flush=True)
     if relay_state:
