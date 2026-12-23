@@ -39,7 +39,9 @@ function metricRows(rows) {
 
 function checkpointFrom(output = "") {
   const patterns = [/^Checkpoint: (.+)$/gm, /Saved (?:MLX |XLA )?post-trained (?:checkpoint|adapter): (.+)$/gm,
-    /[Ss]aved (?:checkpoint )?weights to (\S+)/g];
+    /[Ss]aved (?:checkpoint )?weights to (\S+)/g,
+    // Pretraining on PyTorch and MLX ends with the folder of the standalone model.
+    /Saved standalone model artifact to (\S+?)\/?$/gm];
   let found, at = -1;
   for (const pattern of patterns) {
     for (const match of output.matchAll(pattern)) {
