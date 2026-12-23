@@ -930,10 +930,28 @@ function createNode(op, extra = {}) {
     const params = { ...clone(spec.defaults), ...(extra.params || {}) };
     let ports = extra.portCount ?? spec.ports.length;
     const shape = current.inputs[origin]?.shape;
-    const width = parent?.params.out_features ?? shape?.at(-1);
-    const channels = parent?.params.out_channels ?? shape?.[1];
+    // The live check knows what actually arrives, so a new block is sized to fit it.
+    const [liveId, livePort] = from.split(":");
+    let arriving = activeSubgraph ? undefined : lastReport?.inputs?.[liveId] ?? lastReport?.nodes?.[liveId];
+    if (livePort !== undefined) arriving = Array.isArray(arriving) ? arriving[Number(livePort)] : arriving?.[livePort];
+    const live = Array.isArray(arriving?.shape) ? arriving.shape : undefined;
+    const width = live?.at(-1) ?? parent?.params.out_features ?? shape?.at(-1);
+    const channels = (live?.length >= 3 ? live[1] : undefined) ?? parent?.params.out_channels ?? shape?.[1];
     if (width && op === "linear" && !extra.params?.in_features) params.in_features = width;
-    if (channels && /^conv[123]d$/.test(op)) params.in_channels = channels;
+    // Dropped between two blocks, it keeps the width so the block below still fits.
+    if (width && op === "linear" && extra.socket && extra.socket !== "$outputs" && !extra.params?.out_features) params.out_features = width;
+    if (channels && /^conv(_transpose)?[123]d$|^up3d$/.test(op)) params.in_channels = channels;
+    if (width && Number.isInteger(width)) {
+      const key = { layer_norm: "normalized_shape", rms_norm: "dim", attention: "embed_dim",
+        cross_attention: "embed_dim", moe_dispatch: "embed_dim", positional_embedding: "embedding_dim" }[op];
+      if (key && !extra.params?.[key]) params[key] = width;
+      if (params.num_heads && width % params.num_heads) params.num_heads = 1;
+    }
+    if (channels && Number.isInteger(channels)) {
+      const key = { batch_norm2d: "num_features", group_norm: "num_channels" }[op];
+      if (key) params[key] = channels;
+      if (op === "group_norm" && channels % params.num_groups) params.num_groups = 1;
+    }
     if (["loop", "until", "scan"].includes(op)) {
       const dims = shape || Object.values(current.inputs)[0]?.shape || [2, 8];
       graph.subgraphs ??= {};
