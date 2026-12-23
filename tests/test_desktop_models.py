@@ -68,3 +68,17 @@ def test_download_reports_progress_and_marks_where_it_came_from(monkeypatch, tmp
 def test_download_refuses_names_that_are_not_owner_and_model(repo, tmp_path):
     with pytest.raises(ValueError):
         models.download(repo, tmp_path)
+
+
+def test_bytes_are_counted_from_the_hub_progress_bars():
+    import sys
+    import huggingface_hub.utils  # noqa: F401
+    module = sys.modules["huggingface_hub.utils.tqdm"]
+    original, counted = module.tqdm, [0]
+    restore = models._count_bytes(counted)
+    with module.tqdm(unit="B", total=10, initial=2, disable=True) as bar:
+        bar.update(5)
+    with module.tqdm(total=3, disable=True) as files:
+        files.update(3)
+    restore()
+    assert counted[0] == 7 and module.tqdm is original

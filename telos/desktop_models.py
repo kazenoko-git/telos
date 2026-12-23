@@ -144,6 +144,32 @@ def _size(folder):
     return total
 
 
+def _count_bytes(counted):
+    """Count the bytes the Hub library reports through its per-file progress bars. Its Xet
+    transfer writes each file only once it is whole, so the folder's size alone sits at zero."""
+    module = sys.modules.get("huggingface_hub.utils.tqdm")
+    if module is None or not hasattr(module, "tqdm"):
+        return lambda: None
+    base, lock = module.tqdm, threading.Lock()
+
+    class Counted(base):
+        def __init__(self, *args, **kwargs):
+            self._bytes = kwargs.get("unit", "it") == "B"
+            if self._bytes:
+                with lock:
+                    counted[0] += kwargs.get("initial") or 0
+            super().__init__(*args, **kwargs)
+
+        def update(self, n=1):
+            if self._bytes and n:
+                with lock:
+                    counted[0] += n
+            return super().update(n)
+
+    module.tqdm = Counted
+    return lambda: setattr(module, "tqdm", base)
+
+
 def _say(**fields):
     print(json.dumps(fields), flush=True)
 
@@ -169,10 +195,13 @@ def download(repo, workspace):
     _say(state="starting", repo=repo, total=total, path=str(destination))
     destination.mkdir(parents=True, exist_ok=True)
     finished = threading.Event()
+    counted = [0]
+    import huggingface_hub.utils  # noqa: F401  (loads the progress bar module to count through)
+    restore = _count_bytes(counted)
 
     def report():
         while not finished.wait(0.5):
-            _say(state="downloading", done=min(_size(destination), total), total=total)
+            _say(state="downloading", done=min(max(counted[0], _size(destination)), total), total=total)
 
     watcher = threading.Thread(target=report, daemon=True)
     watcher.start()
@@ -181,6 +210,7 @@ def download(repo, workspace):
     finally:
         finished.set()
         watcher.join()
+        restore()
     # What the Library shows: where it came from, pinned to the commit downloaded.
     (destination / "telos-download.json").write_text(json.dumps(
         {"repo": repo, "revision": revision, "url": f"https://huggingface.co/{repo}"}, indent=2), encoding="utf-8")
