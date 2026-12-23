@@ -265,7 +265,7 @@ function libraryPicks(tool, spec, input, state) {
     card.replaceChildren(icon, text, chevron);
     card.classList.toggle("empty", !path);
     // A file field is the card alone; a field that also takes model IDs (Evaluation) keeps its box.
-    box.hidden = spec.kind === "path" && !typing;
+    box.hidden = !typing && (spec.kind === "path" || Boolean(item));
   }
   function fill() {
     const items = libraryItems.filter(item => kinds.includes(item.kind));
