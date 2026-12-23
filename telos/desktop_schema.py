@@ -42,7 +42,7 @@ ACCEPTS = {
     "conv1d": ("sequence",),
     "embedding": ("tokens",),
     **dict.fromkeys(("linear", "layer_norm", "rms_norm"), ("vector", "sequence")),
-    **dict.fromkeys(("attention", "cross_attention", "lstm", "rnn", "gru", "moe_dispatch", "causal_mask"),
+    **dict.fromkeys(("attention", "cross_attention", "lstm", "rnn", "gru", "moe_dispatch", "causal_mask", "positional_embedding"),
                     ("sequence",)),
 }
 
