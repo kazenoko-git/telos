@@ -40,6 +40,11 @@ const ICONS = {
   appearance: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z",
   search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13 M15.5 15.5 20 20",
 
+  // Starters: what each one works on
+  "starter-shapes": "M7.5 3.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7 M14 4h6v6h-6z M7.5 13.5l4 7h-8z M14 14h6 M17 14v6",
+  "starter-writer": "M4 20h4L19 9l-4-4L4 16z M13 7l4 4 M14 20h6",
+  "starter-colors": "M12 3.5c3.6 4.6 6 7.9 6 11a6 6 0 0 1-12 0c0-3.1 2.4-6.4 6-11Z M9.5 15a2.5 2.5 0 0 0 2.5 2.5",
+
   // Kinds of data a connection carries
   "kind-tokens": "M5 7h3v10H5z M10.5 7h3v10h-3z M16 7h3v10h-3z",
   "kind-vector": "M3 12h18 M6 10v4 M10 10v4 M14 10v4 M18 10v4",

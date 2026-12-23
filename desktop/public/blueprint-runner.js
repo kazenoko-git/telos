@@ -41,7 +41,7 @@ $("blueprint-run-open").onclick = () => toggleSettings($("run-settings").hidden)
 
 let workspaceDatasets = {};
 const datasets = {
-  colors: "768 practice colors", points: "Sphere clouds", volume: "Voxel spheres", image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
+  colors: "768 practice colors", color_names: "2,000 named colors", points: "Sphere clouds", volume: "Voxel spheres", image: "Shapes", image_classifier: "Shapes", sequence: "Time series", text: "Sample text",
   graph: "Graphs", sequence_classifier: "Sequences", tabular: "Sample table",
   multimodal: "Image + text", adversarial: "Synthetic", audio: "Sine wave", video: "Moving squares",
   paired: "Choose NPZ", auto: "Automatic",
@@ -150,7 +150,7 @@ function renderTensorsSummary(tensors) {
 function syncAdapterUI() {
   const adapter = $("blueprint-adapter").value;
   populateDatasets();
-  $("test-color").hidden = adapter !== "colors";
+  $("test-color").hidden = !["colors", "color_names"].includes(adapter);
   const isText = adapter === "text";
   $("blueprint-prompt-label").hidden = !isText;
   $("blueprint-prompt").hidden = !isText;
@@ -185,6 +185,7 @@ function syncBlueprintRun(saved) {
 
   $("blueprint-run-options").open = false;
   $("blueprint-training-result").hidden = true;
+  syncPredictions();
   $("blueprint-sampler").value = customNodes.length === 1 ? customNodes[0].id : "";
   if (saved) {
     populateDatasets(saved.dataset, false);
@@ -251,6 +252,74 @@ setInterval(() => {
 }, 800);
 
 // The full chart and details live on the run page; the dock keeps one line so the canvas never jumps.
+// What the trained model says about examples it never saw. It stays after an edit, dimmed,
+// so a remix can be compared with the model it came from.
+let shownPredictions = null;
+
+function renderPredictions(predictions, source) {
+  shownPredictions = predictions ? { source, name: graph.name } : null;
+  const panel = $("blueprint-predictions");
+  panel.hidden = !predictions;
+  if (!predictions) return;
+  const items = predictions.items;
+  const scored = items.filter(item => "truth" in item);
+  const right = scored.filter(item => item.guess === item.truth).length;
+  const head = element("div", "", "predictions-head");
+  head.append(element("strong", predictions.title));
+  if (scored.length) head.append(element("span", `${right} of ${scored.length} right`, right === scored.length ? "predictions-score is-all" : "predictions-score"));
+  const grid = element("div", "", "predictions-grid is-" + predictions.kind);
+  for (const item of items) grid.append(predictionCard(item));
+  panel.replaceChildren(head, grid, element("p", "", "predictions-stale"));
+  syncPredictions();
+}
+
+function predictionCard(item) {
+  if ("prompt" in item) {
+    const line = element("p", "", "prediction-text");
+    line.append(element("strong", item.prompt), document.createTextNode(item.text));
+    return line;
+  }
+  const card = element("figure", "", "prediction" + (item.guess === item.truth ? "" : " is-wrong"));
+  if (item.picture) {
+    const { width, height, rgb } = item.picture;
+    const canvas = element("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const pixels = new ImageData(width, height);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) pixels.data.set([rgb[i], rgb[i + 1], rgb[i + 2], 255], j);
+    canvas.getContext("2d").putImageData(pixels, 0, 0);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "A " + item.truth);
+    card.append(canvas);
+  } else {
+    const swatch = element("span", "", "prediction-swatch");
+    swatch.style.background = item.color;
+    swatch.title = item.color;
+    card.append(swatch);
+  }
+  const caption = element("figcaption");
+  caption.append(withIcon(element("span", item.guess), item.guess === item.truth ? "check" : "x"));
+  if (item.guess !== item.truth) caption.append(element("small", "it was " + item.truth));
+  caption.title = `Guessed ${item.guess}, ${Math.round(item.confidence * 100)}% sure`;
+  card.append(caption);
+  return card;
+}
+
+function syncPredictions() {
+  const panel = $("blueprint-predictions");
+  if (!shownPredictions || !graph) return;
+  if (graph.name !== shownPredictions.name && panel.hidden === false) {
+    // A different model was opened: its predictions would be someone else's.
+    shownPredictions = null;
+    panel.hidden = true;
+    return;
+  }
+  const stale = visibleSource().source !== shownPredictions.source;
+  panel.classList.toggle("is-stale", stale);
+  const note = panel.querySelector(".predictions-stale");
+  if (note) note.textContent = stale ? "You changed the model. Train to see what your remix learns." : "";
+}
+
 function renderTraining(result, record) {
   const summary = $("blueprint-training-result");
   const accuracy = result.metrics?.accuracy;
@@ -346,7 +415,8 @@ async function runBlueprintAction(action) {
     if (action === "train") {
       $("blueprint-checkpoint").value = result.checkpoint;
       renderTraining(result, blueprintRun?.record);
-      if (result.adapter === "colors") renderGraph();
+      renderPredictions(result.predictions, source);
+      renderGraph();
       blueprintRunStatus.textContent = "";
       return;
     }
@@ -375,7 +445,11 @@ async function runBlueprintAction(action) {
     }
 
     out.replaceChildren();
-    if (result.kind === "color") {
+    if (result.kind === "color" && result.labels) {
+      const names = result.labels.map(name => name[0].toUpperCase() + name.slice(1));
+      out.append(renderBarGroup("Model guess · " + names[result.predicted_class], names, result.probabilities),
+        element("span", "RGB · " + result.channels.join(" / ")));
+    } else if (result.kind === "color") {
       const names = ["Red","Green","Blue"];
       const high = Math.max(...result.channels);
       const actual = names.filter((_,i) => result.channels[i] === high);

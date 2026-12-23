@@ -132,6 +132,17 @@ function renderGuide(stack, g) {
   let title = "What would you like to build?";
   let text = "Learn by predicting which color is strongest. To start your own idea, search for a task like “shrink an image” and drag a block here.";
   let action = button("Build a color classifier", startColorLesson, "accent");
+  if (!lesson && Object.keys(starterModels).length) {
+    panel.classList.add("is-starters");
+    panel.append(element("h2", "Start from something that works"),
+      element("p", "Each of these trains in about a second and shows what it learned. Then change any block and train again."),
+      starterCards());
+    const more = element("p", "", "guide-more");
+    more.append(button("Build a color classifier step by step", startColorLesson), button("Ask Research", askAboutBlocks, "guide-ask"));
+    panel.append(more);
+    stack.append(panel);
+    return;
+  }
   if (lesson) {
     const step = colorStep(g);
     if (step) {
@@ -155,4 +166,26 @@ function renderGuide(stack, g) {
   if (action) panel.append(action);
   panel.append(button("Ask Research", askAboutBlocks, "guide-ask"));
   stack.append(panel);
+}
+
+let starterModels = {};
+
+function starterCards() {
+  const cards = element("div", "", "starter-cards");
+  for (const [key, model] of Object.entries(starterModels)) {
+    const card = button("", () => openStarter(key), "starter-card");
+    card.append(uiIcon(ICONS["starter-" + key] ? "starter-" + key : "spark", "workspace-icon starter-icon"),
+      element("strong", model.name), element("span", model.description));
+    cards.append(card);
+  }
+  return cards;
+}
+
+// Load a starter and train it at once, so the first thing a beginner sees is a model that works.
+function openStarter(key) {
+  blocksMode = true;
+  showCode(false);
+  setGraph(structuredClone(starterModels[key]), "starter-" + key);
+  $("graph-view").scrollTop = 0;
+  queueMicrotask(() => runBlueprintAction("train"));
 }

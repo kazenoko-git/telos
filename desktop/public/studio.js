@@ -712,6 +712,7 @@ function changed() {
   cancelPendingPreview();
   $("graph-view").classList.add("shapes-stale");
   scheduleLiveCheck();
+  syncPredictions();
   syncGraphDraft();
   const count = (length, noun) => `${length} ${noun}${length === 1 ? "" : "s"}`;
   const subCount = Object.keys(graph.subgraphs || {}).length;
@@ -1604,7 +1605,9 @@ async function init() {
     $("task-description").textContent = "Restoring workspaces…";
     catalog = schema.operators;
     kindHelp = schema.kinds || {};
-    templates = schema.examples;
+    starterModels = schema.starters || {};
+    // Starters come first in the template menu: they train in about a second.
+    templates = { ...Object.fromEntries(Object.entries(starterModels).map(([key, model]) => ["starter-" + key, model])), ...schema.examples };
     workspaceDatasets = schema.datasets || {};
     const placeholder = element("option", "Choose a template");
     placeholder.value = "";

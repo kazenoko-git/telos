@@ -451,3 +451,36 @@
 .peek-tokens { font: 12px/1.5 var(--mono); white-space: pre-wrap; max-width: 420px; }
 .peek-input .peek-tokens { max-width: 140px; }
 .peek-note { margin: 4px 2px 0; font-size: 11px; color: var(--muted); }
+
+/* Starters: three complete models on the empty canvas. */
+.block-guide.is-starters { max-width: 640px; }
+.starter-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.block-guide .starter-card { margin: 0; display: grid; justify-items: start; align-content: start; gap: 6px; text-align: left;
+  padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; height: auto; }
+.starter-card:is(:hover, :focus-visible) { border-color: var(--accent); }
+.starter-card strong { font-size: 14px; }
+.starter-card span { color: var(--muted); line-height: 1.4; white-space: normal; }
+.starter-icon { width: 22px; height: 22px; color: var(--accent); }
+.guide-more { margin: 10px 0 0; }
+
+/* What it learned: predictions on unseen examples, in the dock. */
+#blueprint-predictions { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#blueprint-predictions[hidden] { display: none; }
+#blueprint-predictions.is-stale .predictions-grid { opacity: .4; }
+.predictions-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.predictions-head strong { font-size: 13px; }
+.predictions-score { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.predictions-score.is-all { color: var(--good, #3b8a5a); }
+.predictions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; transition: opacity .2s; }
+.predictions-grid.is-text { grid-template-columns: 1fr; gap: 4px; }
+.prediction { margin: 0; display: grid; gap: 3px; justify-items: center; }
+.prediction canvas, .prediction-swatch { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 6px; display: block; }
+.prediction figcaption { font-size: 11px; display: grid; justify-items: center; line-height: 1.2; }
+.prediction figcaption > span { display: inline-flex; align-items: center; gap: 2px; }
+.prediction figcaption .inline-icon { width: 11px; height: 11px; }
+.prediction.is-wrong figcaption > span { color: var(--danger, #b4442f); }
+.prediction figcaption small { color: var(--muted); font-size: 10px; }
+.prediction-text { margin: 0; font: 12px/1.5 var(--mono); }
+.prediction-text strong { color: var(--accent); font-weight: 600; }
+.predictions-stale { margin: 0; font-size: 12px; color: var(--muted); }
+.predictions-stale:empty { display: none; }
