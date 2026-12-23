@@ -35,9 +35,10 @@ def environment():
 
 
 def check(provider, binary):
+    """(state, words): state is connected, signed-out or unknown; the words are shown as they are."""
     args = CLIENTS[provider][2]
     if not args:
-        return "Sign in inside Gemini CLI"
+        return "unknown", "Checks sign-in when you use it"
     try:
         result = subprocess.run(
             [binary, *args.split()],
@@ -51,18 +52,18 @@ def check(provider, binary):
         )
         text = (result.stdout + result.stderr).lower()
         if result.returncode or "not logged in" in text or "not authenticated" in text:
-            return "Sign-in or network check needed"
+            return "signed-out", "Not signed in, or offline"
         if provider == "Claude":
             info = json.loads(result.stdout)
             if not info.get("loggedIn"):
-                return "Sign in required"
+                return "signed-out", "Not signed in"
             if info.get("authMethod") != "claude.ai":
-                return "CLI authenticated · check account type"
+                return "connected", "Signed in with an API key"
         if provider == "ChatGPT" and "chatgpt" not in text:
-            return "CLI authenticated · check account type"
-        return "Connected"
+            return "connected", "Signed in with an API key"
+        return "connected", "Signed in"
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        return "Could not verify sign-in"
+        return "unknown", "Could not check"
 
 
 def plan(provider, request):
@@ -180,10 +181,11 @@ def dispatch(req):
     exe, login, _, jobs = CLIENTS[provider]
     binary = shutil.which(exe, path=environment()["PATH"])
     if not binary:
-        return {"status": "CLI not installed", "missing": True}
+        return {"status": f"Not installed · needs the {exe} command", "state": "missing", "missing": True}
     action = req["action"]
     if action == "check":
-        return {"status": check(provider, binary)}
+        state, status = check(provider, binary)
+        return {"status": status, "state": state}
     if action == "login":
         return terminal(binary, login.split())
     if action == "jobs" and jobs:

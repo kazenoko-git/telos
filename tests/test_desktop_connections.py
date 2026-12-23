@@ -59,7 +59,7 @@ def test_login_check_never_forwards_output(monkeypatch):
             returncode=0, stdout="Logged in using ChatGPT", stderr="secret"
         ),
     )
-    assert cloud.check("ChatGPT", "codex") == "Connected"
+    assert cloud.check("ChatGPT", "codex") == ("connected", "Signed in")
 
 
 def test_paid_shell_requires_typed_confirmation(monkeypatch, tmp_path):
