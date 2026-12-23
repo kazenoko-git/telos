@@ -14,7 +14,7 @@ def peek(name, node, **extra):
 
 def test_image_blocks_show_their_feature_maps_and_the_input():
     result = peek("vision", "conv")
-    assert result["source"] == "Two of the built-in shapes"
+    assert result["source"] == "Two shapes it never trained on"
     assert result["view"]["show"] == "image"
     image = result["view"]["image"]
     assert len(image["rgb"]) == image["width"] * image["height"] * 3

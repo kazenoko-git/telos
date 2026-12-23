@@ -25,15 +25,15 @@ def _example(adapter, request, inputs, graph):
     try:
         if adapter == "image_classifier":
             shape = inputs[first]["shape"]
-            xs, ys = runner.load_labeled_images(shape[2] if len(shape) == 4 else 16)
-            pick = torch.tensor([0, 1])
-            return {first: xs[pick]}, "Two of the built-in shapes"
+            from telos.blueprint_starters import varied_shapes
+            images, _ = varied_shapes(shape[2] if len(shape) == 4 else 16, 2, seed=2026)
+            return {first: torch.stack([runner.image_tensor(img) for img in images])}, "Two shapes it never trained on"
         if adapter == "image":
             size = inputs["images"]["shape"][2]
             loaded = islice(runner.load_images(request.get("dataset") or None, size), 2)
             images = torch.stack([runner.image_tensor(img) for img in loaded])
             return {"images": images}, "Two training images"
-        if adapter == "colors":
+        if adapter in {"colors", "color_names"}:
             return {first: torch.tensor([[0.9, 0.2, 0.1], [0.1, 0.3, 0.8]])}, "A red and a blue colour"
         if adapter == "tabular":
             xs, _ = runner._load_tabular(request.get("dataset"), int(inputs[first]["shape"][-1]))

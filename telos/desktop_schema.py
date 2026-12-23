@@ -624,6 +624,7 @@ def studio_schema():
         },
         "kinds": DATA_KINDS,
         "examples": examples(),
+        "starters": __import__("telos.blueprint_starters", fromlist=["starters"]).starters(),
         "datasets": workspace_datasets(),
         "tools": TOOLS,
     }

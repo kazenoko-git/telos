@@ -5,7 +5,12 @@ import json
 import pytest
 
 from telos.blueprints import inspect_blueprint
+from telos.blueprint_starters import starters
 from telos.desktop_schema import DATA_KINDS, OPERATORS, data_kind, examples
+
+
+def everything():
+    return {**examples(), **{"starter-" + key: model for key, model in starters().items()}}
 
 
 def test_declared_kinds_are_known():
@@ -32,9 +37,9 @@ def _source_value(report, ref):
     return value
 
 
-@pytest.mark.parametrize("name", sorted(examples()))
+@pytest.mark.parametrize("name", sorted(everything()))
 def test_examples_feed_each_block_a_kind_it_takes(name):
-    blueprint = examples()[name]
+    blueprint = everything()[name]
     report = inspect_blueprint(json.dumps(blueprint))
     for node in blueprint["nodes"]:
         accepts = OPERATORS[node["op"]].accepts

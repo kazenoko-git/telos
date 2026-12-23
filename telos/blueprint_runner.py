@@ -433,7 +433,10 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
         shape = inputs[in_name]["shape"]
         size = shape[2] if len(shape) == 4 else 16
         out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {"logits": ""})), "logits")
-        xs, ys = load_labeled_images(size, num_classes=4)
+        # Shapes vary in place, size and colour, so the model has to learn the shape itself.
+        from telos.blueprint_starters import varied_shapes
+        shapes, labels = varied_shapes(size, 480, seed=0)
+        xs, ys = torch.stack([image_tensor(img) for img in shapes]), torch.tensor(labels)
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps * accum):
@@ -446,13 +449,16 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             pred = torch.cat([model(**{in_name: chunk.to(device)})[out_key].argmax(dim=-1).cpu() for chunk in xs.split(batch_size)])
             metrics["accuracy"] = round(float((pred == ys).float().mean()), 4)
 
-    elif adapter in {"tabular", "colors"}:
+    elif adapter in {"tabular", "colors", "color_names"}:
         in_name = next(iter(inputs))
         feat_dim = int(inputs[in_name]["shape"][-1])
         out_key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {"logits": ""})), "logits")
         if adapter == "colors":
             xs = torch.rand(768, 3, generator=torch.Generator().manual_seed(37))
             ys = xs.argmax(dim=1)
+        elif adapter == "color_names":
+            from telos.blueprint_starters import named_colors
+            xs, ys = named_colors(2000, seed=0)
         else:
             xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
         sample_count = len(xs)
@@ -634,6 +640,10 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
         result["param_ownership"] = param_ownership
     if routing_utilization is not None:
         result["routing_utilization"] = routing_utilization
+    from telos.blueprint_starters import predictions
+    shown = predictions(adapter, model, inputs, graph, request, device)
+    if shown:
+        result["predictions"] = shown
     return result
 
 
@@ -778,7 +788,7 @@ def _sample(request, model, inputs, graph, fingerprint):
             in_name = "image" if "image" in inputs else next(iter(inputs))
             xs, _ = load_labeled_images(int(inputs[in_name]["shape"][2]), num_classes=4)
             out = model(**{in_name: xs[:1]})
-        elif adapter == "colors":
+        elif adapter in {"colors", "color_names"}:
             color = request.get("color", "#da6242")
             if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
                 raise ValueError("Pick an RGB color.")
@@ -792,7 +802,7 @@ def _sample(request, model, inputs, graph, fingerprint):
             out = model(**sample_inputs(inputs))
 
         out_key = inf_cfg.get("output") or next(iter(out))
-        if mode == "probabilities" or adapter == "colors":
+        if mode == "probabilities" or adapter in {"colors", "color_names"}:
             probs = F.softmax(out[out_key][0], dim=-1).tolist()
             result = {
                 "kind": "probabilities",
@@ -800,9 +810,11 @@ def _sample(request, model, inputs, graph, fingerprint):
                 "predicted_class": int(torch.tensor(probs).argmax().item()),
                 "tensors": describe(out),
             }
-            if adapter == "colors":
+            if adapter in {"colors", "color_names"}:
                 result["channels"] = rgb
                 result["kind"] = "color"
+            if labels := (graph.get("training") or {}).get("labels"):
+                result["labels"] = labels
             if "utilization" in out:
                 result["routing_utilization"] = [round(float(v), 4) for v in out["utilization"].tolist()]
             return result
