@@ -74,6 +74,7 @@ function scoreBlocks(state, path) {
   const { found, error, loading } = state.scores;
   if (loading) return [element("p", "Reading the scores…", "empty-result")];
   if (error) return [element("p", error, "empty-result")];
+  if (found.schema === "telos.desktop.comparison.v1") return comparisonBlocks(found, state);
   const blocks = [];
   for (const [name, track] of Object.entries(found.tracks || {})) {
     const summary = track.summary || {};
@@ -179,6 +180,12 @@ function visualization(run, state) {
       }
       return [summary, list];
     }
+  }
+  if (view === "Evaluation" && state.fields.contenders) {
+    // A comparison reads its own progress lines, then its results file.
+    const reportPath = state.fields.output || savedTo(run.output);
+    if (run.status === "Complete" && reportPath) return [...scoreBlocks(state, reportPath), element("p", reportPath, "path")];
+    return comparisonProgress(lines);
   }
   if (view === "Evaluation") {
     const blocks = [];
@@ -620,6 +627,11 @@ async function readiness(tool, state) {
     const required = spec.required || $("task-input-" + spec.key).required;
     if (required && !value(spec.key)) needs.push({ key: spec.key, text: needWord(tool, spec.key) });
   }
+  if (tool === "eval") {
+    // These fields are drawn as cards, so their rows are hidden; they are checked here instead.
+    if (!readContenders(state).length) needs.push({ key: "contenders", text: "a model" });
+    if (!value("suites")) needs.push({ key: "suites", text: "a test" });
+  }
   if (tool === "dataprep") {
     const key = (state.sourceMode || "local") === "local" ? "corpus" : "dataset";
     if (!value(key)) needs.push({ key, text: needWord(tool, key) });
@@ -699,7 +711,7 @@ function showTool(name) {
     serve: "Serve a local checkpoint through an OpenAI-compatible API.",
     test: "Run the unified verification suite across architecture, attention, loss, training and sampling.",
     bench: "Measure training throughput and latency on your selected hardware.",
-    eval: "Evaluate a live model checkpoint or API endpoint against a benchmark suite.",
+    eval: "Ask several models the same questions and see who answers best, question by question.",
     document_replay: "Recompute grades offline from packaged document evaluation results.",
   })[name] ?? tool.description;
 
@@ -722,6 +734,8 @@ function showTool(name) {
     rendered = renderDataprepFields(tool, state);
   } else if (name === "posttrain") {
     rendered = renderPosttrainFields(tool, state);
+  } else if (name === "eval") {
+    rendered = renderEvalFields(tool, state);
   } else {
     rendered = tool.fields.map(spec => taskField(spec, state));
   }
@@ -755,7 +769,7 @@ function showTool(name) {
   $("task-run").prepend(uiIcon("play"));
   const options = Object.entries(desktopTools).filter(([, spec]) => spec.view === activeView);
   $("task-variants").replaceChildren(...(options.length > 1 ? options.map(([key, spec]) => {
-    const item = button(({ pretrain:"Language model", posttrain:"Fine-tune", eval: "Model evaluation", document_replay: "Offline replay" })[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
+    const item = button(({ pretrain:"Language model", posttrain:"Fine-tune", eval: "Compare models", document_replay: "Offline replay" })[key] ?? spec.label, () => showTool(key), key === name ? "tab active" : "tab");
     item.setAttribute("aria-pressed", String(key === name));
     return item;
   }) : []));

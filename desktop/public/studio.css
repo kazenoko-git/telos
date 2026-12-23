@@ -2052,3 +2052,30 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .playground-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .playground-composer textarea { resize: none; min-height: 44px; max-height: 160px; font: inherit; }
 .playground-composer button { min-height: 44px; }
+
+/* Evaluation as a comparison: contenders, test cards, the score table and the answers side by side. */
+.contender-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.contender-list .training-hint { margin: 0; }
+.contender-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border: 1px solid var(--accent); background: var(--tint); color: var(--accent-dark); border-radius: 999px; font-size: 12.5px; }
+.contender-chip .workspace-icon { width: 14px; height: 14px; }
+.contender-remove { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; }
+.contender-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.contender-choices:empty { display: none; }
+.contender-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; }
+.contender-choice .picker-meta { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contender-add { display: flex; gap: 6px; margin-top: 6px; }
+.contender-add input { flex: 1; min-width: 0; }
+.suite-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.suite-card[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
+.compare-total:empty { display: none; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.compare-table th, .compare-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.compare-table thead th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.compare-table tbody th { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--strip); overflow: hidden; }
+.compare-bar .score-fill { display: block; height: 100%; background: var(--accent); }
+.compare-tabs, .compare-filter { margin-top: 0; }
+.compare-cases { display: grid; gap: 10px; }
+.compare-case { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.compare-answers { display: grid; grid-template-columns: repeat(min(var(--models, 1), 3), minmax(0, 1fr)); gap: 8px; }
+.compare-answer-head { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }

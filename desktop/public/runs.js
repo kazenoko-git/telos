@@ -93,8 +93,11 @@ function toolRunTitle(name, fields) {
     try { return JSON.parse(fields.source).name || "Blueprint project"; } catch { return "Blueprint project"; }
   }
   const tool = desktopTools[name];
-  if (name === "eval" && fields.model) {
-    return checkpointFolder(fields.model).split(/[\\/]/).pop() + " on " + (optionLabels[fields.suite] || fields.suite || "document512");
+  if (name === "eval" && fields.contenders) {
+    // "ar vs sft-ar · 2 tests"
+    const names = readContenders({ fields }).map(contenderName);
+    const tests = (fields.suites || "").split(",").filter(Boolean).length;
+    return (names.join(" vs ") || "Comparison") + ` · ${tests} test${tests === 1 ? "" : "s"}`;
   }
   const size = fields.params ? " · " + fields.params : "";
   // A practice run tests the pipeline on random tokens; its name says so wherever it is listed.

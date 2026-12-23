@@ -66,7 +66,7 @@ def test_workflows_separate_optional_fields_and_dataset_sources():
     assert "dataprep-source-error" in tools_js
     assert "Hosting & tunnel options" in tools_js
     assert "Optional training overrides" in tools_js
-    assert "Model evaluation" in tools_js
+    assert "Compare models" in tools_js
     assert "Offline replay" in tools_js
     assert 'key.type = "password"' in hosting_js
     assert 'button("Reveal"' in hosting_js
