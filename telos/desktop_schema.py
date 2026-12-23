@@ -13,6 +13,38 @@ class Operator:
     category: str = "layers"
     port_types: tuple[str, ...] = ("tensor",)
     output_ports: tuple[str, ...] = ()
+    accepts: tuple[str, ...] = ()  # data kinds the first input takes; empty takes anything
+
+
+# What a tensor holds, read from its shape with the batch first. The canvas shows these kinds on
+# blocks and refuses a drop whose input a block cannot take.
+DATA_KINDS = {
+    "tokens": "Whole numbers, such as token IDs",
+    "vector": "One row of numbers per example",
+    "sequence": "A row of numbers for each step",
+    "image": "Channels × height × width",
+    "volume": "Channels × depth × height × width",
+}
+
+
+def data_kind(shape, dtype="float32"):
+    if not isinstance(shape, (list, tuple)):
+        return None
+    if str(dtype).startswith(("int", "uint", "long")):
+        return "tokens"
+    return {2: "vector", 3: "sequence", 4: "image", 5: "volume"}.get(len(shape))
+
+
+ACCEPTS = {
+    **dict.fromkeys(("conv3d", "pool3d", "up3d"), ("volume",)),
+    **dict.fromkeys(("conv2d", "conv_transpose2d", "max_pool2d", "avg_pool2d", "upsample", "batch_norm2d",
+                     "group_norm"), ("image",)),
+    "conv1d": ("sequence",),
+    "embedding": ("tokens",),
+    **dict.fromkeys(("linear", "layer_norm", "rms_norm"), ("vector", "sequence")),
+    **dict.fromkeys(("attention", "cross_attention", "lstm", "rnn", "gru", "moe_dispatch", "causal_mask"),
+                    ("sequence",)),
+}
 
 
 OPERATORS = {
@@ -160,6 +192,7 @@ OPERATORS = {
     # Legacy custom escape hatch
     "custom": Operator("Custom Python module", None, {"factory": "my_layers:create"}, ("input",), "custom", ("any",)),
 }
+OPERATORS = {key: Operator(**{**op.__dict__, "accepts": ACCEPTS.get(key, ())}) for key, op in OPERATORS.items()}
 
 
 def _node(id, op, inputs, **params):
@@ -585,9 +618,11 @@ def studio_schema():
                 "category": op.category,
                 "port_types": op.port_types,
                 "output_ports": op.output_ports,
+                "accepts": op.accepts,
             }
             for key, op in OPERATORS.items()
         },
+        "kinds": DATA_KINDS,
         "examples": examples(),
         "datasets": workspace_datasets(),
         "tools": TOOLS,
