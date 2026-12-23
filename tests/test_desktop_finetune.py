@@ -38,5 +38,5 @@ def test_run_answers_the_same_prompts_before_and_after(tmp_path, monkeypatch, ca
     monkeypatch.setattr(cli, "main", lambda: output.mkdir())
     ft.run([f"--checkpoint={tmp_path}/base", f"--data={data}", f"--output={output}"])
     lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("Sample")]
-    assert len(lines) == 6 and lines[0] == 'Sample before 1: {"prompt": "p0", "reply": "ase"}'
+    assert len(lines) == 6 and lines[0] == 'Sample before 1: {"prompt": "p0", "reply": "ase", "wanted": "r"}'
     assert lines[3].startswith("Sample after 1:") and seen == [f"{tmp_path}/base", str(output)]

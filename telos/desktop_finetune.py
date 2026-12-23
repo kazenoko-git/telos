@@ -87,20 +87,26 @@ def _replies(checkpoint, prompts, device):
     return [generator.generate(prompt, max_new_tokens=REPLY_TOKENS, temperature=0.0).strip() for prompt in prompts]
 
 
-def _say(stage, prompts, replies):
+def _say(stage, prompts, replies, wanted=()):
     # One line per sample; the app reads these into the before-and-after panel.
     for number, (prompt, reply) in enumerate(zip(prompts, replies), 1):
-        print(f"Sample {stage} {number}: " + json.dumps({"prompt": prompt, "reply": reply}, ensure_ascii=False), flush=True)
+        sample = {"prompt": prompt, "reply": reply}
+        if number <= len(wanted) and wanted[number - 1]:
+            sample["wanted"] = wanted[number - 1]
+        print(f"Sample {stage} {number}: " + json.dumps(sample, ensure_ascii=False), flush=True)
 
 
 def run(argv):
     checkpoint, data, output = (_option(argv, key) for key in ("checkpoint", "data", "output"))
     device = {"mlx": "mlx", "cuda": "cuda", "cpu": "cpu"}.get(_option(argv, "hardware") or "auto", "auto")
-    prompts = [str(row["prompt"]) for row in _rows(data, SAMPLES) if row.get("prompt")] if data else []
+    rows = [row for row in _rows(data, SAMPLES) if row.get("prompt")] if data else []
+    prompts = [str(row["prompt"]) for row in rows]
+    # The answer each example asks for, so the change can be judged against it.
+    wanted = [str(next((row[key] for key in ("response", "chosen", "answer") if row.get(key)), "")).strip() for row in rows]
     # The comparison is a view onto training, never a reason for it to fail.
     if prompts:
         try:
-            _say("before", prompts, _replies(checkpoint, prompts, device))
+            _say("before", prompts, _replies(checkpoint, prompts, device), wanted)
         except Exception as error:
             print(f"Could not show replies before training: {error}", flush=True)
             prompts = []
