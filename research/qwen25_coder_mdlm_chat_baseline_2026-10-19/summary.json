@@ -1,0 +1,28 @@
+{
+  "model": "dllm-hub/Qwen2.5-Coder-0.5B-Instruct-diffusion-mdlm-v0.1",
+  "benchmark": "MBPP (30 Tasks)",
+  "timestamp": 1792349553,
+  "decoding_settings": {
+    "apply_chat_template": true,
+    "max_new_tokens": 256,
+    "steps": 256,
+    "block_size": 64,
+    "temperature": 0.0,
+    "remasking": "low_confidence"
+  },
+  "metrics": {
+    "pass_at_1_pct": 20.0,
+    "pass_at_1_count": 6,
+    "ast_validity_pct": 93.3,
+    "ast_validity_count": 28,
+    "mean_latency_seconds": 20.34,
+    "passing_tasks": [
+      "MBPP/2",
+      "MBPP/4",
+      "MBPP/7",
+      "MBPP/19",
+      "MBPP/62",
+      "MBPP/63"
+    ]
+  }
+}
