@@ -53,6 +53,33 @@ fn describe_checkpoint(dir: &Path, found: &mut Value) {
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return };
     if let Some(paradigm) = config["paradigm"].as_str() { found["paradigm"] = json!(paradigm); }
     if config["data"]["synthetic"] == json!(true) { found["practice"] = json!(true); }
+    // The shape and training length, for the picker's preview.
+    for (key, value) in [("layers", &config["model"]["n_layers"]), ("width", &config["model"]["d_model"]),
+                         ("vocab", &config["model"]["vocab_size"]), ("steps", &config["training"]["max_steps"])] {
+        if value.is_u64() { found[key] = value.clone(); }
+    }
+}
+
+// A token file's sidecar says how many tokens it holds; text shows its first line.
+fn describe_file(path: &Path, kind: &str, found: &mut Value) {
+    if kind == "tokens" {
+        let meta = path.with_extension("bin.json");
+        let small = meta.metadata().is_ok_and(|meta| meta.len() < 1 << 16);
+        if let Some(info) = small.then(|| fs::read(&meta).ok()).flatten()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) {
+            for key in ["total_tokens", "vocab_size"] {
+                if info[key].is_u64() { found[key] = info[key].clone(); }
+            }
+        }
+    } else if kind == "text" || kind == "jsonl" {
+        use std::io::Read;
+        let mut head = [0u8; 240];
+        let read = fs::File::open(path).and_then(|mut file| file.read(&mut head)).unwrap_or(0);
+        let text = String::from_utf8_lossy(&head[..read]);
+        if let Some(line) = text.lines().map(str::trim).find(|line| !line.is_empty()) {
+            found["preview"] = json!(line.chars().take(90).collect::<String>());
+        }
+    }
 }
 
 fn scan(dir: &Path, depth: usize, seen: &mut usize, items: &mut Vec<Value>) {
@@ -73,7 +100,11 @@ fn scan(dir: &Path, depth: usize, seen: &mut usize, items: &mut Vec<Value>) {
                 let (bytes, time) = checkpoint.unwrap_or((0, 0));
                 checkpoint = Some((bytes + meta.len(), time.max(modified(&meta))));
             } else if let Some(kind) = file_kind(&name) {
-                if meta.len() > 0 { items.push(item(kind, &entry.path(), meta.len(), modified(&meta))); }
+                if meta.len() > 0 {
+                    let mut found = item(kind, &entry.path(), meta.len(), modified(&meta));
+                    describe_file(&entry.path(), kind, &mut found);
+                    items.push(found);
+                }
             }
         }
     }
@@ -142,9 +173,11 @@ mod tests {
         fs::create_dir_all(root.join("blueprint-x")).unwrap();
         fs::create_dir_all(root.join(".telos")).unwrap();
         fs::write(root.join("checkpoints/run/checkpoint_final.pt"), b"w").unwrap();
-        fs::write(root.join("checkpoints/run/config.json"), br#"{"paradigm":"ar","data":{"synthetic":true}}"#).unwrap();
+        fs::write(root.join("checkpoints/run/config.json"), br#"{"paradigm":"ar","data":{"synthetic":true},"model":{"n_layers":2,"d_model":64}}"#).unwrap();
         fs::write(root.join("checkpoints/run/checkpoint_final.resume.pt"), b"r").unwrap();
         fs::write(root.join("data.bin"), b"tokens").unwrap();
+        fs::write(root.join("data.bin.json"), br#"{"total_tokens":3,"vocab_size":256}"#).unwrap();
+        fs::write(root.join("story.txt"), b"\n  Once upon a time\nthe end").unwrap();
         fs::write(root.join("sft.jsonl"), b"{}").unwrap();
         fs::write(root.join("evaluation.json"), b"{}").unwrap();
         fs::write(root.join("notes.json"), b"{}").unwrap();
@@ -154,7 +187,12 @@ mod tests {
             .map(|item| format!("{}:{}", item["kind"].as_str().unwrap(), item["name"].as_str().unwrap()))
             .collect();
         kinds.sort();
-        assert_eq!(kinds, ["checkpoint:run", "jsonl:sft.jsonl", "results:evaluation.json", "tokens:data.bin"]);
+        assert_eq!(kinds, ["checkpoint:run", "jsonl:sft.jsonl", "results:evaluation.json", "text:story.txt", "tokens:data.bin"]);
+        let found = index(&root);
+        let by_name = |name: &str| found.iter().find(|item| item["name"] == name).unwrap().clone();
+        assert_eq!((by_name("run")["layers"].as_u64(), by_name("run")["width"].as_u64()), (Some(2), Some(64)));
+        assert_eq!(by_name("data.bin")["total_tokens"].as_u64(), Some(3));
+        assert_eq!(by_name("story.txt")["preview"].as_str(), Some("Once upon a time"));
         let run = index(&root).into_iter().find(|item| item["kind"] == "checkpoint").unwrap();
         assert_eq!((run["paradigm"].as_str(), run["practice"].as_bool()), (Some("ar"), Some(true)));
         let kinds: Vec<_> = ["checkpoints/run", "data.bin", "checkpoints", "nothing.bin"].iter().map(|p| path_kind(&root, p)).collect();
