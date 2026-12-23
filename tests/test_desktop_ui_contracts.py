@@ -70,3 +70,14 @@ def test_workflows_separate_optional_fields_and_dataset_sources():
     assert "Offline replay" in tools_js
     assert 'key.type = "password"' in hosting_js
     assert 'button("Reveal"' in hosting_js
+
+
+def test_no_two_scripts_define_the_same_function():
+    """The page loads every script into one scope, so a second definition silently replaces the first."""
+    import re
+
+    seen = {}
+    for script in sorted(PUBLIC.glob("*.js")):
+        for name in re.findall(r"^(?:async )?function (\w+)", script.read_text(encoding="utf-8"), re.M):
+            seen.setdefault(name, []).append(script.name)
+    assert {name: files for name, files in seen.items() if len(files) > 1} == {}

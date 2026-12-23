@@ -137,17 +137,17 @@ async function showLibraryView(force = true) {
     list.replaceChildren(element("p", "Could not read the workspace. " + error, "empty-result"));
     return;
   }
-  renderLibrary();
+  renderLibraryView();
 }
 
-function renderLibrary() {
+function renderLibraryView() {
   const counts = {};
   for (const item of libraryItems) counts[item.kind] = (counts[item.kind] || 0) + 1;
   const filters = $("library-filters");
   filters.replaceChildren(...[["all", "All", libraryItems.length], ...Object.entries(LIBRARY_KINDS)
     .filter(([kind]) => counts[kind]).map(([kind, label]) => [kind, label, counts[kind]])]
     .map(([kind, label, count]) => {
-      const chip = button(label + " " + count, () => { libraryFilter = kind; renderLibrary(); });
+      const chip = button(label + " " + count, () => { libraryFilter = kind; renderLibraryView(); });
       chip.setAttribute("aria-pressed", String(libraryFilter === kind));
       return chip;
     }));
