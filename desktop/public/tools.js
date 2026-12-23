@@ -248,8 +248,8 @@ function taskResult(state) {
     status.setAttribute("role", "status");
     return status;
   });
-  if (activeTool === "dataprep" && run?.status === "Complete" && state.tokenOutput) {
-    const path = state.tokenOutput;
+  if (activeTool === "dataprep" && run?.status === "Complete" && (state.tokenOutput || savedTo(run.output))) {
+    const path = state.tokenOutput || savedTo(run.output);
     blocks.push(withIcon(button("Train with these tokens", () => openPreparedTokens(path)), "external", true));
   }
   result.replaceChildren(...notices, ...blocks, ...idle);
@@ -312,6 +312,8 @@ function taskField(spec, state) {
     model: "Model ID or local path", "model-name": "Optional model alias", tunnel: "Optional reserved tunnel name",
   };
   if (hints[spec.key]) input.placeholder = hints[spec.key];
+  // Blank outputs get a new name each run, so nothing earlier is replaced.
+  if (["output", "html-report", "checkpoint-dir"].includes(spec.key) && !spec.default) input.placeholder = "Automatic · a new name each run";
   if ((spec.key === "output" && ["eval", "dataprep"].includes(activeTool))
       || (spec.key === "hardware" && activeTool === "posttrain")
       || (spec.key === "dataset" && activeTool === "dataprep")) row.classList.add("full");
@@ -459,7 +461,7 @@ function renderPretrainFields(tool, state) {
   const source = field("source");
   const data = field("data");
   data.placeholder = "Choose a tokenized .bin file";
-  field("checkpoint-dir").placeholder = remote ? "/work/checkpoints" : "Automatic";
+  field("checkpoint-dir").placeholder = remote ? "/work/checkpoints" : "Automatic · a new name each run";
   for (const key of ["effective-batch","warmup-steps"]) field(key).placeholder = "Automatic";
   rows.source.classList.add("full");
   rows.source.append(hint);
@@ -642,8 +644,8 @@ function openPreparedTokens(path) {
 }
 
 function updateRunningTask(task, run) {
-  if (task.name === "dataprep" && run.status === "Complete" && task.state.tokenOutput) {
-    const path = task.state.tokenOutput;
+  if (task.name === "dataprep" && run.status === "Complete" && (task.state.tokenOutput || savedTo(run.output))) {
+    const path = task.state.tokenOutput || savedTo(run.output);
     workspaceDatasets.tokens = [path, ...(workspaceDatasets.tokens || []).filter(item => item !== path)];
   }
   const state = task.state;
@@ -732,7 +734,7 @@ function installDesktopTools(tools) {
         return;
       }
     }
-    if (name === "dataprep") state.tokenOutput = $("task-input-output").value;
+    if (name === "dataprep") state.tokenOutput = $("task-input-output").value.trim();
     const task = { tab, name, state };
     state.startedAt = lastToolStartedAt = performance.now();
     state.finishedAt = undefined;

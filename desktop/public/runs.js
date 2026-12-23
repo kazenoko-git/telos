@@ -37,6 +37,11 @@ function metricRows(rows) {
   return downsampleRows(kept);
 }
 
+// The first line of a run names any output the app chose for a blank field.
+function savedTo(output = "", what = "") {
+  return output.match(new RegExp(`^Saving ${what ? what + " " : ""}to (.+)$`, "m"))?.[1]?.trim() || "";
+}
+
 function checkpointFrom(output = "") {
   const patterns = [/^Checkpoint: (.+)$/gm, /Saved (?:MLX |XLA )?post-trained (?:checkpoint|adapter): (.+)$/gm,
     /[Ss]aved (?:checkpoint )?weights to (\S+)/g,
@@ -92,6 +97,8 @@ function toolRunTitle(name, fields) {
     return checkpointFolder(fields.model).split(/[\\/]/).pop() + " on " + (optionLabels[fields.suite] || fields.suite || "document512");
   }
   const size = fields.params ? " · " + fields.params : "";
+  // A practice run tests the pipeline on random tokens; its name says so wherever it is listed.
+  if (name === "pretrain" && fields.source === "synthetic") return "Practice run" + size;
   return (tool?.label || RUN_KINDS[name]) + size;
 }
 
@@ -125,8 +132,11 @@ function toolRunOutcome(task, run) {
   ].filter(Boolean);
   const fields = task.record.fields || {};
   const outputs = { log: run.log, checkpoint: checkpointFrom(output) };
-  if (["eval", "document_replay"].includes(task.name) && fields.output) outputs.results = fields.output;
-  if (task.name === "dataprep" && fields.output) outputs.tokens = fields.output;
+  const output_ = fields.output || savedTo(output);
+  if (["eval", "document_replay"].includes(task.name) && output_) outputs.results = output_;
+  if (task.name === "dataprep" && output_) outputs.tokens = output_;
+  if (task.name === "posttrain" && !outputs.checkpoint && output_) outputs.checkpoint = output_;
+  if (task.name === "pretrain" && !outputs.checkpoint) outputs.checkpoint = fields["checkpoint-dir"] || savedTo(output, "model");
   delete task.record.fields;
   return { status: run.status, metrics, summary, outputs, tail: output.slice(-4000) };
 }
