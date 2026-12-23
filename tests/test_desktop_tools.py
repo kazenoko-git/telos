@@ -73,3 +73,17 @@ def test_blank_outputs_get_fresh_names_that_never_replace_a_run(tmp_path, monkey
 
 def test_new_language_models_default_to_one_generate_can_use():
     assert next(f for f in TOOLS["pretrain"]["fields"] if f["key"] == "paradigm")["default"] == "ar"
+
+
+def test_tokenizer_is_a_choice_and_size_caps_the_text(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    standard = tool_args("dataprep", {"dataset": "org/stories", "tokenizer": "old.json", "tokens": "10000000"})
+    assert "--tokens=10000000" in standard and not any(a.startswith(("--tokenizer", "--train")) for a in standard)
+    assert "--split=train" in standard
+    trained = tool_args("dataprep", {"dataset": "org/stories", "tokenizer-choice": "train"})
+    assert "--train-tokenizer" in trained and not any(a.startswith("--tokenizer") for a in trained)
+    assert "--tokenizer=mine.json" in tool_args("dataprep", {"corpus": "a.txt", "tokenizer-choice": "file", "tokenizer": "mine.json"})
+    with pytest.raises(ValueError, match="tokenizer file"):
+        tool_args("dataprep", {"corpus": "a.txt", "tokenizer-choice": "file"})
+    with pytest.raises(ValueError, match="how much text"):
+        tool_args("dataprep", {"corpus": "a.txt", "tokens": "7"})

@@ -33,7 +33,10 @@ TOOLS = {
     "dataprep": {
         "label": "Prepare data", "view": "Datasets", "description": "Turn text into tokens a model can learn from.",
         "fields": [field("corpus", "Text to learn from", kind="path"), field("dataset", "Hugging Face dataset"),
-                   field("text-key", "Text column", "content"), field("tokenizer", "Tokenizer", kind="path"),
+                   field("text-key", "Text column"), field("split", "Part of the dataset", "train"),
+                   field("tokens", "How much text", "", choices=("", "1000000", "10000000", "100000000")),
+                   field("tokenizer-choice", "Tokenizer", "standard", choices=("standard", "train", "file")),
+                   field("tokenizer", "Tokenizer file", kind="path"),
                    field("output", "Save tokens as")],
         "argv": ["dataprep"],
     },
@@ -170,6 +173,17 @@ def tool_args(name, values, chosen=None):
             args.append("--synthetic")
             if not values.get("max-steps"):
                 args.append("--max-steps=5")
+    if name == "dataprep":
+        # The tokenizer is a choice; only "file" reads the path, and "train" saves one beside the tokens.
+        choice = values.get("tokenizer-choice", "standard")
+        if choice not in fields.pop("tokenizer-choice")["choices"]:
+            raise ValueError("Select a valid tokenizer")
+        if choice == "train":
+            args.append("--train-tokenizer")
+        if choice != "file":
+            fields.pop("tokenizer")
+        elif not str(values.get("tokenizer") or "").strip():
+            raise ValueError("Choose a tokenizer file")
     if name == "serve" and os.environ.get("TELOS_ACCOUNT_URL"):
         args.append("--account-url=" + os.environ["TELOS_ACCOUNT_URL"])
     for key, item in fields.items():
