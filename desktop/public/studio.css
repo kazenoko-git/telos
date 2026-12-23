@@ -1865,12 +1865,6 @@ dialog::backdrop { background: #0a102348; }
 .library-item:is(:hover, :focus-within) .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
 .library-item:is(:hover, :focus-within) .primary-action:hover { background: var(--accent-dark); }
 .runs-empty .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
-.library-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.library-picks-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
-.library-pick { display: grid; justify-items: start; gap: 1px; text-align: left; padding: 4px 10px; max-width: 220px; }
-.library-pick strong { font-size: 12px; font-weight: 550; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.library-pick span { color: var(--muted); font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.library-pick[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); }
 .past-results { display: grid; gap: 6px; }
 .past-results > strong { font-weight: 550; }
 .past-result { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
@@ -1912,3 +1906,28 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 #task-ready button:hover { border-color:var(--accent); color:var(--accent-dark); }
 .task-actions { align-items: center; }
 .task-actions > button { flex-shrink: 0; white-space: nowrap; }
+
+/* Library picker: a path field shown as a choice of things already made. */
+.library-picker { position: relative; }
+.library-picker + .path-input, .library-picker + input { margin-top: 6px; }
+.picker-card, .picker-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 12px; }
+.picker-card { min-height: 52px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.picker-card:hover, .picker-card[aria-expanded="true"] { border-color: var(--accent); }
+.picker-card.empty strong { color: var(--accent-dark); }
+.picker-icon { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 8px; background: var(--tint); color: var(--accent-dark); }
+.picker-icon svg { width: 16px; height: 16px; }
+.picker-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.picker-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-text strong { font-size: 13px; font-weight: 600; }
+.picker-meta { color: var(--muted); font-size: 12px; }
+.picker-preview { color: var(--ink); font-size: 12px; font-family: var(--mono, ui-monospace, monospace); opacity: .8; }
+.picker-chevron { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
+.picker-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 340px; overflow: auto;
+  padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .14); }
+.picker-item { border: 0; border-radius: 8px; background: transparent; }
+.picker-item:hover:not(:disabled), .picker-item:focus-visible { background: var(--tint); outline: none; }
+.picker-item:disabled { opacity: .5; cursor: default; }
+.picker-heading { margin: 8px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.picker-empty { margin: 10px 12px; font-size: 13px; color: var(--muted); }
+.picker-other { display: flex; gap: 6px; padding: 8px; margin-top: 4px; border-top: 1px solid var(--line); }
+.picker-other button { font-size: 12px; padding: 4px 10px; }

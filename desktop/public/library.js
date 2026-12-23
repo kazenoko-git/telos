@@ -181,35 +181,142 @@ function renderLibraryView() {
   }));
 }
 
-// Recent matching items under a path field, so a finished run's output is one click away.
+// What an item holds, in one line: a model's shape, a token count, or the first words of text.
+function libraryPreview(item) {
+  if (item.kind === "checkpoint") {
+    return [item.layers && item.width && `${item.layers} layers × ${item.width}`,
+      item.steps && `${item.steps.toLocaleString()} training steps`].filter(Boolean).join(" · ");
+  }
+  if (item.kind === "tokens" && item.total_tokens) {
+    return `${item.total_tokens.toLocaleString()} tokens` + (item.vocab_size ? ` · ${item.vocab_size.toLocaleString()} word pieces` : "");
+  }
+  return item.preview ? `“${item.preview}”` : "";
+}
+
+const LIBRARY_ICONS = { checkpoint: "layers", tokens: "kind-tokens", config: "sliders", results: "check" };
+const PICKER_WORDS = { checkpoint: "a model", tokens: "tokens", jsonl: "training examples", text: "text", config: "a settings file" };
+// Why an item cannot be used here, or "" when it can.
+function pickRefusal(tool, key, item) {
+  const accepts = LIBRARY_ACCEPTS[tool + "." + key];
+  if (!accepts || accepts(item)) return "";
+  return item.practice ? "Practice run on random tokens: it cannot read text" : `Uses ${optionLabels[item.paradigm] || item.paradigm}; this needs a next-token model`;
+}
+
+// A path field shown as a choice from the Library: name, kind, the run that made it and a preview.
+// Browse and a typed path stay one click away for anything outside the Library.
 function libraryPicks(tool, spec, input, state) {
   const kinds = LIBRARY_FIELDS[tool + "." + spec.key];
   if (!kinds) return null;
-  const wrap = element("div", "", "library-picks");
-  wrap.hidden = true;
-  const fill = () => {
-    const accepts = LIBRARY_ACCEPTS[tool + "." + spec.key] || (() => true);
-    const items = libraryItems.filter(item => kinds.includes(item.kind) && accepts(item)).slice(0, 4);
-    wrap.hidden = !items.length;
-    if (!items.length) return;
-    wrap.replaceChildren(element("span", "Recent", "library-picks-label"), ...items.map(item => {
-      const pick = button("", () => {
-        state.fields[spec.key] = item.path;
-        input.value = item.path;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      }, "library-pick");
-      pick.title = item.path;
-      pick.append(element("strong", item.name), element("span", item.runTitle || libraryWhen(item.modified)));
-      return pick;
-    }));
-    const sync = () => {
-      for (const pick of wrap.querySelectorAll(".library-pick")) pick.setAttribute("aria-pressed", String(pick.title === absolutePath(input.value.trim())));
-    };
-    sync();
-    input.addEventListener("input", sync);
+  const wrap = element("div", "", "library-picker");
+  const box = input.closest(".path-input") || input;
+  const card = button("", () => toggle(), "picker-card");
+  card.type = "button";
+  card.setAttribute("aria-haspopup", "listbox");
+  card.setAttribute("aria-expanded", "false");
+  card.setAttribute("aria-label", "Choose " + (PICKER_WORDS[kinds[0]] || spec.label));
+  const menu = element("div", "", "picker-menu");
+  menu.setAttribute("role", "listbox");
+  menu.hidden = true;
+  wrap.append(card, menu);
+  let typing = false;
+  const value = () => input.value.trim();
+  const found = path => path && libraryItems.find(item => kinds.includes(item.kind)
+    && [absolutePath(path), absolutePath(checkpointFolder(path)), absolutePath(path).replace(/[\\/]$/, "")].includes(item.path));
+  const choose = path => {
+    state.fields[spec.key] = path;
+    input.value = path;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    close();
+    paint();
   };
-  void loadLibrary().then(fill).catch(() => {});
+  const row = (item, refusal) => {
+    const pick = button("", () => choose(item.path), "picker-item");
+    pick.type = "button";
+    pick.setAttribute("role", "option");
+    pick.title = item.path;
+    pick.disabled = Boolean(refusal);
+    const icon = element("span", "", "picker-icon");
+    icon.append(uiIcon(LIBRARY_ICONS[item.kind] || "file"));
+    const text = element("span", "", "picker-text");
+    text.append(element("strong", item.name), element("span", refusal || libraryMeta(item), "picker-meta"));
+    const preview = libraryPreview(item);
+    if (preview && !refusal) text.append(element("span", preview, "picker-preview"));
+    pick.append(icon, text);
+    return pick;
+  };
+  function paint() {
+    const path = value(), item = found(path);
+    const icon = element("span", "", "picker-icon");
+    icon.append(uiIcon(item ? LIBRARY_ICONS[item.kind] || "file" : path ? "file" : "plus"));
+    const text = element("span", "", "picker-text");
+    if (item) {
+      text.append(element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
+      const preview = libraryPreview(item);
+      if (preview) text.append(element("span", preview, "picker-preview"));
+    } else if (path) {
+      text.append(element("strong", path.split(/[\\/]/).filter(Boolean).pop() || path), element("span", path, "picker-meta"));
+    } else {
+      const count = libraryItems.filter(entry => kinds.includes(entry.kind) && !pickRefusal(tool, spec.key, entry)).length;
+      text.append(element("strong", "Choose " + (PICKER_WORDS[kinds[0]] || spec.label.toLowerCase())),
+        element("span", count ? `${count} in the Library` : "Nothing in the Library yet · browse for a file", "picker-meta"));
+    }
+    const chevron = uiIcon("chevron", "picker-chevron");
+    card.replaceChildren(icon, text, chevron);
+    card.classList.toggle("empty", !path);
+    // A file field is the card alone; a field that also takes model IDs (Evaluation) keeps its box.
+    box.hidden = spec.kind === "path" && !typing;
+  }
+  function fill() {
+    const items = libraryItems.filter(item => kinds.includes(item.kind));
+    const usable = items.filter(item => !pickRefusal(tool, spec.key, item));
+    const refused = items.filter(item => pickRefusal(tool, spec.key, item));
+    const other = element("div", "", "picker-other");
+    const browse = button("Browse…", async () => {
+      close();
+      const path = await invoke("pick_tool_path", { folder: kinds.includes("checkpoint") }).catch(() => null);
+      if (path) choose(path);
+    });
+    const paste = spec.kind === "path" && button("Type a path", () => {
+      typing = true;
+      close();
+      paint();
+      input.focus();
+    });
+    for (const action of [browse, paste].filter(Boolean)) action.type = "button";
+    other.append(...[browse, paste].filter(Boolean));
+    menu.replaceChildren(
+      ...(usable.length ? usable.map(item => row(item, "")) : [element("p", "Nothing usable here yet. Train or prepare one, or browse for a file.", "picker-empty")]),
+      ...(refused.length ? [element("p", "Can’t be used here", "picker-heading"), ...refused.slice(0, 4).map(item => row(item, pickRefusal(tool, spec.key, item)))] : []),
+      other,
+    );
+  }
+  function close() {
+    menu.hidden = true;
+    card.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true);
+  }
+  function outside(event) { if (!wrap.contains(event.target)) close(); }
+  function toggle() {
+    if (!menu.hidden) return close();
+    fill();
+    menu.hidden = false;
+    card.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", outside, true);
+    menu.querySelector(".picker-item:not(:disabled)")?.focus();
+  }
+  menu.addEventListener("keydown", event => {
+    if (event.key === "Escape") { close(); card.focus(); }
+    if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    event.preventDefault();
+    const options = [...menu.querySelectorAll("button:not(:disabled)")];
+    const at = options.indexOf(document.activeElement);
+    options[(at + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length]?.focus();
+  });
+  input.addEventListener("input", paint);
+  input.addEventListener("blur", () => { if (typing && value()) { typing = false; paint(); } });
+  paint();
+  void loadLibrary().then(paint).catch(() => {});
   return wrap;
 }
 
