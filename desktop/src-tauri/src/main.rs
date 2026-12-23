@@ -168,7 +168,7 @@ async fn eval_suites() -> Result<Value, String> {
 
 #[tauri::command]
 async fn examples(action: String, request: Value) -> Result<Value, String> {
-    if !["check", "save"].contains(&action.as_str()) {
+    if !["check", "save", "hub_match", "hub_save", "hub_suggested"].contains(&action.as_str()) {
         return Err("Unknown examples action".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
