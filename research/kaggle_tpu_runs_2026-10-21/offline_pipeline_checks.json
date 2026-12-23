@@ -1,0 +1,62 @@
+[
+  {
+    "notebook": "ar_50m_then_100m.ipynb",
+    "scenario": "success",
+    "passed": true,
+    "expected_error": null
+  },
+  {
+    "notebook": "ar_50m_then_100m.ipynb",
+    "scenario": "transient_upload",
+    "passed": true,
+    "expected_error": null
+  },
+  {
+    "notebook": "ar_50m_then_100m.ipynb",
+    "scenario": "training_failure",
+    "passed": true,
+    "expected_error": "50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 failed (1); preserving /var/folders/gm/3xm4jrg13n76cp4m67227syw0000gp/T/telos_pipeline_check_zq1uvxm0/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021"
+  },
+  {
+    "notebook": "ar_50m_then_100m.ipynb",
+    "scenario": "missing_rank",
+    "passed": true,
+    "expected_error": "Expected eight distinct TPU ranks; saw [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 6)]. Outputs preserved: /var/folders/gm/3xm4jrg13n76cp4m67227syw0000gp/T/telos_pipeline_check_2d4t2yng/checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021"
+  },
+  {
+    "notebook": "ar_50m_then_100m.ipynb",
+    "scenario": "remote_hash_mismatch",
+    "passed": true,
+    "expected_error": "Remote LFS hash mismatch for checkpoints/ar/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt; local output retained"
+  },
+  {
+    "notebook": "corosred_50m.ipynb",
+    "scenario": "success",
+    "passed": true,
+    "expected_error": null
+  },
+  {
+    "notebook": "corosred_50m.ipynb",
+    "scenario": "transient_upload",
+    "passed": true,
+    "expected_error": null
+  },
+  {
+    "notebook": "corosred_50m.ipynb",
+    "scenario": "training_failure",
+    "passed": true,
+    "expected_error": "50m_r50_tpu_v5e8_seed42_cad1_v120_20261021 failed (1); preserving /var/folders/gm/3xm4jrg13n76cp4m67227syw0000gp/T/telos_pipeline_check_ds6ys38n/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021"
+  },
+  {
+    "notebook": "corosred_50m.ipynb",
+    "scenario": "missing_rank",
+    "passed": true,
+    "expected_error": "Expected eight distinct TPU ranks; saw [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 6)]. Outputs preserved: /var/folders/gm/3xm4jrg13n76cp4m67227syw0000gp/T/telos_pipeline_check_qhtgf6fz/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021"
+  },
+  {
+    "notebook": "corosred_50m.ipynb",
+    "scenario": "remote_hash_mismatch",
+    "passed": true,
+    "expected_error": "Remote LFS hash mismatch for checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021/checkpoint_final.pt; local output retained"
+  }
+]
