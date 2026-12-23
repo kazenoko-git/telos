@@ -107,8 +107,27 @@ function toolRunTitle(name, fields) {
 
 function toolRunDetails(name, fields) {
   const specs = desktopTools[name]?.fields || [];
-  return specs.filter(spec => spec.key !== "source" && String(fields[spec.key] ?? "").trim())
-    .map(spec => [spec.label, String(fields[spec.key]).slice(0, 240)]);
+  const rows = specs.filter(spec => spec.key !== "source" && String(fields[spec.key] ?? "").trim())
+    .map(spec => [spec.label, spec.key === "contenders"
+      ? readContenders({ fields }).map(contenderName).join(", ")
+      : String(fields[spec.key]).slice(0, 240)]);
+  // Options changed under All options are settings too, named as the panel names them.
+  let more = {};
+  try { more = JSON.parse(fields.more || "{}"); } catch {}
+  const known = toolOptions.get(name);
+  for (const [key, value] of Object.entries(more)) {
+    const label = Array.isArray(known) ? known.find(item => item.key === key)?.label : undefined;
+    rows.push([label || key, value === "true" ? "On" : value === "false" ? "Off" : String(value)]);
+  }
+  return rows;
+}
+
+// Comparisons saved before model names were recorded kept the list of models as JSON.
+function readableDetails(record) {
+  return (record.details || []).map(([label, value]) => {
+    if (!String(value).startsWith("[{")) return [label, value];
+    try { return [label, JSON.parse(value).map(contenderName).join(", ")]; } catch { return [label, value]; }
+  });
 }
 
 function startToolRun(task, submitted) {
@@ -305,7 +324,7 @@ function renderRunPage(record) {
   if (record.experts?.length) parts.push(runSection("Expert utilization",
     renderBarGroup("Share of routed tokens", record.experts.map((_, i) => `Expert ${i}`), record.experts)));
   if (record.ownership?.length) parts.push(runSection("Optimizer ownership", runTable(record.ownership)));
-  if (record.details?.length) parts.push(runSection("Settings", runTable(record.details)));
+  if (record.details?.length) parts.push(runSection("Settings", runTable(readableDetails(record))));
   const outputs = runOutputs(record);
   if (outputs) parts.push(outputs);
   if (record.tail && status !== "Complete") {
