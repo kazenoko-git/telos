@@ -274,15 +274,22 @@ function renderRuns() {
   }
   list.replaceChildren(...savedRuns.map(record => {
     const status = runStatus(record);
-    const item = button("", () => { selectedRunId = record.id; renderRuns(); }, "run-item");
+    const item = button("", () => { selectedRunId = record.id; compareRunIds.clear(); renderRuns(); }, "run-item");
     item.setAttribute("aria-current", String(record.id === selectedRunId));
     const final = record.summary?.find(([label]) => label === "Final loss")?.[1];
     item.append(element("strong", record.title),
       element("span", [RUN_KINDS[record.kind] || record.kind, runWhen(record)].join(" · "), "run-item-meta"),
       element("span", final ? status + " · loss " + final : status, "run-badge run-" + status.toLowerCase().replace(/\s+/g, "-")));
-    return item;
+    const row = element("div", "", "run-row");
+    row.append(item, comparePick(record));
+    return row;
   }));
-  renderRunPage(savedRuns.find(run => run.id === selectedRunId));
+  for (const id of compareRunIds) if (!savedRuns.some(run => run.id === id)) compareRunIds.delete(id);
+  if (compareRunIds.size >= 2) renderRunComparison([...compareRunIds].map(id => savedRuns.find(run => run.id === id)));
+  else {
+    renderRunPage(savedRuns.find(run => run.id === selectedRunId));
+    if (compareRunIds.size === 1) comparisonHint();
+  }
 }
 
 function emptyRuns() {
@@ -424,5 +431,6 @@ function metricChart(rows, key, label) {
 setInterval(() => {
   if (activeView !== "Runs" || $("runs-view").hidden) return;
   const record = savedRuns.find(run => run.id === selectedRunId);
+  if (compareRunIds.size >= 2) return;
   if (record && (liveRuns.has(record.id) || runningTask?.record === record)) renderRunPage(record);
 }, 1000);
