@@ -834,6 +834,13 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
     else:
         special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
         prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
+        # Fixed-width batches pad to max_length. For a downloaded model that is its whole
+        # context (40K tokens and more), far past any example, so pad to the longest
+        # example instead, rounded up so the compiled step still sees one shape.
+        longest = max((len(row["_" + key][0]) for row in prepared for key in ("response", "chosen", "rejected")
+                       if "_" + key in row), default=0)
+        if longest:
+            max_length = min(max_length, -(-longest // 64) * 64)
     fixed = options["padding"] != "batch"
     from .mlx_batches import collate_mlx, ReferenceScores
     if method == "dpo":

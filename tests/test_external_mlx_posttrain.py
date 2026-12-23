@@ -422,3 +422,17 @@ def test_posttrain_memory_guard_checks_rss_and_swap(monkeypatch):
         rss, swap = 128 * mib, 16384
         with pytest.raises(RuntimeError, match="new swap writes"):
             guard.check(force=True)
+
+
+def test_downloaded_model_pads_to_its_examples_not_its_whole_context(tmp_path):
+    """A Hub model's context (131K tokens here) must not become the padded batch width."""
+    import mlx.core as mx
+
+    ckpt = _write_qwen3_fixture(tmp_path / "base", mx, quantized=False)
+    config = json.loads((ckpt / "config.json").read_text())
+    (ckpt / "config.json").write_text(json.dumps({**config, "max_position_embeddings": 131072}))
+    data = tmp_path / "data.jsonl"
+    data.write_text(json.dumps({"prompt": "t2 t3", "response": "t4 t5"}))
+    final = posttrain(ckpt, data, tmp_path / "out", method="sft", hardware="mlx", finetune="lora",
+                      lora_rank=4, max_steps=1, batch_size=1)
+    assert final.name == "model.adapter.safetensors"
