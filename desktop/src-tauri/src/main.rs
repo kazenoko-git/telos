@@ -270,6 +270,7 @@ fn main() {
             tools::pick_tool_path,
             runs::save_run,
             library::list_library,
+            library::path_kinds,
             runs::list_runs
         ])
         .build(tauri::generate_context!())

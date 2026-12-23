@@ -106,6 +106,30 @@ pub async fn list_library() -> Result<Value, String> {
     })).await.map_err(|error| error.to_string())
 }
 
+// What is at each path, read before a run so the form can say what is missing in plain words:
+// "missing", "file" or "folder", plus "model" for a folder that holds saved weights.
+fn path_kind(root: &Path, path: &str) -> &'static str {
+    let expanded = match path.strip_prefix("~/") {
+        Some(rest) => std::env::var_os("HOME").map_or_else(|| Path::new(path).to_path_buf(), |home| Path::new(&home).join(rest)),
+        None => root.join(path),
+    };
+    match fs::metadata(&expanded) {
+        Ok(meta) if meta.is_dir() => {
+            let weights = fs::read_dir(&expanded).into_iter().flatten().flatten()
+                .any(|entry| is_checkpoint_file(&entry.file_name().to_string_lossy()));
+            if weights { "model" } else { "folder" }
+        }
+        Ok(_) => "file",
+        Err(_) => "missing",
+    }
+}
+
+#[tauri::command]
+pub fn path_kinds(paths: Vec<String>) -> Result<Vec<&'static str>, String> {
+    let root = crate::tools::workspace()?;
+    Ok(paths.iter().take(32).map(|path| path_kind(&root, path.trim())).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,6 +157,8 @@ mod tests {
         assert_eq!(kinds, ["checkpoint:run", "jsonl:sft.jsonl", "results:evaluation.json", "tokens:data.bin"]);
         let run = index(&root).into_iter().find(|item| item["kind"] == "checkpoint").unwrap();
         assert_eq!((run["paradigm"].as_str(), run["practice"].as_bool()), (Some("ar"), Some(true)));
+        let kinds: Vec<_> = ["checkpoints/run", "data.bin", "checkpoints", "nothing.bin"].iter().map(|p| path_kind(&root, p)).collect();
+        assert_eq!(kinds, ["model", "file", "folder", "missing"]);
         fs::remove_dir_all(&root).unwrap();
     }
 }
