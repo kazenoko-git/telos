@@ -398,6 +398,9 @@ def _generate_greedy_completion(
     return tokenizer.decode(continuation_ids)
 
 
+TASK_TEXT_LIMIT = 1200
+
+
 def evaluate_functional(
     model,
     tokenizer,
@@ -668,6 +671,10 @@ def evaluate_functional(
         task_results.append({
             "id": task.get("id", idx),
             "category": cat,
+            # What was asked, what came back and what was wanted, so results can be read case by case.
+            "prompt": prompt[:TASK_TEXT_LIMIT],
+            "answer": str(raw_completion)[:TASK_TEXT_LIMIT],
+            "expected": str(task.get("target_answer") or task.get("answer_key") or task.get("canonical_solution") or "")[:TASK_TEXT_LIMIT],
             "outcome": outcome.value,
             "ast_valid": is_ast_valid,
             "ast_error": ast_err,
