@@ -43,7 +43,7 @@ GROUPS = [
 WORDS = {"lr": "learning rate", "lora": "LoRA", "mlx": "MLX", "kv": "KV", "qkv": "QKV", "rope": "RoPE", "swiglu": "SwiGLU",
          "mib": "(MiB)", "gb": "(GB)", "sft": "SFT", "dpo": "DPO", "grpo": "GRPO", "moe": "MoE", "id": "ID", "d": "width",
          "n": "number of", "cov": "coverage", "frac": "fraction", "prob": "probability", "max": "max", "min": "min", "acc": "accuracy",
-         "cond": "conditioning", "grad": "gradient", "accum": "accumulation", "cfg": "settings", "ckpt": "checkpoint", "seq": "sequence", "len": "length"}
+         "cond": "conditioning", "grad": "gradient", "accum": "accumulation", "cfg": "settings", "ckpt": "checkpoint", "dtype": "storage type", "chars": "characters", "seq": "sequence", "len": "length"}
 
 
 def label_of(key):
@@ -97,7 +97,10 @@ def _kind(action):
 
 def _help(action):
     text = (action.help or "").replace("%(default)s", str(action.default)).replace("%%", "%")
-    return "" if text == argparse.SUPPRESS else text.strip()
+    if text == argparse.SUPPRESS:
+        return ""
+    # The box already shows the default, so the help need not repeat it.
+    return re.sub(r"\s*\((?:default|defaults to)[:=]?\s*[^()]*\)", "", text, flags=re.I).strip()
 
 
 def options(tool, skip=()):
