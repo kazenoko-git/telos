@@ -225,6 +225,31 @@ function metricTable(entries) {
   return table;
 }
 
+// What Train will do, shown in the dock's single status row before the first run.
+function blueprintRunPreview() {
+  const updates = $("blueprint-updates").valueAsNumber;
+  if (!graph || !Number.isFinite(updates)) return "";
+  const dataset = $("blueprint-dataset");
+  const optimizer = $("blueprint-optimizer");
+  // Estimate from the latest finished run of this blueprint; startup time is not included.
+  const last = savedRuns.find(run => run.kind === "blueprint" && run.title === graph.name && run.status === "Complete" && run.rate > 0);
+  const seconds = last ? updates / last.rate : null;
+  return "Train: " + [
+    updates.toLocaleString() + " updates",
+    dataset.selectedOptions?.[0]?.textContent || dataset.value,
+    (optimizer.selectedOptions?.[0]?.textContent || optimizer.value) + ", learning rate " + ($("blueprint-lr").value || "0.001"),
+    "batch " + ($("blueprint-batch").value || "8"),
+    "CPU",
+    seconds == null ? null : seconds < 1 ? "under a second" : "about " + formatDuration(seconds),
+  ].filter(Boolean).join(" · ");
+}
+
+setInterval(() => {
+  if (activeView !== "Blueprints") return;
+  const text = blueprintRunPreview();
+  if ($("blueprint-run-preview").textContent !== text) $("blueprint-run-preview").textContent = text;
+}, 800);
+
 // The full chart and details live on the run page; the dock keeps one line so the canvas never jumps.
 function renderTraining(result, record) {
   const summary = $("blueprint-training-result");

@@ -157,6 +157,7 @@ function finishBlueprintRun(record, result) {
       ["Trainable weights", result.trainable.toLocaleString()],
     ],
     memory: result.memory,
+    rate: result.updates_per_second,
     experts: result.routing_utilization,
     ownership: result.param_ownership &&
       Object.entries(result.param_ownership).map(([group, names]) => [group, names.length + " tensors"]),
@@ -192,21 +193,27 @@ function liveMetrics(record) {
   return metricRows(liveRows(runningTask.state.run?.output || ""));
 }
 
+// Runs started this session are already in memory; merge in what is on disk.
+async function loadRuns() {
+  if (runsLoaded) return;
+  const stored = await invoke("list_runs");
+  const known = new Set(savedRuns.map(run => run.id));
+  savedRuns = [...savedRuns, ...stored.filter(run => !known.has(run.id))]
+    .sort((a, b) => b.started - a.started);
+  runsLoaded = true;
+}
+
 async function showRunsView(id) {
   if (id) selectedRunId = id;
-  if (!runsLoaded) {
-    try {
-      const stored = await invoke("list_runs");
-      const known = new Set(savedRuns.map(run => run.id));
-      savedRuns = [...savedRuns, ...stored.filter(run => !known.has(run.id))]
-        .sort((a, b) => b.started - a.started);
-      runsLoaded = true;
-    } catch (error) {
-      $("run-page").replaceChildren(element("p", "Could not read saved runs. " + error, "empty-result"));
-    }
+  try { await loadRuns(); }
+  catch (error) {
+    $("run-page").replaceChildren(element("p", "Could not read saved runs. " + error, "empty-result"));
+    return;
   }
   renderRuns();
 }
+
+void loadRuns().catch(() => {});
 
 function openRun(id) {
   const existing = browserTabs.find(tab => tab.view === "Runs");

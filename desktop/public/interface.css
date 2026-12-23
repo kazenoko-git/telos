@@ -335,6 +335,10 @@
 #run-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #blueprint-dock #blueprint-training-result { padding: 8px 0 0; }
 #blueprint-run-status:empty { display: none; }
+#blueprint-run-preview { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+#blueprint-run-preview:empty,
+#blueprint-run-status:not(:empty) ~ #blueprint-run-preview,
+#blueprint-training-result:not([hidden]) ~ #blueprint-run-preview { display: none; }
 
 .function-editor { flex-basis: 100%; min-width: 0; }
 .function-editor summary { cursor: pointer; color: var(--accent); }
