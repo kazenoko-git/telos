@@ -7,7 +7,10 @@ let generatedPath = "";
 let blueprintRun = null;
 
 function lossLog(result) {
-  const lines = (result.loss_history || []).map((loss, i) => JSON.stringify({ step: i + 1, loss }));
+  // loss_history is downsampled to at most 40 points spread across every update.
+  const points = result.loss_history || [];
+  const span = Math.max(1, points.length - 1);
+  const lines = points.map((loss, i) => JSON.stringify({ step: Math.round(1 + i * (result.steps - 1) / span), loss }));
   lines.push(`Finished ${result.steps} updates in ${result.elapsed_seconds.toFixed(2)} s · ${result.trainable.toLocaleString()} trainable weights`);
   return lines.join("\n");
 }
