@@ -223,6 +223,9 @@ def main():
     # The app reads these lines to find what the run made.
     for key, path in chosen.items():
         print(f"{SAVED_AS[key]} {os.path.abspath(path)}", flush=True)
+    if argv[0] == "posttrain":
+        # The same training, with the prompts answered before and after it for comparison.
+        os.execv(sys.executable, [sys.executable, "-m", "telos.desktop_finetune", "run", *argv[1:]])
     os.execv(sys.executable, [sys.executable, "-m", "telos", *argv])
 
 
