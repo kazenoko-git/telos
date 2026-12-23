@@ -318,7 +318,8 @@ async function runBlueprintAction(action) {
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
     if (action === "train") blueprintRun = {
       name: (graph?.name || "Blueprint") + " training", status: "Running",
-      output: "", startedAt: performance.now(), source
+      output: "", startedAt: performance.now(), source,
+      record: startBlueprintRun(graph?.name || "Blueprint")
     };
     toggleSettings(false);
     const result = await invoke("run_blueprint", {
@@ -341,9 +342,12 @@ async function runBlueprintAction(action) {
 
     if (action === "train") {
       trainedCheckpoints.set(source, result.checkpoint);
-      if (blueprintRun) Object.assign(blueprintRun, {
-        status: "Complete", output: lossLog(result), memory: result.memory, trainable: result.trainable
-      });
+      if (blueprintRun) {
+        Object.assign(blueprintRun, {
+          status: "Complete", output: lossLog(result), memory: result.memory, trainable: result.trainable
+        });
+        finishBlueprintRun(blueprintRun.record, result);
+      }
     }
     if (version !== runVersion) return;
     if (source !== visibleSource().source) {
@@ -448,8 +452,10 @@ async function runBlueprintAction(action) {
     if (out.hidden) $("blueprint-image-empty").hidden = false;
     blueprintRunStatus.textContent = out.hidden ? "Output tensors available in Run details." : "";
   } catch (error) {
-    if (action === "train" && blueprintRun?.status === "Running")
+    if (action === "train" && blueprintRun?.status === "Running") {
       Object.assign(blueprintRun, { status: "Failed", output: String(error).trim() });
+      finishRunRecord(blueprintRun.record, { status: "Failed", tail: String(error).trim().slice(-4000) });
+    }
     if (version !== runVersion) return;
     const detail = String(error).trim();
     const reason = detail.split("\n").at(-1).replace(/^(ValueError|RuntimeError|TypeError):\s*/, "");

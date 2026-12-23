@@ -1746,3 +1746,85 @@ dialog::backdrop { background: #0a102348; }
 .project-data > button { min-height:var(--field-h); }
 .project-data label { grid-column:1/-1; }
 #task-form:has(.project-library) .task-actions { display:none; }
+
+/* Runs tab — every saved run on the left, the selected run's page on the right */
+#runs-view {
+  container-type: inline-size;
+  overflow: auto;
+  background: var(--bg);
+  padding: clamp(22px, 4cqw, 44px) clamp(18px, 4cqw, 48px);
+}
+.runs-view .task-title { max-width: 1180px; margin-inline: auto; }
+.runs-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+@container (max-width: 720px) { .runs-body { grid-template-columns: minmax(0, 1fr); } }
+.runs-list { display: grid; gap: 6px; position: sticky; top: 0; }
+.runs-list:empty { display: none; }
+.run-item {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border-color: transparent;
+}
+.run-item strong { font-weight: 550; overflow-wrap: anywhere; }
+.run-item-meta { color: var(--muted); font-size: 12px; }
+.run-item[aria-current="true"] { background: var(--surface); border-color: var(--line); box-shadow: var(--lift); }
+.run-badge {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--strip);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.run-badge.run-complete { background: var(--pass-bg); color: var(--pass-ink); }
+.run-badge.run-running, .run-badge.run-starting, .run-badge.run-stopping { background: var(--tint); color: var(--accent-dark); }
+.run-badge.run-failed, .run-badge.run-budget-exhausted { background: var(--error-bg); color: var(--danger); }
+.run-badge.run-interrupted, .run-badge.run-stopped { background: var(--warn-bg); color: var(--warn-ink); }
+.run-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--lift);
+}
+.run-page:has(.runs-empty) { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.run-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.run-header h2 { margin: 0; font: 400 24px/1.2 var(--serif); overflow-wrap: anywhere; }
+.run-header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.run-stop { justify-self: start; }
+.run-figure { margin: 0; display: grid; gap: 6px; }
+.run-figure figcaption { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.run-figure figcaption strong { color: var(--ink); font-weight: 550; }
+.run-chart { width: 100%; height: auto; overflow: visible; }
+.run-chart text { fill: var(--muted); font: 10px var(--sans); font-variant-numeric: tabular-nums; }
+.run-chart .grid { stroke: var(--line); stroke-width: 1; }
+.run-chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.run-section { display: grid; gap: 8px; }
+.run-section h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.run-section .run-metrics { font-size: 13px; gap: 6px 16px; }
+.run-outputs { display: grid; gap: 8px; }
+.run-output { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12px; }
+.run-output span { color: var(--muted); }
+.run-output code { font-family: var(--mono); overflow-wrap: anywhere; }
+.run-output button { font-size: 12px; padding: 3px 9px; }
+.run-actions { display: flex; gap: 8px; margin-top: 4px; }
+.run-log pre { white-space: pre-wrap; font: 11px/1.5 var(--mono); max-height: 240px; overflow: auto; margin: 8px 0 0; }
+.run-warning { color: var(--danger); margin: 0; }
+.runs-empty { display: grid; gap: 10px; justify-items: start; padding: 24px 0; }
+.runs-empty h2 { margin: 0; font: 400 22px/1.2 var(--serif); }
+.runs-empty p { margin: 0; color: var(--muted); max-width: 52ch; line-height: 1.5; }

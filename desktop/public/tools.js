@@ -611,7 +611,7 @@ function showTool(name) {
 
 function hideWorkspace() {
   activeView = undefined;
-  for (const id of ["blueprints-view", "task-view", "hosting-view"]) $(id).hidden = true;
+  for (const id of ["blueprints-view", "task-view", "hosting-view", "runs-view"]) $(id).hidden = true;
 }
 
 function showWorkspace(view) {
@@ -621,8 +621,11 @@ function showWorkspace(view) {
   if (activeView !== "Accounts") $("hosting-body").replaceChildren();
   const hosting = view === "Accounts" || view === "Endpoints";
   $("hosting-view").hidden = !hosting;
-  $("task-view").hidden = blueprint || hosting;
+  const runs = view === "Runs";
+  $("runs-view").hidden = !runs;
+  $("task-view").hidden = blueprint || hosting || runs;
   if (hosting) { void showHostingView(view); return; }
+  if (runs) { void showRunsView(); return; }
   if (blueprint) return;
   $("task-heading").textContent = view;
   const candidates = Object.entries(desktopTools).filter(([, tool]) => tool.view === view);
@@ -655,6 +658,7 @@ function updateRunningTask(task, run) {
   task.tab.runStatus = run.status;
   if (!["Starting", "Running", "Stopping"].includes(run.status)) {
     state.finishedAt = performance.now();
+    finishToolRun(task, run);
     runningTask = undefined;
     refreshTaskBudget();
     state.notice = undefined;
@@ -731,6 +735,7 @@ function installDesktopTools(tools) {
     state.startedAt = lastToolStartedAt = performance.now();
     state.finishedAt = undefined;
     runningTask = task;
+    startToolRun(task, submitted);
     state.notice = undefined;
     $("task-log-section").open = false;
     updateRunningTask(task, { name, status: "Starting", output: "" });
@@ -752,18 +757,23 @@ function installDesktopTools(tools) {
       taskNotice(state, "Select the output in Details and copy it manually.");
     }
   };
-  $("task-stop").onclick = async () => {
-    const task = runningTask;
-    if (!task || task.state !== currentTaskState() || task.state.run.status !== "Running") return;
-    task.stopRequested = true;
-    updateRunningTask(task, { ...task.state.run, status: "Stopping" });
-    try { await invoke("stop_tool"); }
-    catch (error) {
-      if (runningTask !== task) return;
-      task.stopRequested = false;
-      task.state.notice = String(error);
-      updateRunningTask(task, { ...task.state.run, status: "Running" });
-    }
+  $("task-stop").onclick = () => {
+    if (runningTask?.state === currentTaskState()) void stopRunningTask();
   };
   installBrowserTabs();
+}
+
+// Shared by the task form and the Runs tab.
+async function stopRunningTask() {
+  const task = runningTask;
+  if (!task || task.state.run.status !== "Running") return;
+  task.stopRequested = true;
+  updateRunningTask(task, { ...task.state.run, status: "Stopping" });
+  try { await invoke("stop_tool"); }
+  catch (error) {
+    if (runningTask !== task) return;
+    task.stopRequested = false;
+    task.state.notice = String(error);
+    updateRunningTask(task, { ...task.state.run, status: "Running" });
+  }
 }

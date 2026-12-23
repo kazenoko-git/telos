@@ -54,6 +54,7 @@ function installLauncher() {
     Blueprints: "Design a neural network",
     Accounts: "Sign in and manage API keys",
     Endpoints: "Manage and prompt hosted models",
+    Runs: "Review past training and evaluation runs",
   };
   const search = $("workspace-search");
   const shortcuts = [

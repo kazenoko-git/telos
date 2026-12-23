@@ -17,6 +17,7 @@
   <script src="tools.js" defer></script>
   <script src="assistant.js" defer></script>
   <script src="research.js" defer></script>
+  <script src="runs.js" defer></script>
   <script src="workspace-tabs.js" defer></script>
   <script src="hosting.js" defer></script>
 </head>
@@ -259,6 +260,13 @@
     <p id="hosting-status" class="hosting-status" role="status"></p>
     <section id="connections" hidden></section>
     <div id="hosting-body" class="hosting-body"></div>
+  </main>
+  <main id="runs-view" class="runs-view" hidden>
+    <header class="task-title"><div><h1>Runs</h1><p>Every training, evaluation and benchmark run from any tab, with its chart, settings and outputs.</p></div></header>
+    <div class="runs-body">
+      <nav id="runs-list" class="runs-list" aria-label="Saved runs"></nav>
+      <section id="run-page" class="run-page" aria-live="polite"></section>
+    </div>
   </main>
   <aside id="research-view" aria-label="Research assistant" hidden></aside>
 </body>
