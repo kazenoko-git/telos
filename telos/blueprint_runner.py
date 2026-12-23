@@ -824,6 +824,9 @@ def run(request, *, managed=False):
             return _train(request, model, inputs, graph, fingerprint, managed=managed, meter=meter)
     if action == "sample":
         return _sample(request, model, inputs, graph, fingerprint)
+    if action == "peek":
+        from telos.blueprint_peek import peek
+        return peek(request, model, inputs, graph, fingerprint)
     raise ValueError("Unknown Blueprint action.")
 
 
