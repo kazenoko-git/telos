@@ -67,6 +67,7 @@ fn describe_checkpoint(dir: &Path, found: &mut Value) {
     if let Some(repo) = fs::read(&marker).ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .and_then(|marker| marker["repo"].as_str().map(str::to_owned)) {
+        found["name"] = json!(repo.rsplit('/').next().unwrap_or(&repo));
         found["hub"] = json!(repo);
     }
     if config["data"]["synthetic"] == json!(true) { found["practice"] = json!(true); }
@@ -246,7 +247,7 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
         assert_eq!((found["family"].as_str(), found["hub"].as_str(), found["layers"].as_u64()),
                    (Some("qwen3"), Some("Qwen/Qwen3-0.6B"), Some(28)));
-        assert_eq!(found["bytes"].as_u64(), Some(7));
+        assert_eq!((found["bytes"].as_u64(), found["name"].as_str()), (Some(7), Some("Qwen3-0.6B")));
     }
 
     #[test]
