@@ -1969,3 +1969,35 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .hub-lock svg { flex: 0 0 18px; width: 18px; height: 18px; color: var(--accent-dark); margin-top: 1px; }
 .hub-actions { display: flex; gap: 8px; }
 .field-error[hidden] { display: none; }
+
+/* Fine-tune: four numbered steps, method cards and the before-and-after comparison. */
+.flow-step { gap: 8px; padding-bottom: 6px; }
+.flow-head { display: flex; align-items: center; gap: 10px; }
+.flow-number { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tint); color: var(--accent-dark); font-size: 12px; font-weight: 600; }
+.flow-step > .training-hint { margin: 0; }
+.flow-summary { margin: 0; color: var(--muted); font-size: 12.5px; }
+.flow-summary:empty { display: none; }
+.flow-summary[data-state="error"] { color: var(--danger, #b42318); }
+.flow-link { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.examples-editor { display: grid; gap: 10px; }
+.example-rows { display: grid; gap: 8px; }
+.example-row { display: grid; grid-template-columns: 1fr 1fr 28px; gap: 8px; align-items: start; }
+.example-row textarea { resize: vertical; min-height: 44px; font: inherit; }
+.example-remove { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
+.example-actions { display: flex; gap: 8px; align-items: center; }
+.example-actions input { flex: 1; min-width: 0; }
+.method-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.method-card { display: grid; gap: 3px; justify-items: start; text-align: left; padding: 10px 12px; border-radius: 10px; }
+.method-card span { color: var(--muted); font-size: 12px; white-space: normal; }
+.method-card .badge { margin-top: 4px; }
+.method-card[aria-checked="true"] { border-color: var(--accent); background: var(--tint); }
+.method-card:disabled { opacity: .55; }
+.comparison { display: grid; gap: 10px; }
+.comparison-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.comparison-prompt { margin: 0; font-weight: 600; white-space: pre-wrap; }
+.comparison-wanted { margin: 0; color: var(--muted); font-size: 12px; white-space: pre-wrap; }
+.comparison-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.comparison-side { display: grid; gap: 4px; align-content: start; }
+.comparison-side pre { margin: 0; white-space: pre-wrap; font-size: 12px; max-height: 120px; overflow: auto; padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.comparison-side pre.pending { color: var(--muted); font-style: italic; }
+.comparison-side[data-stage="after"] .badge { background: var(--tint); color: var(--accent-dark); }

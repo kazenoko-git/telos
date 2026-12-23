@@ -1,0 +1,184 @@
+// Fine-tuning as four steps: a model to start from, examples to teach it with, how it learns,
+// and how long. The result shows the same prompts answered before and after.
+const METHODS = {
+  sft: { title: "Copy the answers", text: "Learns to reply like your examples.", needs: "a prompt and a response" },
+  dpo: { title: "Prefer the better answer", text: "Learns which of two answers is better.", needs: "a prompt, a chosen and a rejected answer" },
+  grpo: { title: "Reward the right answer", text: "Tries answers and is rewarded when one matches.", needs: "a prompt and an answer" },
+  distill: { title: "Learn from a teacher", text: "Copies how another model answers the same prompts.", needs: "a prompt and a response" },
+};
+
+function flowStep(number, title, hint, ...content) {
+  const step = element("section", "", "task-field full flow-step");
+  const head = element("div", "", "flow-head");
+  head.append(element("span", String(number), "flow-number"), element("strong", title));
+  step.append(head);
+  if (hint) step.append(element("p", hint, "training-hint"));
+  step.append(...content.filter(Boolean));
+  return step;
+}
+
+function renderPosttrainFields(tool, state) {
+  const rows = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
+  const input = key => rows[key].querySelector("#task-input-" + key);
+  const set = (key, value) => {
+    const field = input(key);
+    field.value = value;
+    state.fields[key] = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    if (field.tagName === "SELECT") refreshSelect(field);
+  };
+  // The step titles name each field, so the field labels step aside.
+  for (const key of ["checkpoint", "data", "method"]) rows[key].querySelector("label").hidden = true;
+  rows.method.hidden = true;
+
+  // 2. Examples: checked as soon as they are chosen, or written here.
+  const summary = element("p", "", "flow-summary");
+  const editor = element("div", "", "examples-editor");
+  editor.hidden = true;
+  const write = button("Write examples", () => openEditor(), "flow-link");
+  write.prepend(uiIcon("plus"));
+  function editorRow(prompt = "", response = "") {
+    const row = element("div", "", "example-row");
+    const ask = element("textarea");
+    ask.placeholder = "Prompt, e.g. What colour is the sky?";
+    ask.value = prompt;
+    const reply = element("textarea");
+    reply.placeholder = "The answer you want, e.g. Blue.";
+    reply.value = response;
+    const remove = button("", () => { row.remove(); }, "example-remove");
+    remove.setAttribute("aria-label", "Remove this example");
+    remove.append(uiIcon("x"));
+    // Examples are taught word for word, so nothing may rewrite them as they are typed.
+    for (const box of [ask, reply]) { box.rows = 2; box.spellcheck = false; box.setAttribute("autocorrect", "off"); }
+    row.append(ask, reply, remove);
+    return row;
+  }
+  function openEditor() {
+    editor.hidden = false;
+    write.hidden = true;
+    if (!editor.children.length) {
+      const list = element("div", "", "example-rows");
+      list.append(editorRow(), editorRow(), editorRow());
+      const another = button("Another example", () => { list.append(editorRow()); list.lastChild.querySelector("textarea").focus(); });
+      another.prepend(uiIcon("plus"));
+      const name = element("input");
+      name.type = "text";
+      name.placeholder = "Name, e.g. colours";
+      name.setAttribute("aria-label", "Name for these examples");
+      name.spellcheck = false;
+      name.autocomplete = "off";
+      name.setAttribute("autocorrect", "off");
+      const saveButton = button("Save examples", async () => {
+        const pairs = [...list.children].map(row => {
+          const [prompt, response] = row.querySelectorAll("textarea");
+          return { prompt: prompt.value, response: response.value };
+        });
+        try {
+          const saved = await invoke("examples", { action: "save", request: { rows: pairs, name: name.value || "examples" } });
+          editor.hidden = true;
+          write.hidden = false;
+          set("data", saved.path);
+          void loadLibrary(true).catch(() => {});
+        } catch (error) { summary.textContent = String(error); summary.dataset.state = "error"; }
+      }, "primary-action");
+      const cancel = button("Cancel", () => { editor.hidden = true; write.hidden = false; });
+      const actions = element("div", "", "example-actions");
+      actions.append(another, name, cancel, saveButton);
+      editor.append(element("p", "A few examples are enough to see a change. Each one is a prompt and the answer you want.", "training-hint"), list, actions);
+    }
+    editor.querySelector("textarea").focus();
+  }
+
+  // 3. Method cards: the ones the examples can feed, the best fit marked.
+  const cards = element("div", "", "method-cards");
+  cards.setAttribute("role", "radiogroup");
+  cards.setAttribute("aria-label", "How it learns");
+  function paintMethods() {
+    const fit = state.examples?.methods;
+    const chosen = input("method").value;
+    cards.replaceChildren(...Object.entries(METHODS).map(([key, method]) => {
+      const card = button("", () => { set("method", key); paintMethods(); }, "method-card");
+      card.setAttribute("role", "radio");
+      card.setAttribute("aria-checked", String(chosen === key));
+      const usable = !fit || fit.includes(key);
+      card.disabled = !usable;
+      card.append(element("strong", method.title), element("span", usable ? method.text : `Needs examples with ${method.needs}.`));
+      if (fit && fit[0] === key) card.append(element("span", "Fits your examples", "badge pass"));
+      return card;
+    }));
+  }
+
+  let checking = 0;
+  async function checkExamples() {
+    const path = input("data").value.trim();
+    const ticket = ++checking;
+    state.examples = undefined;
+    summary.dataset.state = "";
+    if (!path) { summary.textContent = ""; paintMethods(); refreshReady(); return; }
+    summary.textContent = "Reading the examples…";
+    try {
+      const found = await invoke("examples", { action: "check", request: { path: absolutePath(path) } });
+      if (ticket !== checking) return;
+      state.examples = found;
+      const example = found.example.prompt && `“${found.example.prompt.replace(/\s+/g, " ").slice(0, 60)}” → “${found.example.reply.replace(/\s+/g, " ").slice(0, 40)}”`;
+      summary.textContent = [`${found.count.toLocaleString()} example${found.count === 1 ? "" : "s"}`, example].filter(Boolean).join(" · ");
+      // A method the examples cannot feed gives way to one they can.
+      if (found.methods.length && !found.methods.includes(input("method").value)) set("method", found.methods[0]);
+    } catch (error) {
+      if (ticket !== checking) return;
+      state.examples = { error: String(error), methods: [] };
+      summary.textContent = String(error);
+      summary.dataset.state = "error";
+    }
+    paintMethods();
+    refreshReady();
+  }
+  input("data").addEventListener("change", checkExamples);
+
+  rows["max-steps"].querySelector("label").textContent = "How long (steps)";
+  const more = buildOptionalSection("More", [rows.finetune, rows.hardware, rows.output],
+    Boolean(state.fields.output || state.fields.finetune));
+  paintMethods();
+  void checkExamples();
+  return [
+    flowStep(1, "Start from", "A model you trained or downloaded. It stays as it is; the changes are saved separately.", rows.checkpoint),
+    flowStep(2, "Teach it with", "Examples in a JSONL file, one per line.", rows.data, summary, write, editor),
+    flowStep(3, "How it learns", "", cards, rows.method),
+    flowStep(4, "How long", "", rows["max-steps"]),
+    more,
+  ];
+}
+
+// The same prompts answered before and after training, from the "Sample before/after N" lines.
+function comparisonBlock(lines) {
+  const samples = new Map();
+  for (const line of lines) {
+    const match = line.match(/^Sample (before|after) (\d+): (\{.*\})$/);
+    if (!match) continue;
+    try {
+      const { prompt, reply, wanted } = JSON.parse(match[3]);
+      const entry = samples.get(match[2]) || { prompt, wanted };
+      entry[match[1]] = reply;
+      samples.set(match[2], entry);
+    } catch { /* a cut-off line arrives whole on the next poll */ }
+  }
+  if (!samples.size) return null;
+  const block = element("div", "", "comparison");
+  block.append(element("strong", "Same prompts, before and after"));
+  for (const entry of samples.values()) {
+    const card = element("div", "", "comparison-card");
+    card.append(element("p", entry.prompt.trim(), "comparison-prompt"));
+    if (entry.wanted) card.append(element("p", `Wanted: ${entry.wanted}`, "comparison-wanted"));
+    const pair = element("div", "", "comparison-pair");
+    for (const [stage, label] of [["before", "Before"], ["after", "After"]]) {
+      const side = element("div", "", "comparison-side");
+      side.dataset.stage = stage;
+      side.append(element("span", label, "badge"), element("pre", entry[stage] ?? (stage === "after" ? "Training…" : ""), entry[stage] === undefined ? "pending" : ""));
+      pair.append(side);
+    }
+    card.append(pair);
+    block.append(card);
+  }
+  return block;
+}

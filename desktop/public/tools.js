@@ -153,7 +153,8 @@ function visualization(run, state) {
       cards.append(metric("Steps", `${latest.step} / ${latest.total}`), metric("Loss", latest.loss && Math.abs(latest.loss) < 0.0001 ? latest.loss.toExponential(2) : latest.loss.toFixed(4)));
       if (latest.speed) cards.append(metric("Throughput", latest.speed + " tok/s"));
       const checkpoint = lines.findLast(line => /saved .*checkpoint|saved .*artifact/i.test(line));
-      return [cards, progress, ...(rows.length > 1 ? [chart(rows)] : []), ...(checkpoint ? [element("p", checkpoint, "path")] : [])];
+      const comparison = comparisonBlock(lines);
+      return [cards, progress, ...(rows.length > 1 ? [chart(rows)] : []), ...(comparison ? [comparison] : []), ...(checkpoint ? [element("p", checkpoint, "path")] : [])];
     }
   }
   if (view === "Verification") {
@@ -645,6 +646,9 @@ async function readiness(tool, state) {
     else if (accepts && !accepts(chosen)) needs.push({ key: modelKey, text: `a next-token model (${chosen.name} uses ${optionLabels[chosen.paradigm] || chosen.paradigm})` });
   }
   if (tool === "posttrain" && value("data") && !/\.jsonl$/i.test(value("data"))) needs.push({ key: "data", text: "training examples as a .jsonl file" });
+  else if (tool === "posttrain" && state.examples?.error) needs.push({ key: "data", text: "examples it can read" });
+  else if (tool === "posttrain" && state.examples && !state.examples.methods.includes(value("method")))
+    needs.push({ key: "data", text: state.examples.methods.length ? "examples that fit this way of learning" : "examples with a prompt and an answer" });
   return needs;
 }
 
@@ -688,7 +692,7 @@ function showTool(name) {
   $("task-view").dataset.tool = name;
   $("task-description").textContent = ({
     generate: "Enter a prompt and choose a saved model to see how it responds.",
-    posttrain: "Choose a saved model and training examples to refine its responses.",
+    posttrain: "Teach a model from a few examples, and see the same prompts answered before and after.",
     project: state.fields.source ? "Train a copy on this computer. Your original stays editable." : "Choose an open or saved Blueprint to train on this computer.",
     pretrain: "Choose your data, objective and model size. Télos builds the training configuration automatically.",
     dataprep: "Find text to learn from, see it before it downloads, and turn it into tokens.",
@@ -716,6 +720,8 @@ function showTool(name) {
     rendered = renderPretrainFields(tool, state);
   } else if (name === "dataprep") {
     rendered = renderDataprepFields(tool, state);
+  } else if (name === "posttrain") {
+    rendered = renderPosttrainFields(tool, state);
   } else {
     rendered = tool.fields.map(spec => taskField(spec, state));
   }
