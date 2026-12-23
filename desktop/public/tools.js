@@ -184,7 +184,7 @@ function visualization(run, state) {
 function refreshTaskControls(state) {
   const current = Boolean(state && state === runningTask?.state);
   $("task-run").hidden = activeTool === "project" && !state?.fields.source;
-  $("task-run").disabled = Boolean(runningTask);
+  $("task-run").disabled = Boolean(runningTask) || Boolean(state?.needs?.length);
   if (activeTool === "project") {
     for (const el of $("task-fields").querySelectorAll("button,input,select")) el.disabled = current;
   }
@@ -548,12 +548,76 @@ function refreshTrainingPreview() {
   const {missing, summary} = trainingPlan(activeTool, fields);
   const head = element("div", "", "plan-head");
   head.append(element("strong", "Run preview"));
-  for (const [key, label] of missing) {
-    const item = button(label + " ↑", () => $("task-input-" + key).focus());
-    head.append(item);
-  }
-  if (!missing.length) head.append(element("span", "Required fields filled"));
   panel.replaceChildren(head, element("div", summary));
+}
+
+// What each field is called in a "Needs: …" line.
+const NEED_WORDS = {
+  checkpoint: "a model", prompt: "a prompt", model: "a model", config: "a settings file",
+  corpus: "text to learn from", dataset: "a dataset name", "text-key": "the text column",
+};
+const needWord = (tool, key) => tool === "pretrain" && key === "data" ? "tokens"
+  : tool === "posttrain" && key === "data" ? "training examples" : NEED_WORDS[key] || desktopTools[tool].fields.find(f => f.key === key)?.label.toLowerCase();
+const looksLikePath = value => /^(\/|~|\.{1,2}\/|[A-Za-z]:[\\/])/.test(value) || /\.(pt|safetensors|bin|jsonl|txt|ya?ml)$/i.test(value) || /^(checkpoints|data|datasets|adapters)\//.test(value);
+
+// What stops a run from starting, in plain words; [] means ready. Paths are checked on disk.
+async function readiness(tool, state) {
+  const needs = [];
+  const shown = key => { const input = $("task-input-" + key); return input && !input.disabled && !input.closest("[hidden]"); };
+  const value = key => ($("task-input-" + key)?.value ?? state.fields[key] ?? "").trim();
+  const specs = (desktopTools[tool]?.fields || []).filter(spec => shown(spec.key));
+  for (const spec of specs) {
+    const required = spec.required || $("task-input-" + spec.key).required;
+    if (required && !value(spec.key)) needs.push({ key: spec.key, text: needWord(tool, spec.key) });
+  }
+  if (tool === "dataprep") {
+    const key = (state.sourceMode || "local") === "local" ? "corpus" : "dataset";
+    if (!value(key)) needs.push({ key, text: needWord(tool, key) });
+    else if (key === "dataset" && !/^[\w.-]+\/[\w.-]+$/.test(value(key))) needs.push({ key, text: "a dataset name like org/name" });
+  }
+  // Paths the user filled: something must be there, of the right kind.
+  const paths = specs.filter(spec => (spec.kind === "path" || spec.key === "model") && !["checkpoint-dir"].includes(spec.key))
+    .filter(spec => value(spec.key) && (spec.key !== "model" || looksLikePath(value(spec.key))));
+  if (paths.length && !state.compute?.provider) {
+    const kinds = await invoke("path_kinds", { paths: paths.map(spec => value(spec.key)) }).catch(() => []);
+    paths.forEach((spec, index) => {
+      const kind = kinds[index], name = value(spec.key).split(/[\\/]/).filter(Boolean).pop();
+      if (kind === "missing") needs.push({ key: spec.key, text: `${needWord(tool, spec.key)} (nothing is saved at ${name})` });
+      else if (["checkpoint", "model"].includes(spec.key) && kind === "folder") needs.push({ key: spec.key, text: `a model (${name} holds no saved weights)` });
+    });
+  }
+  // A saved model that cannot do this job says why, instead of failing after it loads.
+  const modelKey = ["checkpoint", "model"].find(key => specs.some(spec => spec.key === key));
+  const chosen = modelKey && libraryItems.find(item => item.kind === "checkpoint" && item.path === absolutePath(checkpointFolder(value(modelKey))));
+  if (chosen) {
+    const accepts = LIBRARY_ACCEPTS[tool + "." + modelKey];
+    if (chosen.practice && accepts && !accepts(chosen)) needs.push({ key: modelKey, text: `a model trained on real text (${chosen.name} is only a practice run)` });
+    else if (accepts && !accepts(chosen)) needs.push({ key: modelKey, text: `a next-token model (${chosen.name} uses ${optionLabels[chosen.paradigm] || chosen.paradigm})` });
+  }
+  if (tool === "posttrain" && value("data") && !/\.jsonl$/i.test(value("data"))) needs.push({ key: "data", text: "training examples as a .jsonl file" });
+  return needs;
+}
+
+let readyCheck = 0;
+async function refreshReady() {
+  const line = $("task-ready");
+  const tool = activeTool, state = currentTaskState();
+  if (!tool || !state || tool === "project" || tool === "test") { line.replaceChildren(); line.hidden = true; return; }
+  const ticket = ++readyCheck;
+  const needs = await readiness(tool, state);
+  if (ticket !== readyCheck || tool !== activeTool) return;
+  line.hidden = false;
+  line.dataset.ready = String(!needs.length);
+  state.needs = needs;
+  if (!needs.length) line.replaceChildren(uiIcon("check"), element("span", "Ready"));
+  else {
+    line.replaceChildren(element("span", "Needs"), ...needs.map(need => {
+      const item = button(need.text, () => { const input = $("task-input-" + need.key); input?.closest("details")?.setAttribute("open", ""); input?.focus(); });
+      item.type = "button";
+      return item;
+    }));
+  }
+  refreshTaskControls(state);
 }
 
 function showTool(name) {
@@ -604,6 +668,8 @@ function showTool(name) {
   $("task-fields").replaceChildren(...rendered);
   renderCompute(name, state);
   refreshTrainingPreview();
+  state.needs = undefined;
+  void loadLibrary().catch(() => {}).then(refreshReady);
   if (name === "test") {
     const list = element("dl", "", "verification-plan");
     for (const [title, detail] of [
@@ -729,6 +795,10 @@ function installDesktopTools(tools) {
   $("project-transfer").onclick = () => openProjectTraining(browserTabs.find(tab => tab.id === currentTab));
   $("task-fields").addEventListener("input", refreshTrainingPreview);
   $("task-fields").addEventListener("change", refreshTrainingPreview);
+  let readyTimer;
+  const ready = () => { clearTimeout(readyTimer); readyTimer = setTimeout(refreshReady, 200); };
+  $("task-fields").addEventListener("input", ready);
+  $("task-fields").addEventListener("change", ready);
   $("task-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (runningTask) return;

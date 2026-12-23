@@ -1902,3 +1902,13 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 @keyframes telos-from-right { from { opacity: 0; transform: translateX(12px); } }
 @keyframes telos-drop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 @keyframes telos-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* Ready line beside Start: "Ready", or what is still needed, each part a jump to its field. */
+#task-ready { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 auto 0 0; font-size:13px; color:var(--muted); }
+#task-ready[data-ready="true"] { color:var(--pass-ink); }
+#task-ready svg { width:14px; height:14px; }
+#task-ready > span:first-child:not(:only-child) { font-weight:600; color:var(--ink); }
+#task-ready button { padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:12px; }
+#task-ready button:hover { border-color:var(--accent); color:var(--accent-dark); }
+.task-actions { align-items: center; }
+.task-actions > button { flex-shrink: 0; white-space: nowrap; }
