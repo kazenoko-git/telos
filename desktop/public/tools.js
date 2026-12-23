@@ -740,7 +740,12 @@ function showTool(name) {
     rendered = tool.fields.map(spec => taskField(spec, state));
   }
 
-  if (OPTION_TOOLS.has(name) && !state.compute?.provider) rendered.push(allOptionsSection(name, state));
+  if (OPTION_TOOLS.has(name) && !state.compute?.provider) {
+    // A form's own optional section and the engine's flags are one "More options" panel.
+    const last = rendered.at(-1);
+    const own = last?.matches?.(".optional-fields") ? rendered.pop() : null;
+    rendered.push(allOptionsSection(name, state, own));
+  }
   $("task-fields").replaceChildren(...rendered);
   renderCompute(name, state);
   refreshTrainingPreview();

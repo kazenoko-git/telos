@@ -47,18 +47,26 @@ function optionControl(item, state, changed) {
   return control;
 }
 
-function allOptionsSection(tool, state) {
+function allOptionsSection(tool, state, own) {
   const details = element("details", "", "optional-fields all-options");
-  const summary = element("summary", "All options");
+  const summary = element("summary", "More options");
   const count = element("span", "", "option-count");
   summary.append(count);
   const search = element("input");
   search.type = "search";
-  search.placeholder = "Find an option, e.g. learning rate, LoRA, memory";
+  search.placeholder = "Find any engine option, e.g. learning rate, LoRA, memory";
   search.setAttribute("aria-label", "Find an option");
   search.spellcheck = false;
   const body = element("div", "", "option-groups");
-  details.append(summary, search, body);
+  details.append(summary);
+  // The form's own optional fields come first, as they were; the engine's flags follow, searchable.
+  if (own) {
+    const first = element("section", "", "option-group own-options");
+    const grid = own.querySelector(".optional-grid");
+    first.append(grid);
+    details.append(first);
+  }
+  details.append(search, body);
   const skip = desktopTools[tool].fields.map(spec => spec.key).join(",");
   const words = () => {
     const set = Object.keys(state.more || {}).length;
@@ -104,7 +112,7 @@ function allOptionsSection(tool, state) {
   };
   details.addEventListener("toggle", () => { if (details.open) { load(); search.focus(); } });
   search.addEventListener("input", paint);
-  details.open = Boolean(Object.keys(state.more || {}).length);
+  details.open = Boolean(Object.keys(state.more || {}).length) || Boolean(own?.open);
   if (details.open) load();
   words();
   return details;
