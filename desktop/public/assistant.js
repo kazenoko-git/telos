@@ -288,7 +288,7 @@ function questionIdeas(view) {
     case "Evaluation": return ["Which metric fits my task?", "How do I check for overfitting?"];
     case "Serve": return ["Explain these server settings", "How can I test my endpoint?"];
     case "Benchmarks": return ["How can I compare two runs fairly?", "What affects tokens per second?"];
-    case "Generate": return ["What does temperature change?", "How can I reduce repetition?"];
+    case "Playground": return ["What does temperature change?", "How can I reduce repetition?"];
     default: return ["Explain these settings", "What should I check first?"];
   }
 }

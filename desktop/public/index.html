@@ -18,6 +18,7 @@
   <script src="tools.js" defer></script>
   <script src="datasets.js" defer></script>
   <script src="finetune.js" defer></script>
+  <script src="playground.js" defer></script>
   <script src="assistant.js" defer></script>
   <script src="research.js" defer></script>
   <script src="runs.js" defer></script>
@@ -256,6 +257,17 @@
         <details id="task-log-section" hidden><summary>Details</summary><button id="copy-log" type="button">Copy output</button><pre id="task-log"></pre><p id="task-log-path"></p></details>
       </section>
     </div>
+  </main>
+  <main id="playground-view" class="playground-view" hidden>
+    <header class="task-title"><div><h1>Playground</h1><p>Talk to your models. Add a second one to see how they differ on the same words.</p></div>
+      <div class="playground-tools"><button id="playground-browse" type="button" hidden>Add a model…</button><button id="playground-clear" type="button">New conversation</button></div></header>
+    <section id="playground-settings" class="playground-settings" aria-label="Reply settings"></section>
+    <div id="playground-columns" class="playground-columns"></div>
+    <form id="playground-composer" class="playground-composer">
+      <textarea id="playground-input" rows="2" placeholder="Write a message…" aria-label="Message" spellcheck="false"></textarea>
+      <button type="submit" id="playground-send" class="accent">Send</button>
+      <button type="button" id="playground-stop" hidden>Stop</button>
+    </form>
   </main>
   <main id="hosting-view" class="hosting-view" hidden>
     <header class="task-title"><div><h1 id="hosting-heading">Accounts</h1><p id="hosting-description"></p></div><button id="hosting-refresh">Refresh</button></header>

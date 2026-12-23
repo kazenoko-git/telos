@@ -1,5 +1,5 @@
 let desktopTools;
-let activeView = "Generate";
+let activeView = "Playground";
 let activeTool = "generate";
 let runningTask;
 let lastToolStartedAt = -Infinity;
@@ -764,7 +764,7 @@ function showTool(name) {
 
 function hideWorkspace() {
   activeView = undefined;
-  for (const id of ["blueprints-view", "task-view", "hosting-view", "runs-view", "library-view"]) $(id).hidden = true;
+  for (const id of ["blueprints-view", "task-view", "hosting-view", "runs-view", "library-view", "playground-view"]) $(id).hidden = true;
 }
 
 function showWorkspace(view) {
@@ -778,7 +778,10 @@ function showWorkspace(view) {
   $("runs-view").hidden = !runs;
   const library = view === "Library";
   $("library-view").hidden = !library;
-  $("task-view").hidden = blueprint || hosting || runs || library;
+  const playground = view === "Playground";
+  $("playground-view").hidden = !playground;
+  $("task-view").hidden = blueprint || hosting || runs || library || playground;
+  if (playground) { showPlayground(); return; }
   if (hosting) { void showHostingView(view); return; }
   if (runs) { void showRunsView(); return; }
   if (library) { void showLibraryView(); return; }

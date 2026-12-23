@@ -1,5 +1,5 @@
 const TAB_STORAGE = "telos.workspace.tabs.v1";
-const taskViews = ["Generate", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "Verification",
+const taskViews = ["Playground", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "Verification",
   "Blueprints", "Accounts", "Endpoints", "Runs", "Library"];
 const LAUNCHER = "New tab";
 const tabId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join("-");
@@ -16,6 +16,7 @@ function tabPanel(view) {
   if (view === "Accounts" || view === "Endpoints") return "hosting-view";
   if (view === "Runs") return "runs-view";
   if (view === "Library") return "library-view";
+  if (view === "Playground") return "playground-view";
   return "task-view";
 }
 
@@ -299,13 +300,15 @@ function installBrowserTabs() {
   if (Array.isArray(saved?.browserTabs)) {
     const ids = new Set();
     for (const tab of saved.browserTabs) {
+      // Generate became the Playground; tabs saved before keep their place.
+      if (tab?.view === "Generate") tab.view = "Playground";
       if (typeof tab?.id !== "string" || !tab.id || ids.has(tab.id)) continue;
       if (!taskViews.includes(tab.view) && tab.view !== LAUNCHER) continue;
       const title = typeof tab.title === "string" ? tab.title.trim().slice(0, 32) : undefined;
       browserTabs.push({ id: tab.id, view: tab.view, title, tool: tab.tool });
       ids.add(tab.id);
     }
-  } else browserTabs = ["Generate", "Blueprints"].map(view => ({ id: tabId(), view }));
+  } else browserTabs = ["Playground", "Blueprints"].map(view => ({ id: tabId(), view }));
   $("launcher-tools").replaceChildren(...taskViews.map(view => {
     const choice = button("", () => openBrowserTab(view), "launcher-choice");
     choice.append(tabIcon(view), element("span", view));

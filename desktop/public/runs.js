@@ -344,7 +344,7 @@ function runOutputs(record) {
   if (checkpoint && NATIVE_CHECKPOINT_KINDS.has(record.kind) && runStatus(record) === "Complete") {
     const actions = element("div", "", "run-actions");
     actions.append(
-      button("Open in Generate", () => openCheckpointIn("Generate", "generate", "checkpoint", checkpoint), "accent"),
+      button("Try it in the Playground", () => openPlayground(checkpoint), "accent"),
       button("Evaluate", () => openCheckpointIn("Evaluation", "eval", "model", checkpoint)));
     list.append(actions);
   }

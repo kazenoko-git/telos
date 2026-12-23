@@ -19,7 +19,7 @@ ENGINE = field("hardware", "Run on", "auto", choices=HARDWARE)
 
 TOOLS = {
     "generate": {
-        "label": "Generate", "view": "Generate", "description": "Ask a saved model something and read its reply.",
+        "label": "Generate", "view": "Playground", "description": "Ask a saved model something and read its reply.",
         "fields": [CHECKPOINT, field("prompt", "Prompt", kind="textarea", required=True),
                    DEVICE, field("max-new-tokens", "Reply length (tokens)", "128", kind="number")],
         "argv": ["generate", "--stream"],

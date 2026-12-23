@@ -44,7 +44,7 @@ applyAppearance();
 
 function installLauncher() {
   const descriptions = {
-    Generate: "Prompt a local model",
+    Playground: "Talk to your models side by side",
     Serve: "Start a model server",
     Datasets: "Prepare training data",
     Training: "Train a Blueprint or language model",

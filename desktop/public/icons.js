@@ -55,7 +55,7 @@ const ICONS = {
   "kind-volume": "M4 9l4-4h12v11l-4 4H4z M4 9h12v11 M16 9l4-4",
 
   // Workspaces (tabs and the launcher)
-  "view-Generate": "M5 5h14v10H9l-4 4z M9 9h6 M9 12h4",
+  "view-Playground": "M5 5h14v10H9l-4 4z M9 9h6 M9 12h4",
   "view-Serve": "M4 5h16v5H4z M4 14h16v5H4z M7 7.5h1 M7 16.5h1",
   "view-Datasets": "M4 7c0-4 16-4 16 0s-16 4-16 0z M4 7v10c0 4 16 4 16 0V7 M4 12c0 4 16 4 16 0",
   "view-Training": "M3 19h18 M5 15l4-4 4 2 6-7",

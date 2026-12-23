@@ -1,0 +1,304 @@
+// The Playground: one conversation sent to up to three models, each answering in its own column.
+// A Python worker keeps the models loaded, so after the first reply the next ones start at once.
+const PLAYGROUND_MODELS = 3;
+const playgroundReplies = new Map(); // request id -> { column, turn }
+let playgroundChannel;
+
+function playgroundState() {
+  const tab = browserTabs.find(item => item.id === currentTab);
+  tab.playground ??= { columns: [], temperature: 0.7, length: 256 };
+  return tab.playground;
+}
+
+const playgroundUsable = item => item.kind === "checkpoint" && causal(item);
+const playgroundName = path => libraryItems.find(item => item.path === absolutePath(path))?.name
+  || path.split(/[\\/]/).filter(Boolean).pop() || path;
+
+function listenToPlayground() {
+  if (playgroundChannel) return;
+  playgroundChannel = new window.__TAURI__.core.Channel();
+  playgroundChannel.onmessage = playgroundEvent;
+  void invoke("playground_listen", { onEvent: playgroundChannel });
+}
+
+function sendToPlayground(request) {
+  listenToPlayground();
+  return invoke("playground_send", { request }).catch(error => {
+    const reply = playgroundReplies.get(request.id);
+    if (reply) playgroundEvent({ id: request.id, event: "error", message: String(error) });
+  });
+}
+
+function playgroundEvent(event) {
+  if (event.event === "ended") {
+    // The worker stopped (a crash or out of memory): every open reply says so, and the next message restarts it.
+    for (const id of [...playgroundReplies.keys()]) playgroundEvent({ id, event: "error", message: "The model worker stopped. Send again to restart it." });
+    return;
+  }
+  const reply = playgroundReplies.get(event.id);
+  if (!reply) return;
+  const { column, turn } = reply;
+  if (event.event === "loading") turn.status = "Loading the model…";
+  else if (event.event === "ready") {
+    turn.status = turn.text ? "" : "Thinking…";
+    if (column.chat === undefined) {
+      column.chat = event.chat;
+      // The switch in the column's header follows what the model turned out to be.
+      if (activeView === "Playground") paintPlayground(playgroundState());
+    }
+  } else if (event.event === "text") { turn.text += event.text; turn.status = ""; }
+  else if (event.event === "error") { turn.error = event.message; turn.done = true; }
+  else if (event.event === "done") {
+    turn.done = true;
+    turn.status = "";
+    turn.stats = event;
+  }
+  if (turn.done) playgroundReplies.delete(event.id);
+  if (activeView !== "Playground") return;
+  // When the last reply ends, the controls locked while answering come back.
+  if (turn.done && !playgroundBusy()) paintPlayground(playgroundState());
+  else paintPlaygroundColumn(column);
+}
+
+function addPlaygroundModel(path) {
+  const state = playgroundState();
+  path = path && absolutePath(checkpointFolder(path));
+  if (!path || state.columns.some(column => column.path === path) || state.columns.length >= PLAYGROUND_MODELS) return;
+  // A model added mid-conversation starts from the same messages the others were sent.
+  const asked = state.columns[0]?.turns.map(turn => ({ user: turn.user, text: "", done: true, skipped: true })) ?? [];
+  const column = { path, turns: asked, chat: undefined, mode: "auto" };
+  state.columns.push(column);
+  const id = "describe-" + crypto.randomUUID();
+  playgroundReplies.set(id, { column, turn: { text: "", status: "" } });
+  void sendToPlayground({ action: "describe", id, model: column.path });
+  showPlayground();
+}
+
+function openPlayground(path) {
+  openBrowserTab("Playground");
+  addPlaygroundModel(path);
+  showPlayground();
+}
+
+function columnMode(column) {
+  return column.mode === "auto" ? (column.chat === false ? "continue" : "chat") : column.mode;
+}
+
+function messagesFor(column, latest) {
+  // Continue mode gives the model only the latest text; chat mode the whole conversation.
+  const history = column.turns.filter(turn => turn.done && !turn.error && !turn.skipped)
+    .flatMap(turn => [{ role: "user", content: turn.user }, { role: "assistant", content: turn.text }]);
+  return [...history, { role: "user", content: latest }];
+}
+
+function sendPlaygroundMessage(text) {
+  const state = playgroundState();
+  if (!text.trim() || !state.columns.length || playgroundBusy()) return;
+  for (const column of state.columns) {
+    const turn = { user: text, text: "", status: "Sending…", done: false };
+    const id = crypto.randomUUID();
+    turn.id = id;
+    const messages = messagesFor(column, text);
+    column.turns.push(turn);
+    playgroundReplies.set(id, { column, turn });
+    void sendToPlayground({ action: "send", id, model: column.path, messages, mode: columnMode(column),
+      temperature: state.temperature, max_new_tokens: state.length });
+  }
+  $("playground-input").value = "";
+  showPlayground();
+}
+
+function playgroundBusy() {
+  return playgroundState().columns.some(column => column.turns.some(turn => !turn.done));
+}
+
+function stopPlayground() {
+  for (const column of playgroundState().columns)
+    for (const turn of column.turns) if (!turn.done && turn.id) void sendToPlayground({ action: "stop", id: turn.id });
+}
+
+function syncPlaygroundComposer() {
+  if (activeView !== "Playground") return;
+  const state = playgroundState(), busy = playgroundBusy();
+  $("playground-send").hidden = busy;
+  $("playground-stop").hidden = !busy;
+  $("playground-send").disabled = !state.columns.length;
+  $("playground-input").placeholder = state.columns.length
+    ? (state.columns.every(column => columnMode(column) === "continue") ? "Start some text for the model to carry on…" : "Write a message…")
+    : "Add a model to start";
+  $("playground-clear").disabled = busy || !state.columns.some(column => column.turns.length);
+}
+
+function playgroundStats(stats) {
+  if (!stats) return "";
+  const parts = [`${stats.tokens} tokens`, `${stats.seconds}s`];
+  if (stats.per_second) parts.push(`${stats.per_second} tokens/s`);
+  if (stats.finish === "length") parts.push("hit the length limit");
+  if (stats.finish === "stopped") parts.push("stopped");
+  return parts.join(" · ");
+}
+
+function paintPlaygroundColumn(column) {
+  const node = $("playground-columns").querySelector(`[data-path="${CSS.escape(column.path)}"] .playground-thread`);
+  if (!node) return;
+  const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+  node.replaceChildren(...(column.turns.length ? column.turns.flatMap(turn => {
+    const asked = element("div", turn.user, "playground-message user");
+    if (turn.skipped) return [asked, element("p", "Added after this message", "playground-note")];
+    const answer = element("div", "", "playground-message model");
+    const continuing = columnMode(column) === "continue";
+    if (turn.error) answer.append(element("p", explainFailure(turn.error), "playground-error"));
+    else {
+      const text = element("div", "", "playground-text");
+      if (continuing) text.append(element("span", turn.user, "playground-prompt"));
+      text.append(document.createTextNode(turn.text));
+      if (!turn.done) text.append(element("span", "", "playground-caret"));
+      answer.append(text);
+    }
+    if (turn.status) answer.append(element("p", turn.status, "playground-note"));
+    if (turn.stats) answer.append(element("p", playgroundStats(turn.stats), "playground-note"));
+    return continuing ? [answer] : [asked, answer];
+  }) : [element("p", columnMode(column) === "continue"
+    ? "This model carries on text. Start a sentence and it writes what comes next."
+    : "Send a message to start.", "playground-empty")]));
+  if (atBottom) node.scrollTop = node.scrollHeight;
+}
+
+function playgroundColumn(column) {
+  const state = playgroundState();
+  const card = element("section", "", "playground-column");
+  card.dataset.path = column.path;
+  const head = element("header", "", "playground-head");
+  const title = element("div", "", "playground-title");
+  const icon = element("span", "", "picker-icon");
+  icon.append(uiIcon("layers"));
+  title.append(icon, element("strong", playgroundName(column.path)));
+  title.title = column.path;
+  // Chat answers turn by turn; Continue carries on the text. The model's own format picks the first.
+  const mode = element("div", "", "device-options playground-mode");
+  mode.setAttribute("role", "group");
+  mode.setAttribute("aria-label", "How this model answers");
+  for (const [key, label] of [["chat", "Chat"], ["continue", "Continue text"]]) {
+    const option = button(label, () => { column.mode = key; showPlayground(); });
+    option.setAttribute("aria-pressed", String(columnMode(column) === key));
+    option.disabled = playgroundBusy();
+    mode.append(option);
+  }
+  const remove = button("", () => {
+    stopPlayground();
+    state.columns.splice(state.columns.indexOf(column), 1);
+    showPlayground();
+  }, "playground-remove");
+  remove.setAttribute("aria-label", "Remove " + playgroundName(column.path));
+  remove.append(uiIcon("x"));
+  head.append(title, mode, remove);
+  const thread = element("div", "", "playground-thread");
+  thread.setAttribute("aria-live", "polite");
+  card.append(head, thread);
+  return card;
+}
+
+function playgroundAdder(state) {
+  const used = new Set(state.columns.map(column => column.path));
+  const choices = libraryItems.filter(item => playgroundUsable(item) && !used.has(item.path));
+  const card = element("section", "", "playground-column playground-add");
+  const first = !state.columns.length;
+  card.append(element("strong", first ? "Choose a model to talk to" : "Compare with another model"));
+  card.append(element("p", first ? "Any model you trained, fine-tuned or downloaded." : "It gets the same messages, and answers beside the others.", "training-hint"));
+  const list = element("div", "", "playground-choices");
+  for (const item of choices.slice(0, 6)) {
+    const pick = button("", () => addPlaygroundModel(item.path), "picker-item");
+    const icon = element("span", "", "picker-icon");
+    icon.append(uiIcon(LIBRARY_ICONS[item.kind] || "layers"));
+    const text = element("span", "", "picker-text");
+    text.append(element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
+    pick.append(icon, text);
+    list.append(pick);
+  }
+  if (!choices.length) list.append(element("p", first ? "There is no model to talk to yet. Train one in Training, or browse for one." : "Every model in the Library is already here.", "picker-empty"));
+  const browse = button("Browse…", async () => {
+    const path = await invoke("pick_tool_path", { folder: true }).catch(() => null);
+    if (path) addPlaygroundModel(path);
+  });
+  browse.prepend(uiIcon("folder"));
+  card.append(list, browse);
+  return card;
+}
+
+function playgroundSettings(state) {
+  const temperature = element("label", "", "playground-setting");
+  const slider = element("input");
+  slider.type = "range"; slider.min = "0"; slider.max = "1.5"; slider.step = "0.1";
+  slider.value = String(state.temperature);
+  const said = element("span", "", "playground-value");
+  const word = value => value === 0 ? "Always the same" : value < 0.5 ? "Focused" : value <= 1 ? "Balanced" : "Adventurous";
+  const sync = () => { state.temperature = Number(slider.value); said.textContent = word(state.temperature); };
+  slider.addEventListener("input", sync);
+  slider.setAttribute("aria-label", "Creativity");
+  sync();
+  temperature.append(element("span", "Creativity"), slider, said);
+  const length = element("label", "", "playground-setting");
+  const pick = element("select");
+  for (const [value, label] of [[64, "Short"], [256, "Medium"], [1024, "Long"]]) {
+    const option = element("option", label);
+    option.value = String(value);
+    option.selected = state.length === value;
+    pick.append(option);
+  }
+  pick.addEventListener("change", () => { state.length = Number(pick.value); });
+  pick.setAttribute("aria-label", "Reply length");
+  length.append(element("span", "Reply length"), pick);
+  return [temperature, length];
+}
+
+function showPlayground() {
+  if (activeView !== "Playground") return;
+  const state = playgroundState();
+  void loadLibrary().then(() => {
+    // The newest usable model is ready to talk to the first time, without a choice.
+    if (!state.columns.length && !state.seeded) {
+      state.seeded = true;
+      const newest = libraryItems.find(playgroundUsable);
+      if (newest) { addPlaygroundModel(newest.path); return; }
+    }
+    paintPlayground(state);
+  }).catch(() => paintPlayground(state));
+  paintPlayground(state);
+}
+
+function paintPlayground(state) {
+  if (activeView !== "Playground") return;
+  const columns = state.columns.map(playgroundColumn);
+  const used = new Set(state.columns.map(column => column.path));
+  const more = libraryItems.some(item => playgroundUsable(item) && !used.has(item.path));
+  // A column for adding shows while there is something to add; Browse in the header covers the rest.
+  if (state.columns.length < PLAYGROUND_MODELS && (more || !state.columns.length)) columns.push(playgroundAdder(state));
+  $("playground-browse").hidden = !state.columns.length || state.columns.length >= PLAYGROUND_MODELS;
+  $("playground-columns").replaceChildren(...columns);
+  $("playground-columns").dataset.count = String(columns.length);
+  state.columns.forEach(paintPlaygroundColumn);
+  $("playground-settings").replaceChildren(...playgroundSettings(state));
+  syncPlaygroundComposer();
+}
+
+$("playground-composer").addEventListener("submit", event => {
+  event.preventDefault();
+  sendPlaygroundMessage($("playground-input").value);
+});
+$("playground-input").addEventListener("keydown", event => {
+  // Enter sends; Shift+Enter starts a new line.
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    sendPlaygroundMessage($("playground-input").value);
+  }
+});
+$("playground-stop").addEventListener("click", stopPlayground);
+$("playground-browse").addEventListener("click", async () => {
+  const path = await invoke("pick_tool_path", { folder: true }).catch(() => null);
+  if (path) addPlaygroundModel(path);
+});
+$("playground-clear").addEventListener("click", () => {
+  for (const column of playgroundState().columns) column.turns = [];
+  showPlayground();
+  $("playground-input").focus();
+});

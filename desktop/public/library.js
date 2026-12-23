@@ -113,7 +113,7 @@ function libraryActions(item) {
   const path = item.path;
   const actions = {
     checkpoint: [
-      causal(item) && ["Generate", () => openInTool("Generate", "generate", { checkpoint: path })],
+      causal(item) && ["Try it", () => openPlayground(path)],
       promptable(item) && ["Evaluate", () => openInTool("Evaluation", "eval", { model: path })],
       promptable(item) && ["Fine-tune", () => openInTool("Training", "posttrain", { checkpoint: path })],
       causal(item) && ["Serve", () => openInTool("Serve", "serve", { checkpoint: path })],
