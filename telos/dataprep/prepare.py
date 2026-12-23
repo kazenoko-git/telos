@@ -261,10 +261,29 @@ def prepare_dataset(
                     break
         elif corpus:
             sample_files = [str(corpus)]
+        sample_dir = None
+        if dataset_name or (corpus and Path(corpus).suffix == ".jsonl"):
+            # Records are read through the same reader as the tokens, up to a sample, into one file.
+            import tempfile
+            sample_dir = tempfile.TemporaryDirectory(prefix="telos-tokenizer-")
+            sample = Path(sample_dir.name) / "sample.txt"
+            with open(sample, "w", encoding="utf-8") as stream:
+                written = 0
+                for chunk in iterate_text_sources(corpus, dataset_name, dataset_split, text_key, chunk_chars=chunk_chars):
+                    stream.write(chunk + "\n")
+                    written += len(chunk)
+                    if written >= TOKENIZER_SAMPLE_CHARS:
+                        break
+            sample_files = [str(sample)]
+        if not sample_files:
+            raise ValueError("There is no text to train a tokenizer on.")
 
-        tok_save_path = str(tokenizer_path or "configs/shared/tokenizer_custom.json")
+        # Saved beside its tokens, so each dataset keeps the tokenizer it was made with.
+        tok_save_path = str(tokenizer_path or output_path.with_suffix(".tokenizer.json"))
         tok = train_bpe_tokenizer(sample_files, vocab_size=vocab_size, save_path=tok_save_path)
         tokenizer_path = tok_save_path
+        if sample_dir:
+            sample_dir.cleanup()
     else:
         # Check canonical candidate paths if tokenizer_path not explicitly supplied
         if tokenizer_path is None:
@@ -333,6 +352,10 @@ def prepare_dataset(
     size_mb = os.path.getsize(output_path) / 1e6
     print(f"  [DataPrep] Finished! Total tokens: {total_tokens:,} | File size: {size_mb:.2f} MB | Path: {output_path}")
     return str(output_path)
+
+
+# How much text a new tokenizer learns from when it is read from records: plenty for 8K pieces.
+TOKENIZER_SAMPLE_CHARS = 20_000_000
 
 
 def main():
