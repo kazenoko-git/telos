@@ -1886,3 +1886,19 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 #blueprint-sample .inline-icon, .audio-controls .inline-icon { width: 11px; height: 11px; fill: currentColor; }
 .browser-close .workspace-icon { width: 11px; height: 11px; }
 .history-zoom .workspace-icon { width: 13px; height: 13px; }
+
+/* Motion: things that appear slide or fade in from where they come from. Only transform and
+   opacity move, so nothing around them shifts, and none of it plays for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  body > main:not([hidden]) { animation: telos-fade .14s ease-out; }
+  .library.is-popover { animation: telos-from-left .18s cubic-bezier(.2, .8, .2, 1); }
+  .inspector.is-overlay, #research-view:not([hidden]) { animation: telos-from-right .18s cubic-bezier(.2, .8, .2, 1); }
+  .popover-menu:not([hidden]), .picker-menu { animation: telos-drop .12s ease-out; transform-origin: top; }
+  dialog[open] { animation: telos-rise .16s cubic-bezier(.2, .8, .2, 1); }
+  .task-result:not([hidden]), .library-item { animation: telos-fade .2s ease-out; }
+}
+@keyframes telos-fade { from { opacity: 0; } }
+@keyframes telos-from-left { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes telos-from-right { from { opacity: 0; transform: translateX(12px); } }
+@keyframes telos-drop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes telos-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
