@@ -10,6 +10,12 @@ from telos.blueprint_starters import COLOR_NAMES, color_name, named_colors, star
 from telos.desktop_schema import studio_schema
 
 
+@pytest.fixture(autouse=True)
+def in_a_scratch_folder(tmp_path, monkeypatch):
+    """Training saves weights in the current folder; keep them out of the project."""
+    monkeypatch.chdir(tmp_path)
+
+
 def train(name):
     blueprint = starters()[name]
     started = time.perf_counter()
