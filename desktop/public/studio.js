@@ -249,27 +249,63 @@ function toggleBlueprintMenu(force) {
   }
 }
 
-function positions(targetGraph) {
+// Layered layout: each block sits one row below the deepest block that feeds it, blocks that share
+// a row spread sideways under their sources, and a long chain continues in a new column instead of
+// running off the bottom. The result is centred in the space the canvas has.
+const ROW = 98, LANE = 244, COLUMN_GAP = 70;
+
+function positions(targetGraph, space = { width: 900, height: 700 }) {
   const layout = targetGraph.layout || {};
-  const place = (id, fallback) => Object.hasOwn(layout, id) ? layout[id] : fallback;
+  const ids = [...Object.keys(targetGraph.inputs), ...targetGraph.nodes.map(node => node.id), "$outputs"];
+  const sources = new Map(targetGraph.nodes.map(node => [node.id, node.inputs.filter(Boolean).map(ref => ref.split(":")[0])]));
+  sources.set("$outputs", Object.values(targetGraph.outputs).filter(Boolean).map(ref => ref.split(":")[0]));
+  const depth = new Map(Object.keys(targetGraph.inputs).map(id => [id, 0]));
+  for (const id of ids.slice(Object.keys(targetGraph.inputs).length)) {
+    depth.set(id, Math.max(-1, ...(sources.get(id) || []).map(ref => depth.get(ref) ?? 0)) + 1);
+  }
+  const rows = [];
+  for (const id of ids) (rows[depth.get(id)] ||= []).push(id);
+
+  // Order each row by where its sources sit, so wires do not cross.
+  const lane = new Map();
+  for (const row of rows.filter(Boolean)) {
+    const centre = id => {
+      const from = (sources.get(id) || []).filter(ref => lane.has(ref));
+      return from.length ? from.reduce((sum, ref) => sum + lane.get(ref), 0) / from.length : 0;
+    };
+    row.sort((a, b) => centre(a) - centre(b));
+    row.forEach((id, index) => lane.set(id, index - (row.length - 1) / 2));
+  }
+
+  // Split the rows into the number of columns (1 to 4) that lets the whole graph show largest in
+  // the canvas, judged at 100% so zooming never reshuffles the blocks. Ties keep fewer columns.
+  const filled = rows.filter(Boolean);
+  const split = count => {
+    const perColumn = Math.ceil(filled.length / count);
+    const columns = [];
+    for (let start = 0; start < filled.length; start += perColumn) columns.push(filled.slice(start, start + perColumn));
+    const widths = columns.map(column => Math.max(...column.map(row => row.length)) * LANE - (LANE - sizes.width));
+    const width = widths.reduce((sum, value) => sum + value, 0) + COLUMN_GAP * (columns.length - 1) + 160;
+    const scale = Math.min(1, (space.fitWidth || space.width) / width, space.height / (perColumn * ROW + 40));
+    return { columns, widths, scale };
+  };
+  let best = split(1);
+  for (let count = 2; count <= Math.min(4, filled.length); count++) {
+    const next = split(count);
+    if (next.scale > best.scale + 0.05) best = next;
+  }
+  const { columns, widths: columnWidth } = best;
+  const total = columnWidth.reduce((sum, width) => sum + width, 0) + COLUMN_GAP * (columns.length - 1);
+  let left = Math.max(35, (space.width - total) / 2);
   const placements = Object.create(null);
-  Object.keys(targetGraph.inputs).forEach((id, index) => {
-    placements[id] = place(id, [35 + index * 245, 27]);
+  columns.forEach((column, index) => {
+    const middle = left + columnWidth[index] / 2;
+    column.forEach((row, rowIndex) => row.forEach(id => {
+      const automatic = [Math.round(middle - sizes.width / 2 + lane.get(id) * LANE), 27 + rowIndex * ROW];
+      placements[id] = Object.hasOwn(layout, id) ? layout[id] : automatic;
+    }));
+    left += columnWidth[index] + COLUMN_GAP;
   });
-  const depths = new Map(Object.keys(targetGraph.inputs).map(id => [id, 0]));
-  const lanes = new Map([[0, depths.size]]);
-  const useGrid = targetGraph.nodes.length > 10;
-  targetGraph.nodes.forEach((node, index) => {
-    const col = index % 2;
-    const row = Math.floor(index / 2);
-    const depth = Math.max(-1, ...node.inputs.map(ref => depths.get(ref.split(":")[0]) ?? 0)) + 1;
-    depths.set(node.id, depth);
-    const lane = lanes.get(depth) || 0;
-    lanes.set(depth, lane + 1);
-    placements[node.id] = place(node.id, useGrid ? [35 + col * 243, 125 + row * 98] : [35 + lane * 244, 27 + depth * 98]);
-  });
-  const bottom = Math.max(125, ...Object.values(placements).map(([, y]) => y)) + 98;
-  placements["$outputs"] = place("$outputs", [35, bottom]);
   return placements;
 }
 
@@ -303,35 +339,37 @@ function drawWires(targetGraph, placements, bounds) {
   for (const [from, to] of connections(targetGraph)) {
     if (!placements[from] || !placements[to]) continue;
     const [xa, ya] = placements[from], [xb, yb] = placements[to];
-    const side = xb > xa + sizes.width + 8;
-    if (!side && (xa !== xb || yb - ya > 110)) {
-      const dir = xa > xb ? -1 : 1;
-      const x = xa + (dir > 0 ? sizes.width : 0);
-      const end = xb + sizes.width;
-      const startY = ya + sizes.height/2, endY = yb + sizes.height/2;
-      context.beginPath();
-      context.moveTo(x, startY);
-      context.bezierCurveTo(x + dir*24, startY, end + 24, endY, end, endY);
-      context.stroke();
-      continue;
-    }
-    const x1 = side ? xa + sizes.width : xa + sizes.width / 2;
-    const y1 = side ? ya + sizes.height / 2 : ya + sizes.height;
-    const x2 = side ? xb : xb + sizes.width / 2;
-    const y2 = side ? yb + sizes.height / 2 : yb;
+    const drop = yb - ya;
+    const sameColumn = Math.abs(xb - xa) < LANE * 1.5;
+    let start, end;
     context.beginPath();
-    context.moveTo(x1, y1);
-    if (side) {
-      const mid = (x1 + x2) / 2;
-      context.bezierCurveTo(mid, y1, mid, y2, x2, y2);
+    if (drop > 0 && drop <= ROW * 1.3) {
+      // Next row: straight down, bending sideways if it changes lane.
+      start = [xa + sizes.width / 2, ya + sizes.height];
+      end = [xb + sizes.width / 2, yb];
+      const mid = (start[1] + end[1]) / 2;
+      context.moveTo(...start);
+      context.bezierCurveTo(start[0], mid, end[0], mid, ...end);
+    } else if (drop > 0 && sameColumn) {
+      // A skip connection: loop out to the right of the blocks it passes.
+      start = [xa + sizes.width, ya + sizes.height / 2];
+      end = [xb + sizes.width, yb + sizes.height / 2];
+      const reach = Math.min(70, 24 + drop / 12);
+      context.moveTo(...start);
+      context.bezierCurveTo(start[0] + reach, start[1], end[0] + reach, end[1], ...end);
     } else {
-      const mid = (y1 + y2) / 2;
-      context.bezierCurveTo(x1, mid, x2, mid, x2, y2);
+      // Into the next column: from the right side of one block to the left side of the other.
+      const rightwards = xb > xa;
+      start = [xa + (rightwards ? sizes.width : 0), ya + sizes.height / 2];
+      end = [xb + (rightwards ? 0 : sizes.width), yb + sizes.height / 2];
+      const mid = (start[0] + end[0]) / 2;
+      context.moveTo(...start);
+      context.bezierCurveTo(mid, start[1], mid, end[1], ...end);
     }
     context.stroke();
     context.beginPath();
-    context.arc(x1, y1, 3.2, 0, Math.PI * 2);
-    context.arc(x2, y2, 3.2, 0, Math.PI * 2);
+    context.arc(...start, 3.2, 0, Math.PI * 2);
+    context.arc(...end, 3.2, 0, Math.PI * 2);
     context.fill();
   }
 }
@@ -354,18 +392,25 @@ function renderGraph(fit = false) {
   $("board").hidden = blocksMode;
   $("block-stack").hidden = !blocksMode;
   if (blocksMode) return renderStack(current);
-  const placements = positions(current);
-  const bounds = {
-    width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 36)),
-    height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + 64)),
-  };
+  // Lay out for the space the canvas shows. Rows wrap by the unzoomed height; the width is what
+  // the canvas shows at the current zoom, so the graph stays centred. Fit leaves the toolbar clear.
+  const toolbar = 64;
+  const space = zoomLevel => ({ width: view.clientWidth / zoomLevel, fitWidth: view.clientWidth - 24, height: view.clientHeight - toolbar });
+  const measure = placements => ({
+    width: Math.max(530, ...Object.values(placements).map(([x]) => x + sizes.width + 90)),
+    height: Math.max(430, ...Object.values(placements).map(([, y]) => y + sizes.height + toolbar)),
+  });
+  let placements = positions(current, space(zoom || 1));
   if (fit) {
-    const padX = 24, padY = 24;
-    const availW = Math.max(200, view.clientWidth - padX);
-    const availH = Math.max(200, view.clientHeight - padY);
-    zoom = Math.max(0.5, Math.min(1, availW / bounds.width, availH / bounds.height)) || 1;
+    // Measure the graph itself, not the margin that centres it.
+    const xs = Object.values(positions(current, space(1))).map(([x]) => x);
+    const first = { width: Math.max(...xs) - Math.min(...xs) + sizes.width + 160, height: measure(positions(current, space(1))).height };
+    const available = { width: Math.max(200, view.clientWidth - 24), height: Math.max(200, view.clientHeight - 24) };
+    zoom = Math.max(0.5, Math.min(1, available.width / first.width, available.height / first.height)) || 1;
+    placements = positions(current, space(zoom));
     view.scrollTo(0, 0);
   }
+  const bounds = measure(placements);
   updateZoomReadout();
   const board = $("board");
   board.style.width = `${bounds.width}px`;
