@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 mod library;
+mod playground;
 mod runs;
 mod tools;
 
@@ -287,6 +288,7 @@ fn main() {
         .manage(AssistantKeys::default())
         .manage(tools::ToolSession::default())
         .manage(tools::LogWatch::default())
+        .manage(playground::Playground::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 window.show()?;
@@ -315,6 +317,8 @@ fn main() {
             runs::save_run,
             hub,
             examples,
+            playground::playground_listen,
+            playground::playground_send,
             open_hub_page,
             library::list_library,
             library::path_kinds,
