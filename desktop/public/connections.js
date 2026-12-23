@@ -117,7 +117,7 @@ function renderConnections(accounts) {
 }
 
 // Coming back from Terminal after signing in checks those services again.
-window.addEventListener("focus", () => {
+globalThis.addEventListener?.("focus", () => {
   if (!signingIn.size || $("connections").hidden) return;
   for (const name of signingIn) $("connections").querySelector(`[data-provider="${name}"]`)?.recheck();
   signingIn.clear();
