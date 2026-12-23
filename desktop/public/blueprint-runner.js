@@ -318,7 +318,7 @@ async function runBlueprintAction(action) {
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
     if (action === "train") blueprintRun = {
       name: (graph?.name || "Blueprint") + " training", status: "Running",
-      output: "", startedAt: performance.now()
+      output: "", startedAt: performance.now(), source
     };
     toggleSettings(false);
     const result = await invoke("run_blueprint", {
@@ -341,7 +341,9 @@ async function runBlueprintAction(action) {
 
     if (action === "train") {
       trainedCheckpoints.set(source, result.checkpoint);
-      if (blueprintRun) Object.assign(blueprintRun, { status: "Complete", output: lossLog(result) });
+      if (blueprintRun) Object.assign(blueprintRun, {
+        status: "Complete", output: lossLog(result), memory: result.memory, trainable: result.trainable
+      });
     }
     if (version !== runVersion) return;
     if (source !== visibleSource().source) {

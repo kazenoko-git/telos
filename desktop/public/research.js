@@ -172,8 +172,68 @@ function hardwarePanel() {
     result.textContent = "";
   });
   useSize.id = "research-use-size";
-  panel.append(useSize, plan, result, element("p", "Estimate only (MLX 60% memory ceiling + 1 GiB reserve). Not a live benchmark."));
+  const dense = [...panel.children];
+  const caveat = element("p", "Estimate only (MLX 60% memory ceiling + 1 GiB reserve). Not a live benchmark.");
+  // researchContext() owns the "Use benchmark size" button's visibility.
+  dense.push(plan, result, caveat);
+  const measured = element("div", "", "measured-memory");
+  panel.append(useSize, plan, result, caveat, measured);
+  // Follow the open training form until the user types their own value.
+  const follows = [[size, "params"], [context, "seq-len"], [batch, "effective-batch"]];
+  for (const [field] of follows) field.addEventListener("input", () => { field.dataset.edited = "true"; });
+  panel.refresh = () => {
+    const blueprint = activeView === "Blueprints";
+    for (const node of dense) node.hidden = blueprint;
+    measured.hidden = !blueprint;
+    if (blueprint) return renderMeasuredMemory(measured);
+    for (const [field, key] of follows) {
+      const value = $("task-input-" + key)?.value.trim();
+      if (value && !field.dataset.edited && field.value !== value && !field.disabled) {
+        field.value = value;
+        result.textContent = "";
+      }
+    }
+  };
   return panel;
+}
+
+function formatBytes(bytes) {
+  const units = ["B", "KiB", "MiB", "GiB"];
+  let value = bytes, unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return (unit ? value.toFixed(1) : String(value)) + " " + units[unit];
+}
+
+// The dense-transformer estimator cannot model a custom graph, so Blueprints show what Train measured.
+function renderMeasuredMemory(root) {
+  const run = blueprintRun?.memory ? blueprintRun : null;
+  const current = run && graph && run.source === visibleSource().source;
+  const signature = JSON.stringify([current, run?.startedAt, graph?.name]);
+  if (root.dataset.signature === signature) return;
+  root.dataset.signature = signature;
+  const heading = element("h2", "Training memory");
+  if (!current) {
+    const changed = run && run.name === (graph?.name || "Blueprint") + " training";
+    root.replaceChildren(heading,
+      element("p", changed ? "The graph changed since the last measurement. Train again to measure this version."
+        : "Train this blueprint to measure the memory it needs. Télos records it during the real run."),
+      button("Train and measure", () => $("blueprint-train").click(), "accent"));
+    return;
+  }
+  const m = run.memory;
+  const rows = [
+    ["Weights", m.weights], ["Gradients", m.gradients],
+    ["Optimizer state", m.optimizer], ["Activations", m.activations],
+  ];
+  const list = element("dl", "", "run-metrics");
+  for (const [label, bytes] of rows) list.append(element("dt", label), element("dd", formatBytes(bytes)));
+  const total = element("dl", "", "run-metrics measured-total");
+  total.append(element("dt", "Peak tensor memory"), element("dd", formatBytes(m.total)));
+  if (Number.isFinite(m.allocator_peak))
+    total.append(element("dt", "CUDA allocator peak"), element("dd", formatBytes(m.allocator_peak)));
+  root.replaceChildren(heading, list, total,
+    element("p", `Measured on ${m.device.toUpperCase()} during the last Train · ${run.trainable.toLocaleString()} trainable weights. ` +
+      "Activations are from the largest update. Excludes Python and framework overhead."));
 }
 
 function budgetPanel() {

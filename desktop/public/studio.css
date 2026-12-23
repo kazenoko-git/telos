@@ -1444,6 +1444,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .research-budget button { border-radius: 8px; min-height: 34px; }
 .research-budget p { white-space: pre-line; margin: 0; line-height: 1.55; color: var(--muted); }
 .research-budget p:empty, .live-panel p:empty { display: none; }
+.measured-memory { display: grid; gap: 12px; }
+.measured-memory > h2 { font: 400 19px/1.25 var(--serif); margin: 0 0 4px; }
+.measured-memory .run-metrics { font-size: 12px; }
+.measured-total { border-top: 1px solid var(--line); padding-top: 10px; }
+.measured-total dt { color: var(--ink); font-weight: 550; }
 
 .live-panel { padding-top: 6px; }
 .live-panel .research-nav { display: flex; gap: 6px; margin: 10px 0; }
