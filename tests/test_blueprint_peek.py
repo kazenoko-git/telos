@@ -16,7 +16,9 @@ def test_image_blocks_show_their_feature_maps_and_the_input():
     result = peek("vision", "conv")
     assert result["source"] == "Two of the built-in shapes"
     assert result["view"]["show"] == "image"
-    assert result["view"]["image"].startswith("data:image/png;base64,")
+    image = result["view"]["image"]
+    assert len(image["rgb"]) == image["width"] * image["height"] * 3
+    assert image["height"] == 16 and image["width"] == 8 * 17 - 1
     assert result["view"]["caption"] == "8 of 16 feature maps"
     assert result["input"]["caption"] == "Colour image"
     assert result["trained"] is False

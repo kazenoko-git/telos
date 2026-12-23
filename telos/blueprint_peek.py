@@ -5,13 +5,10 @@ uses (built-in shapes, colours, text or the chosen dataset) and the trained weig
 checkpoint for this exact source exists, so what a block shows is what it would see in training.
 """
 
-import base64
-import io
 from itertools import islice
 from pathlib import Path
 
 import torch
-from PIL import Image
 
 from telos.blueprints import Architecture, describe, sample_inputs
 from telos.desktop_schema import data_kind
@@ -55,14 +52,14 @@ def _example(adapter, request, inputs, graph):
 
 
 def _png(pixels):
-    """pixels: [H, W] in 0..1 (grey) or [3, H, W] in 0..1 (colour); returns a data URL."""
+    """pixels: [H, W] in 0..1 (grey) or [3, H, W] in 0..1 (colour).
+
+    Returned as raw RGB for a canvas: the app's content security policy allows no data: images.
+    """
     if pixels.ndim == 2:
         pixels = pixels.unsqueeze(0).repeat(3, 1, 1)
     rgb = pixels.clamp(0, 1).mul(255).round().byte().permute(1, 2, 0).contiguous()
-    image = Image.frombytes("RGB", (rgb.shape[1], rgb.shape[0]), bytes(rgb.flatten().tolist()))
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    return {"width": int(rgb.shape[1]), "height": int(rgb.shape[0]), "rgb": rgb.flatten().tolist()}
 
 
 def _normalise(tensor):
