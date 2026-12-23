@@ -151,6 +151,9 @@ def tool_args(name, values, chosen=None):
         raise ValueError("Unknown desktop tool")
     tool = TOOLS[name]
     fields = {item["key"]: item for item in tool["fields"]}
+    # "more" holds the More options panel: engine flags the form does not show, as {flag: value}.
+    more = values.get("more") or ""
+    values = {key: value for key, value in values.items() if key != "more"}
     if values.keys() - fields.keys():
         raise ValueError("Unknown form field")
     automatic = _automatic_outputs(name, values)
@@ -201,6 +204,13 @@ def tool_args(name, values, chosen=None):
                 raise ValueError(f"{item['label']} must be a positive integer")
         if value:
             args.append(f"--{key}={value}")
+    if more:
+        from telos.desktop_options import arguments
+        try:
+            chosen_more = json.loads(more)
+        except ValueError:
+            raise ValueError("More options are not readable") from None
+        args.extend(arguments(name, chosen_more, skip={item["key"] for item in tool["fields"]}))
     if name == "dataprep" and bool(values.get("corpus")) == bool(values.get("dataset")):
         raise ValueError("Choose one local corpus or Hugging Face dataset")
     if name == "dataprep" and "output" not in automatic and os.path.lexists(values["output"]):
