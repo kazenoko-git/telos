@@ -250,13 +250,16 @@ function installTabScrolling() {
   const strip = $("workspace-tabs");
   function arrow(direction, label) {
     const control = button("", () => {
-      const edge = strip.getBoundingClientRect();
-      const tabs = Array.from(strip.children);
-      const next = direction < 0
-        ? tabs.reverse().find(item => item.getBoundingClientRect().left < edge.left - 1)
-        : tabs.find(item => item.getBoundingClientRect().right > edge.right + 1);
-      if (next) next.scrollIntoView({ block: "nearest", inline: "nearest" });
-      else strip.scrollLeft = direction < 0 ? 0 : strip.scrollWidth;
+      // A page at a time, ending on a whole tab: revealing only the next partly hidden tab
+      // could move the strip a few pixels per click.
+      const page = strip.clientWidth * 0.8;
+      const target = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + direction * page));
+      const starts = Array.from(strip.children).map(item => item.offsetLeft - strip.firstElementChild.offsetLeft);
+      const end = strip.scrollWidth - strip.clientWidth;
+      const edge = Math.max(0, ...starts.filter(x => x <= target));
+      const snapped = target >= end - 1 || Math.abs(edge - strip.scrollLeft) < 8 ? target : edge;
+      // Instant: this WebView drops smooth scrolling in the strip.
+      strip.scrollLeft = snapped;
     }, "tab-menu");
     control.title = label;
     control.setAttribute("aria-label", label);
