@@ -1,0 +1,47 @@
+import json
+
+import pytest
+
+from telos import desktop_eval as de
+
+
+def fake_evaluate(checkpoint, suite, **options):
+    if checkpoint == "broken":
+        raise RuntimeError("Out of memory\nCould not load broken")
+    if suite == "document512":
+        return {"tracks": {"direct_qa": {"records": [
+            {"case_id": "a", "prompt": "Doc?", "raw_completion": checkpoint, "grade": {"answer_correct": checkpoint == "/m/good"}}]}}}
+    assert options["mode"] == "functional" and options["benchmark_type"] == "math"
+    return {"math": {"tasks": [{"id": "q1", "prompt": "1+1?", "answer": "2" if checkpoint == "/m/good" else "3",
+                                "expected": "2", "outcome": "PASSED" if checkpoint == "/m/good" else "FAILED_ASSERTION"}]}}
+
+
+def test_every_model_answers_every_suite_side_by_side(tmp_path):
+    out = tmp_path / "r.json"
+    contenders = [{"kind": "local", "path": "/m/good"}, {"kind": "local", "path": "/x/good"}, {"kind": "local", "path": "broken"}]
+    lines = []
+    de.run(contenders, ["gsm8k", "document512"], 4, str(out), evaluate=fake_evaluate, say=lambda text, **_: lines.append(text))
+    saved = json.loads(out.read_text())
+    assert [model["name"] for model in saved["models"]] == ["good", "good (2)", "broken"]
+    assert saved["scores"]["good"] == {"gsm8k": {"correct": 1, "total": 1}, "document512": {"correct": 1, "total": 1}}
+    assert saved["scores"]["broken"]["gsm8k"] == {"error": "Could not load broken"}
+    row = saved["cases"]["gsm8k"][0]
+    assert row["expected"] == "2" and row["answers"]["good"] == {"text": "2", "correct": True}
+    assert row["answers"]["good (2)"]["correct"] is False and "broken" not in row["answers"]
+    assert lines[0] == "Testing good on grade-school maths (1 of 6)" and lines[-1].startswith("Saved comparison to")
+    with pytest.raises(FileExistsError):
+        de.run(contenders, ["gsm8k"], 4, str(out), evaluate=fake_evaluate, say=lambda *a, **k: None)
+
+
+def test_contenders_turn_into_engine_options():
+    assert de._engine_options({"kind": "endpoint", "url": "http://h/v1/", "model": "m"}) == ("m", {"backend": "openai_api", "api_base": "http://h/v1"})
+    assert de._engine_options({"kind": "local", "path": "/p"}) == ("/p", {})
+    with pytest.raises(ValueError, match="URL"):
+        de._engine_options({"kind": "endpoint", "url": "http://h"})
+    with pytest.raises(ValueError, match="test"):
+        de.run([{"kind": "local", "path": "/p"}], ["nope"], 1, "x.json")
+
+
+def test_bundled_suites_are_listed_with_their_sizes():
+    found = {suite["id"]: suite for suite in de.suites()}
+    assert found["gsm8k"]["count"] > 100 and found["gsm8k"]["title"] == "Grade-school maths"
