@@ -1,0 +1,87 @@
+{
+  "arguments": {
+    "params": "50M",
+    "d_model": 512,
+    "n_layers": 4,
+    "tokens": 524288,
+    "seq_len": 512,
+    "microbatch": 4,
+    "grad_accum": 1,
+    "data": "../telos-mlx-fusion/reports/mlx_fusion_2026-11-16/corpus_prefix.bin",
+    "output": "/tmp/telos-native-accepted.wwjKiw",
+    "save_initial_weights": true,
+    "max_mlx_gib": 5.0,
+    "cache_mib": 256,
+    "critical_memory_free_percent": 12,
+    "critical_swap_free_mib": 512.0,
+    "critical_swap_growth_mib": null,
+    "swap_growth_baseline_updates": 0,
+    "stage_profile": false,
+    "fused_step": true,
+    "compile_microbatch": true,
+    "async_stage_eval": false,
+    "fused_vocab_loss": true,
+    "experimental_packed_swiglu": false,
+    "experimental_qkv_rope": false,
+    "compiled_accumulation": false,
+    "async_accumulation": false,
+    "force_fused_attention": false,
+    "trim_ar_final_token": false,
+    "fused_vocab_chunk_size": 256,
+    "fused_vocab_chunk_axis": "native",
+    "vocab_size": 65024
+  },
+  "device": {
+    "device_name": "Apple M5 Pro",
+    "max_recommended_working_set_size": 19069665280,
+    "memory_size": 25769803776,
+    "architecture": "applegpu_g17s",
+    "max_buffer_length": 14302248960,
+    "resource_limit": 499000
+  },
+  "mlx_version": "0.32.2",
+  "mlx_module": "/Users/ivansamuel/Documents/Projects/telos/.venv/lib/python3.13/site-packages/mlx/core.cpython-313-darwin.so",
+  "attention_backward_env": null,
+  "commit": "cdd1e0cfda946f4e9c992b295389d7347f941e30",
+  "initial_system": {
+    "time": 1794999604.6263502,
+    "swap_used_mb": 2109.44,
+    "swap_free_mb": 962.56,
+    "memory_free_percent": 56,
+    "gpu_system": {
+      "Device Utilization %": 50,
+      "Renderer Utilization %": 46,
+      "Tiler Utilization %": 19,
+      "In use system memory": 1527808000
+    }
+  },
+  "pid": 46824,
+  "limitations": [
+    "GPU utilization is system-wide, including other applications.",
+    "No dedicated Neural Accelerator occupancy counter exposed in this session.",
+    "MLX memory limit is advisory; memory-pressure and swap-headroom guards stop at update boundaries."
+  ],
+  "command_buffer_limits": {
+    "MLX_MAX_OPS_PER_BUFFER": null,
+    "MLX_MAX_MB_PER_BUFFER": null
+  },
+  "native_projection_sha256": {
+    "/Users/ivansamuel/Documents/Projects/telos-fused-head-speed/telos/training/mlx_native_projection.py": "34ce06d67525b79d4b6677e0376dd9c703faf306291137f0b8308d3ab7c9872a",
+    "/Users/ivansamuel/Documents/Projects/telos-fused-head-speed/telos/training/kernels/projection.cpp": "5f0ba3a0bf3195784f5dd70f49106ed6b411cc4b1a02ebe0e49e98f299317be8",
+    "/Users/ivansamuel/Documents/Projects/telos-fused-head-speed/telos/training/kernels/projection.metal": "989586f933fd37de987c599443f2f6d8dd0dc24ada6a75dcfe374422c8f0f806",
+    "/Users/ivansamuel/.cache/telos/mlx_projection/0.32.2-cpython-313/_telos_projection_native.cpython-313-darwin.so": "37e69b85124c5957be15c199c45666b879123b846acf44ade47ee8749657c62a"
+  },
+  "actual_batch_size": 4,
+  "actual_grad_accum": 1,
+  "memory_plan": {
+    "batch_size": 4,
+    "grad_accum": 1,
+    "checkpointing": false,
+    "estimated_peak_bytes": 4035538944,
+    "effective_batch": 4,
+    "memory_ceiling_bytes": 5368709120,
+    "allocation_budget_bytes": 4294967296,
+    "headroom_bytes": 1073741824
+  },
+  "initial_weights_sha256": "5d671016947e217185e7e90da26c271db79b271fa198f0f96de32c54e78a5477"
+}

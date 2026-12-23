@@ -1,0 +1,81 @@
+{
+  "arguments": {
+    "params": "50M",
+    "d_model": 512,
+    "n_layers": 4,
+    "tokens": 262144,
+    "seq_len": 256,
+    "microbatch": 4,
+    "grad_accum": 1,
+    "data": "../telos-mlx-fusion/reports/mlx_fusion_2026-11-16/corpus_prefix.bin",
+    "output": "/tmp/telos-native-accepted.oV3tUN",
+    "save_initial_weights": true,
+    "max_mlx_gib": 5.0,
+    "cache_mib": 256,
+    "critical_memory_free_percent": 12,
+    "critical_swap_free_mib": 512.0,
+    "critical_swap_growth_mib": null,
+    "swap_growth_baseline_updates": 0,
+    "stage_profile": false,
+    "fused_step": true,
+    "compile_microbatch": true,
+    "async_stage_eval": false,
+    "fused_vocab_loss": false,
+    "experimental_packed_swiglu": false,
+    "experimental_qkv_rope": false,
+    "compiled_accumulation": false,
+    "async_accumulation": false,
+    "force_fused_attention": false,
+    "trim_ar_final_token": false,
+    "fused_vocab_chunk_size": 256,
+    "fused_vocab_chunk_axis": "vocab",
+    "vocab_size": 8192
+  },
+  "device": {
+    "device_name": "Apple M5 Pro",
+    "max_recommended_working_set_size": 19069665280,
+    "memory_size": 25769803776,
+    "architecture": "applegpu_g17s",
+    "max_buffer_length": 14302248960,
+    "resource_limit": 499000
+  },
+  "mlx_version": "0.32.2",
+  "mlx_module": "/Users/ivansamuel/Documents/Projects/telos/.venv/lib/python3.13/site-packages/mlx/core.cpython-313-darwin.so",
+  "attention_backward_env": null,
+  "commit": "cdd1e0cfda946f4e9c992b295389d7347f941e30",
+  "initial_system": {
+    "time": 1794999660.060431,
+    "swap_used_mb": 2109.44,
+    "swap_free_mb": 962.56,
+    "memory_free_percent": 54,
+    "gpu_system": {
+      "Device Utilization %": 35,
+      "Renderer Utilization %": 35,
+      "Tiler Utilization %": 11,
+      "In use system memory": 1739653120
+    }
+  },
+  "pid": 47010,
+  "limitations": [
+    "GPU utilization is system-wide, including other applications.",
+    "No dedicated Neural Accelerator occupancy counter exposed in this session.",
+    "MLX memory limit is advisory; memory-pressure and swap-headroom guards stop at update boundaries."
+  ],
+  "command_buffer_limits": {
+    "MLX_MAX_OPS_PER_BUFFER": null,
+    "MLX_MAX_MB_PER_BUFFER": null
+  },
+  "actual_batch_size": 4,
+  "actual_grad_accum": 1,
+  "memory_plan": {
+    "batch_size": 4,
+    "grad_accum": 1,
+    "checkpointing": false,
+    "estimated_peak_bytes": 1008090317,
+    "effective_batch": 4,
+    "memory_ceiling_bytes": 5368709120,
+    "allocation_budget_bytes": 4294967296,
+    "headroom_bytes": 1073741824
+  },
+  "initial_weights_sha256": "696f95ebcc8c4632f2bd0125f36f459f9096b426796b083f9649800cf894320d"
+}
