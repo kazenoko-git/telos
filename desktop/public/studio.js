@@ -776,6 +776,11 @@ function explainLiveError(error) {
     error.message = `Gets ${got} numbers from ${node.inputs[0] || "its input"}, but in features is ${expected}.`;
     error.fix = { label: `Use ${got}`, apply: () => { node.params.in_features = got; } };
   }
+  const pair = error.message.match(/size of tensor a \((\d+)\) must match the size of tensor b \((\d+)\)/);
+  if (node && pair) {
+    const [left, right] = catalog[node.op]?.ports || ["first input", "second input"];
+    error.message = `${left} gives ${pair[1]} numbers and ${right} gives ${pair[2]}; they must be the same size.`;
+  }
 }
 
 function compactCount(value) {
