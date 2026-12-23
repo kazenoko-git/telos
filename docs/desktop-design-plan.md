@@ -137,6 +137,8 @@ Left for later phases: the tab strip still scrolls when tabs overflow; panels cl
 3. **Ready checks instead of failures.** Each run shows "Ready" or "Needs: …" before Start, in plain words, so no Python traceback reaches the screen in normal use.
 4. **Results on the screen.** Scores, samples and charts in the result panel. The log is for experts, behind Details.
 
+Phase 6 is done. Path fields are Library pickers: each item shows its name, kind, the run that made it and a preview (a model's layers and training steps, a token file's count, the first line of text). Items that cannot do the job are listed apart with the reason, and Browse or a typed path stay one click away. A blank output field gets a fresh name from the engine (`data/tiny-shakespeare.bin`, `checkpoints/ar-12m-2`, `results/document512-ar.json`), printed as a `Saving … to` line that the app reads, so no run replaces an earlier one. New language models default to next-token prediction, which Generate can use, and practice runs are named as such. Beside every Start button a line says "Ready" or what is still needed (a missing field, nothing saved at a path, a practice model where text is needed), each part a jump to its field; Start stays off until it is ready. A failed run is explained in plain words, and the traceback stays in Details. Evaluation shows its score, why answers were not marked right, a bar per category and some of the model's answers, read from the scores file.
+
 ### Phase 7 — Every job as a guided flow
 
 Each flow follows the same rules, with power kept one step away.
