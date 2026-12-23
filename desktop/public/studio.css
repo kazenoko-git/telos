@@ -1380,7 +1380,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 #research-chat .ask-starters button:hover { color: var(--accent-dark); }
 .ask-starters button svg { transform: rotate(-40deg); width: 14px; }
 
-.conversation form {
+.conversation form, .assistant-waiting {
   background: var(--bg);
   border: 1px solid var(--stroke);
   border-radius: 14px;
@@ -1389,6 +1389,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: var(--lift);
 }
 .conversation form:focus-within { border-color: var(--accent); }
+.assistant-waiting { flex: none; box-shadow: none; }
+.assistant-waiting textarea:disabled { cursor: not-allowed; }
 #research-chat textarea {
   display: block;
   width: 100%;

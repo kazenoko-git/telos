@@ -451,7 +451,23 @@ function assistantPanel() {
         starter.title = "Prepare a question without sending it";
         prompt.append(starter);
       }
-      body.replaceChildren(prompt);
+      // Keep the composer in view so Ask reads as a chat; it unlocks once a model is chosen.
+      const waiting = element("form", "", "assistant-waiting");
+      const draft = element("textarea");
+      draft.disabled = true;
+      draft.rows = 3;
+      draft.value = question || "";
+      draft.placeholder = provider.endsWith(" ACP") ? "Load models to start asking…" : "Choose a model to start asking…";
+      draft.setAttribute("aria-label", "Ask the research assistant (unavailable until a model is chosen)");
+      const send = element("button", "", "accent");
+      send.type = "button";
+      send.disabled = true;
+      send.setAttribute("aria-label", "Send (unavailable until a model is chosen)");
+      send.append(uiIcon("send"));
+      const actions = element("div", "", "assistant-actions");
+      actions.append(send);
+      waiting.append(draft, actions);
+      body.replaceChildren(prompt, waiting);
       return;
     }
     if (!views.has(route)) views.set(route, conversationView(target, picker.provider.value, id));
