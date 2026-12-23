@@ -263,6 +263,7 @@ function renderStack(g) {
       heading.setAttribute("aria-description", heading.title);
     }
     const outcome = blockOutcome(node.id);
+    if (selected === node.id) queueMicrotask(() => row.isConnected && row.append(blockPeek(node.id)));
     const gives = dataKind(lastReport?.nodes?.[node.id]);
     if (gives && !activeSubgraph) row.dataset.kind = gives;
     if (outcome.classList.contains("is-error")) row.append(outcome);
@@ -427,6 +428,78 @@ function sourceRefusal(id, index, source) {
   const op = activeGraph().nodes.find(node => node.id === id)?.op;
   if (!inputRefs(id).includes(source)) return `${source} comes after this block, so it cannot feed it.`;
   return (op && Number(index) === 0 && misfit(op, source)) || `${source} cannot feed this input.`;
+}
+
+// Peek: the chosen block shows what it makes from one real example, using trained weights when
+// this exact Blueprint has them. Results are cached until the graph or its data changes.
+const peekCache = new Map();
+
+function peekRequest(id) {
+  return {
+    source: JSON.stringify(graph), action: "peek", node: id,
+    adapter: $("blueprint-adapter")?.value, dataset: $("blueprint-dataset")?.value.trim(),
+    checkpoint: $("blueprint-checkpoint")?.value.trim(),
+  };
+}
+
+function blockPeek(id) {
+  const box = element("div", "", "stack-peek");
+  if (activeSubgraph || usesPython(graph) || liveError) return box;
+  box.classList.add("is-loading");
+  box.setAttribute("aria-live", "polite");
+  const request = peekRequest(id);
+  const key = JSON.stringify(request);
+  if (!peekCache.has(key)) peekCache.set(key, invoke("run_blueprint", { request }).catch(error => ({ error: String(error) })));
+  if (peekCache.size > 40) peekCache.delete(peekCache.keys().next().value);
+  peekCache.get(key).then(result => {
+    box.classList.remove("is-loading");
+    if (result.error) return box.replaceChildren(element("p", result.error.replace(/^.*?Error:\s*/, ""), "peek-note"));
+    const shown = element("div", "", "peek-row");
+    if (result.input?.image || result.input?.text) shown.append(peekPicture(result.input, "peek-input"), element("span", "→", "peek-arrow"));
+    shown.append(peekPicture(result.view));
+    const words = [result.source, result.trained ? "trained weights" : "untrained weights"];
+    const stats = result.view.stats;
+    if (stats) words.push(`min ${stats.min} · max ${stats.max} · mean ${stats.mean}`);
+    box.replaceChildren(shown, element("p", words.join(" · "), "peek-note"));
+  });
+  return box;
+}
+
+function peekPicture(view, extra = "") {
+  const figure = element("figure", "", "peek-figure " + extra);
+  if (view.image) {
+    // Raw pixels drawn on a canvas; scaled up crisply by CSS.
+    const { width, height, rgb } = view.image;
+    const canvas = element("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.aspectRatio = `${width} / ${height}`;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", view.caption || "Block output");
+    const pixels = new ImageData(width, height);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
+      pixels.data.set([rgb[i], rgb[i + 1], rgb[i + 2], 255], j);
+    }
+    canvas.getContext("2d").putImageData(pixels, 0, 0);
+    figure.append(canvas);
+  } else if (view.show === "values") {
+    const bars = element("div", "", "peek-bars");
+    const scale = Math.max(...view.values.map(Math.abs)) || 1;
+    for (const value of view.values) {
+      const bar = element("i");
+      // Positive values rise from the middle line, negative ones hang below it.
+      bar.style.height = `${(Math.abs(value) / scale * 50).toFixed(1)}%`;
+      bar.style.transform = `translateY(${value >= 0 ? -50 : 50}%)`;
+      bar.title = String(value);
+      bars.append(bar);
+    }
+    figure.append(bars);
+    if (view.total > view.values.length) view.caption = `First ${view.values.length} of ${view.total} numbers`;
+  } else if (view.show === "tokens") {
+    figure.append(element("code", view.text ?? view.tokens.join(" "), "peek-tokens"));
+  }
+  if (view.caption) figure.append(element("figcaption", view.caption));
+  return figure;
 }
 
 // What a block gives the next one: its output shape and its own weights, or why it cannot run.
