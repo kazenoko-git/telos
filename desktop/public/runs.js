@@ -75,6 +75,7 @@ function startRunRecord(kind, title, view, details) {
 }
 
 function finishRunRecord(record, updates) {
+  libraryScanned = 0;
   Object.assign(record, updates, { ended: Date.now() });
   liveRuns.delete(record.id);
   void persistRun(record);
@@ -87,6 +88,9 @@ function toolRunTitle(name, fields) {
     try { return JSON.parse(fields.source).name || "Blueprint project"; } catch { return "Blueprint project"; }
   }
   const tool = desktopTools[name];
+  if (name === "eval" && fields.model) {
+    return checkpointFolder(fields.model).split(/[\\/]/).pop() + " on " + (optionLabels[fields.suite] || fields.suite || "document512");
+  }
   const size = fields.params ? " · " + fields.params : "";
   return (tool?.label || RUN_KINDS[name]) + size;
 }

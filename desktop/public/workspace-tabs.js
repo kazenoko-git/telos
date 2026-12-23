@@ -11,6 +11,7 @@ const icons = {
   Accounts: "M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 20v-2a7 7 0 0 1 14 0v2",
   Endpoints: "M4 6h6v6H4z M14 12h6v6h-6z M10 9h3l3 3",
   Runs: "M12 7v5l3 2 M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z",
+  Library: "M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3 14-4-1z",
 };
 const taskViews = Object.keys(icons);
 const LAUNCHER = "New tab";
@@ -27,6 +28,7 @@ function tabPanel(view) {
   if (view === "Blueprints") return "blueprints-view";
   if (view === "Accounts" || view === "Endpoints") return "hosting-view";
   if (view === "Runs") return "runs-view";
+  if (view === "Library") return "library-view";
   return "task-view";
 }
 

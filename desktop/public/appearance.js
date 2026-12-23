@@ -55,6 +55,7 @@ function installLauncher() {
     Accounts: "Sign in and manage API keys",
     Endpoints: "Manage and prompt hosted models",
     Runs: "Review past training and evaluation runs",
+    Library: "Checkpoints, data and results you made",
   };
   const search = $("workspace-search");
   const shortcuts = [

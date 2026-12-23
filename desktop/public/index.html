@@ -18,6 +18,7 @@
   <script src="assistant.js" defer></script>
   <script src="research.js" defer></script>
   <script src="runs.js" defer></script>
+  <script src="library.js" defer></script>
   <script src="workspace-tabs.js" defer></script>
   <script src="hosting.js" defer></script>
 </head>
@@ -267,6 +268,12 @@
       <nav id="runs-list" class="runs-list" aria-label="Saved runs"></nav>
       <section id="run-page" class="run-page" aria-live="polite"></section>
     </div>
+  </main>
+  <main id="library-view" class="library-view" hidden>
+    <header class="task-title"><div><h1>Library</h1><p>Checkpoints, token files, training data and results in your workspace, with the run that made each one.</p></div>
+      <button id="library-refresh" type="button">Refresh</button></header>
+    <div id="library-filters" class="library-filters" role="group" aria-label="Show"></div>
+    <div id="library-list" class="library-list" aria-live="polite"></div>
   </main>
   <aside id="research-view" aria-label="Research assistant" hidden></aside>
 </body>

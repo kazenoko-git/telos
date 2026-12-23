@@ -845,7 +845,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: var(--lift);
 }
 
-.path-field { position: relative; }
+.path-field .path-input { position: relative; }
 .path-field input { padding-right: 92px; }
 .path-field .browse {
   position: absolute;
@@ -1829,3 +1829,46 @@ dialog::backdrop { background: #0a102348; }
 .runs-empty { display: grid; gap: 10px; justify-items: start; padding: 24px 0; }
 .runs-empty h2 { margin: 0; font: 400 22px/1.2 var(--serif); }
 .runs-empty p { margin: 0; color: var(--muted); max-width: 52ch; line-height: 1.5; }
+
+/* Library tab and the Recent picks under path fields */
+#library-view {
+  container-type: inline-size;
+  overflow: auto;
+  background: var(--bg);
+  padding: clamp(22px, 4cqw, 44px) clamp(18px, 4cqw, 48px);
+}
+.library-view > * { max-width: 1180px; margin-inline: auto; }
+.library-view .task-title { align-items: flex-start; }
+.library-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.library-filters:empty { display: none; }
+.library-filters button { border-radius: 999px; font-size: 12px; padding: 4px 11px; }
+.library-filters button[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--accent-dark); }
+.library-list { display: grid; gap: 8px; }
+.library-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.library-text { display: grid; gap: 2px; flex: 1 1 320px; min-width: 0; }
+.library-text strong { font-weight: 550; overflow-wrap: anywhere; }
+.library-meta { color: var(--muted); font-size: 12px; }
+.library-path { color: var(--muted); font: 11px/1.4 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.library-actions button { font-size: 12px; padding: 4px 10px; }
+.library-actions .primary-action { background: var(--accent); border-color: var(--accent); color: #fff; }
+.library-actions .primary-action:hover { background: var(--accent-dark); }
+.library-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.library-picks-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.library-pick { display: grid; justify-items: start; gap: 1px; text-align: left; padding: 4px 10px; max-width: 220px; }
+.library-pick strong { font-size: 12px; font-weight: 550; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-pick span { color: var(--muted); font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-pick[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); }
+.past-results { display: grid; gap: 6px; }
+.past-results > strong { font-weight: 550; }
+.past-result { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
+.library-note { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; }

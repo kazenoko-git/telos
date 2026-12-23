@@ -44,6 +44,17 @@ fn item(kind: &str, path: &Path, bytes: u64, modified: u64) -> Value {
     })
 }
 
+// What the tools need to know before offering a checkpoint: its objective, and whether
+// it was a practice run on random tokens, which saves no tokenizer.
+fn describe_checkpoint(dir: &Path, found: &mut Value) {
+    let config = dir.join("config.json");
+    let small = config.metadata().is_ok_and(|meta| meta.len() < 1 << 20);
+    let Some(config) = small.then(|| fs::read(&config).ok()).flatten()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return };
+    if let Some(paradigm) = config["paradigm"].as_str() { found["paradigm"] = json!(paradigm); }
+    if config["data"]["synthetic"] == json!(true) { found["practice"] = json!(true); }
+}
+
 fn scan(dir: &Path, depth: usize, seen: &mut usize, items: &mut Vec<Value>) {
     let Ok(entries) = fs::read_dir(dir) else { return };
     let mut checkpoint: Option<(u64, u64)> = None;
@@ -67,7 +78,11 @@ fn scan(dir: &Path, depth: usize, seen: &mut usize, items: &mut Vec<Value>) {
         }
     }
     // A checkpoint is the folder: Generate, Serve, Evaluate and Post-train all accept it.
-    if let Some((bytes, time)) = checkpoint { items.push(item("checkpoint", dir, bytes, time)); }
+    if let Some((bytes, time)) = checkpoint {
+        let mut found = item("checkpoint", dir, bytes, time);
+        describe_checkpoint(dir, &mut found);
+        items.push(found);
+    }
     if depth < MAX_DEPTH {
         for folder in folders { scan(&folder, depth + 1, seen, items); }
     }
@@ -103,6 +118,7 @@ mod tests {
         fs::create_dir_all(root.join("blueprint-x")).unwrap();
         fs::create_dir_all(root.join(".telos")).unwrap();
         fs::write(root.join("checkpoints/run/checkpoint_final.pt"), b"w").unwrap();
+        fs::write(root.join("checkpoints/run/config.json"), br#"{"paradigm":"ar","data":{"synthetic":true}}"#).unwrap();
         fs::write(root.join("checkpoints/run/checkpoint_final.resume.pt"), b"r").unwrap();
         fs::write(root.join("data.bin"), b"tokens").unwrap();
         fs::write(root.join("sft.jsonl"), b"{}").unwrap();
@@ -115,6 +131,8 @@ mod tests {
             .collect();
         kinds.sort();
         assert_eq!(kinds, ["checkpoint:run", "jsonl:sft.jsonl", "results:evaluation.json", "tokens:data.bin"]);
+        let run = index(&root).into_iter().find(|item| item["kind"] == "checkpoint").unwrap();
+        assert_eq!((run["paradigm"].as_str(), run["practice"].as_bool()), (Some("ar"), Some(true)));
         fs::remove_dir_all(&root).unwrap();
     }
 }

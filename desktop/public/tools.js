@@ -208,7 +208,8 @@ function taskResult(state) {
   const result = $("task-result");
   const plan = $("task-fields").querySelector(".verification-plan");
   if (plan) plan.hidden = Boolean(run);
-  result.closest(".task-result").hidden = !run && !state.notice && !state.pollError;
+  const idle = run ? [] : emptyTaskBlocks(activeTool);
+  result.closest(".task-result").hidden = !run && !state.notice && !state.pollError && !idle.length;
   refreshTaskControls(state);
   $("task-state").textContent = run?.status || "Ready";
   $("task-state").dataset.state = run?.status || "Ready";
@@ -251,7 +252,7 @@ function taskResult(state) {
     const path = state.tokenOutput;
     blocks.push(button("Train with these tokens ↗", () => openPreparedTokens(path)));
   }
-  result.replaceChildren(...notices, ...blocks);
+  result.replaceChildren(...notices, ...blocks, ...idle);
 }
 
 const optionLabels = {
@@ -380,7 +381,15 @@ function taskField(spec, state) {
       if (["config","data","checkpoint-dir"].includes(spec.key)) picker.append("Browse");
       browse.append(picker);
     }
-    row.append(browse);
+    // The buttons sit inside the input, so they share a box that the Recent row stays outside of.
+    const box = element("div", undefined, "path-input");
+    input.before(box);
+    box.append(input, browse);
+  }
+  const picks = libraryPicks(activeTool, spec, input, state);
+  if (picks) {
+    row.classList.add("full");
+    row.append(picks);
   }
   return row;
 }
@@ -454,20 +463,8 @@ function renderPretrainFields(tool, state) {
   rows.source.classList.add("full");
   rows.source.append(hint);
   if (!remote) {
+    // Workspace token files are offered by the Recent row under the field.
     const actions = element("div", "", "dataset-shortcuts");
-    if (workspaceDatasets.tokens?.length) {
-      const files = element("select");
-      files.setAttribute("aria-label","Workspace token files");
-      files.add(new Option("Choose from workspace…",""));
-      for (const path of workspaceDatasets.tokens) files.add(new Option(path.split("/").slice(-2).join("/"),path));
-      files.onchange = () => {
-        if (!files.value) return;
-        data.value = files.value;
-        data.dispatchEvent(new Event("input",{bubbles:true}));
-      };
-      actions.append(files);
-      enhanceSelect(files,{compact:true});
-    }
     actions.append(button("Prepare raw text ↗", () => openBrowserTab("Datasets")));
     actions.classList.add("full"); rows.shortcuts = actions;
   }
@@ -611,7 +608,7 @@ function showTool(name) {
 
 function hideWorkspace() {
   activeView = undefined;
-  for (const id of ["blueprints-view", "task-view", "hosting-view", "runs-view"]) $(id).hidden = true;
+  for (const id of ["blueprints-view", "task-view", "hosting-view", "runs-view", "library-view"]) $(id).hidden = true;
 }
 
 function showWorkspace(view) {
@@ -623,9 +620,12 @@ function showWorkspace(view) {
   $("hosting-view").hidden = !hosting;
   const runs = view === "Runs";
   $("runs-view").hidden = !runs;
-  $("task-view").hidden = blueprint || hosting || runs;
+  const library = view === "Library";
+  $("library-view").hidden = !library;
+  $("task-view").hidden = blueprint || hosting || runs || library;
   if (hosting) { void showHostingView(view); return; }
   if (runs) { void showRunsView(); return; }
+  if (library) { void showLibraryView(); return; }
   if (blueprint) return;
   $("task-heading").textContent = view;
   const candidates = Object.entries(desktopTools).filter(([, tool]) => tool.view === view);
