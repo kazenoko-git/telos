@@ -1,0 +1,37 @@
+{
+  "torch_compile": {
+    "enabled": true,
+    "mode": "default",
+    "status": "PASSED"
+  },
+  "packed_projections": {
+    "forward_max_diff": 0.0,
+    "embedding_grad_max_diff": 9.313225746154785e-10,
+    "qkv_grad_max_diffs": {
+      "q_proj": 5.4569682106375694e-12,
+      "k_proj": 7.275957614183426e-12,
+      "v_proj": 6.984919309616089e-10
+    },
+    "state_dict_compatible": true,
+    "status": "PASSED"
+  },
+  "tiled_vocab_loss": {
+    "loss_max_diff": 7.62939453125e-06,
+    "grad_max_diffs": [
+      1.1362135410308838e-07,
+      9.685754776000977e-08
+    ],
+    "status": "PASSED"
+  },
+  "native_gqa": {
+    "heads": 4,
+    "kv_heads": 1,
+    "k_proj_grad_finite": true,
+    "status": "PASSED"
+  },
+  "cuda_prefetcher": {
+    "wraparound_match": true,
+    "clean_shutdown": true,
+    "status": "PASSED"
+  }
+}

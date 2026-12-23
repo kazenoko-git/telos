@@ -1,0 +1,386 @@
+[
+  {
+    "test_id": "ar_mha_fp16_accum1_nochkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "mha_fp16_accum1_nochkpt",
+      "n_heads": 2,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "ar_gqa_fp16_accum1_nochkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "gqa_fp16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "ar_gqa_fp16_accum2_nochkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "gqa_fp16_accum2_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 2,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "ar_gqa_fp16_accum1_chkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "gqa_fp16_accum1_chkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": true,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "ar_gqa_fp32_accum1_nochkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "gqa_fp32_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "float32"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "ar_gqa_bf16_accum1_nochkpt",
+    "paradigm": "ar",
+    "config": {
+      "name": "gqa_bf16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "bf16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_mha_fp16_accum1_nochkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "mha_fp16_accum1_nochkpt",
+      "n_heads": 2,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_gqa_fp16_accum1_nochkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "gqa_fp16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_gqa_fp16_accum2_nochkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "gqa_fp16_accum2_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 2,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_gqa_fp16_accum1_chkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "gqa_fp16_accum1_chkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": true,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_gqa_fp32_accum1_nochkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "gqa_fp32_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "float32"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "mdlm_gqa_bf16_accum1_nochkpt",
+    "paradigm": "mdlm",
+    "config": {
+      "name": "gqa_bf16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "bf16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_mha_fp16_accum1_nochkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "mha_fp16_accum1_nochkpt",
+      "n_heads": 2,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_gqa_fp16_accum1_nochkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "gqa_fp16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_gqa_fp16_accum2_nochkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "gqa_fp16_accum2_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 2,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_gqa_fp16_accum1_chkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "gqa_fp16_accum1_chkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": true,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_gqa_fp32_accum1_nochkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "gqa_fp32_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "float32"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "undlm_gqa_bf16_accum1_nochkpt",
+    "paradigm": "undlm",
+    "config": {
+      "name": "gqa_bf16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "bf16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_mha_fp16_accum1_nochkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "mha_fp16_accum1_nochkpt",
+      "n_heads": 2,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_gqa_fp16_accum1_nochkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "gqa_fp16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_gqa_fp16_accum2_nochkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "gqa_fp16_accum2_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 2,
+      "chkpt": false,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_gqa_fp16_accum1_chkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "gqa_fp16_accum1_chkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": true,
+      "precision": "fp16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_gqa_fp32_accum1_nochkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "gqa_fp32_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "float32"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  },
+  {
+    "test_id": "corosred_gqa_bf16_accum1_nochkpt",
+    "paradigm": "corosred",
+    "config": {
+      "name": "gqa_bf16_accum1_nochkpt",
+      "n_heads": 4,
+      "n_kv_heads": 2,
+      "accum": 1,
+      "chkpt": false,
+      "precision": "bf16"
+    },
+    "finite_params": true,
+    "param_updated": true,
+    "checkpoint_verified": true,
+    "status": "PASSED"
+  }
+]

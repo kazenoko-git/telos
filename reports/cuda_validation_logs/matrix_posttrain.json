@@ -1,0 +1,74 @@
+[
+  {
+    "case_id": "sft_full_fp16",
+    "method": "sft",
+    "finetune": "full",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": null,
+    "adapter_factors_fp32": null,
+    "merged_vs_adapter_reload_match": null,
+    "status": "PASSED"
+  },
+  {
+    "case_id": "sft_lora_fp16",
+    "method": "sft",
+    "finetune": "lora",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": true,
+    "adapter_factors_fp32": true,
+    "merged_vs_adapter_reload_match": true,
+    "status": "PASSED"
+  },
+  {
+    "case_id": "sft_qlora_fp16",
+    "method": "sft",
+    "finetune": "qlora",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": true,
+    "adapter_factors_fp32": true,
+    "merged_vs_adapter_reload_match": true,
+    "status": "PASSED"
+  },
+  {
+    "case_id": "dpo_full_fp16",
+    "method": "dpo",
+    "finetune": "full",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": null,
+    "adapter_factors_fp32": null,
+    "merged_vs_adapter_reload_match": null,
+    "status": "PASSED"
+  },
+  {
+    "case_id": "dpo_lora_fp16",
+    "method": "dpo",
+    "finetune": "lora",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": true,
+    "adapter_factors_fp32": true,
+    "merged_vs_adapter_reload_match": true,
+    "status": "PASSED"
+  },
+  {
+    "case_id": "dpo_qlora_fp16",
+    "method": "dpo",
+    "finetune": "qlora",
+    "precision": "fp16",
+    "checkpoint_exists": true,
+    "finite_weights": true,
+    "frozen_base_verified": true,
+    "adapter_factors_fp32": true,
+    "merged_vs_adapter_reload_match": true,
+    "status": "PASSED"
+  }
+]

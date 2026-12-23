@@ -1,0 +1,145 @@
+{
+  "specs": {
+    "python_version": "3.13.18",
+    "torch_version": "2.9.0+cu128",
+    "torch_xla_version": "2.9.0",
+    "libtpu_version": "0.0.21.1",
+    "accelerator_type": "v5e-1",
+    "xla_device": "xla:0",
+    "world_size": 1,
+    "global_ordinal": 0,
+    "global_device_count": 1,
+    "git_sha": "4c8e0d8ceeff7557286dc158e6d0f80199490595",
+    "cpu": "x86_64",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39"
+  },
+  "launcher_repro": {
+    "unnormalized_reproduced_error": true,
+    "unnormalized_stderr_snippet": [
+      "RuntimeError: TPU initialization failed: Invalid --2a886c8_slice_builder_worker_addresses specified. Expected 4 worker addresses, got 1.",
+      "RuntimeError: TPU initialization failed: Invalid --2a886c8_slice_builder_worker_addresses specified. Expected 4 worker addresses, got 1."
+    ],
+    "normalized_launcher_pass": true,
+    "normalized_worker_output": "PROBE_OK: dev=xla:0 ord=0 ws=1"
+  },
+  "pretraining": {
+    "ar": {
+      "uninterrupted_time_sec": 18.684070587158203,
+      "resumed_time_sec": 13.731558084487915,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "checked_weight_keys": 75,
+      "tpu_forward_output_shape": [
+        1,
+        16,
+        8192
+      ],
+      "tpu_forward_norm": 116.8414077758789
+    },
+    "mdlm": {
+      "uninterrupted_time_sec": 21.473317623138428,
+      "resumed_time_sec": 21.465076446533203,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "checked_weight_keys": 75,
+      "tpu_forward_output_shape": [
+        1,
+        16,
+        8192
+      ],
+      "tpu_forward_norm": 116.56002807617188
+    },
+    "undlm": {
+      "uninterrupted_time_sec": 23.699569702148438,
+      "resumed_time_sec": 16.62722897529602,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "checked_weight_keys": 75,
+      "tpu_forward_output_shape": [
+        1,
+        16,
+        8192
+      ],
+      "tpu_forward_norm": 116.51368713378906
+    },
+    "corosred": {
+      "uninterrupted_time_sec": 28.667413473129272,
+      "resumed_time_sec": 19.101985931396484,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "checked_weight_keys": 79,
+      "tpu_forward_output_shape": [
+        1,
+        16,
+        8192
+      ],
+      "tpu_forward_norm": 117.3438720703125
+    }
+  },
+  "sft": {
+    "full": {
+      "uninterrupted_time_sec": 42.98452830314636,
+      "resumed_time_sec": 33.71115708351135,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": false
+    },
+    "lora": {
+      "uninterrupted_time_sec": 31.959200620651245,
+      "resumed_time_sec": 24.246004343032837,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": true
+    },
+    "qlora": {
+      "uninterrupted_time_sec": 137.52572584152222,
+      "resumed_time_sec": 102.1677029132843,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": true
+    }
+  },
+  "dpo": {
+    "full": {
+      "uninterrupted_time_sec": 50.226059675216675,
+      "resumed_time_sec": 38.21418356895447,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": false
+    },
+    "lora": {
+      "uninterrupted_time_sec": 39.415648460388184,
+      "resumed_time_sec": 28.963266849517822,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": true
+    },
+    "qlora": {
+      "uninterrupted_time_sec": 168.86543035507202,
+      "resumed_time_sec": 122.6389582157135,
+      "max_abs_weight_diff": 0.0,
+      "exact_match": true,
+      "adapter_saved": true
+    }
+  },
+  "collectives_and_architecture": {
+    "unequal_sft_tokens": {
+      "total_supervised_tokens": 14,
+      "loss_value": 4.07783842086792,
+      "grad_norm": 0.270427942276001,
+      "normalized_correctly": true
+    },
+    "dpo_cache_patterns": {
+      "cached_duration_sec": 47.70230841636658,
+      "uncached_duration_sec": 45.789453983306885,
+      "cache_parity_max_abs_diff": 0.0,
+      "cache_exact_match": true
+    },
+    "collective_ordering": {
+      "all_reduce_passed": true,
+      "mark_step_passed": true,
+      "ordinal": 0,
+      "world_size": 1
+    }
+  }
+}

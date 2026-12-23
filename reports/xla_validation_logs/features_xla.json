@@ -1,0 +1,31 @@
+{
+  "launcher_reproduction": {
+    "unnormalized_reproduced_error": true,
+    "unnormalized_stderr_snippet": [
+      "RuntimeError: TPU initialization failed: Invalid --2a886c8_slice_builder_worker_addresses specified. Expected 4 worker addresses, got 1.",
+      "RuntimeError: TPU initialization failed: Invalid --2a886c8_slice_builder_worker_addresses specified. Expected 4 worker addresses, got 1."
+    ],
+    "normalized_launcher_pass": true,
+    "normalized_worker_output": "PROBE_OK: dev=xla:0 ord=0 ws=1"
+  },
+  "collectives_and_architecture": {
+    "unequal_sft_tokens": {
+      "total_supervised_tokens": 14,
+      "loss_value": 4.07783842086792,
+      "grad_norm": 0.270427942276001,
+      "normalized_correctly": true
+    },
+    "dpo_cache_patterns": {
+      "cached_duration_sec": 47.70230841636658,
+      "uncached_duration_sec": 45.789453983306885,
+      "cache_parity_max_abs_diff": 0.0,
+      "cache_exact_match": true
+    },
+    "collective_ordering": {
+      "all_reduce_passed": true,
+      "mark_step_passed": true,
+      "ordinal": 0,
+      "world_size": 1
+    }
+  }
+}

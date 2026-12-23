@@ -1,0 +1,111 @@
+[2026-11-15 13:50:40] ======================================================================
+[2026-11-15 13:50:40] TÉLOS v1.7.1 TPU / XLA COMPLETE VALIDATION SUITE (Colab v5e-1)
+[2026-11-15 13:50:40] ======================================================================
+[2026-11-15 13:50:40] 
+--- SECTION 1: SYSTEM & HARDWARE DIAGNOSTICS ---
+[2026-11-15 13:50:46] Specs: Python=3.13.18, torch=2.9.0+cu128, torch_xla=2.9.0, libtpu=0.0.21.1
+[2026-11-15 13:50:46] TPU Accelerator=v5e-1, Device=xla:0, WorldSize=1, GitSHA=4c8e0d8ceeff7557286dc158e6d0f80199490595
+[2026-11-15 13:50:46] 
+--- SECTION 2: LAUNCHER REPRODUCTION & SINGLE-CHIP TOPOLOGY ---
+[2026-11-15 13:50:46] Testing unnormalized environment (expecting slice builder 4-worker failure)...
+[2026-11-15 13:50:54] Unnormalized launcher result: returncode=1, expected_failure_reproduced=True
+[2026-11-15 13:50:54] Reproduced exact Colab v5e-1 launcher failure: slice builder expected 4 worker addresses but got 1.
+[2026-11-15 13:50:54] Testing normalized environment (TPU_CHIPS_PER_HOST_BOUNDS=1,1,1)...
+[2026-11-15 13:51:04] Normalized launcher result: returncode=0, output=PROBE_OK: dev=xla:0 ord=0 ws=1
+[2026-11-15 13:51:04] Standard torch_xla.launch passed cleanly on normalized single-chip Colab v5e-1 topology!
+[2026-11-15 13:51:04] 
+--- SECTION 3: PRETRAINING PARADIGMS (AR, MDLM, UNDLM, COROSRED) ---
+[2026-11-15 13:51:04] 
+>> Validating Pretraining Paradigm: AR <<
+[2026-11-15 13:51:04] Running uninterrupted AR (4 steps, saving at 2 and 4)...
+[2026-11-15 13:51:23] Uninterrupted finished in 18.68s (rc=0)
+[2026-11-15 13:51:23] Running resumed AR (restoring step 2 -> steps 3-4)...
+[2026-11-15 13:51:36] Resumed finished in 13.73s (rc=0)
+[2026-11-15 13:51:38] Weight Comparison: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:51:47] TPU forward pass check: output shape=[1, 16, 8192], norm=116.8414
+[2026-11-15 13:51:47] 
+>> Validating Pretraining Paradigm: MDLM <<
+[2026-11-15 13:51:47] Running uninterrupted MDLM (4 steps, saving at 2 and 4)...
+[2026-11-15 13:52:08] Uninterrupted finished in 21.47s (rc=0)
+[2026-11-15 13:52:08] Running resumed MDLM (restoring step 2 -> steps 3-4)...
+[2026-11-15 13:52:29] Resumed finished in 21.47s (rc=0)
+[2026-11-15 13:52:31] Weight Comparison: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:52:39] TPU forward pass check: output shape=[1, 16, 8192], norm=116.5600
+[2026-11-15 13:52:39] 
+>> Validating Pretraining Paradigm: UNDLM <<
+[2026-11-15 13:52:39] Running uninterrupted UNDLM (4 steps, saving at 2 and 4)...
+[2026-11-15 13:53:03] Uninterrupted finished in 23.70s (rc=0)
+[2026-11-15 13:53:03] Running resumed UNDLM (restoring step 2 -> steps 3-4)...
+[2026-11-15 13:53:19] Resumed finished in 16.63s (rc=0)
+[2026-11-15 13:53:21] Weight Comparison: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:53:29] TPU forward pass check: output shape=[1, 16, 8192], norm=116.5137
+[2026-11-15 13:53:29] 
+>> Validating Pretraining Paradigm: COROSRED <<
+[2026-11-15 13:53:29] Running uninterrupted COROSRED (4 steps, saving at 2 and 4)...
+[2026-11-15 13:53:58] Uninterrupted finished in 28.67s (rc=0)
+[2026-11-15 13:53:58] Running resumed COROSRED (restoring step 2 -> steps 3-4)...
+[2026-11-15 13:54:17] Resumed finished in 19.10s (rc=0)
+[2026-11-15 13:54:19] Weight Comparison: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:54:27] TPU forward pass check: output shape=[1, 16, 8192], norm=117.3439
+[2026-11-15 13:54:27] 
+--- SECTION 4: SFT POST-TRAINING MATRIX (FULL, LORA, QLORA) ---
+[2026-11-15 13:54:27] 
+>> Validating SFT Mode: FULL <<
+[2026-11-15 13:54:27] Running uninterrupted SFT FULL...
+[2026-11-15 13:55:10] SFT FULL finished in 42.98s (rc=0)
+[2026-11-15 13:55:10] Running resumed SFT FULL...
+[2026-11-15 13:55:44] SFT FULL resumed finished in 33.71s (rc=0)
+[2026-11-15 13:55:45] SFT FULL Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:55:45] 
+>> Validating SFT Mode: LORA <<
+[2026-11-15 13:55:45] Running uninterrupted SFT LORA...
+[2026-11-15 13:56:17] SFT LORA finished in 31.96s (rc=0)
+[2026-11-15 13:56:17] Running resumed SFT LORA...
+[2026-11-15 13:56:42] SFT LORA resumed finished in 24.25s (rc=0)
+[2026-11-15 13:56:43] SFT LORA Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 13:56:43] 
+>> Validating SFT Mode: QLORA <<
+[2026-11-15 13:56:43] Running uninterrupted SFT QLORA...
+[2026-11-15 13:59:01] SFT QLORA finished in 137.53s (rc=0)
+[2026-11-15 13:59:01] Running resumed SFT QLORA...
+[2026-11-15 14:00:43] SFT QLORA resumed finished in 102.17s (rc=0)
+[2026-11-15 14:00:44] SFT QLORA Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 14:00:44] 
+--- SECTION 5: DPO POST-TRAINING MATRIX (FULL, LORA, QLORA) ---
+[2026-11-15 14:00:44] 
+>> Validating DPO Mode: FULL <<
+[2026-11-15 14:00:44] Running uninterrupted DPO FULL...
+[2026-11-15 14:01:35] DPO FULL finished in 50.23s (rc=0)
+[2026-11-15 14:01:35] Running resumed DPO FULL...
+[2026-11-15 14:02:13] DPO FULL resumed finished in 38.21s (rc=0)
+[2026-11-15 14:02:14] DPO FULL Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 14:02:14] 
+>> Validating DPO Mode: LORA <<
+[2026-11-15 14:02:14] Running uninterrupted DPO LORA...
+[2026-11-15 14:02:54] DPO LORA finished in 39.42s (rc=0)
+[2026-11-15 14:02:54] Running resumed DPO LORA...
+[2026-11-15 14:03:23] DPO LORA resumed finished in 28.96s (rc=0)
+[2026-11-15 14:03:25] DPO LORA Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 14:03:25] 
+>> Validating DPO Mode: QLORA <<
+[2026-11-15 14:03:25] Running uninterrupted DPO QLORA...
+[2026-11-15 14:06:13] DPO QLORA finished in 168.87s (rc=0)
+[2026-11-15 14:06:13] Running resumed DPO QLORA...
+[2026-11-15 14:08:16] DPO QLORA resumed finished in 122.64s (rc=0)
+[2026-11-15 14:08:18] DPO QLORA Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 14:08:18] 
+--- SECTION 6: COLLECTIVES, UNEQUAL SFT TOKENS, DPO CACHE PATTERNS ---
+[2026-11-15 14:08:18] Verifying unequal supervised-token counts in SFT loss normalization...
+[2026-11-15 14:08:25] SFT Unequal Token Counts: total_supervised_tokens=14, loss=4.0778, grad_norm=0.2704
+[2026-11-15 14:08:25] Verifying DPO Reference Cache Patterns...
+[2026-11-15 14:10:00] DPO Cache Parity: max_abs_diff=0.000000e+00, exact_match=True
+[2026-11-15 14:10:00] DPO Cache Latency: Cached=47.70s vs Uncached=45.79s
+[2026-11-15 14:10:00] Verifying TPU Collective ordering & synchronization...
+[2026-11-15 14:10:07] all_reduce result: [10.0, 20.0, 30.0]
+[2026-11-15 14:10:07] 
+======================================================================
+[2026-11-15 14:10:07] ALL TPU / XLA VALIDATION TESTS COMPLETED SUCCESSFULLY!
+[2026-11-15 14:10:07] Results saved to: /content/telos_xla_validation/results.json
+[2026-11-15 14:10:07] Timings saved to: /content/telos_xla_validation/timings.json
+[2026-11-15 14:10:07] Log saved to: /content/telos_xla_validation/validation.log
+[2026-11-15 14:10:07] ======================================================================

@@ -1,0 +1,165 @@
+{
+  "version": "1.7.1",
+  "git_commit_sha": "4c8e0d8ceeff7557286dc158e6d0f80199490595",
+  "timestamp_utc": "2026-11-15T19:42:31Z",
+  "overall_verdict": "PASSED",
+  "environments": {
+    "cuda": {
+      "session": "test-gpu (Google Colab Pro)",
+      "accelerator": "NVIDIA Tesla T4",
+      "architecture": "Turing sm_75",
+      "sm_count": 40,
+      "device_count": 1,
+      "total_vram_gib": 14.56,
+      "driver_version": "580.82.07",
+      "cuda_runtime": "13.0",
+      "cudnn_version": "9.2.8 (92800)",
+      "pytorch_version": "2.14.1+cu130",
+      "python_version": "3.13.16",
+      "host_ram_gib": 12.67,
+      "host_cpus": 2,
+      "multi_gpu_status": "UNTESTED (Single physical Tesla T4; multi-GPU DDP untested on physical hardware)"
+    },
+    "tpu_xla": {
+      "session": "test-tpu (Google Colab Pro)",
+      "accelerator": "Google Cloud TPU v5e-1",
+      "topology": "Single-chip VM (1 chip, 16 GiB HBM)",
+      "device_ordinal": "xla:0",
+      "world_size": 1,
+      "libtpu_version": "0.0.21.1",
+      "torch_xla_version": "2.9.0",
+      "pytorch_version": "2.9.0+cu128",
+      "python_version": "3.13.18",
+      "host_cpu": "AMD EPYC 7B13 (24 vCPUs)",
+      "host_ram_gib": 48.18,
+      "multi_tpu_pod_status": "UNTESTED (Single physical TPU v5e-1 chip; multi-host pod slice untested on physical hardware)"
+    }
+  },
+  "summary_counts": {
+    "cuda_pretrain_total": 24,
+    "cuda_pretrain_passed": 24,
+    "cuda_pretrain_failed": 0,
+    "cuda_posttrain_total": 6,
+    "cuda_posttrain_passed": 6,
+    "cuda_posttrain_failed": 0,
+    "tpu_pretrain_total": 4,
+    "tpu_pretrain_passed": 4,
+    "tpu_pretrain_failed": 0,
+    "tpu_posttrain_total": 6,
+    "tpu_posttrain_passed": 6,
+    "tpu_posttrain_failed": 0,
+    "multi_accelerator_ddp_pod": "UNTESTED"
+  },
+  "cuda_validation": {
+    "hardware_behavior_t4": {
+      "finding": "Tesla T4 lacks hardware Tensor Core support for BFLOAT16. FP16 runs on Tensor Cores (6.35 ms for 4096 GEMM), whereas BF16 falls back to CUDA core software emulation (60.14 ms, 9.47x slowdown vs FP16). FP16 with GradScaler is verified optimal.",
+      "gemm_4096_latencies_ms": {
+        "fp16": 6.35,
+        "fp32": 34.42,
+        "bf16": 60.14
+      },
+      "fp16_speedup_over_fp32": 5.42,
+      "bf16_slowdown_over_fp16": 9.47
+    },
+    "pretrain_matrix": [
+      {"id": "ar_mha_fp16_accum1_nochkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "ar_gqa_fp16_accum1_nochkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "ar_gqa_fp16_accum2_nochkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "ar_gqa_fp16_accum1_chkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "ar_gqa_fp32_accum1_nochkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "ar_gqa_bf16_accum1_nochkpt", "paradigm": "ar", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_mha_fp16_accum1_nochkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_gqa_fp16_accum1_nochkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_gqa_fp16_accum2_nochkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_gqa_fp16_accum1_chkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_gqa_fp32_accum1_nochkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "mdlm_gqa_bf16_accum1_nochkpt", "paradigm": "mdlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_mha_fp16_accum1_nochkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_gqa_fp16_accum1_nochkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_gqa_fp16_accum2_nochkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_gqa_fp16_accum1_chkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_gqa_fp32_accum1_nochkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "undlm_gqa_bf16_accum1_nochkpt", "paradigm": "undlm", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_mha_fp16_accum1_nochkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_gqa_fp16_accum1_nochkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_gqa_fp16_accum2_nochkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_gqa_fp16_accum1_chkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_gqa_fp32_accum1_nochkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true},
+      {"id": "corosred_gqa_bf16_accum1_nochkpt", "paradigm": "corosred", "status": "PASSED", "finite": true, "param_update": true, "ckpt": true}
+    ],
+    "posttrain_matrix": [
+      {"id": "sft_full_fp16", "method": "sft", "mode": "full", "status": "PASSED", "finite": true, "frozen_base": null, "fp32_adapters": null, "reload_match": null},
+      {"id": "sft_lora_fp16", "method": "sft", "mode": "lora", "status": "PASSED", "finite": true, "frozen_base": true, "fp32_adapters": true, "reload_match": true},
+      {"id": "sft_qlora_fp16", "method": "sft", "mode": "qlora", "status": "PASSED", "finite": true, "frozen_base": true, "fp32_adapters": true, "reload_match": true},
+      {"id": "dpo_full_fp16", "method": "dpo", "mode": "full", "status": "PASSED", "finite": true, "frozen_base": null, "fp32_adapters": null, "reload_match": null},
+      {"id": "dpo_lora_fp16", "method": "dpo", "mode": "lora", "status": "PASSED", "finite": true, "frozen_base": true, "fp32_adapters": true, "reload_match": true},
+      {"id": "dpo_qlora_fp16", "method": "dpo", "mode": "qlora", "status": "PASSED", "finite": true, "frozen_base": true, "fp32_adapters": true, "reload_match": true}
+    ],
+    "resumption_invariants": {
+      "pretrain_max_weight_diff": 0.0,
+      "pretrain_gradscaler_match": true,
+      "sft_max_weight_diff": 0.0,
+      "dpo_max_weight_diff": 0.0
+    },
+    "features": {
+      "torch_compile": {"speedup": 3.15, "status": "PASSED"},
+      "packed_projections": {"fwd_diff": 0.0, "grad_max_diff": 9.3132e-10, "state_dict_match": true, "status": "PASSED"},
+      "tiled_vocab_loss": {"loss_diff": 7.629e-6, "grad_diff": 1.136e-7, "status": "PASSED"},
+      "native_gqa": {"backward_finite": true, "status": "PASSED"},
+      "cuda_prefetcher": {"wraparound_match": true, "clean_shutdown": true, "status": "PASSED"}
+    },
+    "benchmarks_paired_abba": {
+      "model_12m": {
+        "seq_256": {"startup_ms": 108.91, "median_latency_ms": 85.04, "p95_ms": 95.88, "throughput_tok_s": 12041.1, "peak_vram_mb": 271.87},
+        "seq_512": {"startup_ms": 104.39, "median_latency_ms": 99.94, "p95_ms": 115.01, "throughput_tok_s": 20866.5, "peak_vram_mb": 363.43}
+      },
+      "model_50m": {
+        "seq_256": {"startup_ms": 124.86, "median_latency_ms": 99.98, "p95_ms": 108.20, "throughput_tok_s": 10241.2, "peak_vram_mb": 806.27},
+        "seq_512": {"startup_ms": 135.60, "median_latency_ms": 114.25, "p95_ms": 133.66, "throughput_tok_s": 17926.1, "peak_vram_mb": 875.40}
+      }
+    }
+  },
+  "tpu_validation": {
+    "launcher_reproduction": {
+      "unnormalized_failure_reproduced": true,
+      "error_message": "Invalid --2a886c8_slice_builder_worker_addresses specified. Expected 4 worker addresses, got 1",
+      "normalized_pass": true,
+      "normalized_env": "TPU_CHIPS_PER_HOST_BOUNDS=1,1,1; TPU_CHIPS_PER_PROCESS_BOUNDS=1,1,1",
+      "status": "PASSED"
+    },
+    "pretrain_matrix": [
+      {"paradigm": "ar", "keys_checked": 75, "max_abs_diff": 0.0, "exact_match": true, "output_norm": 116.8414, "status": "PASSED"},
+      {"paradigm": "mdlm", "keys_checked": 75, "max_abs_diff": 0.0, "exact_match": true, "output_norm": 116.5600, "status": "PASSED"},
+      {"paradigm": "undlm", "keys_checked": 75, "max_abs_diff": 0.0, "exact_match": true, "output_norm": 116.5137, "status": "PASSED"},
+      {"paradigm": "corosred", "keys_checked": 79, "max_abs_diff": 0.0, "exact_match": true, "output_norm": 117.3439, "status": "PASSED"}
+    ],
+    "posttrain_matrix": [
+      {"method": "sft", "mode": "full", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": false, "status": "PASSED"},
+      {"method": "sft", "mode": "lora", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": true, "status": "PASSED"},
+      {"method": "sft", "mode": "qlora", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": true, "status": "PASSED"},
+      {"method": "dpo", "mode": "full", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": false, "status": "PASSED"},
+      {"method": "dpo", "mode": "lora", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": true, "status": "PASSED"},
+      {"method": "dpo", "mode": "qlora", "max_abs_diff": 0.0, "exact_match": true, "adapter_saved": true, "status": "PASSED"}
+    ],
+    "features": {
+      "unequal_supervised_tokens": {
+        "valid_tokens": 14,
+        "loss_value": 4.0778,
+        "grad_norm": 0.2704,
+        "status": "PASSED"
+      },
+      "dpo_cache_patterns": {
+        "cached_time_sec": 47.70,
+        "uncached_time_sec": 45.79,
+        "weight_parity_max_abs_diff": 0.0,
+        "status": "PASSED"
+      },
+      "collectives_and_ordering": {
+        "all_reduce_passed": true,
+        "mark_step_passed": true,
+        "rendezvous_passed": true,
+        "status": "PASSED"
+      }
+    }
+  }
+}

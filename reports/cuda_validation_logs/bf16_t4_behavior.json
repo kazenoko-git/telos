@@ -1,0 +1,15 @@
+{
+  "matmul_4096_ms": {
+    "fp32": 34.42,
+    "fp16": 6.35,
+    "bf16": 60.14
+  },
+  "matmul_speedup_fp16_over_fp32": 5.42,
+  "matmul_slowdown_bf16_over_fp16": 9.47,
+  "layer_step_ms": {
+    "fp32": 5.99,
+    "fp16": 1.65,
+    "bf16": 7.58
+  },
+  "finding": "Tesla T4 (Compute Capability 7.5, Turing architecture) possesses Turing Tensor Cores supporting FP16, INT8, and INT4, but lacks hardware Tensor Core support for BFLOAT16 (which was introduced in Ampere sm_80). Although PyTorch reports torch.cuda.is_bf16_supported() == True and executes BF16 operations without crashing, execution falls back to software/CUDA core emulation. As measured, FP16 matmul runs in 6.35 ms (accelerated by Tensor Cores), while BF16 matmul runs in 60.14 ms (~9.5x slower than FP16, and ~1.7x slower than FP32). Therefore, FP16 with torch.amp.GradScaler is the optimal, hardware-accelerated precision on Tesla T4."
+}

@@ -1,0 +1,575 @@
+================================================================================
+TÉLOS v1.7.1 REAL CUDA HARDWARE VALIDATION SUITE
+Started: 2026-11-15 13:40:27 UTC
+================================================================================
+
+>>> SUITE 1: Hardware and Environment Specifications
+{
+  "gpu_name": "Tesla T4",
+  "gpu_count": 1,
+  "device_capability": [
+    7,
+    5
+  ],
+  "sm_count": 40,
+  "total_vram_bytes": 15637086208,
+  "total_vram_mib": 14912.69,
+  "total_vram_gib": 14.56,
+  "driver_version": "580.82.07",
+  "cuda_runtime_version": "13.0",
+  "cudnn_version": 92800,
+  "pytorch_version": "2.14.1+cu130",
+  "python_version": "3.13.16",
+  "git_sha": "4c8e0d8ceeff7557286dc158e6d0f80199490595",
+  "multi_gpu_status": "UNTESTED (Colab runtime provides a single Tesla T4 GPU; multi-GPU DDP is untested on physical hardware)",
+  "torch_cuda_is_bf16_supported": true,
+  "hardware_tensor_core_bf16": false,
+  "host_ram_total_gib": 12.67,
+  "host_ram_available_gib": 9.29,
+  "cpu_count": 2
+}
+
+>>> SUITE 2: Tesla T4 Hardware Behavior: BF16 vs FP16 vs FP32
+BF16 Hardware Analysis:
+{
+  "matmul_4096_ms": {
+    "fp32": 34.42,
+    "fp16": 6.35,
+    "bf16": 60.14
+  },
+  "matmul_speedup_fp16_over_fp32": 5.42,
+  "matmul_slowdown_bf16_over_fp16": 9.47,
+  "layer_step_ms": {
+    "fp32": 5.99,
+    "fp16": 1.65,
+    "bf16": 7.58
+  },
+  "finding": "Tesla T4 (Compute Capability 7.5, Turing architecture) possesses Turing Tensor Cores supporting FP16, INT8, and INT4, but lacks hardware Tensor Core support for BFLOAT16 (which was introduced in Ampere sm_80). Although PyTorch reports torch.cuda.is_bf16_supported() == True and executes BF16 operations without crashing, execution falls back to software/CUDA core emulation. As measured, FP16 matmul runs in 6.35 ms (accelerated by Tensor Cores), while BF16 matmul runs in 60.14 ms (~9.5x slower than FP16, and ~1.7x slower than FP32). Therefore, FP16 with torch.amp.GradScaler is the optimal, hardware-accelerated precision on Tesla T4."
+}
+
+>>> SUITE 3: Pretraining Test Matrix on Real CUDA
+
+--- Testing Paradigm: AR ---
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_mha_fp16_accum1_nochkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.8813 | CE: 4.881 | LR: 1.00e-03 |   3.8 st/s |       246 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8673 | CE: 4.867 | LR: 3.00e-05 |   7.3 st/s |       468 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_mha_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] ar_mha_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_gqa_fp16_accum1_nochkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.9001 | CE: 4.900 | LR: 1.00e-03 |  68.2 st/s |     4,363 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8597 | CE: 4.860 | LR: 3.00e-05 |  68.0 st/s |     4,353 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_gqa_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] ar_gqa_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_gqa_fp16_accum2_nochkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.8597 | CE: 4.860 | LR: 1.00e-03 |  38.8 st/s |     4,964 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8972 | CE: 4.897 | LR: 3.00e-05 |  38.4 st/s |     4,913 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_gqa_fp16_accum2_nochkpt/
+======================================================================
+  [PASS] ar_gqa_fp16_accum2_nochkpt
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_gqa_fp16_accum1_chkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.9001 | CE: 4.900 | LR: 1.00e-03 |  33.2 st/s |     2,125 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8597 | CE: 4.860 | LR: 3.00e-05 |  36.5 st/s |     2,335 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_gqa_fp16_accum1_chkpt/
+======================================================================
+  [PASS] ar_gqa_fp16_accum1_chkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_gqa_fp32_accum1_nochkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.9002 | CE: 4.900 | LR: 1.00e-03 |  54.5 st/s |     3,489 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8595 | CE: 4.860 | LR: 3.00e-05 |  65.5 st/s |     4,192 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_gqa_fp32_accum1_nochkpt/
+======================================================================
+  [PASS] ar_gqa_fp32_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_ar_gqa_bf16_accum1_nochkpt (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.8992 | CE: 4.899 | LR: 1.00e-03 |  23.9 st/s |     1,533 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8584 | CE: 4.858 | LR: 3.00e-05 |  32.4 st/s |     2,071 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_ar_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_ar_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_ar_gqa_bf16_accum1_nochkpt/
+======================================================================
+  [PASS] ar_gqa_bf16_accum1_nochkpt
+
+--- Testing Paradigm: MDLM ---
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_mha_fp16_accum1_nochkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 8.6515 | CE: 4.849 | LR: 1.00e-03 |  23.1 st/s |     1,478 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 12.3947 | CE: 4.853 | LR: 3.00e-05 |  37.2 st/s |     2,384 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_mha_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] mdlm_mha_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_gqa_fp16_accum1_nochkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 8.6810 | CE: 4.860 | LR: 1.00e-03 |  78.6 st/s |     5,031 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 12.4571 | CE: 4.875 | LR: 3.00e-05 |  87.0 st/s |     5,569 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] mdlm_gqa_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_gqa_fp16_accum2_nochkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 12.4571 | CE: 4.875 | LR: 1.00e-03 |  47.3 st/s |     6,060 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 10.0528 | CE: 4.826 | LR: 3.00e-05 |  47.9 st/s |     6,136 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_gqa_fp16_accum2_nochkpt/
+======================================================================
+  [PASS] mdlm_gqa_fp16_accum2_nochkpt
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_gqa_fp16_accum1_chkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 8.6810 | CE: 4.860 | LR: 1.00e-03 |  52.4 st/s |     3,351 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 12.4571 | CE: 4.875 | LR: 3.00e-05 |  56.6 st/s |     3,623 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_gqa_fp16_accum1_chkpt/
+======================================================================
+  [PASS] mdlm_gqa_fp16_accum1_chkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_gqa_fp32_accum1_nochkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 8.6805 | CE: 4.860 | LR: 1.00e-03 |  82.2 st/s |     5,262 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 12.4575 | CE: 4.875 | LR: 3.00e-05 |  92.3 st/s |     5,905 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_gqa_fp32_accum1_nochkpt/
+======================================================================
+  [PASS] mdlm_gqa_fp32_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_mdlm_gqa_bf16_accum1_nochkpt (Paradigm: MDLM)
+  [MDLM] Step      1/2 | Loss: 8.6842 | CE: 4.862 | LR: 1.00e-03 |  67.6 st/s |     4,327 tok/s | ETA:  0.0m
+  [MDLM] Step      2/2 | Loss: 12.4591 | CE: 4.875 | LR: 3.00e-05 |  76.8 st/s |     4,912 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_mdlm_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_mdlm_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  MDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_mdlm_gqa_bf16_accum1_nochkpt/
+======================================================================
+  [PASS] mdlm_gqa_bf16_accum1_nochkpt
+
+--- Testing Paradigm: UNDLM ---
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_mha_fp16_accum1_nochkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 7.9935 | CE: 4.492 | LR: 1.00e-03 |  61.0 st/s |     3,907 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 10.6305 | CE: 4.228 | LR: 3.00e-05 |  75.4 st/s |     4,823 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_mha_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] undlm_mha_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_gqa_fp16_accum1_nochkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 7.9800 | CE: 4.485 | LR: 1.00e-03 |  68.7 st/s |     4,399 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 10.7854 | CE: 4.282 | LR: 3.00e-05 |  80.5 st/s |     5,150 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_gqa_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] undlm_gqa_fp16_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_gqa_fp16_accum2_nochkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 10.7854 | CE: 4.282 | LR: 1.00e-03 |  46.6 st/s |     5,969 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 8.9244 | CE: 4.368 | LR: 3.00e-05 |  49.4 st/s |     6,318 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_gqa_fp16_accum2_nochkpt/
+======================================================================
+  [PASS] undlm_gqa_fp16_accum2_nochkpt
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_gqa_fp16_accum1_chkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 7.9800 | CE: 4.485 | LR: 1.00e-03 |  53.4 st/s |     3,416 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 10.7854 | CE: 4.282 | LR: 3.00e-05 |  58.4 st/s |     3,735 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_gqa_fp16_accum1_chkpt/
+======================================================================
+  [PASS] undlm_gqa_fp16_accum1_chkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_gqa_fp32_accum1_nochkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 7.9800 | CE: 4.485 | LR: 1.00e-03 |  72.9 st/s |     4,669 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 10.7854 | CE: 4.282 | LR: 3.00e-05 |  89.5 st/s |     5,725 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_gqa_fp32_accum1_nochkpt/
+======================================================================
+  [PASS] undlm_gqa_fp32_accum1_nochkpt
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_pretrain_undlm_gqa_bf16_accum1_nochkpt (Paradigm: UNDLM)
+  [UNDLM] Step      1/2 | Loss: 7.9804 | CE: 4.485 | LR: 1.00e-03 |  69.9 st/s |     4,472 tok/s | ETA:  0.0m
+  [UNDLM] Step      2/2 | Loss: 10.7827 | CE: 4.281 | LR: 3.00e-05 |  79.3 st/s |     5,076 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_undlm_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_undlm_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  UNDLM PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_undlm_gqa_bf16_accum1_nochkpt/
+======================================================================
+  [PASS] undlm_gqa_bf16_accum1_nochkpt
+
+--- Testing Paradigm: COROSRED ---
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_mha_fp16_accum1_nochkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8284 | C-CE: 4.865 | I-CE: 4.620 | α=0.85 β=0.15 γ=0.00 | Acc=0.70 AUC=0.35 |   8.8 st/s |       565 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.8678 | C-CE: 4.831 | I-CE: 4.942 | α=0.40 β=0.20 γ=0.00 | Acc=0.70 AUC=0.35 |  15.0 st/s |       958 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.871 | Infill Top-1: 0.4% | I-CE: 4.870 | LRH AUC: 0.499
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_mha_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_mha_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] corosred_mha_fp16_accum1_nochkpt
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_gqa_fp16_accum1_nochkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8491 | C-CE: 4.886 | I-CE: 4.642 | α=0.85 β=0.15 γ=0.00 | Acc=0.45 AUC=0.23 |  45.2 st/s |     2,892 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.8604 | C-CE: 4.857 | I-CE: 4.867 | α=0.40 β=0.20 γ=0.00 | Acc=0.45 AUC=0.23 |  48.3 st/s |     3,089 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.870 | Infill Top-1: 0.4% | I-CE: 4.878 | LRH AUC: 0.479
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_gqa_fp16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_gqa_fp16_accum1_nochkpt/
+======================================================================
+  [PASS] corosred_gqa_fp16_accum1_nochkpt
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_gqa_fp16_accum2_nochkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8587 | C-CE: 4.857 | I-CE: 4.867 | α=0.85 β=0.15 γ=0.00 | Acc=0.23 AUC=0.60 |  25.0 st/s |     3,201 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.9211 | C-CE: 4.888 | I-CE: 4.778 | α=0.40 β=0.20 γ=0.10 | Acc=0.24 AUC=0.60 |  25.8 st/s |     3,300 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.870 | Infill Top-1: 0.4% | I-CE: 4.878 | LRH AUC: 0.467
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_gqa_fp16_accum2_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_gqa_fp16_accum2_nochkpt/
+======================================================================
+  [PASS] corosred_gqa_fp16_accum2_nochkpt
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_gqa_fp16_accum1_chkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8491 | C-CE: 4.886 | I-CE: 4.642 | α=0.85 β=0.15 γ=0.00 | Acc=0.45 AUC=0.23 |  29.6 st/s |     1,894 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.8604 | C-CE: 4.857 | I-CE: 4.867 | α=0.40 β=0.20 γ=0.00 | Acc=0.45 AUC=0.23 |  28.4 st/s |     1,818 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.870 | Infill Top-1: 0.4% | I-CE: 4.878 | LRH AUC: 0.479
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_gqa_fp16_accum1_chkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_gqa_fp16_accum1_chkpt/
+======================================================================
+  [PASS] corosred_gqa_fp16_accum1_chkpt
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_gqa_fp32_accum1_nochkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8487 | C-CE: 4.885 | I-CE: 4.641 | α=0.85 β=0.15 γ=0.00 | Acc=0.48 AUC=0.24 |  45.1 st/s |     2,889 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.8605 | C-CE: 4.857 | I-CE: 4.867 | α=0.40 β=0.20 γ=0.00 | Acc=0.48 AUC=0.25 |  51.9 st/s |     3,323 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.870 | Infill Top-1: 0.4% | I-CE: 4.878 | LRH AUC: 0.479
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_gqa_fp32_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_gqa_fp32_accum1_nochkpt/
+======================================================================
+  [PASS] corosred_gqa_fp32_accum1_nochkpt
+  [COROSred Unified] Initialized continuous multi-objective loop: alpha=[0.85->0.20 floor], beta=[0.15->0.70], gamma_max=0.10, hold=20%, adaptive_rebalance=False.
+  Notice: Using synthetic dataset stream...
+  [Dual Monitor] Initialized on tail 200 sequences of training corpus.
+  Checkpoint Directory: /tmp/test_pretrain_corosred_gqa_bf16_accum1_nochkpt (Paradigm: COROSRED)
+  [COROSRED-UNIFIED] Step      1/2 | Loss: 4.8480 | C-CE: 4.885 | I-CE: 4.638 | α=0.85 β=0.15 γ=0.00 | Acc=0.35 AUC=0.18 |  22.5 st/s |     1,441 tok/s | ETA:  0.0m
+  [COROSRED-UNIFIED] Step      2/2 | Loss: 4.8605 | C-CE: 4.855 | I-CE: 4.871 | α=0.40 β=0.20 γ=0.00 | Acc=0.35 AUC=0.18 |  30.1 st/s |     1,923 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_pretrain_corosred_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt...
+  [Dual Probe Step      2] Causal Top-1: 0.9% | C-CE: 4.870 | Infill Top-1: 0.4% | I-CE: 4.878 | LRH AUC: 0.480
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_pretrain_corosred_gqa_bf16_accum1_nochkpt/checkpoint_step_2.pt
+
+======================================================================
+  COROSRED PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_pretrain_corosred_gqa_bf16_accum1_nochkpt/
+======================================================================
+  [PASS] corosred_gqa_bf16_accum1_nochkpt
+
+>>> SUITE 4: Posttraining Matrix (SFT & DPO) on Real CUDA
+
+--- Testing Posttraining: SFT_FULL_FP16 ---
+[POSTTRAIN] method=SFT backend=cuda
+[SFT] step 1/2 loss=8.3961
+[SFT] step 2/2 loss=8.0278
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_sft_full_fp16/checkpoint_final.pt
+  [PASS] sft_full_fp16
+
+--- Testing Posttraining: SFT_LORA_FP16 ---
+[POSTTRAIN] method=SFT backend=cuda
+[SFT] step 1/2 loss=8.3961
+[SFT] step 2/2 loss=8.3985
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_sft_lora_fp16/checkpoint_final.pt
+  [PASS] sft_lora_fp16
+
+--- Testing Posttraining: SFT_QLORA_FP16 ---
+[POSTTRAIN] method=SFT backend=cuda
+[SFT] step 1/2 loss=8.3888
+[SFT] step 2/2 loss=8.4019
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_sft_qlora_fp16/checkpoint_final.pt
+  [PASS] sft_qlora_fp16
+
+--- Testing Posttraining: DPO_FULL_FP16 ---
+[POSTTRAIN] method=DPO backend=cuda
+[DPO] step 1/2 loss=0.6931
+[DPO] step 2/2 loss=0.4773
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_dpo_full_fp16/checkpoint_final.pt
+  [PASS] dpo_full_fp16
+
+--- Testing Posttraining: DPO_LORA_FP16 ---
+[POSTTRAIN] method=DPO backend=cuda
+[DPO] step 1/2 loss=0.6931
+[DPO] step 2/2 loss=0.6932
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_dpo_lora_fp16/checkpoint_final.pt
+  [PASS] dpo_lora_fp16
+
+--- Testing Posttraining: DPO_QLORA_FP16 ---
+[POSTTRAIN] method=DPO backend=cuda
+[DPO] step 1/2 loss=0.6932
+[DPO] step 2/2 loss=0.6932
+Saved post-trained checkpoint: /tmp/test_posttrain_matrix/out_dpo_qlora_fp16/checkpoint_final.pt
+  [PASS] dpo_qlora_fp16
+
+>>> SUITE 5: Hardware Features & Optimizations
+
+--- Testing torch.compile on CUDA ---
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [Compiler] torch.compile enabled (mode=default).
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_compile_cuda (Paradigm: AR)
+  [AR] Step      1/2 | Loss: 4.8774 | CE: 4.877 | LR: 1.00e-03 |   0.8 st/s |        53 tok/s | ETA:  0.0m
+  [AR] Step      2/2 | Loss: 4.8793 | CE: 4.879 | LR: 3.00e-05 |   1.6 st/s |       105 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_compile_cuda/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_compile_cuda/checkpoint_step_2.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.02 minutes.
+  Saved standalone model artifact to /tmp/test_compile_cuda/
+======================================================================
+  [PASS] torch.compile verified on CUDA.
+
+--- Testing Packed Projections on CUDA ---
+  [PASS] Packed projections verified on CUDA.
+
+--- Testing Tiled Vocabulary Loss on CUDA ---
+  [PASS] Tiled vocabulary loss verified on CUDA.
+
+--- Testing Native GQA on CUDA ---
+  [PASS] Native GQA verified on CUDA.
+
+--- Testing CUDA Prefetcher Toggles ---
+  [PASS] CUDA Prefetcher toggles verified on CUDA.
+
+>>> SUITE 6: Interrupt & Restart Resume Verifications
+
+--- Testing Pretraining Resume Equivalence on CUDA ---
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_resume_suite/pre_out (Paradigm: AR)
+  [AR] Step      1/4 | Loss: 4.8910 | CE: 4.891 | LR: 1.00e-03 |  31.1 st/s |     1,993 tok/s | ETA:  0.0m
+  [AR] Step      2/4 | Loss: 4.9078 | CE: 4.908 | LR: 7.58e-04 |  32.6 st/s |     2,086 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      2] Saving checkpoint weights to /tmp/test_resume_suite/pre_out/checkpoint_step_2.pt...
+  [Checkpoint Step      2] Successfully saved weights to /tmp/test_resume_suite/pre_out/checkpoint_step_2.pt
+
+  [AR] Step      3/4 | Loss: 4.8926 | CE: 4.893 | LR: 2.73e-04 |  27.7 st/s |     1,770 tok/s | ETA:  0.0m
+  [AR] Step      4/4 | Loss: 4.9069 | CE: 4.907 | LR: 3.00e-05 |  29.0 st/s |     1,859 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      4] Saving checkpoint weights to /tmp/test_resume_suite/pre_out/checkpoint_step_4.pt...
+  [Checkpoint Step      4] Successfully saved weights to /tmp/test_resume_suite/pre_out/checkpoint_step_4.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_resume_suite/pre_out/
+======================================================================
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  Notice: Using synthetic dataset stream...
+  Checkpoint Directory: /tmp/test_resume_suite/pre_out (Paradigm: AR)
+  [AR] Step      3/4 | Loss: 4.8926 | CE: 4.893 | LR: 2.73e-04 |  32.5 st/s |     2,078 tok/s | ETA:  0.0m
+  [AR] Step      4/4 | Loss: 4.9069 | CE: 4.907 | LR: 3.00e-05 |  33.1 st/s |     2,116 tok/s | ETA:  0.0m
+
+  [Checkpoint Step      4] Saving checkpoint weights to /tmp/test_resume_suite/pre_out/checkpoint_step_4.pt...
+  [Checkpoint Step      4] Successfully saved weights to /tmp/test_resume_suite/pre_out/checkpoint_step_4.pt
+
+======================================================================
+  AR PyTorch Training Complete! Total time: 0.00 minutes.
+  Saved standalone model artifact to /tmp/test_resume_suite/pre_out/
+======================================================================
+  [PASS] Pretraining resume verified (max diff=0.0, scaler match=True).
+
+--- Testing Posttraining Resume Equivalence on CUDA ---
+[POSTTRAIN] method=SFT backend=cuda
+[SFT] step 1/3 loss=8.3718
+[SFT] step 3/3 loss=8.4053
+Saved post-trained checkpoint: /tmp/test_resume_suite/sft_ctrl/checkpoint_final.pt
+[POSTTRAIN] method=SFT backend=cuda
+[SFT] step 3/3 loss=8.4053
+Saved post-trained checkpoint: /tmp/test_resume_suite/sft_resumed/checkpoint_final.pt
+  [PASS] Posttraining SFT resume verified (max diff=0.0).
+[POSTTRAIN] method=DPO backend=cuda
+[DPO] step 1/3 loss=0.6932
+[DPO] step 3/3 loss=0.6195
+Saved post-trained checkpoint: /tmp/test_resume_suite/dpo_ctrl/checkpoint_final.pt
+[POSTTRAIN] method=DPO backend=cuda
+[DPO] step 3/3 loss=0.6195
+Saved post-trained checkpoint: /tmp/test_resume_suite/dpo_resumed/checkpoint_final.pt
+  [PASS] Posttraining DPO resume verified (max diff=0.0).
+
+>>> SUITE 7: Performance Benchmarks (12M & 50M, seq 256/512, Paired A/B/B/A)
+
+--- Running 12M Model Paired A/B/B/A Benchmarks ---
+  12M Run 1 (A: seq 256)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 107.25 ms | Median: 85.06 ms | Peak VRAM: 271.87 MB
+  12M Run 2 (B: seq 512)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 104.57 ms | Median: 113.29 ms | Peak VRAM: 363.43 MB
+  12M Run 3 (B: seq 512)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 104.21 ms | Median: 86.58 ms | Peak VRAM: 363.43 MB
+  12M Run 4 (A: seq 256)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 110.58 ms | Median: 85.02 ms | Peak VRAM: 271.87 MB
+
+--- Running 50M Model Paired A/B/B/A Benchmarks ---
+  50M Run 1 (A: seq 256)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 129.83 ms | Median: 99.66 ms | Peak VRAM: 806.27 MB
+  50M Run 2 (B: seq 512)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 125.18 ms | Median: 113.95 ms | Peak VRAM: 875.4 MB
+  50M Run 3 (B: seq 512)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 146.02 ms | Median: 114.54 ms | Peak VRAM: 875.4 MB
+  50M Run 4 (A: seq 256)...
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+    Startup: 119.88 ms | Median: 100.31 ms | Peak VRAM: 806.27 MB
+
+--- Running 12M Precision Comparison (FP16 vs BF16 vs FP32) ---
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  FP16: 85.92 ms | BF16: 147.81 ms | FP32: 103.24 ms
+
+--- Running 12M Compilation Comparison (Eager vs Compiled) ---
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [Memory] PyTorch Gradient Checkpointing Enabled.
+  [Compiler] torch.compile enabled (mode=default).
+W1115 13:41:56.330000 8081 torch/_inductor/utils.py:1806] [0/7] Not enough SMs to use max_autotune_gemm mode
+  Eager: 86.96 ms | Compiled: 27.61 ms | Speedup: 3.15x
+
+================================================================================
+ALL TEST SUITES AND BENCHMARKS COMPLETED SUCCESSFULLY!
+Finished: 2026-11-15 13:42:39 UTC
+Logs saved in: /content/cuda_validation_logs
+================================================================================
+Traceback (most recent call last):
+  File "/content/run_full_cuda_validation.py", line 938, in <module>
+    EOF
+NameError: name 'EOF' is not defined
