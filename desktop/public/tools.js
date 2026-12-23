@@ -2,6 +2,7 @@ let desktopTools;
 let activeView = "Generate";
 let activeTool = "generate";
 let runningTask;
+let lastToolStartedAt = -Infinity;
 let shownTaskState;
 
 function taskState(tab, name) {
@@ -727,7 +728,7 @@ function installDesktopTools(tools) {
     }
     if (name === "dataprep") state.tokenOutput = $("task-input-output").value;
     const task = { tab, name, state };
-    state.startedAt = performance.now();
+    state.startedAt = lastToolStartedAt = performance.now();
     state.finishedAt = undefined;
     runningTask = task;
     state.notice = undefined;

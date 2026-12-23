@@ -244,7 +244,8 @@ function livePanel() {
     try {
       const watched = await invoke("research_log", { action });
       if (action === "open" && !watched) return;
-      const run = watched || await invoke("tool_status", { knownLength: null });
+      const tool = watched ? null : await invoke("tool_status", { knownLength: null });
+      const run = watched || (blueprintRun && (!tool || blueprintRun.startedAt > lastToolStartedAt) ? blueprintRun : tool);
       const budget = await invoke("research_budget", { action: "status" });
       if (version !== revision) return;
       error.textContent = "";

@@ -3,6 +3,14 @@ const trainedCheckpoints = new Map();
 let runVersion = 0;
 let blueprintBusy = false;
 let generatedPath = "";
+// Latest Blueprint training job, in the shape Research → Live reads from tool_status.
+let blueprintRun = null;
+
+function lossLog(result) {
+  const lines = (result.loss_history || []).map((loss, i) => JSON.stringify({ step: i + 1, loss }));
+  lines.push(`Finished ${result.steps} updates in ${result.elapsed_seconds.toFixed(2)} s · ${result.trainable.toLocaleString()} trainable weights`);
+  return lines.join("\n");
+}
 
 if (typeof enhanceSelect === "function") {
   enhanceSelect($("blueprint-dataset"), { compact: true });
@@ -305,6 +313,10 @@ async function runBlueprintAction(action) {
     $("blueprint-dock").setAttribute("aria-busy", "true");
     $("blueprint-color").disabled = true;
     blueprintRunStatus.textContent = action === "train" ? "Training from random weights…" : "Running inference from checkpoint…";
+    if (action === "train") blueprintRun = {
+      name: (graph?.name || "Blueprint") + " training", status: "Running",
+      output: "", startedAt: performance.now()
+    };
     toggleSettings(false);
     const result = await invoke("run_blueprint", {
       request: {
@@ -324,7 +336,10 @@ async function runBlueprintAction(action) {
       },
     });
 
-    if (action === "train") trainedCheckpoints.set(source, result.checkpoint);
+    if (action === "train") {
+      trainedCheckpoints.set(source, result.checkpoint);
+      if (blueprintRun) Object.assign(blueprintRun, { status: "Complete", output: lossLog(result) });
+    }
     if (version !== runVersion) return;
     if (source !== visibleSource().source) {
       blueprintRunStatus.textContent = "Graph changed during execution. Results belong to the previous version.";
@@ -428,6 +443,8 @@ async function runBlueprintAction(action) {
     if (out.hidden) $("blueprint-image-empty").hidden = false;
     blueprintRunStatus.textContent = out.hidden ? "Output tensors available in Run details." : "";
   } catch (error) {
+    if (action === "train" && blueprintRun?.status === "Running")
+      Object.assign(blueprintRun, { status: "Failed", output: String(error).trim() });
     if (version !== runVersion) return;
     const detail = String(error).trim();
     const reason = detail.split("\n").at(-1).replace(/^(ValueError|RuntimeError|TypeError):\s*/, "");
