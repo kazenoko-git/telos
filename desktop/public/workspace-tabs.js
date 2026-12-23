@@ -1,19 +1,6 @@
 const TAB_STORAGE = "telos.workspace.tabs.v1";
-const icons = {
-  Generate: "M4 4l15 8-15 8 3-8z",
-  Serve: "M4 5h16v5H4z M4 14h16v5H4z M7 7.5h1 M7 16.5h1",
-  Datasets: "M4 7c0-4 16-4 16 0s-16 4-16 0z M4 7v10c0 4 16 4 16 0V7 M4 12c0 4 16 4 16 0",
-  Training: "M3 19h18 M5 15l4-4 4 2 6-7",
-  Evaluation: "M6 4h12v16H6z M9 9h6 M9 13h6 M9 16h4",
-  Benchmarks: "M4 19h16 M7 15V9 M12 15V5 M17 15v-4",
-  Verification: "M12 3l7 3v6c0 4-4 7-7 9-3-2-7-5-7-9V6z M9 12l2 2 4-4",
-  Blueprints: "M3 4h6v5H3z M15 4h6v5h-6z M9 15h6v5H9z M6 9v3h12V9 M12 12v3",
-  Accounts: "M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 20v-2a7 7 0 0 1 14 0v2",
-  Endpoints: "M4 6h6v6H4z M14 12h6v6h-6z M10 9h3l3 3",
-  Runs: "M12 7v5l3 2 M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z",
-  Library: "M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3 14-4-1z",
-};
-const taskViews = Object.keys(icons);
+const taskViews = ["Generate", "Serve", "Datasets", "Training", "Evaluation", "Benchmarks", "Verification",
+  "Blueprints", "Accounts", "Endpoints", "Runs", "Library"];
 const LAUNCHER = "New tab";
 const tabId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join("-");
 let browserTabs = [];
@@ -33,14 +20,7 @@ function tabPanel(view) {
 }
 
 function tabIcon(view) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "workspace-icon");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", icons[view] || "M12 5v14 M5 12h14");
-  svg.append(path);
-  return svg;
+  return viewIcon(view === LAUNCHER ? "New" : view);
 }
 
 function persistTabs() {
@@ -129,9 +109,8 @@ function renderBrowserTabs() {
     select.append(tabIcon(tab.view), element("span", label));
     select.onkeydown = event => handleTabKeys(event, tab);
     select.ondblclick = () => renameBrowserTab(tab);
-    const close = button("×", () => closeBrowserTab(tab.id, true), "browser-close");
+    const close = iconOnly(button("", () => closeBrowserTab(tab.id, true), "browser-close"), "x", `Close ${label}`);
     close.tabIndex = selected ? 0 : -1;
-    close.setAttribute("aria-label", `Close ${label}`);
     wrapper.append(select, close);
     wrapper.ondragstart = event => {
       draggedTab = tab.id;

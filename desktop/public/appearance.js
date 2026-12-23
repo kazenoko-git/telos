@@ -147,7 +147,7 @@ function renderSignedOut(context) {
   drawConnection(diagram);
   local.append(diagram, element("h2", "Working locally?"),
     element("p", "Serve a checkpoint on this computer without signing in. Connect any OpenAI-compatible client to the local URL."),
-    button("Open Serve ↗", () => openBrowserTab("Serve")));
+    withIcon(button("Open Serve", () => openBrowserTab("Serve")), "external", true));
   $("hosting-body").replaceChildren(intro, local);
 }
 

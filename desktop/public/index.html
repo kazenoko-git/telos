@@ -6,6 +6,7 @@
   <title>Télos Desktop</title>
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="interface.css">
+  <script src="icons.js" defer></script>
   <script src="interface.js" defer></script>
   <script src="appearance.js" defer></script>
   <script src="learn.js" defer></script>
@@ -26,12 +27,11 @@
   <header class="topbar" data-tauri-drag-region>
     <img class="logo" src="telos-logo.png" alt="Télos" draggable="false" data-tauri-drag-region>
     <nav id="workspace-tabs" aria-label="Workspace tabs" role="tablist"></nav>
-    <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+    <button id="new-tab" class="new-tab" aria-label="Open a new tab" title="New tab (⌘T)" data-icon="plus"></button>
     <div class="drag-space" data-tauri-drag-region></div>
-    <button id="research-toggle" aria-label="Research assistant" title="Research assistant" aria-controls="research-view" aria-expanded="false"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16M17 9h1M17 12h1"/></svg>Research</button>
-    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab (F2)"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg></button>
-    <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">
-      <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+    <button id="research-toggle" aria-label="Research assistant" title="Research assistant" aria-controls="research-view" aria-expanded="false" data-icon="research">Research</button>
+    <button id="rename-tab" class="tab-menu" aria-label="Rename selected tab" title="Rename tab (F2)" data-icon="rename"></button>
+    <button id="appearance" title="Appearance" aria-label="Appearance" aria-haspopup="dialog" data-icon="appearance">
     </button>
   </header>
   <dialog id="google-signin" aria-labelledby="google-signin-title">
@@ -72,12 +72,10 @@
   <dialog id="tab-name-dialog"><form method="dialog"><label for="tab-name">Tab name</label><input id="tab-name" maxlength="32"><div class="task-actions"><button value="cancel">Cancel</button><button value="apply" class="accent">Rename</button></div></form></dialog>
   <main id="blueprints-view" hidden>
     <aside class="operator-rail" aria-label="Operator rail">
-      <button id="operators-toggle" type="button" class="rail-btn rail-primary" aria-label="Open operator library" aria-expanded="false" aria-controls="operator-library" title="Operators & blueprints (A)">
-        <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <button id="operators-toggle" type="button" class="rail-btn rail-primary" aria-label="Open operator library" aria-expanded="false" aria-controls="operator-library" title="Operators & blueprints (A)" data-icon="plus">
       </button>
       <div id="rail-quick-ops" class="rail-quick-ops" aria-label="Quick operators"></div>
-      <button id="library-pin" type="button" class="rail-btn rail-pin" aria-label="Pin operator library" aria-pressed="false" title="Pin operator library">
-        <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-3 3 1 5-4-4-5 5-1-1 5-5-4-4 5 1 3-3Z"/></svg>
+      <button id="library-pin" type="button" class="rail-btn rail-pin" aria-label="Pin operator library" aria-pressed="false" title="Pin operator library" data-icon="pin">
       </button>
     </aside>
     <aside id="operator-library" class="library" aria-label="Operator library" hidden>
@@ -85,7 +83,7 @@
         <label for="template">Blueprint</label>
         <div class="panel-controls">
           <button id="library-pin-inline" type="button" class="icon-btn" aria-label="Pin operator library" aria-pressed="false" title="Pin library"></button>
-          <button id="library-close" type="button" class="icon-btn" aria-label="Close operator library" title="Close">×</button>
+          <button id="library-close" type="button" class="icon-btn" aria-label="Close operator library" title="Close"></button>
         </div>
       </div>
       <select id="template" aria-label="Architecture template"></select>
@@ -120,8 +118,7 @@
           <button id="preview" class="accent">Check graph</button>
           <button id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-panel" title="Toggle node inspector (I)">Inspector</button>
           <div class="menu-anchor">
-            <button id="blueprint-menu-toggle" type="button" class="icon-btn" aria-label="File and view actions" aria-haspopup="menu" aria-expanded="false" aria-controls="blueprint-menu" title="File & view actions">
-              <svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+            <button id="blueprint-menu-toggle" type="button" class="icon-btn" aria-label="File and view actions" aria-haspopup="menu" aria-expanded="false" aria-controls="blueprint-menu" title="File & view actions" data-icon="more">
             </button>
             <div id="blueprint-menu" class="popover-menu" role="menu" hidden>
 
@@ -155,10 +152,10 @@
           <button id="blueprint-run-open" aria-expanded="false">Settings</button>
           <label id="test-color" hidden>Try a color <input type="color" id="blueprint-color" value="#da6242"></label>
           <button id="blueprint-train" title="Train from scratch">Train</button>
-          <button id="blueprint-sample" class="accent">▶ Run</button>
+          <button id="blueprint-sample" class="accent">Run</button>
         </div>
         <section id="run-settings" class="blueprint-run-settings" hidden>
-          <button id="project-transfer" type="button">Continue in Training ↗</button>
+          <button id="project-transfer" type="button">Continue in Training</button>
           <label for="blueprint-adapter">Data adapter</label>
           <select id="blueprint-adapter">
             <option value="auto">Auto (from blueprint)</option>
@@ -230,7 +227,7 @@
         <div><h2>Inspector</h2><span id="kind"></span></div>
         <div class="panel-controls">
           <button id="inspector-pin" type="button" class="icon-btn" aria-label="Pin inspector" aria-pressed="false" title="Pin inspector"></button>
-          <button id="inspector-close" type="button" class="icon-btn" aria-label="Close inspector" title="Close (Esc)">×</button>
+          <button id="inspector-close" type="button" class="icon-btn" aria-label="Close inspector" title="Close (Esc)"></button>
         </div>
       </div>
       <div id="inspector-body"></div>

@@ -58,20 +58,20 @@ function renderConnections(accounts) {
       };
       row.append(label,action("Check","check"),action("Sign in","login"));
       if (providers === computeSources) {
-        row.append(action("Jobs","jobs"),button("Train ↗", () => {
+        row.append(action("Jobs","jobs"),withIcon(button("Train", () => {
           openBrowserTab("Training");
           showTool("pretrain");
           chooseCompute(currentTaskState(),name);
-        }));
+        }), "external", true));
       } else {
-        row.append(button("Use ↗", () => {
+        row.append(withIcon(button("Use", () => {
           if (!researchIsOpen()) toggleResearch();
           document.querySelector("#research-view .research-nav button").click();
           const select = document.querySelector('#research-chat select[aria-label="Research provider"]');
           select.value = providers[name];
           select.dispatchEvent(new Event("change"));
           document.querySelector("#research-chat .assistant-bar input:not([hidden])")?.focus();
-        }));
+        }), "external", true));
       }
       group.append(row);
     }
@@ -94,7 +94,7 @@ function renderCompute(name,state) {
   select.value = provider;
   select.onchange = () => chooseCompute(state,select.value);
   const line = element("div","","compute-line");
-  line.append(element("strong","Train on"),select,button("Accounts ↗",()=>openBrowserTab("Accounts")));
+  line.append(element("strong","Train on"),select,withIcon(button("Accounts",()=>openBrowserTab("Accounts")),"external",true));
   panel.append(line);
   enhanceSelect(select,{compact:true});
   if (!provider) return;

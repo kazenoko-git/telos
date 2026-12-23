@@ -1,36 +1,3 @@
-const outlines = {
-  folder: "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 10h18",
-  file: "M5 3h9l5 5v13H5Z M14 3v6h5 M9 13h6 M9 17h4",
-  attach: "M9 13l7-7a2.2 2.2 0 0 1 3 3L9 19a4 4 0 0 1-6-6L14 2 M7 15l9-9",
-  send: "M12 20V4 M5 11l7-7 7 7",
-  spark: "M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 2v6 M16 5h6",
-  settings: "M3 7h5m4 0h9M3 17h10m4 0h4 M8 5h4v4H8z M13 15h4v4h-4z",
-  play: "M6 4l13 8-13 8Z",
-  arrow: "M4 12h16m-6-6 6 6-6 6",
-  plus: "M12 5v14M5 12h14",
-  more: "M6 12h.01M12 12h.01M18 12h.01",
-  sliders: "M4 6h16M4 12h16M4 18h16 M9 4v4M15 10v4M11 16v4",
-  pin: "M15 4l5 5-3 3 1 5-4-4-5 5-1-1 5-5-4-4 5 1 3-3Z",
-  chevron: "M6 9l6 6 6-6",
-  check: "M5 12.5l4.5 4.5L19 7.5",
-  refresh: "M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5",
-  key: "M7 14a4 4 0 1 1 3.7-2.5L21 11.5v3h-3v2.5h-3v-2.5h-4.3A4 4 0 0 1 7 14Z",
-  inspector: "M3 5h18v14H3z M15 5v14",
-  layers: "M12 3l9 5-9 5-9-5 9-5Z M3 13l9 5 9-5",
-  x: "M6 6l12 12M18 6L6 18",
-};
-
-function uiIcon(name) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "workspace-icon");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", outlines[name] || outlines.arrow);
-  svg.append(path);
-  return svg;
-}
-
 // Paper/Dark-themed accessible listbox picker replacing native macOS <select> popups.
 let openPicker = null;
 let pickerCounter = 0;

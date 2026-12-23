@@ -33,8 +33,7 @@ function readTrial(text) {
 function buildResearch() {
   const root = $("research-view");
   const header = element("div", "", "research-heading");
-  const close = button("×", toggleResearch);
-  close.setAttribute("aria-label", "Close research assistant");
+  const close = iconOnly(button("", toggleResearch), "x", "Close research assistant");
   header.append(element("h2", "Research"), close);
   const context = element("div");
   context.id = "research-context";

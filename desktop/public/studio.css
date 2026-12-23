@@ -120,7 +120,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .icon-btn:hover:not(:disabled) { background: var(--tint); border-color: transparent; color: var(--ink); }
 .icon-btn.is-pinned { background: var(--tint); color: var(--accent-dark); }
 
-.workspace-icon {
+.workspace-icon, .block-icon {
   width: 15px;
   height: 15px;
   fill: none;
@@ -1872,3 +1872,14 @@ dialog::backdrop { background: #0a102348; }
 .past-results > strong { font-weight: 550; }
 .past-result { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
 .library-note { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; }
+
+/* Block icons in the palette and the quick rail */
+.operator .op-symbol .block-icon { width: 17px; height: 17px; }
+.rail-op .block-icon { width: 19px; height: 19px; }
+
+/* Icons sitting beside a button's words */
+button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.inline-icon { width: 13px; height: 13px; }
+#blueprint-sample .inline-icon, .audio-controls .inline-icon { width: 11px; height: 11px; fill: currentColor; }
+.browser-close .workspace-icon { width: 11px; height: 11px; }
+.history-zoom .workspace-icon { width: 13px; height: 13px; }

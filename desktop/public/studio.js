@@ -18,23 +18,6 @@ const historyLimit = 50;
 const USER_OPS_STORAGE = "telos.user_subgraphs.v1";
 const sizes = { width: 210, height: 75 };
 
-const opGlyphs = {
-  branch: "Y", function: "ƒ", until: "↻", compare: ">", lstm: "L", rnn: "R", conv1d: "1D", conv3d: "3D",
-  linear: "Wx", gelu: "Φ", relu: "⌞", silu: "σx", tanh: "th", sigmoid: "S", softmax: "sm",
-  layer_norm: "σ", rms_norm: "rn", group_norm: "gn", batch_norm2d: "bn",
-  embedding: "E", positional_embedding: "PE",
-  conv2d: "⊛", conv_transpose2d: "⊗", max_pool2d: "⊞", avg_pool2d: "⊟", upsample: "↑2",
-  flatten: "≡", reshape: "⤢", broadcast_spatial: "2D", unsqueeze: "[]", squeeze: "][",
-  permute: "⇄", slice: "✂", index_select: "ix", gather: "g", scatter_add: "sc", chunk: "÷2",
-  attention: "QK", cross_attention: "KV", gru: "↻", ssm_step: "h'",
-  graph_aggregate: "G", moe_dispatch: "kE",
-  cosine_schedule: "βt", ddpm_add_noise: "+ε", ddpm_reverse_step: "−ε",
-  reparameterize: "μσ",
-  mse_loss: "L2", l1_loss: "L1", cross_entropy: "CE", bce_with_logits: "BC", kl_divergence: "KL", clip_contrastive_loss: "CL",
-  dropout: "⋯", identity: "id", add: "+", sub: "−", mul: "×", div: "÷", scale_shift: "ax", clamp: "[]",
-  mean: "μ", sum: "Σ", matmul: "@", sinusoidal_embedding: "sin", randn_like: "N", constant: "c",
-  concat: "∥", subgraph: "▣", cond: "?", scan: "↦", loop: "↺", custom: "{}",
-};
 const categoryLabels = {
   layers: "Layers",
   norm: "Normalization",
@@ -993,7 +976,8 @@ function renderRailQuickOps() {
   const keys = quickOpOrder.filter(key => Object.hasOwn(catalog, key));
   rail.replaceChildren(...keys.map(key => {
     const spec = catalog[key];
-    const btn = button(opGlyphs[key] || "◇", () => createNode(key), "rail-btn rail-op");
+    const btn = button("", () => createNode(key), "rail-btn rail-op");
+    btn.append(opIcon(key));
     draggableBlock(btn, key);
     btn.title = `Add ${spec.label}`;
     btn.setAttribute("aria-label", `Add ${spec.label}`);
@@ -1023,8 +1007,8 @@ function renderLibrary() {
     nodes.push(element("div", "My Operators", "op-category"));
     for (const [name, spec] of savedMatches) {
       const item = button("", () => insertSavedSubgraph(name, spec), "operator");
-      const symbol = element("span", "★");
-      symbol.setAttribute("aria-hidden", "true");
+      const symbol = element("span", "", "op-symbol");
+      symbol.append(uiIcon("star", "block-icon"));
       item.append(symbol, element("strong", name));
       nodes.push(item);
     }
@@ -1045,8 +1029,8 @@ function renderLibrary() {
       const item = button("", () => createNode(key), "operator");
       item.title = blockHelp[key] || spec.label;
       draggableBlock(item, key);
-      const symbol = element("span", opGlyphs[key] || "◇");
-      symbol.setAttribute("aria-hidden", "true");
+      const symbol = element("span", "", "op-symbol");
+      symbol.append(opIcon(key));
       item.append(symbol, element("strong", spec.label));
       nodes.push(item);
     }
@@ -1295,15 +1279,18 @@ function installHandlers() {
   redoButton.title = "Redo graph edit (⌘⇧Z or Ctrl+Shift+Z)";
   const fitPill = button("Fit", () => renderGraph(true), "history-fit");
   fitPill.title = "Fit graph to view";
-  const zoomOutBtn = button("−", () => setZoom(zoom - 0.1), "history-zoom");
+  const zoomOutBtn = iconOnly(button("", () => setZoom(zoom - 0.1), "history-zoom"), "minus", "Zoom out");
   zoomOutBtn.setAttribute("aria-label", "Zoom out");
   zoomReadout = button("100%", () => setZoom(1), "history-zoom-readout");
   zoomReadout.title = "Reset zoom to 100%";
-  const zoomInBtn = button("+", () => setZoom(zoom + 0.1), "history-zoom");
+  const zoomInBtn = iconOnly(button("", () => setZoom(zoom + 0.1), "history-zoom"), "plus", "Zoom in");
   zoomInBtn.setAttribute("aria-label", "Zoom in");
   historyControls.append(undoButton, redoButton, element("span", "", "history-sep"), fitPill, zoomOutBtn, zoomReadout, zoomInBtn);
   $("graph-view").after(historyControls);
 
+  iconOnly($("library-close"), "x", "Close operator library");
+  iconOnly($("inspector-close"), "x", "Close inspector");
+  withIcon($("blueprint-sample"), "play");
   $("library-pin-inline")?.append(uiIcon("pin"));
   $("inspector-pin")?.append(uiIcon("pin"));
 

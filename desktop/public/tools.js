@@ -250,7 +250,7 @@ function taskResult(state) {
   });
   if (activeTool === "dataprep" && run?.status === "Complete" && state.tokenOutput) {
     const path = state.tokenOutput;
-    blocks.push(button("Train with these tokens ↗", () => openPreparedTokens(path)));
+    blocks.push(withIcon(button("Train with these tokens", () => openPreparedTokens(path)), "external", true));
   }
   result.replaceChildren(...notices, ...blocks, ...idle);
 }
@@ -465,7 +465,7 @@ function renderPretrainFields(tool, state) {
   if (!remote) {
     // Workspace token files are offered by the Recent row under the field.
     const actions = element("div", "", "dataset-shortcuts");
-    actions.append(button("Prepare raw text ↗", () => openBrowserTab("Datasets")));
+    actions.append(withIcon(button("Prepare raw text", () => openBrowserTab("Datasets")), "external", true));
     actions.classList.add("full"); rows.shortcuts = actions;
   }
   function sync() {
@@ -696,6 +696,7 @@ async function pollTool(task) {
 
 function installDesktopTools(tools) {
   desktopTools = {project:{label:"Projects", view:"Training", fields:[]}, ...tools};
+  withIcon($("project-transfer"), "external", true);
   $("project-transfer").onclick = () => openProjectTraining(browserTabs.find(tab => tab.id === currentTab));
   $("task-fields").addEventListener("input", refreshTrainingPreview);
   $("task-fields").addEventListener("change", refreshTrainingPreview);

@@ -408,7 +408,7 @@ async function runBlueprintAction(action) {
         ctx.fillRect(i, 64 - top * 60, 1, Math.max(1, (top - bottom) * 60));
       }
       const controls = element("div", "", "audio-controls");
-      controls.append(button("▶ Noisy", () => play(result.noisy)), button("▶ Denoised", () => play(result.samples)));
+      controls.append(withIcon(button("Noisy", () => play(result.noisy)), "play"), withIcon(button("Denoised", () => play(result.samples)), "play"));
       out.append(element("strong", "Training example"), wave, controls);
       $("output-details").append(metricTable([
         ["Mean squared error", result.input_mse.toFixed(4) + " → " + result.output_mse.toFixed(4)],

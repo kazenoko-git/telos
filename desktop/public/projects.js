@@ -113,7 +113,7 @@ function projectResult(state) {
   const f = state.fields;
 
   const dataset = f.dataset;
-  const open = button("Open trained model in Blocks ↗", () => {
+  const open = withIcon(button("Open trained model in Blocks", () => {
     openBrowserTab("Blueprints");
     setGraph(JSON.parse(f.source));
     queueMicrotask(() => {
@@ -124,6 +124,6 @@ function projectResult(state) {
       $("blueprint-checkpoint").value = checkpoint;
       updateRunButtons();
     });
-  });
+  }), "external", true);
   return [open];
 }
