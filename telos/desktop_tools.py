@@ -102,7 +102,11 @@ def _slug(text):
 
 def _name_of(path):
     path = os.path.normpath(str(path).rstrip("/\\"))
-    stem = os.path.splitext(os.path.basename(path))[0]
+    # A folder keeps its whole name (Qwen3-0.6B is not a file ending in .6B), and a Hub
+    # download drops its owner (models/Qwen--Qwen3-0.6B).
+    name = os.path.basename(path)
+    stem = name if os.path.isdir(path) or "--" in name else os.path.splitext(name)[0]
+    stem = stem.split("--")[-1]
     parent = os.path.basename(os.path.dirname(path))
     return _slug(parent if stem.lower() in _GENERIC and parent else stem)
 
