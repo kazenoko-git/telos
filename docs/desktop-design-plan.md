@@ -108,6 +108,10 @@ Found during Phases 1–3, in the app and the code.
 
 ### Phase 4 — Design foundation, for the whole app
 
+**Done (2026-12-23).** `desktop/public/icons.js` holds every icon: 82 blocks, 12 workspaces and the actions, all 24 × 24 line drawings. Activations draw their curves, norms a bell curve over what they normalise, and shape blocks the rearrangement they make. `tests/test_desktop_icons.py` fails if a block has no icon, two blocks share one, or the app asks for one that does not exist. The page has no hand-drawn SVGs or text symbols left. Links reuse a workspace's tab unless its job is running. Settings use plain words, with the engine flag on hover. Each screen has one clay button. Panels, menus and dialogs slide or fade in using transform and opacity only.
+
+Left for later phases: the tab strip still scrolls when tabs overflow; panels close without motion; long jobs still need progress in place of a bare spinner (Phase 6, ready checks and results on screen).
+
 1. **One icon set.** Draw every block, tab and action in the tab icons' line style. A test checks that every operator and action has its own icon, and that no two share one.
 2. **One button and icon component** with no silent fallbacks. A missing icon fails a test, not the user's eye.
 3. **Plain-language pass** on every label, placeholder and status, with engine names kept as secondary text.
