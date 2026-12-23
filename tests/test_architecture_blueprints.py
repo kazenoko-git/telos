@@ -60,3 +60,16 @@ def build_model():
     report = inspect_blueprint(source, trusted_python=True)
     assert report["outputs"]["shape"] == [3, 7]
     assert report["parameters"] == 35
+
+
+def test_inspect_reports_each_blocks_parameters():
+    import json as _json
+
+    from telos.blueprints import inspect_blueprint
+    from telos.desktop_schema import examples
+
+    report = inspect_blueprint(_json.dumps(examples()["residual"]))
+    per_block = report["node_parameters"]
+    assert per_block["expand"] == 64 * 128 + 128
+    assert per_block["activate"] == 0
+    assert sum(per_block.values()) == report["parameters"]

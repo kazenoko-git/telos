@@ -1100,6 +1100,9 @@ def _report(model, inputs, outputs, nodes):
         groups = model.parameter_groups()
         report["param_groups"] = {g: sum(p.numel() for _, p in items) for g, items in groups.items()}
         report["shared_groups"] = sorted(model._shared_modules.keys())
+        # Each block's own weights, so the canvas can show where the size of a model comes from.
+        report["node_parameters"] = {id: sum(p.numel() for p in layer.parameters())
+                                     for id, layer in zip(model.order, model.layers)}
     return report
 
 
