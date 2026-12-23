@@ -205,6 +205,22 @@ function playgroundAdder(state) {
   const first = !state.columns.length;
   card.append(element("strong", first ? "Choose a model to talk to" : "Compare with another model"));
   card.append(element("p", first ? "Any model you trained, fine-tuned or downloaded." : "It gets the same messages, and answers beside the others.", "training-hint"));
+  // Library or Hugging Face, as in every model picker.
+  const sources = element("div", "", "device-options picker-sources");
+  sources.setAttribute("role", "group");
+  sources.setAttribute("aria-label", "Where the model comes from");
+  state.source ??= choices.length ? "library" : "hub";
+  for (const [key, label] of [["library", "In your Library"], ["hub", "From Hugging Face"]]) {
+    const option = button(label, () => { state.source = key; showPlayground(); });
+    option.setAttribute("aria-pressed", String(state.source === key));
+    sources.append(option);
+  }
+  card.append(sources);
+  if (state.source === "hub") {
+    state.finder ??= hubModelFinder(path => { state.source = "library"; addPlaygroundModel(path); });
+    card.append(state.finder);
+    return card;
+  }
   const list = element("div", "", "playground-choices");
   for (const item of choices.slice(0, 6)) {
     const pick = button("", () => addPlaygroundModel(item.path), "picker-item");
@@ -215,7 +231,7 @@ function playgroundAdder(state) {
     pick.append(icon, text);
     list.append(pick);
   }
-  if (!choices.length) list.append(element("p", first ? "There is no model to talk to yet. Train one in Training, or browse for one." : "Every model in the Library is already here.", "picker-empty"));
+  if (!choices.length) list.append(element("p", first ? "There is no model to talk to yet. Get one from Hugging Face, train one in Training, or browse for one." : "Every model in the Library is already here.", "picker-empty"));
   const browse = button("Browse…", async () => {
     const path = await invoke("pick_tool_path", { folder: true }).catch(() => null);
     if (path) addPlaygroundModel(path);
