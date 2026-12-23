@@ -1,0 +1,47 @@
+{
+  "rmsnorm_fwd_bwd": {
+    "fp32": {
+      "out_max_diff": 9.5367431640625e-07,
+      "grad_x_max_diff": 9.5367431640625e-07,
+      "grad_w_max_diff": 7.62939453125e-06,
+      "tol": 1e-05,
+      "passed": true
+    },
+    "bf16": {
+      "out_max_diff": 0.0625,
+      "grad_x_max_diff": 0.0625,
+      "grad_w_max_diff": 0.1875,
+      "tol": 0.02,
+      "passed": false
+    }
+  },
+  "hoisted_rope_fwd_bwd": {
+    "exact_bitwise_fwd_bwd": true,
+    "passed": true
+  },
+  "ar_ce_single_shot_fwd_bwd": {
+    "loss_diff": 0.0,
+    "grad_max_diff": 0.0,
+    "passed": true
+  },
+  "gqa_expand_fwd_bwd": {
+    "fwd_exact": true,
+    "grad_max_diff": 0.0,
+    "passed": true
+  },
+  "routing_topk_vs_argsort": {
+    "exact_mask_match_no_ties": true,
+    "passed": true
+  },
+  "prefetch_int32_staging": {
+    "uint16": {
+      "exact_match": true,
+      "passed": true
+    },
+    "int32": {
+      "exact_match": true,
+      "passed": true
+    }
+  },
+  "all_passed": false
+}

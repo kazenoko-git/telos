@@ -1,0 +1,127 @@
+{
+  "mlx": {
+    "mlx_1_ce_bf16_2040x8192": {
+      "base_ms": 0.6809,
+      "opt_ms": 0.5766,
+      "speedup_pct": 15.32,
+      "abba_ms": [
+        0.6899,
+        0.5846,
+        0.5685,
+        0.6719
+      ],
+      "loss_max_diff": 0.0,
+      "grad_max_diff": 3.725290298461914e-09
+    },
+    "mlx_2_swiglu_bf16_2048x2816": {
+      "base_ms": 0.3972,
+      "opt_ms": 0.3973,
+      "speedup_pct": -0.04,
+      "abba_ms": [
+        0.3635,
+        0.3583,
+        0.4363,
+        0.4309
+      ],
+      "out_max_diff": 0.0,
+      "grad_max_diff": 0.0
+    },
+    "mlx_3_qkv_rope_bf16_8x256x1536": {
+      "base_ms": 0.3247,
+      "opt_ms": 0.323,
+      "speedup_pct": 0.52,
+      "abba_ms": [
+        0.3231,
+        0.3223,
+        0.3237,
+        0.3263
+      ],
+      "out_max_diff": 0.0,
+      "grad_max_diff": 0.0
+    },
+    "mlx_4_opt_clip_fp32_50m": {
+      "base_ms": 8.0456,
+      "opt_ms": 9.8953,
+      "speedup_pct": -22.99,
+      "abba_ms": [
+        7.9493,
+        9.8248,
+        9.9658,
+        8.142
+      ]
+    },
+    "mlx_5_reliability_metrics_50m": {
+      "base_ms": 28.49,
+      "opt_ms": 26.92,
+      "speedup_pct": 5.53,
+      "base_peak_mb": 2104.9,
+      "opt_peak_mb": 2443.4,
+      "max_diff": 0.0
+    },
+    "mlx_e2e_50m_ar_ce_abba": {
+      "base_tok_s": 41949.9,
+      "opt_tok_s": 41789.4,
+      "speedup_pct": -0.38,
+      "trials": [
+        {
+          "use_opt_ce": false,
+          "tok_s": 43366.3,
+          "peak_mb": 3558.6,
+          "last_loss": 5.384612
+        },
+        {
+          "use_opt_ce": true,
+          "tok_s": 43315.0,
+          "peak_mb": 3558.6,
+          "last_loss": 5.382908
+        },
+        {
+          "use_opt_ce": true,
+          "tok_s": 40263.8,
+          "peak_mb": 3952.0,
+          "last_loss": 5.382908
+        },
+        {
+          "use_opt_ce": false,
+          "tok_s": 40533.6,
+          "peak_mb": 4345.3,
+          "last_loss": 5.384612
+        }
+      ]
+    }
+  },
+  "pytorch": {
+    "device": "mps",
+    "torch_version": "2.13.0",
+    "pt_1_rmsnorm_8x256x512": {
+      "base_ms": 0.2221,
+      "opt_ms": 0.2147,
+      "speedup_pct": 3.32,
+      "max_diff": 4.76837158203125e-07
+    },
+    "pt_2_ar_ce_single_shot_32x255x8192_cpu": {
+      "base_ms": 77.615,
+      "opt_ms": 71.4215,
+      "speedup_pct": 7.98,
+      "max_diff": 0.0
+    },
+    "pt_3_routing_topk_vs_argsort_64x512": {
+      "base_ms": 0.0577,
+      "opt_ms": 0.039,
+      "speedup_pct": 32.47,
+      "exact_set_match": true
+    },
+    "pt_4_prefetch_stage_int32_vs_int64_cpu": {
+      "base_ms": 0.0032,
+      "opt_ms": 0.0014,
+      "speedup_pct": 55.09,
+      "bytes_ratio": 0.5
+    },
+    "pt_5_gqa_expand_vs_repeat_8x2x256x64": {
+      "base_ms": 0.1148,
+      "opt_ms": 0.0919,
+      "speedup_pct": 19.97,
+      "exact_match": true
+    }
+  }
+}
