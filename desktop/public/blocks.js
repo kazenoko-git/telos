@@ -38,7 +38,7 @@ function stackDestination(target, moving) {
 }
 
 function stackDrag(event, label, onDrop, moving) {
-  if (event.button !== 0 || event.target.closest("input, select, textarea, summary, .stack-action")) return;
+  if (event.button !== 0 || event.target.closest("input, select, textarea, summary, .stack-action, .stack-link")) return;
   const ghost = element("div", label, "drag-block");
   let target;
   const view = $("graph-view");
@@ -144,6 +144,10 @@ function renderStack(g) {
       } else select(id);
     }, "stack-title");
     head.append(title);
+    // While choosing a source, the whole block is the target, not just its title.
+    row.addEventListener("click", event => {
+      if (pickingSource && !event.target.closest(".stack-title, .stack-link, input, select, textarea")) title.click();
+    });
     if (label !== id && !g.inputs[id]) head.append(element("small", id === "$outputs" ? "" : id));
     head.append(button("···", () => { select(id); setInspectorOpen(true); }, "stack-action"));
     head.lastChild.setAttribute("aria-label", "Edit " + id);
@@ -152,19 +156,43 @@ function renderStack(g) {
     return row;
   }
 
+  // Stack order is the wiring: a block's first input is the block above it, so it needs no
+  // control. Any other source (a skip connection, a second input) is a chip naming that block;
+  // click it and then the new source, or drag from it onto a block.
+  const above = new Map();
+  const order = [...Object.keys(g.inputs), ...g.nodes.map(node => node.id)];
+  g.nodes.forEach(node => above.set(node.id, order[order.indexOf(node.id) - 1]));
+  above.set("$outputs", order.at(-1));
+
   function socket(row, id, index, label) {
     const slot = blockSlot(g, id, index);
-    const wrap = element("label", label, "stack-socket");
+    const wrap = element("div", "", "stack-socket");
     wrap.dataset.socket = id;
     wrap.dataset.index = index;
-    const select = element("select");
-    for (const ref of inputRefs(id)) {
-      select.add(new Option(ref.replace(":", " › ") || "Connect…", ref));
+    const first = id === "$outputs" ? index === Object.keys(g.outputs)[0] : index === 0;
+    if (first && slot.value && slot.value === above.get(id)) {
+      wrap.classList.add("snapped");
+      row.append(wrap);
+      return;
     }
-    select.value = slot.value;
-    select.onchange = () => editGraph(() => { slot.value = select.value; }, true);
-    wrap.append(select);
+    const chip = button("", () => wireFrom(id, slot), "stack-link");
+    chip.append(element("span", label, "stack-link-port"),
+      element("span", slot.value ? "from " + slot.value.replace(":", " › ") : "Connect…", "stack-link-source"));
+    chip.classList.toggle("is-empty", !slot.value);
+    chip.title = slot.value ? `Click, then click the block ${label} should come from` : `Choose where ${label} comes from`;
+    const source = () => $("block-stack").querySelector(`.stack-piece[data-id="${CSS.escape(slot.value.split(":")[0])}"]`);
+    chip.onpointerenter = () => slot.value && source()?.classList.add("is-source");
+    chip.onpointerleave = () => source()?.classList.remove("is-source");
+    chip.onpointerdown = event => linkDrag(event, id, slot);
+    wrap.append(chip);
     row.append(wrap);
+  }
+
+  function wireFrom(id, slot) {
+    pickSource(inputRefs(id).filter(Boolean), ref => { slot.value = ref; });
+    for (const piece of $("block-stack").querySelectorAll(".stack-piece")) {
+      piece.classList.toggle("can-feed", pickingSource.choices.has(piece.dataset.id));
+    }
   }
 
   for (const [id, input] of Object.entries(g.inputs)) {
@@ -305,6 +333,37 @@ function renderStack(g) {
   if (!Object.keys(g.outputs).length) outputs.append(element("span", "Pick a block to start"));
 }
 
+
+// Dragging from an input's chip onto a block wires that block in as the source.
+function linkDrag(event, id, slot) {
+  if (event.button !== 0) return;
+  const choices = new Set(inputRefs(id).filter(Boolean));
+  let line, over;
+  const move = e => {
+    if (!line && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 5) return;
+    if (!line) document.body.append(line = element("div", "", "link-ghost"));
+    const [dx, dy] = [e.clientX - event.clientX, e.clientY - event.clientY];
+    line.style.cssText = `left:${event.clientX}px;top:${event.clientY}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+    over?.classList.remove("drop-here", "cannot-feed");
+    over = document.elementFromPoint(e.clientX, e.clientY)?.closest(".stack-piece");
+    if (over && over.dataset.id !== id) over.classList.add(choices.has(over.dataset.id) ? "drop-here" : "cannot-feed");
+    else over = null;
+  };
+  const up = e => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    over?.classList.remove("drop-here", "cannot-feed");
+    if (!line) return;
+    line.remove();
+    const stop = click => click.stopImmediatePropagation();
+    window.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", stop, true), 0);
+    if (over && choices.has(over.dataset.id)) editGraph(() => { slot.value = over.dataset.id; }, true);
+    else if (over) status(`${over.dataset.id} comes after this block, so it cannot feed it.`, true);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+}
 
 // What a block gives the next one: its output shape and its own weights, or why it cannot run.
 function blockOutcome(id) {

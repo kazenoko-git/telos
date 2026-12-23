@@ -499,12 +499,13 @@ function field(label, value, onChange, choices, typeBadge) {
 function pickSource(choices, apply) {
   pickingSource = { choices: new Set(choices), apply };
   $("graph-view").classList.add("wiring");
-  status("Click a source tensor or operator to connect it. Esc cancels.");
+  status("Click the block to take it from. Esc cancels.");
 }
 
 function cancelSourcePick() {
   pickingSource = undefined;
   $("graph-view").classList.remove("wiring");
+  for (const piece of document.querySelectorAll(".stack-piece.can-feed")) piece.classList.remove("can-feed");
 }
 
 function nodeOutputPorts(node) {

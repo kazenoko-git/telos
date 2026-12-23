@@ -298,7 +298,7 @@
 .stack-weights { opacity: .75; }
 .stack-outcome.is-error { width: 100%; margin: 0; align-items: center; font: 12px var(--sans); color: var(--danger, #b3261e); }
 .stack-outcome .stack-fix { padding: 1px 10px; min-height: 22px; border-radius: 11px; font-size: 12px; background: var(--surface); }
-.shapes-stale .stack-outcome:not(.is-error), .shapes-stale .node .shape { opacity: .45; }
+.shapes-stale .stack-outcome, .shapes-stale .node .shape { opacity: .45; }
 .movable, .movable .stack-title { cursor: grab; touch-action: none; }
 .stack-piece label { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
 .stack-piece :is(input,select) { background: var(--surface); border: 0; border-radius: 12px; padding: 2px 8px; height: 24px; font-size: 12px; width: auto; max-width: 185px; }
@@ -401,3 +401,20 @@
   #blueprint-dock > :is(.run-strip,details) { grid-column: 1 / -1; }
   #blueprint-dock #blueprint-training-result { margin-bottom: 4px; }
 }
+
+/* Snap wiring: the input from the block above needs no control; other sources are chips. */
+.stack-socket.snapped { display: none; }
+.stack-socket { display: inline-flex; }
+.stack-link { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border: 0; border-radius: 12px; background: var(--surface); font-size: 12px; cursor: pointer; touch-action: none; }
+.stack-link-port { color: var(--muted); }
+.stack-link-source { font-family: var(--mono); font-size: 11px; color: var(--ink); }
+.stack-link-source::before { content: "↖ "; color: var(--block); }
+.stack-link.is-empty { outline: 1.5px dashed var(--block); }
+.stack-link.is-empty .stack-link-source { color: var(--block); font-family: var(--sans); }
+.stack-link:hover { box-shadow: 0 0 0 1.5px var(--block); }
+.stack-piece.is-source { box-shadow: 0 0 0 2px var(--block); }
+.wiring .stack-piece { cursor: crosshair; }
+.wiring .stack-piece:not(.can-feed) { opacity: .45; cursor: not-allowed; }
+.wiring .stack-piece.can-feed:hover, .stack-piece.drop-here { box-shadow: 0 0 0 2px var(--accent); }
+.stack-piece.cannot-feed { box-shadow: 0 0 0 2px var(--danger, #b3261e); }
+.link-ghost { position: fixed; z-index: 1000; height: 2px; background: var(--accent); transform-origin: 0 50%; pointer-events: none; border-radius: 1px; }
