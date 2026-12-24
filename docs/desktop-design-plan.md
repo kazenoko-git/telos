@@ -266,6 +266,47 @@ Teach it with offers **In your Library**, **From Hugging Face** and **Write exam
 
 ChatGPT Skydive goes through the whole app as someone new to it and reports issues. Each issue is checked, then fixed or answered, in its own commit.
 
+**Review received (2026-12-24).** Skydive tried Playground, Build my first model (Color detective), preparing tiny-shakespeare, a 5-step and a 100-step 12M language model on MLX, and Verification. What worked: the Color detective loop (98.2% in 0.45 s, 8 of 8 new colours right), the dataset preview and preparation, two finished training runs, both models showing up in Playground by themselves, and the side-by-side timing. What hurt it: the first Playground answer was gibberish from a tiny test checkpoint, shown as if it were the app's best; screens showed defaults you could act on before their real values arrived; progress was out of view; and nothing said how long training starts up. It tested one session on one machine, and not serving, accounts, saving and reopening, large training or recovering from failures. It left `data/tiny-shakespeare-2.bin`, `checkpoints/ar-12m` and `checkpoints/ar-12m-2` behind. Phase 14 is the fix.
+
+## Re-plan: what Skydive found (2026-12-24)
+
+The engine did everything it was asked. What failed was trust: the app said something wrong before it said something right, and a newcomer cannot tell a toy model from a broken app. So one more rule joins the design rules: **never show a value you can act on until it is the real one.** While something loads, say what is loading; when it has loaded, show it once.
+
+### Phase 14 — Honest first impressions
+
+**1. A first Playground answer worth reading**
+- A model's mode is unknown until its details arrive. Today unknown counts as "can chat" (`columnMode` in `playground.js`), so Chat and its suggestions show, then switch to Continue text. Show "Reading this model…" instead, and show the mode switch and the first messages only once it is known.
+- Under each model's name, one line on where it came from and what to expect: "Trained here · 100 steps on tiny-shakespeare · a toy: expect verse-shaped nonsense", or "From Hugging Face · a test model with random weights". Read from the run that made it, its download marker or its config.
+- The first model is chosen, not taken from the top of the list: the one trained longest on the most data, and never a model known to be a test fixture when another exists. When every model is a toy, say so above the first answer.
+
+**2. No stale values**
+- Build my first model shows its own setup from the start (200 updates, the 768 colours, 87 weights). Today it shows the last Blueprint's for a moment: 17K weights, 0 operators and an 80-update preset.
+- In Datasets, Ready and Prepare stay off while the preview is still reading from Hugging Face.
+- Wherever a job starts, its progress card scrolls into view, so the right side is never blank.
+
+**3. Say what training will cost**
+- Training shows how long a run should take and whether it fits in memory, the way fine-tuning already does (Phase 9).
+- Startup has names: "Loading the data", "Compiling the model", "First step", instead of about 10 s of "Waiting for the first training step". The first step alone took about 10 s in both of Skydive's runs.
+- A warning when the settings undo each other, such as a 50-step warmup in a 5-step run.
+
+**4. Close the loop**
+- When a model joins a conversation, offer "Ask it the last message" instead of only "Added after this message".
+- A finished training result has "Try in Playground", opening the new model.
+- The loss chart has axes and values on hover, and says "training loss", so a falling line is not read as a test score. It links to Evaluation for a score on held-out data.
+
+**5. Legible at a normal size**
+- The smallest labels and figures are raised to a size that reads in an ordinary window, checked screen by screen.
+
+### Order and why
+
+1 first, because it is the first thing anyone sees and the review's first priority. 2 next: it is one rule applied everywhere. 3 needs Phase 9's estimate brought to Training. 4 and 5 are polish on screens that already work.
+
+### To check before Phase 14
+
+- Where a downloaded or trained model's details come from fast enough to show before the first message (its config, `telos-download.json`, or the run record), and which marks a test fixture (such as `trl-internal-testing`).
+- What the trainer reports during startup, and whether MLX compiling can be told apart from the first step.
+- Which sizes are too small: list each screen's smallest text before changing any.
+
 ### Order and why
 
 Phase 9 first, because it is small and every later phase builds on the same screens. Phase 10 before 11 and 12, because a Hugging Face model is what you then fine-tune and test. Phase 12 is the largest: language-model tests first, then other kinds of models.
