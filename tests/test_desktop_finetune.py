@@ -40,3 +40,16 @@ def test_run_answers_the_same_prompts_before_and_after(tmp_path, monkeypatch, ca
     lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("Sample")]
     assert len(lines) == 6 and lines[0] == 'Sample before 1: {"prompt": "p0", "reply": "ase", "wanted": "r"}'
     assert lines[3].startswith("Sample after 1:") and seen == [f"{tmp_path}/base", str(output)]
+
+
+def test_fits_counts_the_weights_from_their_headers(tmp_path, monkeypatch):
+    import struct
+    header = json.dumps({"a": {"dtype": "BF16", "shape": [4, 8], "data_offsets": [0, 64]},
+                         "__metadata__": {"format": "pt"}}).encode()
+    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(header)) + header + b"\0" * 64)
+    monkeypatch.setattr("telos.desktop_models.memory_bytes", lambda: 16 * 2**30)
+    found = ft.fits(str(tmp_path))
+    assert (found["parameters"], found["bytes"], found["fits"]) == (32, 64, "yes")
+    assert "16 GB" in found["words"]
+    with pytest.raises(ValueError):
+        ft.fits(str(tmp_path / "missing"))

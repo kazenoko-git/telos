@@ -2,6 +2,7 @@
 and show the same prompts answered before and after training.
 
     python -m telos.desktop_finetune check   < {"path": ...}
+    python -m telos.desktop_finetune fits    < {"path": ...}
     python -m telos.desktop_finetune save    < {"rows": [...], "name": ...}
     python -m telos.desktop_finetune hub_match < {"dataset": ..., "method": ..., "mapping": {...}}
     python -m telos.desktop_finetune hub_save  < {"dataset": ..., "method": ..., "mapping": ..., "config": ..., "split": ..., "limit": ...}
@@ -39,6 +40,42 @@ def _rows(path, limit=None):
             if limit and len(rows) >= limit:
                 break
     return rows
+
+
+def _weights(path):
+    """The numbers a model stores and the bytes they take, read from its weight files' headers."""
+    import struct
+    from telos.desktop_models import DTYPE_BYTES
+    folder = path if os.path.isdir(path) else os.path.dirname(path)
+    files = [os.path.join(folder, name) for name in sorted(os.listdir(folder)) if name.endswith(".safetensors")]
+    numbers = size = 0
+    for name in files:
+        with open(name, "rb") as stream:
+            length = struct.unpack("<Q", stream.read(8))[0]
+            header = json.loads(stream.read(length))
+        for key, tensor in header.items():
+            if key == "__metadata__":
+                continue
+            count = 1
+            for side in tensor["shape"]:
+                count *= side
+            numbers += count
+            size += count * DTYPE_BYTES.get(tensor["dtype"], 2)
+    if not files:
+        # A Télos checkpoint keeps 32-bit numbers in one .pt file.
+        weights = [os.path.join(folder, name) for name in os.listdir(folder) if name.endswith(".pt") and "resume" not in name]
+        size = max((os.path.getsize(name) for name in weights), default=0)
+        numbers = size // 4
+    return numbers, size
+
+
+def fits(path):
+    """Whether fine-tuning this model fits in this computer's memory, as the Hub list says it."""
+    from telos.desktop_models import fit, memory_bytes
+    if not os.path.exists(path):
+        raise ValueError("There is no model at " + os.path.basename(path) + ".")
+    numbers, size = _weights(path)
+    return {"parameters": numbers, "bytes": size, **fit(numbers, size, memory_bytes())}
 
 
 def check(path):
@@ -133,6 +170,8 @@ def main():
         request = json.load(sys.stdin)
         if action == "check":
             result = check(str(request.get("path", "")))
+        elif action == "fits":
+            result = fits(str(request.get("path", "")))
         elif action == "save":
             result = save(request.get("rows") or [], request.get("name") or "examples")
         elif action in ("hub_match", "hub_save", "hub_suggested"):
