@@ -1,5 +1,6 @@
 // Your own test: questions with answers from a file, a Hugging Face dataset or typed here,
 // shown as the questions a model will be asked, and a way to grade what it says.
+// Or a text of your own, to see which model predicts it best.
 
 const GRADES = [
   ["exact", "Exact answer", "The same answer, ignoring capitals, spaces and the full stop."],
@@ -19,18 +20,127 @@ function ownTestPanel({ judges, onSaved, onClose }) {
   const say = (text, state = "") => { const note = element("p", text, "flow-summary"); note.dataset.state = state; return note; };
   const close = () => { panel.remove(); onClose(); };
 
+  // What the test is: questions to answer, or a text to predict.
+  const kinds = element("div", "", "device-options own-test-kinds");
+  kinds.setAttribute("role", "group");
+  kinds.setAttribute("aria-label", "What the test is");
+  const kindHint = element("p", "", "training-hint");
+  let kind = "questions";
+  const paintKinds = () => {
+    kinds.replaceChildren(...[["questions", "Questions to answer"], ["text", "A text to predict"]].map(([key, label]) => {
+      const option = button(label, () => { kind = key; source = key === "text" ? "textfile" : "file"; paintKinds(); paintSources(); show(); });
+      option.setAttribute("aria-pressed", String(kind === key));
+      return option;
+    }));
+    kindHint.textContent = kind === "text"
+      ? "Each model reads your text and guesses it word by word. The one least surprised by it knows your kind of writing best."
+      : "Each model answers your questions, and each answer is graded.";
+  };
+
   // Where the questions come from.
   const sources = element("div", "", "device-options");
   sources.setAttribute("role", "group");
   sources.setAttribute("aria-label", "Where the questions come from");
   const body = element("div", "", "own-test-body");
   let source = "file";
-  const paintSources = () => sources.replaceChildren(...[["file", "A file"], ["hub", "Hugging Face"], ["write", "Write them"]].map(([key, label]) => {
+  const paintSources = () => sources.replaceChildren(...(kind === "text" ? [["textfile", "A file"], ["paste", "Paste it"]]
+    : [["file", "A file"], ["hub", "Hugging Face"], ["write", "Write them"]]).map(([key, label]) => {
     const option = button(label, () => { source = key; paintSources(); show(); });
     option.setAttribute("aria-pressed", String(source === key));
     return option;
   }));
-  const show = () => source === "file" ? showFiles() : source === "hub" ? showSearch() : showWriting();
+  const show = () => ({ file: showFiles, hub: showSearch, write: showWriting, textfile: showTextFiles, paste: showPaste })[source]();
+
+  // A text: any file of writing or code, or data in the Library whose text fields are read in order.
+  function showTextFiles() {
+    const files = libraryItems.filter(item => item.kind === "jsonl" || /\.(txt|md|markdown|rst|tex|html)$/i.test(item.path));
+    const list = element("div", "", "examples-hub-list");
+    list.append(...files.slice(0, 8).map(item => {
+      const pick = button("", () => void showTextFile(item.path), "picker-item");
+      const icon = element("span", "", "picker-icon");
+      icon.append(uiIcon("file"));
+      const text = element("span", "", "picker-text");
+      text.append(element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
+      pick.append(icon, text);
+      return pick;
+    }));
+    const browse = button("Choose a file…", async () => {
+      try {
+        const path = await invoke("pick_tool_path", { folder: false });
+        if (path) void showTextFile(path);
+      } catch (error) { body.append(say(String(error), "error")); }
+    });
+    const hint = element("p", "Plain text, Markdown or code. From a JSONL file, the text in each row is read one after another.", "training-hint");
+    body.replaceChildren(...(files.length ? [element("p", "In your Library", "picker-heading"), list] : []), hint, actions(browse));
+  }
+
+  async function showTextFile(path) {
+    const ask = ++asked;
+    body.replaceChildren(say("Reading the file…"));
+    try {
+      const found = await invoke("own_texts", { action: "read", request: { path } });
+      if (ask !== asked) return;
+      const start = element("pre", found.start + (found.characters > found.start.length ? "…" : ""), "own-text-start");
+      const size = element("p", `${found.words.toLocaleString()} words · ${found.characters.toLocaleString()} characters`, "picker-meta");
+      const named = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+      const save = textSave(named, () => null, title => invoke("own_texts", { action: "make", request: { path, title } }));
+      body.replaceChildren(size, start, save.node);
+    } catch (error) {
+      if (ask === asked) body.replaceChildren(say(String(error), "error"), actions(button("Choose another", showTextFiles)));
+    }
+  }
+
+  function showPaste() {
+    const box = element("textarea");
+    Object.assign(box, { rows: 8, placeholder: "Paste a few paragraphs of the writing you want a model to know: emails, notes, code, a story." });
+    box.setAttribute("aria-label", "Your text");
+    const size = element("p", "", "picker-meta");
+    const save = textSave("", () => box.value.trim().length < 20 ? "Paste at least a sentence or two." : null,
+      title => invoke("own_texts", { action: "make", request: { title, text: box.value } }));
+    box.addEventListener("input", () => {
+      const words = box.value.trim() ? box.value.trim().split(/\s+/).length : 0;
+      size.textContent = words ? `${words.toLocaleString()} words` : "";
+      save.refresh();
+    });
+    body.replaceChildren(box, size, save.node);
+    box.focus();
+  }
+
+  // A text needs only a name before it is saved.
+  function textSave(title, blocked, make) {
+    const field = element("label", "", "own-test-grading");
+    const name = element("input");
+    Object.assign(name, { type: "text", value: title, placeholder: "Name of the text" });
+    field.append(element("strong", "Name"), name);
+    const note = element("p", "", "flow-summary");
+    const save = button("Save the text", async () => {
+      save.disabled = true;
+      save.textContent = "Saving…";
+      try {
+        const made = await make(name.value.trim());
+        panel.remove();
+        onSaved(made);
+      } catch (error) {
+        save.disabled = false;
+        save.textContent = "Save the text";
+        note.textContent = String(error).replace(/^Error:\s*/, "");
+        note.dataset.state = "error";
+      }
+    }, "primary-action");
+    const refresh = () => {
+      const problem = blocked() || (name.value.trim() ? null : "Give the text a name.");
+      save.disabled = Boolean(problem);
+      note.textContent = problem || "";
+      note.dataset.state = "";
+    };
+    name.addEventListener("input", refresh);
+    refresh();
+    const node = element("div", "", "own-test-save");
+    const box = element("div", "", "own-test-save");
+    box.append(field, note, actions(save));
+    node.append(box);
+    return { node, refresh };
+  }
 
   // A file: data in the Library, or any file on this computer.
   function showFiles() {
@@ -307,8 +417,9 @@ function ownTestPanel({ judges, onSaved, onClose }) {
     return row;
   }
 
+  paintKinds();
   paintSources();
-  panel.append(sources, body);
+  panel.append(kinds, kindHint, sources, body);
   void loadLibrary().catch(() => {}).finally(() => { if (source === "file") showFiles(); });
   showFiles();
   return panel;
