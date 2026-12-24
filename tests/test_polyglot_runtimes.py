@@ -48,3 +48,16 @@ def test_java_answers_may_not_exit_the_test():
     task = json.loads((SUITES / "humaneval_java_suite.json").read_text())[0]
     result, _ = execute_polyglot_task("java", task["prompt"], "        System.exit(0); return true;\n", task["test_harness"])
     assert result.name != "PASSED"
+
+
+def test_rust_links_with_the_compiler_a_cc_link_ends_at(tmp_path, monkeypatch):
+    from telos.eval import polyglot_eval
+    gcc = tmp_path / "gcc"
+    gcc.write_text("")
+    cc = tmp_path / "cc"
+    cc.symlink_to(gcc)
+    monkeypatch.setattr(polyglot_eval.sys, "platform", "linux")
+    monkeypatch.setattr(polyglot_eval, "_tool_output", lambda *command: "")
+    monkeypatch.setattr(polyglot_eval.shutil, "which", lambda name: str(cc) if name == "cc" else None)
+    _, linker, extra, _, _ = polyglot_eval._rust_toolchain()
+    assert linker == str(gcc.resolve()) and linker in extra

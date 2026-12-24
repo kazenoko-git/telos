@@ -196,7 +196,11 @@ def _rust_toolchain():
         if cc and ld and sdk:
             return rustc, cc, (cc, ld), (sdk,), sdk
     extra = tuple(path for name in ("cc", "ld") if (path := shutil.which(name)))
-    return rustc, None, extra, (), None
+    # Ubuntu's cc is a link through /etc/alternatives, which the sandbox does not share,
+    # so rustc is handed the compiler the link ends at.
+    cc = shutil.which("cc")
+    linker = str(Path(cc).resolve()) if cc and Path(cc).is_symlink() else None
+    return rustc, linker, tuple(dict.fromkeys((*extra, *([linker] if linker else [])))), (), None
 
 
 def execute_rust(full_code: str, timeout_seconds: float = 6.0) -> Tuple[ExecutionResult, str]:
