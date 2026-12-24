@@ -249,6 +249,8 @@ function renderEvalFields(tool, state) {
 // While it runs: which pair is being tested, and the scores so far.
 function comparisonProgress(lines) {
   const testing = lines.findLast(line => /^Testing .+ \((\d+) of (\d+)\)$/.test(line));
+  const timing = lines.findLast(line => /^Timing /.test(line));
+  const timingNow = timing && lines.lastIndexOf(timing) > lines.lastIndexOf(testing);
   const scores = lines.map(line => line.match(/^Score: (.+) · (\S+) · (?:(\d+)\/(\d+)|([\d.]+) bits per byte)$/)).filter(Boolean);
   const errors = lines.map(line => line.match(/^Error: (.+) on (\S+): (.+)$/)).filter(Boolean);
   if (!testing && !scores.length) return [];
@@ -259,7 +261,8 @@ function comparisonProgress(lines) {
     progress.max = Number(of);
     progress.value = Number(step) - 1 + (scores.length >= Number(step) ? 1 : 0);
     progress.setAttribute("aria-label", "Comparison progress");
-    blocks.push(element("p", testing.replace(/ \(\d+ of \d+\)$/, "…"), "flow-summary"), progress);
+    if (timingNow) progress.value = progress.max;
+    blocks.push(element("p", timingNow ? `${timing}: how fast it writes…` : testing.replace(/ \(\d+ of \d+\)$/, "…"), "flow-summary"), progress);
   }
   if (scores.length || errors.length) {
     const list = element("ul", "", "result-list");
@@ -293,7 +296,10 @@ function comparisonBlocks(found, state) {
   const head = table.createTHead().insertRow();
   const measured = suite => found.texts?.[suite.id] || models.some(name => found.scores[name]?.[suite.id]?.bits_per_byte != null);
   const asked = suites.filter(suite => !measured(suite));
-  head.append(element("th", "Model"), ...suites.map(suite => element("th", suite.title)), ...(asked.length ? [element("th", "Overall")] : []));
+  const timed = found.speed && Object.values(found.speed).some(speed => !speed.error);
+  head.append(element("th", "Model"), ...suites.map(suite => element("th", suite.title)), ...(asked.length ? [element("th", "Overall")] : []),
+    ...(timed ? [element("th", "Speed")] : []));
+  const fastest = timed ? Math.max(...Object.values(found.speed).map(speed => speed.words_per_second ?? 0)) : 0;
   const body = table.createTBody();
   // The model least surprised by each text.
   const leastSurprised = Object.fromEntries(suites.filter(measured).map(suite => [suite.id,
@@ -307,7 +313,8 @@ function comparisonBlocks(found, state) {
   const firstText = suites.find(measured);
   const order = asked.length ? (a, b) => overall(b) - overall(a)
     : (a, b) => (found.scores[a]?.[firstText.id]?.bits_per_byte ?? Infinity) - (found.scores[b]?.[firstText.id]?.bits_per_byte ?? Infinity);
-  for (const name of [...models].sort(order)) {
+  const ranked = [...models].sort(order);
+  for (const name of ranked) {
     const row = body.insertRow();
     const who = element("th", name);
     who.scope = "row";
@@ -341,12 +348,18 @@ function comparisonBlocks(found, state) {
       bar.append(fill);
       cell.append(element("strong", `${Math.round(100 * share)}%`), element("span", ` ${score.correct}/${score.total}`, "picker-meta"), bar);
     }
-    if (!asked.length) continue;
+    if (!asked.length) {
+      if (timed) speedCell(row, found.speed[name], fastest, models.length > 1);
+      continue;
+    }
     const all = overall(name);
     const total = row.insertCell();
     total.append(element("strong", all < 0 ? "–" : `${Math.round(100 * all)}%`, all === best && models.length > 1 && all > 0 ? "badge pass" : ""));
+    if (timed) speedCell(row, found.speed[name], fastest, models.length > 1);
   }
   const blocks = [table];
+  const weighed = timed && weighSpeed(found, ranked, asked.length ? overall : null);
+  if (weighed) blocks.push(element("p", weighed, "compare-verdict"));
   if (firstText) blocks.push(element("p", "Bits per byte: how many yes-or-no guesses each letter of a text cost the model. "
     + "Lower is better, and the bar shows how far below a blind guess it came.", "score-note"));
   const failures = models.flatMap(name => suites.map(suite => [name, suite, found.scores[name]?.[suite.id]?.error]).filter(([, , error]) => error));
@@ -467,4 +480,42 @@ function textBlocks(found, state, models) {
     blocks.push(list);
   }
   return blocks;
+}
+
+// How fast a model writes, and how soon it starts. The Speed column comes after Overall.
+function speedCell(row, speed, fastest, mark) {
+  const target = row.insertCell();
+  if (!speed) { target.textContent = "–"; return; }
+  if (speed.error) {
+    target.append(element("span", "Not timed", "picker-meta"));
+    target.title = speed.error;
+    return;
+  }
+  const best = mark && speed.words_per_second === fastest;
+  target.classList.add("compare-speed");
+  target.append(element("strong", Math.round(speed.words_per_second).toLocaleString(), best ? "badge pass" : ""),
+    element("span", " words/s", "picker-meta"));
+  target.title = "Words a second, counting six characters as a word, so models with different tokenizers compare.";
+  const start = speed.first_seconds;
+  if (start != null) target.append(element("span", start < 0.1 ? "starts at once" : `starts after ${start.toFixed(start < 10 ? 1 : 0)} s`, "compare-start"));
+}
+
+// One sentence that weighs being right against being quick. A leader is named only when it is ahead.
+function weighSpeed(found, ranked, overall) {
+  const speeds = ranked.map(name => [name, found.speed?.[name]?.words_per_second]).filter(([, value]) => value);
+  if (ranked.length < 2 || speeds.length < 2) return "";
+  const [quick, quickest] = speeds.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const [slow, slowest] = speeds.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const times = value => value >= 1.5 ? `${value < 10 ? value.toFixed(1).replace(/\.0$/, "") : Math.round(value)} times as fast as` : "a little faster than";
+  // Quality: the share right over the question tests, or else how well the first text was predicted.
+  const text = !overall && found.suites.find(suite => found.texts?.[suite.id]);
+  const quality = name => overall ? overall(name) : -(found.scores[name]?.[text?.id]?.bits_per_byte ?? Infinity);
+  const values = ranked.map(quality).filter(Number.isFinite).sort((a, b) => b - a);
+  const best = ranked[0];
+  const leads = values.length > 1 && values[0] > values[1] && (!overall || values[0] > 0);
+  if (!leads) return `${quick} is the fastest, ${times(quickest / slowest)} ${slow}. None ${overall ? "is right more often" : "predicts your text better"} than the others.`;
+  const right = overall ? `is right most often (${Math.round(100 * overall(best))}%)` : "predicts your text best";
+  if (quick === best) return `${best} ${right}, and it is also the fastest.`;
+  const own = found.speed?.[best]?.words_per_second;
+  return `${best} ${right}. ${quick} is ${own ? times(quickest / own) : "faster than"} ${best}${overall && overall(quick) >= 0 ? `, at ${Math.round(100 * overall(quick))}% right` : ""}.`;
 }
