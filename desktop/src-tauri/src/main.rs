@@ -178,6 +178,19 @@ async fn examples(action: String, request: Value) -> Result<Value, String> {
     .map_err(|error| error.to_string())?
 }
 
+// Your own tests: read a file or a Hub dataset, write a test, list the tests in the workspace.
+#[tauri::command]
+async fn own_tests(action: String, request: Value) -> Result<Value, String> {
+    if !["read", "make", "hub_read", "hub_make", "suggested", "list"].contains(&action.as_str()) {
+        return Err("Unknown test action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_owntest", &action], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 // A dataset's or model's page on Hugging Face, where its terms are accepted. Nothing else opens.
 fn hub_page(url: &str) -> bool {
     let rest = url.strip_prefix("https://huggingface.co/");
@@ -347,6 +360,7 @@ fn main() {
             hub_models,
             downloads::model_download,
             examples,
+            own_tests,
             eval_suites,
             tool_options,
             playground::playground_listen,
