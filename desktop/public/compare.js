@@ -42,6 +42,16 @@ const FAMILY = {
     yours: "Your series: one row per step, a number in each column.", each: "Every step is a test",
     shown: "Every forecaster predicts the same steps, ones it never trained on, each from the real steps before it.",
     hint: "A series only has its last fifth." },
+  cleaner: { plural: "Cleaners", one: "cleaner", file: "file", unit: "examples",
+    card: "New noisy examples of the kind it learned, or the ones kept back from its own file, to clean up.",
+    yours: "Your file: sound, video, points or pictures of the kind it learned.", each: "Every example is a test",
+    shown: "Every cleaner is given the same noisy examples, ones it never trained on, and compared with the clean originals.",
+    hint: "A file only has the one in five kept back." },
+  maker: { plural: "Makers", one: "maker", file: "folder", unit: "examples", made: true, counts: { 8: 48, 25: 128, 100: 256 },
+    card: "It makes new examples, and they are set beside real ones it never trained on.",
+    yours: "Your pictures, to set beside what it makes.", each: "Compared with all of them",
+    shown: "Every maker makes the same number of examples, and they are set beside the same real ones.",
+    hint: "Making more says more about variety." },
 };
 const QUESTION_COUNTS = [["8", "Quick", "8 questions each"], ["25", "Careful", "25 questions each"], ["100", "Thorough", "100 questions each"]];
 
@@ -219,16 +229,15 @@ function renderEvalFields(tool, state) {
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
     const questions = input("max-tasks").value || "8";
     if (classifying) {
-      const examples = EXAMPLE_COUNTS[questions] || 100;
+      const words = FAMILY[family], counts = words.counts || EXAMPLE_COUNTS;
+      const examples = counts[questions] || counts[8];
       count.replaceChildren(...QUESTION_COUNTS.map(([value, label]) => {
         const option = button(label, () => { set("max-tasks", value); paint(); });
         option.setAttribute("aria-pressed", String(questions === value));
-        option.title = `${EXAMPLE_COUNTS[value]} examples each`;
+        option.title = words.made ? `It makes ${counts[value]}` : `${counts[value]} ${words.unit} each`;
         return option;
       }));
-      const words = FAMILY[family];
-      count.querySelectorAll("button").forEach((option, index) => { option.title = `${EXAMPLE_COUNTS[QUESTION_COUNTS[index][0]]} ${words.unit} each`; });
-      countHint.textContent = `Up to ${examples.toLocaleString()} ${words.unit} each. ${words.hint}`;
+      countHint.textContent = words.made ? `Each one makes ${examples.toLocaleString()}. ${words.hint}` : `Up to ${examples.toLocaleString()} ${words.unit} each. ${words.hint}`;
       total.textContent = list.length && picked.size ? `${list.length} ${words.one}${list.length === 1 ? "" : "s"} × ${picked.size} test${picked.size === 1 ? "" : "s"}` : "";
       return;
     }
@@ -319,7 +328,7 @@ function renderEvalFields(tool, state) {
       cards.append(card(id, path.split(/[\\/]/).pop(), words.yours, words.each));
     }
     const browse = button(`Test on a ${words.file} of yours…`, async () => {
-      const path = await invoke("pick_tool_path", { folder: false }).catch(() => null);
+      const path = await invoke("pick_tool_path", { folder: words.file === "folder" }).catch(() => null);
       if (path) { picked.add(UNSEEN + ":" + path); set("suites", [...picked].join(",")); paint(); refreshReady(); }
     }, "flow-link");
     browse.prepend(uiIcon("plus"));
@@ -356,7 +365,7 @@ function comparisonProgress(lines) {
   const testing = lines.findLast(line => /^Testing .+ \((\d+) of (\d+)\)$/.test(line));
   const timing = lines.findLast(line => /^Timing /.test(line));
   const timingNow = timing && lines.lastIndexOf(timing) > lines.lastIndexOf(testing);
-  const scores = lines.map(line => line.match(/^Score: (.+) · (\S+) · (?:(\d+)\/(\d+)|([\d.]+) bits per byte|([\d.e+-]+) off on average)$/)).filter(Boolean);
+  const scores = lines.map(line => line.match(/^Score: (.+) · (\S+) · (?:(\d+)\/(\d+)|([\d.]+) bits per byte|([\d.e+-]+) off on average|(\d+)% look real)$/)).filter(Boolean);
   const errors = lines.map(line => line.match(/^Error: (.+) on (\S+): (.+)$/)).filter(Boolean);
   if (!testing && !scores.length) return [];
   const blocks = [];
@@ -371,9 +380,11 @@ function comparisonProgress(lines) {
   }
   if (scores.length || errors.length) {
     const list = element("ul", "", "result-list");
-    for (const [, model, suite, right, of, perByte, off] of scores) {
+    for (const [, model, suite, right, of, perByte, off, real] of scores) {
       const row = element("li");
-      row.append(element("span", `${model} · ${suiteTitle(suite)}`), off
+      row.append(element("span", `${model} · ${suiteTitle(suite)}`), real
+        ? element("strong", `${real}% look real`, "badge")
+        : off
         ? element("strong", `${amount(Number(off))} off`, "badge")
         : perByte
         ? element("strong", `${bits(Number(perByte))} bits per byte`, "badge")
@@ -403,8 +414,10 @@ function comparisonBlocks(found, state) {
   const table = element("table", "", "compare-table");
   const head = table.createTHead().insertRow();
   // Measured, not asked: a text's surprise, or a series' error. Lower is better for both.
-  const lower = score => score?.bits_per_byte ?? score?.mean_error;
-  const measured = suite => found.texts?.[suite.id] || found.forecasts?.[suite.id] || models.some(name => lower(found.scores[name]?.[suite.id]) != null);
+  // A maker has no error: the more of it that looks real and the more varied it is, the better.
+  const lower = score => score?.bits_per_byte ?? score?.mean_error ?? (score?.looks_real != null ? -makerQuality(score) : undefined);
+  const measured = suite => found.texts?.[suite.id] || found.forecasts?.[suite.id] || found.cleaned?.[suite.id] || found.made?.[suite.id]
+    || models.some(name => lower(found.scores[name]?.[suite.id]) != null);
   const asked = suites.filter(suite => !measured(suite));
   const timed = found.speed && Object.values(found.speed).some(speed => !speed.error);
   head.append(element("th", "Model"), ...suites.map(suite => element("th", suite.title)), ...(asked.length ? [element("th", "Overall")] : []),
@@ -414,6 +427,9 @@ function comparisonBlocks(found, state) {
   // The model least surprised by each text.
   const leastSurprised = Object.fromEntries(suites.filter(measured).map(suite => [suite.id,
     Math.min(...models.map(name => lower(found.scores[name]?.[suite.id]) ?? Infinity))]));
+  // Marked best only when it is ahead of every other model, not level with one.
+  const leads = (suite, score) => models.length > 1 && lower(score) === leastSurprised[suite.id]
+    && models.filter(name => lower(found.scores[name]?.[suite.id]) === leastSurprised[suite.id]).length === 1;
   const overall = name => {
     const cells = Object.values(found.scores[name] || {}).filter(cell => !cell.error && cell.total != null);
     const right = cells.reduce((sum, cell) => sum + cell.correct, 0), of = cells.reduce((sum, cell) => sum + cell.total, 0);
@@ -438,16 +454,22 @@ function comparisonBlocks(found, state) {
         cell.title = explainFailure(score.error);
         continue;
       }
+      if (score.looks_real != null) {
+        const best = makerQuality(score) > 0 && leads(suite, score);
+        cell.append(element("strong", `${Math.round(100 * score.looks_real)}% look real`, best ? "badge pass" : ""),
+          element("span", ` · variety ${Math.round(100 * (score.variety ?? 0))}%`, "picker-meta"), meterBar(makerQuality(score)));
+        cell.title = makerWords(score);
+        continue;
+      }
       if (score.mean_error != null) {
-        // The bar is how much closer than "no change" the model came: empty when it did no better.
-        const bar = element("span", "", "compare-bar");
-        const fill = element("span", "", "score-fill");
-        fill.style.width = (100 * Math.max(0, score.skill ?? 0)) + "%";
-        bar.append(fill);
-        const best = models.length > 1 && score.mean_error === leastSurprised[suite.id];
-        cell.append(element("strong", `${amount(score.mean_error)} off`, best ? "badge pass" : ""),
-          element("span", ` · no change: ${amount(score.naive_error)}`, "picker-meta"), bar);
-        cell.title = `${skillWords(score.skill)} Closer than “no change” on ${score.better} of ${score.total} steps.`;
+        // The bar is how much closer than the plain guess the model came: empty when it did no better.
+        const guess = score.baseline || "no change";
+        const best = leads(suite, score);
+        cell.append(element("strong", `${amount(score.mean_error)} ${score.baseline ? "error" : "off"}`, best ? "badge pass" : ""),
+          element("span", ` · ${guess}: ${amount(score.naive_error)}`, "picker-meta"), meterBar(Math.max(0, score.skill ?? 0)));
+        cell.title = score.baseline
+          ? `${cleanerWords(score)} Better than ${guess} on ${score.better} of ${score.total}.`
+          : `${skillWords(score.skill)} Closer than “no change” on ${score.better} of ${score.total} steps.`;
         continue;
       }
       if (score.bits_per_byte != null) {
@@ -457,7 +479,7 @@ function comparisonBlocks(found, state) {
         const fill = element("span", "", "score-fill");
         fill.style.width = (100 * better) + "%";
         bar.append(fill);
-        const best = models.length > 1 && score.bits_per_byte === leastSurprised[suite.id];
+        const best = leads(suite, score);
         cell.append(element("strong", bits(score.bits_per_byte), best ? "badge pass" : ""), element("span", " bits per byte", "picker-meta"), bar);
         cell.title = `Perplexity ${score.perplexity.toLocaleString()} over ${score.tokens.toLocaleString()} tokens`
           + (score.blind_bits_per_byte ? `. Guessing blindly: ${bits(score.blind_bits_per_byte)} bits per byte.` : "");
@@ -482,6 +504,10 @@ function comparisonBlocks(found, state) {
   const blocks = [table];
   const weighed = timed && weighSpeed(found, ranked, asked.length ? overall : null);
   if (weighed) blocks.push(element("p", weighed, "compare-verdict"));
+  if (suites.some(suite => found.cleaned?.[suite.id])) blocks.push(element("p", "Error: how far its output was from the clean original, "
+    + "squared and averaged. Doing nothing hands back the noisy input; a rebuilder is held against the average picture. The bar shows how much better it did.", "score-note"));
+  if (suites.some(suite => found.made?.[suite.id])) blocks.push(element("p", "Look real: how much of what it made falls among real examples. "
+    + "Variety: how much of the real examples it came near. A model that makes one good thing over and over looks real but has no variety; the bar is the two together.", "score-note"));
   if (suites.some(suite => found.forecasts?.[suite.id])) blocks.push(element("p", "Off: how far each prediction was from the real next step, on average, "
     + "in the series' own units. “No change” guesses each step is the same as the one before; the bar shows how much closer the model came.", "score-note"));
   if (suites.some(suite => found.texts?.[suite.id])) blocks.push(element("p", "Bits per byte: how many yes-or-no guesses each letter of a text cost the model. "
@@ -498,6 +524,14 @@ function comparisonBlocks(found, state) {
     const tab = button(suite.title, () => { state.compareSuite = suite.id; taskResult(state); });
     tab.setAttribute("aria-pressed", String(state.compareSuite === suite.id));
     tabs.append(tab);
+  }
+  if (found.cleaned?.[state.compareSuite]) {
+    blocks.push(element("strong", "What it cleaned", "compare-heading"), tabs, ...cleanerBlocks(found, state, ranked));
+    return blocks;
+  }
+  if (found.made?.[state.compareSuite]) {
+    blocks.push(element("strong", "What it made", "compare-heading"), tabs, ...makerBlocks(found, state, ranked));
+    return blocks;
   }
   if (found.forecasts?.[state.compareSuite]) {
     blocks.push(element("strong", "What it predicted", "compare-heading"), tabs, ...forecastBlocks(found, state, ranked));
@@ -853,6 +887,167 @@ function forecastChart(line, column, worst) {
   const legend = element("figcaption", "", "forecast-legend");
   legend.append(element("span", "Real", "forecast-key is-real"), element("span", "Predicted", "forecast-key is-guess"));
   if (worst.length) legend.append(element("span", "Furthest off", "forecast-key is-worst"));
+  figure.append(svg, legend);
+  return figure;
+}
+
+// Makers and cleaners.
+const makerQuality = score => ((score.looks_real ?? 0) + (score.variety ?? 0)) / 2;
+const percent = value => `${Math.round(100 * value)}%`;
+const meterBar = share => {
+  const bar = element("span", "", "compare-bar");
+  const fill = element("span", "", "score-fill");
+  fill.style.width = (100 * Math.max(0, Math.min(1, share))) + "%";
+  bar.append(fill);
+  return bar;
+};
+const cleanerWords = score => score.skill == null ? "" : score.baseline === "doing nothing"
+  ? (score.skill >= 0 ? `It removed ${percent(score.skill)} of the noise.` : `It made things worse than doing nothing, by ${percent(-score.skill)}.`)
+  : (score.skill >= 0 ? `${percent(score.skill)} closer to the original than ${score.baseline}.` : `Further from the original than ${score.baseline}.`);
+const makerWords = score => {
+  const words = [`${percent(score.looks_real ?? 0)} of what it made falls among real examples, and it comes near ${percent(score.variety ?? 0)} of the real ones.`];
+  if (score.reference) words.push(`Real examples, set against each other, score ${percent(score.reference.looks_real)} and ${percent(score.reference.variety)}: about as good as it gets here.`);
+  if (score.copies != null) words.push(score.copies ? `${score.copies} of ${score.total} are near-copies of pictures it trained on.` : "None is a near-copy of a picture it trained on.");
+  return words.join(" ");
+};
+const GENERATOR_SEEN = {
+  fresh: "Tested on new examples of the kind it learned.",
+  "held out": "Tested on the one in five of its own files that training kept back.",
+  "new file": "Tested on every example in this file.",
+  "new folder": "Set beside every picture in this folder.",
+  "built in": "Set beside the built-in pictures it learned from. There are no others, so how much it copies cannot be told.",
+  "trained on": "Tested on what it trained on: it trained before Télos kept examples back, so this can look too good. Train it again to test it fairly.",
+};
+
+function readerSwitch(state, read) {
+  state.compareReader = read.includes(state.compareReader) ? state.compareReader : read[0];
+  if (read.length < 2) return [];
+  const pick = element("div", "", "device-options compare-filter");
+  pick.setAttribute("role", "group");
+  pick.setAttribute("aria-label", "Which model to read");
+  for (const name of read) {
+    const option = button(name, () => { state.compareReader = name; taskResult(state); });
+    option.setAttribute("aria-pressed", String(state.compareReader === name));
+    pick.append(option);
+  }
+  return [pick];
+}
+
+// One example as it looks: a picture, a sound wave or points seen from the front.
+function lookView(look, label) {
+  const figure = element("figure", "", "generated-look");
+  if (look.picture) {
+    const { width, height, rgb } = look.picture;
+    const canvas = element("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const pixels = new ImageData(width, height);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) pixels.data.set([rgb[i], rgb[i + 1], rgb[i + 2], 255], j);
+    canvas.getContext("2d").putImageData(pixels, 0, 0);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", label);
+    figure.append(canvas);
+  } else {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+    if (look.values) {
+      const values = look.values, low = Math.min(...values), high = Math.max(...values), span = high - low || 1;
+      svg.setAttribute("viewBox", "0 0 200 60");
+      const line = document.createElementNS(svgNS, "polyline");
+      line.setAttribute("points", values.map((v, i) => `${(200 * i / Math.max(1, values.length - 1)).toFixed(1)},${(58 - 56 * (v - low) / span).toFixed(1)}`).join(" "));
+      svg.append(line);
+    } else {
+      svg.setAttribute("viewBox", "-1.1 -1.1 2.2 2.2");
+      for (const [x, y] of look.points || []) {
+        const dot = document.createElementNS(svgNS, "circle");
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", -y);
+        dot.setAttribute("r", 0.025);
+        svg.append(dot);
+      }
+    }
+    figure.append(svg);
+  }
+  figure.append(element("figcaption", label));
+  return figure;
+}
+
+function cleanerBlocks(found, state, models) {
+  const entries = found.cleaned[state.compareSuite];
+  const read = models.filter(name => entries[name]);
+  if (!read.length) return [element("p", "No cleaner could be tested on this.", "empty-result")];
+  const blocks = readerSwitch(state, read);
+  const result = entries[state.compareReader];
+  blocks.push(element("p", `${GENERATOR_SEEN[result.seen] || ""} ${cleanerWords(result)} Its error was ${amount(result.mean_error)}; `
+    + `${result.baseline} would be ${amount(result.naive_error)}.`, result.seen === "trained on" ? "score-note compare-warning" : "score-note"));
+  for (const rank of ["best", "worst"]) {
+    const shown = result.examples.filter(item => item.rank === rank);
+    if (!shown.length) continue;
+    blocks.push(element("strong", rank === "best" ? "Where it did best" : "Where it did worst", "compare-heading"));
+    for (const item of shown) {
+      const row = element("div", "", "generated-row");
+      if (!result.given_is_original) row.append(lookView(item.given, "Given"));
+      row.append(lookView(item.made, result.given_is_original ? "Its version" : "Cleaned"), lookView(item.original, "The original"));
+      blocks.push(row);
+    }
+  }
+  return blocks;
+}
+
+function makerBlocks(found, state, models) {
+  const entries = found.made[state.compareSuite];
+  const read = models.filter(name => entries[name]);
+  if (!read.length) return [element("p", "No maker could be tested on this.", "empty-result")];
+  const blocks = readerSwitch(state, read);
+  const result = entries[state.compareReader];
+  blocks.push(element("p", `${GENERATOR_SEEN[result.seen] || ""} ${makerWords(result)}`, result.seen === "trained on" ? "score-note compare-warning" : "score-note"));
+  if (result.made_samples) {
+    const grid = samples => {
+      const box = element("div", "", "generated-grid");
+      box.append(...samples.map((look, index) => lookView(look, "")));
+      return box;
+    };
+    blocks.push(element("strong", "It made", "compare-heading"), grid(result.made_samples),
+      element("strong", result.seen === "built in" ? "The real ones it learned from" : "Real ones it never trained on", "compare-heading"), grid(result.real_samples));
+  } else if (result.histogram) {
+    blocks.push(element("strong", "How its numbers spread", "compare-heading"), spreadChart(result.histogram));
+  }
+  return blocks;
+}
+
+// How often each value came up, in what it made and in the real numbers.
+function spreadChart(histogram) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 400 140");
+  svg.setAttribute("class", "spread-chart");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "How often each value came up in what it made and in real numbers");
+  const most = Math.max(...histogram.made, ...histogram.real, 1e-9), bins = histogram.made.length, width = 400 / bins;
+  histogram.real.forEach((value, i) => {
+    const bar = document.createElementNS(svgNS, "rect");
+    Object.entries({ x: i * width + 1, y: 120 - 118 * value / most, width: width - 2, height: 118 * value / most, class: "spread-real" })
+      .forEach(([key, v]) => bar.setAttribute(key, v));
+    svg.append(bar);
+  });
+  const line = document.createElementNS(svgNS, "polyline");
+  line.setAttribute("points", histogram.made.map((value, i) => `${(i + 0.5) * width},${120 - 118 * value / most}`).join(" "));
+  line.setAttribute("class", "spread-made");
+  svg.append(line);
+  for (const [x, text] of [[0, histogram.edges[0]], [400, histogram.edges[bins]]]) {
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", x);
+    label.setAttribute("y", 136);
+    label.setAttribute("text-anchor", x ? "end" : "start");
+    label.setAttribute("class", "forecast-axis");
+    label.textContent = amount(text);
+    svg.append(label);
+  }
+  const figure = element("figure", "", "forecast-figure");
+  const legend = element("figcaption", "", "forecast-legend");
+  legend.append(element("span", "Real", "forecast-key is-real"), element("span", "It made", "forecast-key is-guess"));
   figure.append(svg, legend);
   return figure;
 }
