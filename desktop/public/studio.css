@@ -2008,6 +2008,8 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .flow-summary { margin: 0; color: var(--muted); font-size: 12.5px; }
 .flow-summary:empty { display: none; }
 .flow-estimate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.plan-warning { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); }
+#training-preview .flow-estimate { margin: 6px 0 0; color: var(--muted); }
 .flow-summary[data-state="error"] { color: var(--danger, #b42318); }
 .flow-link { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .examples-editor { display: grid; gap: 10px; }

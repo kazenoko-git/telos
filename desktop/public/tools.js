@@ -349,6 +349,7 @@ function taskResult(state) {
     test: "Waiting for the first check…",
   };
   const message = !run ? "" :
+    run.status === "Running" && trainingStage(activeTool, run.output) ? trainingStage(activeTool, run.output) :
     run.status === "Failed" ? explainFailure(run.output) :
     run.status === "Complete" ? (details.hidden ? "Run complete." : "Finished. Open Details to inspect the output.") :
     run.status === "Budget exhausted" ? "The local job limit stopped this job. Check the last saved checkpoint." :
@@ -366,6 +367,32 @@ function taskResult(state) {
   }
   result.replaceChildren(...notices, ...blocks, ...idle);
 }
+
+// What a trainer is doing before its first step, read from what it has printed so far. Starting can
+// take longer than a short run itself, so each stage is named instead of "Waiting".
+function trainingStage(tool, output = "") {
+  if (tool === "pretrain") {
+    if (/\bStep\s+\d+\//.test(output)) return null;
+    const tried = (output.match(/\[Autotune\] BS=/g) || []).length;
+    if (/\[Autotune\] Selected|Checkpoint Directory:/.test(output)) return "Compiling the model and running the first step…";
+    if (tried) return `Trying batch sizes to find the fastest (${tried} tried so far)…`;
+    if (/Loading pre-tokenized dataset/.test(output)) return "Loading the data…";
+    if (/\[Memory\]/.test(output)) return "Planning how to fit it in memory…";
+    if (/TÉLOS UNIFIED TRAINER/.test(output)) return "Starting the trainer…";
+    return "Starting Python and loading the trainer…";
+  }
+  if (tool === "posttrain") {
+    if (/\bstep \d+\//.test(output)) return null;
+    if (/\[POSTTRAIN\]/.test(output)) return "Running the first step…";
+    const asked = (output.match(/^Sample before \d+:/gm) || []).length;
+    if (asked) return `Asking the model before training, to compare after (${asked} so far)…`;
+    return "Loading the model…";
+  }
+  return null;
+}
+
+// The warmup the trainer picks when none is set (telos/configs/builder.py): 2% of the steps, 50 to 2,000.
+const autoWarmup = steps => Math.max(50, Math.min(2000, Math.floor(0.02 * steps)));
 
 const optionLabels = {
   tokens: "My tokens", synthetic: "Practice with random tokens", yaml: "Import YAML",
@@ -601,7 +628,28 @@ function refreshTrainingPreview() {
   const {missing, summary} = trainingPlan(activeTool, fields);
   const head = element("div", "", "plan-head");
   head.append(element("strong", "Run preview"));
-  panel.replaceChildren(head, element("div", summary));
+  const lines = [element("div", summary)];
+  if (activeTool === "pretrain" && fields.source !== "yaml") {
+    if (!runsLoaded) void loadRuns().then(refreshTrainingPreview).catch(() => {});
+    const steps = Number(fields["max-steps"]) || (fields.source === "synthetic" ? 5 : 5000);
+    // Settings that undo each other: the learning rate climbs for the whole warmup, so a run shorter
+    // than its warmup never trains at full strength.
+    const warmup = Number(fields["warmup-steps"]) || autoWarmup(steps);
+    if (warmup >= steps) lines.push(element("p", `Warmup is ${warmup.toLocaleString()} steps${fields["warmup-steps"] ? "" : " (automatic)"}, `
+      + `as long as or longer than this ${steps.toLocaleString()}-step run, so the learning rate never reaches its full value. `
+      + `Set fewer warmup steps under Optional training overrides, or train for longer.`, "plan-warning"));
+    const estimate = trainingEstimate("pretrain", run => {
+      const detail = label => (run.details || []).find(([key]) => key === label)?.[1];
+      return detail("Model size") === fields.params && detail("Objective") === fields.paradigm
+        && (detail("Run on") || "auto") === (fields.hardware || "auto")
+        && (!fields["seq-len"] || !detail("Context length") || detail("Context length") === fields["seq-len"]);
+    }, steps);
+    const words = estimate ? estimateWords(estimate, steps) + `, going by your last ${fields.params} runs here`
+      : "The first run of this size shows how long it takes. Starting alone takes a few seconds.";
+    const memory = estimate?.memory ? ` · used ${estimate.memory.toFixed(1)} GB of memory at most` : "";
+    lines.push(element("p", words + memory, "flow-estimate"));
+  }
+  panel.replaceChildren(head, ...lines);
 }
 
 // What each field is called in a "Needs: …" line.
@@ -832,6 +880,9 @@ function updateRunningTask(task, run) {
     const checkpoint = run.output?.match(/^Checkpoint: (.+)$/m)?.[1];
     if (checkpoint) trainedCheckpoints.set(state.fields.source, checkpoint);
   }
+  // When the first step appears, for the run's timing: what came before it was starting up.
+  if (!state.firstStepAt && ["pretrain", "posttrain"].includes(task.name) && run.output
+    && trainingStage(task.name, run.output) === null) state.firstStepAt = performance.now();
   const previous = state.run;
   const changed = previous?.status !== run.status || previous?.output !== run.output ||
     previous?.log !== run.log || Boolean(state.pollError);
@@ -937,6 +988,7 @@ function installDesktopTools(tools) {
     const task = { tab, name, state };
     state.startedAt = lastToolStartedAt = performance.now();
     state.finishedAt = undefined;
+    state.firstStepAt = undefined;
     runningTask = task;
     startToolRun(task, submitted);
     state.notice = undefined;
