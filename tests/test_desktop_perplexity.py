@@ -27,6 +27,7 @@ def test_every_token_costs_its_surprise_and_bits_per_byte_divide_by_the_text(mon
     assert found["tokens"] == 4 and found["perplexity"] == 2.0
     assert found["bits_per_byte"] == round(4 / len(text.encode()), 4)
     assert found["map"][0] == [0, 3, 1.0]
+    assert found["blind_bits_per_byte"] == round(4 * math.log2(100) / len(text.encode()), 4)
 
 
 def test_a_model_with_no_start_token_cannot_be_scored_on_its_first_token(monkeypatch):

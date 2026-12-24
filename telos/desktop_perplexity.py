@@ -174,7 +174,10 @@ def score(generator, text, max_tokens):
         if span:
             per_passage.append({"start": begin, "end": end, "bits_per_byte": round(total / math.log(2) / span, 4)})
     pieces = [[start, end, round(cost / math.log(2), 2)] for (start, end), cost in scored if start < MAP_CHARACTERS]
+    # A model that knew nothing would give every token in its vocabulary the same chance.
+    blind = len(scored) * math.log2(max(2, generator.vocab_size)) / size
     return {"bits_per_byte": round(nats / math.log(2) / size, 4), "perplexity": round(math.exp(nats / len(scored)), 3),
+            "blind_bits_per_byte": round(blind, 4),
             "tokens": len(scored), "bytes": size, "characters_read": read_to, "passages": per_passage, "map": pieces}
 
 
