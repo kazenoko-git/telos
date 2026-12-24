@@ -71,6 +71,22 @@ fn describe_checkpoint(dir: &Path, found: &mut Value) {
         found["hub"] = json!(repo);
     }
     if config["data"]["synthetic"] == json!(true) { found["practice"] = json!(true); }
+    // Where it came from, for the line under its name in the Playground: the data it trained on,
+    // what it was fine-tuned from, and whether that is one of the Hub's test models with random weights.
+    let stem = |path: &str| Path::new(path).file_stem().map(|stem| stem.to_string_lossy().into_owned());
+    if let Some(data) = config["data"]["train_path"].as_str().and_then(stem) { found["trainedOn"] = json!(data); }
+    let mut origin = found["hub"].as_str().unwrap_or_default().to_owned();
+    if let Some(source) = config["posttrain"]["source_checkpoint"].as_str() {
+        let folder = Path::new(source).parent().and_then(Path::file_name)
+            .map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        found["tuned"] = json!({ "method": config["posttrain"]["method"], "steps": config["posttrain"]["step"],
+                                 "base": folder.split_once("--").map_or(folder.as_str(), |(_, name)| name),
+                                 "basePath": Path::new(source).parent().map(|dir| dir.to_string_lossy()) });
+        origin = folder.replacen("--", "/", 1);
+    }
+    let fixture = ["trl-internal-testing/", "hf-internal-testing/"].iter().any(|owner| origin.starts_with(owner))
+        || config["hidden_size"].as_u64().is_some_and(|width| width < 64);
+    if fixture { found["testModel"] = json!(true); }
     // The shape and training length, for the picker's preview.
     for (key, value) in [("layers", &config["model"]["n_layers"]), ("width", &config["model"]["d_model"]),
                          ("vocab", &config["model"]["vocab_size"]), ("steps", &config["training"]["max_steps"])] {
@@ -277,6 +293,28 @@ mod tests {
         assert_eq!((found["family"].as_str(), found["hub"].as_str(), found["layers"].as_u64()),
                    (Some("qwen3"), Some("Qwen/Qwen3-0.6B"), Some(28)));
         assert_eq!((found["bytes"].as_u64(), found["name"].as_str()), (Some(7), Some("Qwen3-0.6B")));
+    }
+
+    #[test]
+    fn says_where_a_model_came_from() {
+        let root = std::env::temp_dir().join(format!("telos-library-origin-{}", std::process::id()));
+        let trained = root.join("checkpoints/ar-12m");
+        let tuned = root.join("adapters/sft-tiny");
+        for dir in [&trained, &tuned] { fs::create_dir_all(dir).unwrap(); }
+        fs::write(trained.join("config.json"), br#"{"model":{"d_model":192},"training":{"max_steps":100},
+            "data":{"train_path":"/w/data/tiny-shakespeare.bin"}}"#).unwrap();
+        fs::write(trained.join("model.safetensors"), b"x").unwrap();
+        fs::write(tuned.join("config.json"), br#"{"model_type":"llama","hidden_size":8,
+            "posttrain":{"method":"sft","step":10,"source_checkpoint":"models/trl-internal-testing--tiny-Llama/model.safetensors"}}"#).unwrap();
+        fs::write(tuned.join("model.adapter.safetensors"), b"x").unwrap();
+        let items = index(&root);
+        fs::remove_dir_all(&root).unwrap();
+        let named = |name: &str| items.iter().find(|item| item["name"] == name).unwrap().clone();
+        let (trained, tuned) = (named("ar-12m"), named("sft-tiny"));
+        assert_eq!((trained["trainedOn"].as_str(), trained["steps"].as_u64(), trained["testModel"].as_bool()),
+                   (Some("tiny-shakespeare"), Some(100), None));
+        assert_eq!((tuned["tuned"]["base"].as_str(), tuned["tuned"]["steps"].as_u64(), tuned["testModel"].as_bool()),
+                   (Some("tiny-Llama"), Some(10), Some(true)));
     }
 
     #[test]
