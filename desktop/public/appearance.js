@@ -67,9 +67,11 @@ function installLauncher() {
   ];
   const quick = shortcuts.map(([label, view, key, keywords]) => {
     const item = button(label, () => {
-      openBrowserTab(view);
       if (key === "colors") startColorLesson();
-      else if (activeTool !== key) showTool(key);
+      else {
+        openBrowserTab(view);
+        if (activeTool !== key) showTool(key);
+      }
       search.value = "";
       filter();
     });

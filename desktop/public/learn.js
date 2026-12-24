@@ -94,15 +94,24 @@ function askAboutBlocks() {
   document.querySelector("#research-view .conversation textarea")?.focus();
 }
 
+const colorLesson = () => ({
+  version: 1, name: "Color detective", nodes: [], outputs: {},
+  inputs: {color: {shape: [2, 3], dtype: "float32"}},
+  training: {adapter: "colors", steps: 200, batch_size: 32, lr: 0.02},
+  inference: {output: "prediction", mode: "probabilities"},
+});
+
 function startColorLesson() {
-  blocksMode = true;
-  showCode(false);
-  setGraph({
-    version: 1, name: "Color detective", nodes: [], outputs: {},
-    inputs: {color: {shape: [2, 3], dtype: "float32"}},
-    training: {adapter: "colors", steps: 200, batch_size: 32, lr: 0.02},
-    inference: {output: "prediction", mode: "probabilities"},
-  });
+  // A new Blueprints tab opens on the lesson itself, so the default Blueprint's weights, updates and
+  // data never show first. An open Blueprints tab that is reused switches to it.
+  pendingBlueprint = colorLesson();
+  openBrowserTab("Blueprints");
+  if (pendingBlueprint) {
+    pendingBlueprint = null;
+    blocksMode = true;
+    showCode(false);
+    setGraph(colorLesson());
+  }
   $("graph-view").scrollTop = 0;
 }
 

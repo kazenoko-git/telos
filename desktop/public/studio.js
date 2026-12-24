@@ -2,6 +2,8 @@ const $ = id => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const clone = value => structuredClone(value);
 let catalog, templates, graph, selected, lastReport;
+// What a new Blueprints tab opens on instead of the default template, set just before it opens.
+let pendingBlueprint = null;
 let activeSubgraph = null;
 let bodyTrail = [];
 let errorNodeId = null;
@@ -1288,6 +1290,8 @@ function setGraph(value, template = "") {
   bodyTrail = [];
   const load = () => {
     graph = next;
+    lastReport = undefined;
+    liveError = null;
     selected = graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
     templateKey = template;
   };
@@ -1380,10 +1384,15 @@ function captureBlueprintWorkspace() {
 }
 
 function restoreBlueprintWorkspace(saved) {
-  graph = saved?.graph ?? readGraph(templates.residual);
+  const fresh = !saved && pendingBlueprint;
+  pendingBlueprint = null;
+  graph = saved?.graph ?? readGraph(fresh || templates.residual);
+  // Weights are counted per model: another model's count is never shown while this one is measured.
+  lastReport = saved?.report;
+  liveError = null;
   activeSubgraph = saved?.activeSubgraph ?? null;
   bodyTrail = saved?.bodyTrail || [];
-  selected = saved ? saved.selected : graph.nodes[0]?.id;
+  selected = saved ? saved.selected : graph.nodes[0]?.id || Object.keys(graph.inputs)[0];
   zoom = saved?.zoom ?? 1;
   blocksMode = saved?.blocksMode ?? true;
   libraryOpen = saved?.libraryOpen ?? (availableBlueprintWidth() >= 850);
@@ -1392,7 +1401,7 @@ function restoreBlueprintWorkspace(saved) {
   inspectorPinned = saved?.inspectorPinned ?? false;
   undoHistory = saved?.undoHistory ?? [];
   redoHistory = saved?.redoHistory ?? [];
-  templateKey = saved?.templateKey ?? "residual";
+  templateKey = saved?.templateKey ?? (fresh ? "" : "residual");
   drafts.json = saved?.drafts.json ?? JSON.stringify(graph, null, 2);
   drafts.python = saved?.drafts.python ?? pythonStarter;
   jsonEdited = Boolean(saved?.jsonEdited);
