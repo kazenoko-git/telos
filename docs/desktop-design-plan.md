@@ -327,6 +327,8 @@ Most of Phase 14 held up in Skydive's retest: the toy-model warning, "Ask it thi
 - Redrawing a block's fields keeps the field being typed in focused.
 - Fine-tune's step time follows the new step count at once.
 
+**Done (2026-12-24).** The Blueprint editor now knows when its measured shapes belong to the graph before the last edit. Until the live check has measured the edit, the weight count reads "17K weights (updating…)", and a new block takes its width from the blocks above it (a Linear's out features, through activations, norms, dropout and Add) instead of the old measurement. Skydive's stale 64 came from that measurement. Redrawing the block stack puts the cursor back in the field being typed in, where it was. Fine-tune's How long shows the new time at once; only the memory check, asked once per model, comes after. Checked in the app: `head` changed to 6, then a Linear added at once got in features 6, while `head` still showed its old shape.
+
 **3. Catch it before Start**
 - A port outside 1–65535, or one already in use, is caught as it is typed, and Start stays off with the reason.
 - Wherever a button is off, it says why ("Waits for Verification to finish").
