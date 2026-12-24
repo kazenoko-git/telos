@@ -200,6 +200,16 @@ async fn own_tests(action: String, request: Value) -> Result<Value, String> {
 }
 
 // Your own texts to measure: read a file, or save a text as a test in the workspace.
+// One pick of Spot the real one, saved with the comparison it belongs to.
+#[tauri::command]
+async fn spot_pick(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_generator_eval", "spot"], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 async fn own_texts(action: String, request: Value) -> Result<Value, String> {
     if !["read", "make"].contains(&action.as_str()) {
@@ -385,6 +395,7 @@ fn main() {
             own_texts,
             eval_suites,
             blueprint_models,
+            spot_pick,
             tool_options,
             playground::playground_listen,
             playground::playground_send,

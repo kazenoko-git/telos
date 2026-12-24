@@ -70,6 +70,7 @@ def test_a_picture_maker_is_compared_with_pictures_it_never_saw_and_checked_for_
     assert found["kind"] == "maker" and found["seen"] == "held out" and found["real"] == 4 and found["total"] == 48
     assert 0 <= found["looks_real"] <= 1 and 0 <= found["variety"] <= 1 and isinstance(found["copies"], int)
     assert len(found["made_samples"]) == 16 and len(found["real_samples"]) == 4
+    assert len(found["spot"]["made"]) == 24 and found["spot"]["real"][0]["picture"]["width"] == 32
     assert be.listing()[0]["family"] == "maker" and be.listing()[0]["kind"] == "Picture maker"
 
 
@@ -79,3 +80,20 @@ def test_a_number_maker_shows_how_its_numbers_spread_beside_real_ones(tmp_path, 
     assert found["seen"] == "fresh" and found["reference"]["looks_real"] > 0
     histogram = found["histogram"]
     assert len(histogram["edges"]) == 21 and abs(sum(histogram["real"]) - 1) < 1e-3
+
+
+def test_each_pick_is_added_to_the_comparison_it_belongs_to(tmp_path):
+    import pytest
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "compare-a.json").write_text(json.dumps({"schema": "telos.desktop.comparison.v1",
+                                                         "made": {"unseen": {"Painter": {"kind": "maker"}}}}))
+    ge.spot({"path": "results/compare-a.json", "suite": "unseen", "model": "Painter", "right": True}, root=tmp_path)
+    assert ge.spot({"path": "results/compare-a.json", "suite": "unseen", "model": "Painter", "right": False}, root=tmp_path) == {"right": 1, "total": 2}
+    saved = json.loads((results / "compare-a.json").read_text())
+    assert saved["spotted"] == {"unseen": {"Painter": {"right": 1, "total": 2}}} and "made" in saved
+    with pytest.raises(ValueError, match="made no pictures"):
+        ge.spot({"path": "results/compare-a.json", "suite": "unseen", "model": "Someone else", "right": True}, root=tmp_path)
+    (tmp_path / "elsewhere.json").write_text("{}")
+    with pytest.raises(ValueError, match="only with a comparison"):
+        ge.spot({"path": "../elsewhere.json", "suite": "unseen", "model": "Painter"}, root=tmp_path)

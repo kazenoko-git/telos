@@ -21,6 +21,7 @@ MADE_SHOWN, REAL_SHOWN = 16, 8
 WAVE_SHOWN = 160  # samples of a sound drawn
 NEIGHBOURS = 3  # how far around each example counts as near it
 MAKES_FOR = {8: 48, 25: 128, 100: 256}  # Quick, Careful and Thorough
+SPOT_POOL = 24  # pictures of each kind kept for Spot the real one
 
 
 def family(adapter, graph):
@@ -55,6 +56,40 @@ def _look(adapter, tensor):
     if adapter == "points":  # seen from the front
         return {"points": [[round(float(x), 3), round(float(y), 3)] for x, y, _ in tensor[:256]]}
     return _picture(tensor.clamp(-1, 1))
+
+
+def spot(request, root=None):
+    """Save one pick of Spot the real one into a comparison's results file, and give back the tally."""
+    import json
+    import os
+    from pathlib import Path
+    root = Path(root or os.getcwd()).resolve() / "results"
+    path = (root / Path(str(request.get("path", ""))).name).resolve()
+    if path.parent != root or path.suffix != ".json" or not path.is_file():
+        raise ValueError("Picks are saved only with a comparison's results.")
+    found = json.loads(path.read_text(encoding="utf-8"))
+    suite, model = str(request.get("suite")), str(request.get("model"))
+    if found.get("schema") != "telos.desktop.comparison.v1" or model not in (found.get("made") or {}).get(suite, {}):
+        raise ValueError("That model made no pictures in this comparison.")
+    tally = found.setdefault("spotted", {}).setdefault(suite, {}).setdefault(model, {"right": 0, "total": 0})
+    tally["total"] += 1
+    tally["right"] += 1 if request.get("right") is True else 0
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(found), encoding="utf-8")
+    os.replace(temporary, path)
+    return tally
+
+
+def main():
+    import json
+    import sys
+    try:
+        if sys.argv[1:] == ["spot"]:
+            print(json.dumps(spot(json.loads(sys.stdin.read() or "{}"))))
+        else:
+            raise ValueError("Unknown action")
+    except (OSError, ValueError) as error:
+        sys.exit(f"Error: {error}")
 
 
 def _held_out_paths(saved, dataset, how_new):
@@ -208,6 +243,8 @@ def make(adapter, model, inputs, graph, saved, count, dataset=None):
     if adapter == "image":
         result["made_samples"] = [_picture(image) for image in made[:MADE_SHOWN]]
         result["real_samples"] = [_picture(image) for image in real[:REAL_SHOWN]]
+        # For Spot the real one: more of each, drawn the same way as the rest.
+        result["spot"] = {"made": [_picture(image) for image in made[:SPOT_POOL]], "real": [_picture(image) for image in real[:SPOT_POOL]]}
     else:
         low = float(min(flat_made.min(), flat_real.min()))
         high = float(max(flat_made.max(), flat_real.max()))
@@ -218,3 +255,7 @@ def make(adapter, model, inputs, graph, saved, count, dataset=None):
                                "made": [round(float(c / made_counts.sum()), 4) for c in made_counts],
                                "real": [round(float(c / real_counts.sum()), 4) for c in real_counts]}
     return result
+
+
+if __name__ == "__main__":
+    main()
