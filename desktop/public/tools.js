@@ -750,6 +750,14 @@ async function readiness(tool, state) {
     if (chosen.practice && accepts && !accepts(chosen)) needs.push({ key: modelKey, text: `a model trained on real text (${chosen.name} is only a practice run)` });
     else if (accepts && !accepts(chosen)) needs.push({ key: modelKey, text: `a next-token model (${chosen.name} uses ${optionLabels[chosen.paradigm] || chosen.paradigm})` });
   }
+  if (tool === "serve") {
+    // Caught here, not by the server a second after Start.
+    const text = value("port") || "8000";
+    const port = Number(text);
+    if (!/^\d+$/.test(text) || port < 1 || port > 65535) needs.push({ key: "port", text: "a port from 1 to 65535" });
+    else if (await invoke("port_answers", { port }).catch(() => false))
+      needs.push({ key: "port", text: `a free port (another program already answers on ${port})` });
+  }
   if (tool === "posttrain" && value("data") && !/\.jsonl$/i.test(value("data"))) needs.push({ key: "data", text: "training examples as a .jsonl file" });
   else if (tool === "posttrain" && state.examples?.error) needs.push({ key: "data", text: "examples it can read" });
   else if (tool === "posttrain" && state.examples && !state.examples.methods.includes(value("method")))
@@ -768,7 +776,11 @@ async function refreshReady() {
   line.hidden = false;
   line.dataset.ready = String(!needs.length);
   state.needs = needs;
-  if (!needs.length) line.replaceChildren(uiIcon("check"), element("span", "Ready"));
+  // Only one task runs at a time; say which one this waits for, not just a greyed-out button.
+  const other = runningTask && runningTask.state !== state ? runningTask : null;
+  if (!needs.length && other) line.replaceChildren(element("span",
+    `Ready once ${other.tab.title || other.tab.view} finishes: one task runs at a time.`));
+  else if (!needs.length) line.replaceChildren(uiIcon("check"), element("span", "Ready"));
   else {
     line.replaceChildren(element("span", "Needs"), ...needs.map(need => {
       const item = button(need.text, () => {
@@ -936,6 +948,7 @@ function updateRunningTask(task, run) {
     state.finishedAt = performance.now();
     finishToolRun(task, run);
     runningTask = undefined;
+    void refreshReady();
     refreshTaskBudget();
     state.notice = undefined;
   }

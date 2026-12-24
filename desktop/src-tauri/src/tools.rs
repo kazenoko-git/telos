@@ -348,6 +348,14 @@ pub fn running(app: &AppHandle) -> Option<String> {
     task.exit.is_none().then(|| task.name.clone())
 }
 
+/// Whether a program already answers on this local port. Binding is not enough: on macOS a
+/// server on every address (0.0.0.0) still lets another bind 127.0.0.1, and both then answer.
+#[tauri::command]
+pub fn port_answers(port: u16) -> bool {
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    std::net::TcpStream::connect_timeout(&address, Duration::from_millis(250)).is_ok()
+}
+
 #[tauri::command]
 pub async fn pick_tool_path(app: AppHandle, folder: bool) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {

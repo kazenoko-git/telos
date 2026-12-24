@@ -387,6 +387,7 @@ fn main() {
             tools::start_tool,
             tools::tool_status,
             tools::stop_tool,
+            tools::port_answers,
             tools::pick_tool_path,
             runs::save_run,
             hub,
