@@ -103,6 +103,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
   outline-offset: 1px;
 }
+/* A box you type in shows focus with its own edge and a soft glow, not a second outline. */
+textarea:focus-visible, input:is([type=text], [type=search], [type=number], [type=url], :not([type])):focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
 
 .icon-btn {
   display: inline-grid;
