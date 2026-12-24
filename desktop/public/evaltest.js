@@ -137,6 +137,9 @@ function ownTestPanel({ judges, onSaved, onClose }) {
       Object.assign(a, { type: "text", value: answer, placeholder: "Answer" });
       q.setAttribute("aria-label", "Question");
       a.setAttribute("aria-label", "Answer");
+      a.setAttribute("autocapitalize", "off");
+      a.setAttribute("autocorrect", "off");
+      a.spellcheck = false;
       const remove = button("", () => { row.remove(); refresh(); }, "contender-remove");
       remove.setAttribute("aria-label", "Remove this question");
       remove.append(uiIcon("x"));
@@ -157,7 +160,7 @@ function ownTestPanel({ judges, onSaved, onClose }) {
     function refresh() { save.refresh(); }
     addRow().focus();
     addRow();
-    body.replaceChildren(rows, more, grading.node, actions(save.node));
+    body.replaceChildren(rows, more, grading.node, save.node);
   }
 
   // A file's or dataset's match: the questions as the model will see them, and the grading.
@@ -203,7 +206,7 @@ function ownTestPanel({ judges, onSaved, onClose }) {
     }
     const grading = gradingFields({ grade: found.grade, name, count: dataset ? found.rows : 0 });
     const save = saveButton(() => !found.cases.length ? "No row makes a question with this match. Choose other columns." : null, make, grading);
-    body.replaceChildren(head, matchBox, cards, grading.node, actions(save.node));
+    body.replaceChildren(head, matchBox, cards, grading.node, save.node);
   }
 
   // How answers are graded, the test's name and, for a dataset, how many questions to keep.
@@ -294,7 +297,7 @@ function ownTestPanel({ judges, onSaved, onClose }) {
     grading.node.addEventListener("change", refresh);
     refresh();
     const node = element("div", "", "own-test-save");
-    node.append(note, save);
+    node.append(note, actions(save));
     return { node, refresh };
   }
 
