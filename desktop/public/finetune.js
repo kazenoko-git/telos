@@ -174,11 +174,19 @@ function renderPosttrainFields(tool, state) {
     const made = trainingEstimate("posttrain", run => run === past, steps);
     const time = past && made && steps ? estimateWords(made, steps) + (made.rough ? "" : ", going by its last run")
       : "Its first run shows how long a step takes";
-    const fit = await invoke("examples", { action: "fits", request: { path } }).catch(() => null);
     if (ticket !== fitting) return;
-    const memory = element("span", fit?.words || "", "model-fit " + ({ qlora: "maybe" }[fit?.fits] || fit?.fits || ""));
-    estimate.replaceChildren(element("span", time), ...(fit ? [memory] : []));
+    // The time follows the step count at once; whether it fits depends only on the model,
+    // so that slower check is asked once per model and kept.
+    const known = fitsFor.get(path);
+    const paint = fit => estimate.replaceChildren(element("span", time), ...(fit ? [
+      element("span", fit.words || "", "model-fit " + ({ qlora: "maybe" }[fit.fits] || fit.fits || ""))] : []));
+    paint(known);
+    if (known !== undefined) return;
+    const fit = await invoke("examples", { action: "fits", request: { path } }).catch(() => null);
+    fitsFor.set(path, fit);
+    if (ticket === fitting) paint(fit);
   }
+  const fitsFor = new Map();
   for (const key of ["checkpoint", "max-steps"]) input(key).addEventListener("change", paintEstimate);
   input("max-steps").addEventListener("input", paintEstimate);
   void paintEstimate();

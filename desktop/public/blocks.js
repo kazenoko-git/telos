@@ -173,6 +173,27 @@ const parameterHints = {
   steps: "The number of steps to perform.",
 };
 
+// Redrawing the stack replaces every field, which took the cursor out of the one being typed
+// in. The field is found again by its block and its label, with the cursor where it was.
+function keepFocus(container, render) {
+  const active = document.activeElement;
+  const inside = active && container.contains(active) && active.matches("input, textarea, select");
+  const block = inside ? active.closest("[data-id]")?.dataset.id : undefined;
+  const label = inside ? active.getAttribute("aria-label") : undefined;
+  const caret = inside && typeof active.selectionStart === "number" ? [active.selectionStart, active.selectionEnd] : null;
+  const result = render();
+  if (!inside || !label) return result;
+  const again = [...container.querySelectorAll(`[data-id] input, [data-id] textarea, [data-id] select`)]
+    .find(el => el.getAttribute("aria-label") === label && el.closest("[data-id]")?.dataset.id === block);
+  if (again && again !== document.activeElement) {
+    again.focus({ preventScroll: true });
+    if (caret && typeof again.setSelectionRange === "function") {
+      try { again.setSelectionRange(...caret); } catch {}
+    }
+  }
+  return result;
+}
+
 function renderStack(g) {
   const stack = $("block-stack");
   stack.replaceChildren();

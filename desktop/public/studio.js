@@ -2,6 +2,9 @@ const $ = id => document.getElementById(id);
 const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const clone = value => structuredClone(value);
 let catalog, templates, graph, selected, lastReport;
+// Set by every edit, cleared when the live check measures the edited graph: until then the
+// measured shapes and weight count belong to the graph before the edit.
+let reportStale = false;
 // What a new Blueprints tab opens on instead of the default template, set just before it opens.
 let pendingBlueprint = null;
 let activeSubgraph = null;
@@ -393,7 +396,7 @@ function renderGraph(fit = false) {
   syncSubgraphBar();
   $("board").hidden = blocksMode;
   $("block-stack").hidden = !blocksMode;
-  if (blocksMode) return renderStack(current);
+  if (blocksMode) return keepFocus($("block-stack"), () => renderStack(current));
   // Lay out for the space the canvas shows. Rows wrap by the unzoomed height; the width is what
   // the canvas shows at the current zoom, so the graph stays centred. Fit leaves the toolbar clear.
   const toolbar = 64;
@@ -760,6 +763,7 @@ function changed() {
   // Shapes stay on screen, dimmed, until the next check replaces them, so nothing blinks.
   cancelPendingPreview();
   $("graph-view").classList.add("shapes-stale");
+  reportStale = true;
   scheduleLiveCheck();
   syncPredictions();
   syncGraphDraft();
@@ -771,7 +775,7 @@ function changed() {
     count(Object.keys(graph.outputs).length, "output"),
   ];
   if (subCount) parts.push(count(subCount, "subgraph"));
-  if (lastReport?.parameters !== undefined) parts.push(`${compactCount(lastReport.parameters)} weights`);
+  if (lastReport?.parameters !== undefined) parts.push(weightsWords());
   $("meta").textContent = parts.join(" · ");
   renderGraph();
 }
@@ -796,8 +800,10 @@ async function runLiveCheck() {
     if (request !== liveRequest) return;
     lastReport = report;
     liveError = null;
+    reportStale = false;
   } catch (error) {
     if (request !== liveRequest) return;
+    reportStale = false;
     const message = String(error).replace(/^Architecture blueprint:\s*/, "");
     const match = message.match(/^([a-zA-Z_]\w*):\s*(.*)$/s);
     const node = match && graph.nodes.some(n => n.id === match[1]) ? match[1] : null;
@@ -812,9 +818,30 @@ async function runLiveCheck() {
   renderLibrary(); // what fits next depends on the shapes just measured
 }
 
+// The weight count of the last measured graph; after an edit, marked as being recounted.
+function weightsWords() {
+  return `${compactCount(lastReport.parameters)} weights${reportStale ? " (updating…)" : ""}`;
+}
+
 function changedMetaOnly() {
-  const meta = $("meta").textContent.replace(/ · [\d.]+[KMB]? weights$/, "");
-  $("meta").textContent = lastReport?.parameters !== undefined && !liveError ? `${meta} · ${compactCount(lastReport.parameters)} weights` : meta;
+  const meta = $("meta").textContent.replace(/ · [\d.]+[KMB]? weights( \(updating…\))?$/, "");
+  $("meta").textContent = lastReport?.parameters !== undefined && !liveError ? `${meta} · ${weightsWords()}` : meta;
+}
+
+// Blocks that pass on the width they get, so a new block below them can be sized from the
+// block above them before the live check has measured the edit.
+const KEEPS_WIDTH = new Set(["gelu", "relu", "silu", "tanh", "sigmoid", "softmax", "dropout",
+  "identity", "layer_norm", "rms_norm", "add"]);
+
+function widthFromBlocks(current, id) {
+  for (let node = current.nodes.find(n => n.id === id), hops = 0; node && hops < 64; hops++) {
+    if (Number.isInteger(node.params?.out_features)) return node.params.out_features;
+    if (!KEEPS_WIDTH.has(node.op)) return undefined;
+    const source = String(node.inputs?.[0] || "").split(":")[0];
+    if (current.inputs[source]) return current.inputs[source].shape?.at(-1);
+    node = current.nodes.find(n => n.id === source);
+  }
+  return undefined;
 }
 
 // Engine errors name tensors and matrices; say what is wrong in the block's own terms, and offer
@@ -1004,7 +1031,10 @@ function createNode(op, extra = {}) {
     let arriving = activeSubgraph ? undefined : lastReport?.inputs?.[liveId] ?? lastReport?.nodes?.[liveId];
     if (livePort !== undefined) arriving = Array.isArray(arriving) ? arriving[Number(livePort)] : arriving?.[livePort];
     const live = Array.isArray(arriving?.shape) ? arriving.shape : undefined;
-    const width = live?.at(-1) ?? parent?.params.out_features ?? shape?.at(-1);
+    // Right after an edit the measured shapes are the old ones, so the blocks decide.
+    const width = reportStale
+      ? widthFromBlocks(current, liveId) ?? shape?.at(-1) ?? live?.at(-1)
+      : live?.at(-1) ?? parent?.params.out_features ?? shape?.at(-1);
     const channels = (live?.length >= 3 ? live[1] : undefined) ?? parent?.params.out_channels ?? shape?.[1];
     if (width && op === "linear" && !extra.params?.in_features) params.in_features = width;
     // Dropped between two blocks, it keeps the width so the block below still fits.
