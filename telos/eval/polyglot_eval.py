@@ -35,9 +35,10 @@ def check_runtime_available(cmd: str) -> bool:
     return shutil.which(cmd) is not None
 
 
-def _wait_for_sandboxed_process(command, env, timeout_seconds: float) -> int:
+def _wait_for_sandboxed_process(command, env, timeout_seconds: float, cwd=None) -> int:
     proc = subprocess.Popen(
         command,
+        cwd=cwd,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -150,14 +151,17 @@ def execute_javascript(full_code: str, timeout_seconds: float = 4.0) -> Tuple[Ex
 
     with tempfile.TemporaryDirectory(prefix="telos_node_eval_") as tmp_dir:
         tmp_path = Path(tmp_dir) / "candidate.js"
+        # HumanEval-JS tests bring their own assert; declaring it twice is a syntax error.
+        declares = re.search(r"\b(?:const|let|var)\s+assert\b", full_code)
         tmp_path.write_text(
-            "const assert = require('assert');\n"
-            "for (const name of ['exit', 'reallyExit']) Object.defineProperty(process, name, { value: () => { throw new Error('process exit is disabled during evaluation') }, writable: false, configurable: false });\n"
+            ("" if declares else "const assert = require('assert');\n")
+            + "for (const name of ['exit', 'reallyExit']) Object.defineProperty(process, name, { value: () => { throw new Error('process exit is disabled during evaluation') }, writable: false, configurable: false });\n"
             + full_code,
             encoding="utf-8",
         )
         try:
-            command, env = sandbox_command([shutil.which("node") or "node", str(tmp_path)], tmp_dir)
+            command, env = sandbox_command([shutil.which("node") or "node", str(tmp_path)], tmp_dir, runtime_queries=True)
+            env["OPENSSL_CONF"] = os.devnull  # a packaged Node otherwise reads its OpenSSL settings from outside the sandbox
             return_code = _wait_for_sandboxed_process(command, env, timeout_seconds)
             if return_code == 0:
                 return ExecutionResult.PASSED, "Success"
@@ -168,6 +172,31 @@ def execute_javascript(full_code: str, timeout_seconds: float = 4.0) -> Tuple[Ex
             return ExecutionResult.RUNTIME_EXCEPTION, f"Secure code execution unavailable: {exc}"
         except Exception as exc:
             return ExecutionResult.RUNTIME_EXCEPTION, str(exc)
+
+
+def _tool_output(*command: str) -> str:
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def _rust_toolchain():
+    """The compiler and linker themselves, not the rustup and xcrun shims in front of them.
+
+    Both shims read settings outside the sandbox (rustup its network setup, xcrun its own
+    library), so a sandboxed compile goes straight to the toolchain's rustc and the SDK's cc.
+    """
+    rustc = shutil.which("rustc") or "rustc"
+    sysroot = _tool_output(rustc, "--print", "sysroot")
+    if sysroot and os.path.exists(os.path.join(sysroot, "bin", "rustc")):
+        rustc = os.path.join(sysroot, "bin", "rustc")
+    if sys.platform == "darwin" and shutil.which("xcrun"):
+        cc, ld, sdk = _tool_output("xcrun", "-f", "cc"), _tool_output("xcrun", "-f", "ld"), _tool_output("xcrun", "--show-sdk-path")
+        if cc and ld and sdk:
+            return rustc, cc, (cc, ld), (sdk,), sdk
+    extra = tuple(path for name in ("cc", "ld") if (path := shutil.which(name)))
+    return rustc, None, extra, (), None
 
 
 def execute_rust(full_code: str, timeout_seconds: float = 6.0) -> Tuple[ExecutionResult, str]:
@@ -186,17 +215,101 @@ def execute_rust(full_code: str, timeout_seconds: float = 6.0) -> Tuple[Executio
             f.write(full_code)
 
         try:
-            rustc = shutil.which("rustc") or "rustc"
-            extra = tuple(path for name in ("cc", "ld") if (path := shutil.which(name)))
-            command, env = sandbox_command([rustc, src_path, "-o", bin_path], tmp_dir,
-                                           extra_executables=extra)
-            compile_code = _wait_for_sandboxed_process(command, env, timeout_seconds)
+            rustc, linker, extra, roots, sdk = _rust_toolchain()
+            flags = ["-C", f"linker={linker}"] if linker else []
+            command, env = sandbox_command([rustc, *flags, src_path, "-o", bin_path], tmp_dir,
+                                           extra_executables=extra, runtime_queries=True, read_roots=roots)
+            if sdk:
+                env["SDKROOT"] = sdk
+            compile_code = _wait_for_sandboxed_process(command, env, max(timeout_seconds, 20.0), cwd=tmp_dir)
             if compile_code != 0:
                 return ExecutionResult.SYNTAX_ERROR, "Rust compilation failed inside the sandbox"
 
-            run_command, run_env = sandbox_command([bin_path], tmp_dir)
-            run_code = _wait_for_sandboxed_process(run_command, run_env, timeout_seconds)
+            run_command, run_env = sandbox_command([bin_path], tmp_dir, runtime_queries=True)
+            run_code = _wait_for_sandboxed_process(run_command, run_env, timeout_seconds, cwd=tmp_dir)
             if run_code == 0:
+                return ExecutionResult.PASSED, "Success"
+            return ExecutionResult.FAILED_ASSERTION, "Candidate or test harness exited unsuccessfully"
+        except subprocess.TimeoutExpired:
+            return ExecutionResult.TIMEOUT, f"Timed out after {timeout_seconds}s"
+        except SandboxUnavailable as exc:
+            return ExecutionResult.RUNTIME_EXCEPTION, f"Secure code execution unavailable: {exc}"
+        except Exception as exc:
+            return ExecutionResult.RUNTIME_EXCEPTION, str(exc)
+
+
+# MultiPL-E's Java problems import org.javatuples and use only Pair.with and its two getters.
+_JAVA_PAIR = """package org.javatuples;
+import java.util.Objects;
+public final class Pair<A, B> {
+    private final A a; private final B b;
+    private Pair(A a, B b) { this.a = a; this.b = b; }
+    public static <A, B> Pair<A, B> with(A a, B b) { return new Pair<>(a, b); }
+    public A getValue0() { return a; }
+    public B getValue1() { return b; }
+    @Override public boolean equals(Object other) {
+        return other instanceof Pair<?, ?> p && Objects.equals(a, p.a) && Objects.equals(b, p.b);
+    }
+    @Override public int hashCode() { return Objects.hash(a, b); }
+    @Override public String toString() { return "[" + a + ", " + b + "]"; }
+}
+"""
+
+
+def _java_home() -> Optional[Path]:
+    """The JDK whose own javac and java run; macOS's /usr/bin ones only forward to it."""
+    if sys.platform == "darwin" and os.path.exists("/usr/libexec/java_home"):
+        try:
+            home = subprocess.run(["/usr/libexec/java_home"], capture_output=True, text=True, timeout=10).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            home = ""
+        if home and (Path(home) / "bin" / "javac").exists():
+            return Path(home)
+    javac = shutil.which("javac")
+    return Path(javac).resolve().parent.parent if javac else None
+
+
+def execute_java(full_code: str, timeout_seconds: float = 10.0) -> Tuple[ExecutionResult, str]:
+    """Compiles the Problem class with javac and runs it with assertions on."""
+    home = _java_home()
+    if home is None:
+        return ExecutionResult.RUNTIME_EXCEPTION, "[Not Executed: runtime unavailable] Java is not installed"
+    if re.search(r"\bSystem\s*\.\s*exit\s*\(|\bRuntime\s*\.\s*getRuntime\s*\(", full_code):
+        return ExecutionResult.RUNTIME_EXCEPTION, "Java candidate may not end or control the test process"
+    with tempfile.TemporaryDirectory(prefix="telos_java_eval_") as tmp_dir:
+        (Path(tmp_dir) / "Problem.java").write_text(full_code, encoding="utf-8")
+        (Path(tmp_dir) / "org" / "javatuples").mkdir(parents=True)
+        (Path(tmp_dir) / "org" / "javatuples" / "Pair.java").write_text(_JAVA_PAIR, encoding="utf-8")
+        try:
+            command, env = sandbox_command([str(home / "bin" / "javac"), "-nowarn", "-d", "out", "org/javatuples/Pair.java", "Problem.java"], tmp_dir, runtime_queries=True)
+            if _wait_for_sandboxed_process(command, env, timeout_seconds, cwd=tmp_dir) != 0:
+                return ExecutionResult.SYNTAX_ERROR, "Java compilation failed inside the sandbox"
+            command, env = sandbox_command([str(home / "bin" / "java"), "-ea", "-cp", "out", "Problem"], tmp_dir, runtime_queries=True)
+            if _wait_for_sandboxed_process(command, env, timeout_seconds, cwd=tmp_dir) == 0:
+                return ExecutionResult.PASSED, "Success"
+            return ExecutionResult.FAILED_ASSERTION, "Candidate or test harness exited unsuccessfully"
+        except subprocess.TimeoutExpired:
+            return ExecutionResult.TIMEOUT, f"Timed out after {timeout_seconds}s"
+        except SandboxUnavailable as exc:
+            return ExecutionResult.RUNTIME_EXCEPTION, f"Secure code execution unavailable: {exc}"
+        except Exception as exc:
+            return ExecutionResult.RUNTIME_EXCEPTION, str(exc)
+
+
+def execute_typescript(full_code: str, timeout_seconds: float = 6.0) -> Tuple[ExecutionResult, str]:
+    """Runs TypeScript with Node's own type stripping (Node 22.18 and later), as CommonJS."""
+    node = shutil.which("node")
+    if not node:
+        return ExecutionResult.RUNTIME_EXCEPTION, "[Not Executed: runtime unavailable] Node is not installed"
+    with tempfile.TemporaryDirectory(prefix="telos_ts_eval_") as tmp_dir:
+        path = Path(tmp_dir) / "candidate.cts"
+        path.write_text(
+            "for (const name of ['exit', 'reallyExit']) Object.defineProperty(process, name, { value: () => { throw new Error('process exit is disabled during evaluation') }, writable: false, configurable: false });\n"
+            + full_code, encoding="utf-8")
+        try:
+            command, env = sandbox_command([node, "--no-warnings", str(path)], tmp_dir, runtime_queries=True)
+            env["OPENSSL_CONF"] = os.devnull
+            if _wait_for_sandboxed_process(command, env, timeout_seconds) == 0:
                 return ExecutionResult.PASSED, "Success"
             return ExecutionResult.FAILED_ASSERTION, "Candidate or test harness exited unsuccessfully"
         except subprocess.TimeoutExpired:
@@ -223,6 +336,10 @@ def execute_polyglot_task(
         return execute_javascript(full_code, timeout_seconds=timeout_seconds)
     elif language == "rust":
         return execute_rust(full_code, timeout_seconds=timeout_seconds)
+    elif language == "java":
+        return execute_java(full_code, timeout_seconds=max(timeout_seconds, 10.0))
+    elif language == "typescript":
+        return execute_typescript(full_code, timeout_seconds=timeout_seconds)
     else:
         # Fall back to structural contract validation when native compiler is absent
         is_valid, msg = validate_code_structural_contract(language, full_code, required_keywords)
