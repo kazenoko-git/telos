@@ -149,3 +149,16 @@ def test_blueprint_classifiers_are_compared_on_examples_they_never_saw(tmp_path,
     assert seen == [("checkpoints/blueprint-a", 8, None), ("checkpoints/blueprint-a", 8, "/data/t.csv")]
     assert "Examples it never saw are for Blueprint" in result["scores"]["ar"]["unseen"]["error"]
     assert "speed" not in result  # classifiers are not timed, and ar ran nothing
+
+
+def test_forecasters_are_compared_by_how_far_off_they_were(tmp_path, monkeypatch):
+    import json as _json
+    from telos import desktop_eval, desktop_blueprint_eval
+    monkeypatch.setattr(desktop_blueprint_eval, "evaluate", lambda path, max_tasks, dataset=None: {
+        "kind": "forecaster", "seen": "held out", "total": 20, "mean_error": 0.04, "naive_error": 0.08, "skill": 0.5,
+        "better": 18, "columns": ["temp"], "lines": [], "worst": []})
+    out = tmp_path / "c.json"
+    desktop_eval.run([{"kind": "blueprint", "path": "checkpoints/blueprint-f", "name": "Weather"}], ["unseen"], 8, str(out))
+    result = _json.loads(out.read_text())
+    assert result["scores"]["Weather"]["unseen"] == {"mean_error": 0.04, "naive_error": 0.08, "skill": 0.5, "better": 18, "total": 20, "seen": "held out"}
+    assert result["forecasts"]["unseen"]["Weather"]["columns"] == ["temp"]
