@@ -11,6 +11,7 @@ function playgroundState() {
 }
 
 const playgroundUsable = item => item.kind === "checkpoint" && causal(item);
+const playgroundItem = path => libraryItems.find(item => item.path === absolutePath(path));
 const playgroundName = path => libraryItems.find(item => item.path === absolutePath(path))?.name
   || path.split(/[\\/]/).filter(Boolean).pop() || path;
 
@@ -191,6 +192,23 @@ function playgroundStarter(column) {
     return empty;
   }
   const mode = columnMode(column);
+  // When nothing here is more than a toy, say so before the first reply, and where a better one comes from.
+  const usable = libraryItems.filter(playgroundUsable);
+  if (usable.length && !usable.some(item => ["real", "unknown"].includes(modelGrade(item, libraryItems)))) {
+    const note = element("div", "", "playground-toys");
+    note.append(element("p", "Every model here is small or barely trained, so its replies will be rough. "
+      + "That is what early training looks like. For a model that writes well, train for longer or get one from Hugging Face."));
+    const hub = button("Get a model from Hugging Face", () => {
+      const state = playgroundState();
+      state.adding = true;
+      state.source = "hub";
+      showPlayground();
+    });
+    hub.type = "button";
+    hub.prepend(uiIcon("cloud"));
+    note.append(hub);
+    empty.append(note);
+  }
   if (column.readError) empty.append(element("p", explainFailure(column.readError), "playground-error"));
   empty.append(element("p", mode === "continue"
     ? "This model carries on text. Start a sentence and it writes what comes next."
@@ -217,7 +235,16 @@ function playgroundColumn(column) {
   const title = element("div", "", "playground-title");
   const icon = element("span", "", "picker-icon");
   icon.append(uiIcon("layers"));
-  title.append(icon, element("strong", playgroundName(column.path)));
+  // Under its name, where it came from and what to expect, so a toy's reply is not taken for the app failing.
+  const named = element("div", "", "playground-name");
+  named.append(element("strong", playgroundName(column.path)));
+  const about = modelAbout(playgroundItem(column.path), libraryItems);
+  if (about.text) {
+    const line = element("span", about.text, "playground-about " + about.grade);
+    line.title = about.text;
+    named.append(line);
+  }
+  title.append(icon, named);
   title.title = column.path;
   // Chat answers turn by turn; Continue carries on the text. The model's own format picks the first.
   const mode = element("div", "", "device-options playground-mode");
@@ -326,11 +353,12 @@ function showPlayground() {
   if (activeView !== "Playground") return;
   const state = playgroundState();
   void loadLibrary().then(() => {
-    // The newest usable model is ready to talk to the first time, without a choice.
+    // The best trained model is ready to talk to the first time, without a choice: never a test model
+    // with random weights when there is another, so the first reply is the best this Library can give.
     if (!state.columns.length && !state.seeded) {
       state.seeded = true;
-      const newest = libraryItems.find(playgroundUsable);
-      if (newest) { addPlaygroundModel(newest.path); return; }
+      const best = bestModel(libraryItems, playgroundUsable);
+      if (best) { addPlaygroundModel(best.path); return; }
     }
     paintPlayground(state);
   }).catch(() => paintPlayground(state));

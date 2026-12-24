@@ -2058,8 +2058,13 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 @container (max-width: 760px) { .playground-columns { grid-auto-flow: row; overflow: auto; } }
 .playground-column { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .playground-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.playground-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.playground-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; }
 .playground-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playground-name { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; gap: 1px; }
+.playground-about { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playground-about.test, .playground-about.toy { color: var(--warn-ink); }
+.playground-toys { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
+.playground-toys p { margin: 0 0 10px; }
 .playground-mode { margin: 0; flex: 0 0 auto; }
 .playground-mode button { flex: 0 0 auto; min-height: 26px; padding: 2px 9px; }
 .playground-remove { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; flex: 0 0 auto; }
