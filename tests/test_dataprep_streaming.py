@@ -156,3 +156,17 @@ def test_legacy_builder_forwards_memory_limits(monkeypatch):
     assert calls[0]["batch_size"] == 8
     assert calls[0]["chunk_chars"] == 64
     assert calls[0]["max_batch_chars"] == 128
+
+
+def test_tokenizer_trained_on_hf_records_is_saved_beside_its_tokens(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    rows = [{"text": f"the little cat number {i} sat on the warm mat and slept"} for i in range(200)]
+    monkeypatch.setitem(sys.modules, "datasets", SimpleNamespace(load_dataset=lambda *args, **kwargs: iter(rows)))
+    output = tmp_path / "data" / "cats.bin"
+    output.parent.mkdir()
+    prep.prepare_dataset(None, output, dataset_name="org/cats", text_key="text", train_tokenizer=True, vocab_size=300)
+    tokenizer = tmp_path / "data" / "cats.tokenizer.json"
+    assert tokenizer.is_file() and np.fromfile(output, dtype=np.uint16).size > 0
+    meta = json.loads(output.with_suffix(".bin.json").read_text())
+    assert meta["tokenizer"] == "cats.tokenizer.json" and meta["vocab_size"] <= 300

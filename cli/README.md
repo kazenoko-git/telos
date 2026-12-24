@@ -1,6 +1,6 @@
 # Télos CLI & Deployment Guide (`telos`)
 
-This document is the official command line interface (CLI) and package deployment guide for **τέλος** (télos). It details installation, data preparation, zero-config model training, multi-domain evaluation, hardware benchmarking, Apple Foundation Models (`telos afm`), and PyPI distribution.
+This document is the official command line interface (CLI) and package deployment guide for **τέλος** (télos). It details installation, data preparation, zero-config model training, multi-domain evaluation, hardware benchmarking, and PyPI distribution.
 
 ---
 
@@ -46,10 +46,53 @@ Télos provides a unified command line interface for data preparation, pretraini
 | **`telos posttrain`** | `telos.posttrain` | Full-parameter supervised fine-tuning (SFT) or direct preference optimization (DPO) for native causal Télos checkpoints. |
 | **`telos eval`** | `telos.eval` | Multi-domain evaluation suite across 100 contextual probes, 512 functional code execution tasks, anti-cheat span masking, linguistics, and tool-use. |
 | **`telos bench`** | `telos.bench` | Hardware throughput, step latency, and memory benchmark engine strictly capped at 5 minutes. |
-| **`telos afm`** | `telos.afm` | Apple on-device Foundation Models: availability status and text generation on Apple Silicon. |
+| **`telos run`** | `telos.run` | Executes a local JSON workflow with a persisted state file, retries and acceptance checks. |
 | **`telos test`** | `telos.testing` | Unified verification suite verifying model contracts, causality, losses, and samplers. |
 
 ---
+
+### Metal generation for external checkpoints
+
+On Apple Silicon, install `telos-ml[eval-mlx]` to make the MLX-LM architecture
+registry available to `telos generate` and `telos serve`. With `--device auto`,
+Télos uses its native MLX loader for architectures it already handles. For
+other supported local Safetensors checkpoints, it selects MLX-LM and keeps
+Télos's text, stop, and streaming behavior. Use `--device mlx` to require Metal
+or `--device cpu` to compare with the Transformers path. The serving health
+response identifies the delegated engine as `mlx-lm`.
+
+This path loads built-in MLX-LM definitions with checkpoint-supplied Python
+disabled. Quantized models require the updated gather API in MLX 0.32.5. Native SSD streaming, per-model memory budgets, and cross-request
+prefix caching are available only on their respective native Télos paths.
+
+### Local workflow plans
+
+Run `telos run plan.json`. Relative paths are resolved from the plan directory. For example:
+
+```json
+{
+  "max_seconds": 60,
+  "steps": [
+    {
+      "name": "tokens",
+      "args": ["dataprep", "--synthetic", "--tokens", "256", "--output", "tiny.bin"],
+      "outputs": ["tiny.bin"]
+    }
+  ]
+}
+```
+
+Each completed step records hashes of its declared outputs. Rerun the same plan to
+continue a known failed run. A training step can specify `retries` and
+`resume_checkpoint` to resume from a file written by the trainer after a worker
+fails. Run state defaults to `plan.run.json`. A controller that disappears while
+a worker is active leaves the outcome unknown and the runner reports it on the
+next invocation.
+
+An evaluation step can verify a numeric result with a `checks` entry such as
+`{"file":"results.json","field":"summary.score","op":">=","value":0.8}`. Include
+the result file in `outputs`. Set `usd_per_hour` and `max_estimated_usd` to apply a
+second time limit derived from a supplied rate. This is a local runtime estimate.
 
 ## 3. Model Pretraining (`telos pretrain`)
 
@@ -158,6 +201,42 @@ Choose `--hardware mlx`, `cuda`, `xla`, or `cpu` (default: `auto`). MLX runs nat
 
 ---
 
+For external Torch checkpoints on CPU or CUDA, use `--finetune lora` or
+`--finetune qlora` with SFT, DPO, GRPO or distillation. External GRPO uses compatible KV caches
+for rollout prefill and falls back to recomputation when the cache interface is
+unsupported. Use `--no-external-rollout-cache` to force the recomputing baseline.
+Window-pinned Torch
+distillation uses LoRA. Resume with the output directory's `training.resume.pt`
+and repeat the original arguments. Reload a standard external adapter with
+`telos generate --checkpoint OUTPUT --device cpu` or the corresponding serving
+command.
+
+Use `--objective module:function` to supply a local SFT loss on Torch or MLX.
+The function receives next-token logits and shifted labels, including `-100`
+for positions to ignore, and returns a differentiable scalar. Use
+`--model-factory module:function` with external Torch post-training, generation
+or serving when you supply the model implementation. The local factory takes
+a checkpoint directory, its configuration and a keyword argument `dtype`, and
+returns a loaded causal Torch model. Pass the same factory explicitly when
+loading an adapter trained with it.
+
+Use `--response-only-sft` to try bucketed response projection on a compatible
+resident MLX model. It runs the standard SFT loss and skips projecting most
+prompt and padding positions. The [matched LoRA benchmark](../reports/mlx_lora_match_2026-12-11/README.md)
+measured a small throughput gain with higher energy per token and held-out
+loss on the tested checkpoint. The default uses dense projection.
+
+For external Torch SFT, `--autotune-external` compares eager and compiled forward
+and backward execution on a fixed-shape sample. It checks output and gradient
+agreement and accounts for compilation payback over the remaining updates.
+The training output includes `execution-plan.json` with the decision and timings.
+
+`telos serve --max-active-requests N` bounds simultaneous generation streams.
+Independent requests interleave between chunks on one inference worker.
+Compatible non-streaming greedy Transformers requests with matching prompt
+and generation lengths use a shared tensor batch. Models with shared expert
+caches or window routing use one active request.
+
 ## 5. Multi-Domain Evaluation (`telos eval`)
 
 ```bash
@@ -173,8 +252,6 @@ telos eval --checkpoint checkpoints/corosred/model.safetensors --type code --mod
 # 4. Anti-Cheat & Suffix-Copy Span Masking Suite (K in {1, 2, 4, 8, 16})
 telos eval --checkpoint checkpoints/corosred/model.safetensors --type code --mode anticheat
 
-# 5. Native Apple Foundation Models (AFM-3 Core Advanced) Evaluation
-telos eval --model afm-3-core-advanced --backend swift --type all
 
 # 6. IBM Granite 4.2 3B Evaluation
 telos eval --model ibm-granite-4.2-3b --backend mlx --type all
@@ -192,33 +269,6 @@ telos bench --paradigm corosred --params 50M --hardware mlx
 
 # Benchmark 100M AR baseline on CUDA
 telos bench --paradigm ar --params 100M --hardware cuda
-```
-
----
-
-## 6. Apple Foundation Models (`telos afm`)
-
-Access Apple's on-device Foundation Models (AFM 3) on Apple Silicon:
-
-```bash
-# Check on-device model availability
-telos afm status
-
-# Generate completion via native Swift bridge
-telos afm generate "Explain rotary position embeddings in two sentences."
-```
-
-Python API:
-```python
-import telos.afm
-
-# Probe availability
-status = telos.afm.probe()
-print("AFM Available:", status.available)
-
-# Generate completion
-text = telos.afm.generate("Write a haiku about gradients.")
-print(text)
 ```
 
 ---
@@ -270,7 +320,6 @@ uv venv /tmp/telos-smoke
 uv pip install --python /tmp/telos-smoke/bin/python \
   --extra-index-url https://pypi.org/simple/ dist/telos_ml-1.0.0-py3-none-any.whl
 /tmp/telos-smoke/bin/telos --version
-/tmp/telos-smoke/bin/telos afm status
 
 # Publish to TestPyPI
 uv publish --publish-url https://test.pypi.org/legacy/

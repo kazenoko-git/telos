@@ -9,7 +9,7 @@ import sys
 import pytest
 import torch
 from fastapi.testclient import TestClient
-from tokenizers import Tokenizer, models, pre_tokenizers
+from tokenizers import Tokenizer, models, pre_tokenizers, processors
 
 from telos.eval.adapters.openai_api import OpenAIAPIAdapter
 from telos.inference import ChatTemplateRenderer, TextGenerator, create_app
@@ -118,6 +118,21 @@ def test_completions_sync_stream_and_validation(serve_checkpoint):
 
     assert client.post("/v1/completions", json={"model": "wrong", "prompt": "hello"}).status_code == 404
     assert client.post("/v1/completions", json={"model": "telos-test", "prompt": "hello " * 40}).status_code == 400
+
+
+def test_external_base_completions_apply_tokenizer_postprocessor(serve_checkpoint):
+    generator = TextGenerator.from_checkpoint(serve_checkpoint)
+    generator.external_base = True
+    generator.tokenizer.post_processor = processors.TemplateProcessing(
+        single="[BOS] $A", special_tokens=[("[BOS]", 1)],
+    )
+    with TestClient(create_app(generator, model_id="external-base")) as client:
+        response = client.post("/v1/completions", json={"prompt": "hello world", "max_tokens": 0})
+    assert response.status_code == 200
+    assert response.json()["usage"]["prompt_tokens"] == 3
+    stream = generator.stream_with_stats("hello world", max_new_tokens=0)
+    list(stream)
+    assert stream.stats.prompt_tokens == 2
 
 
 def test_chat_completions_jinja_template_and_fallback(serve_checkpoint):

@@ -2,6 +2,7 @@ import { SignJWT, generateKeyPair, exportJWK } from "jose";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, afterEach, expect, it, vi } from "vitest";
 import app from "../src/index";
+import desktopSchema from "../migrations/0005_desktop_google.sql?raw";
 import oauthSchema from "../migrations/0004_social_signin.sql?raw";
 import recoverySchema from "../migrations/0003_account_recovery.sql?raw";
 import schema from "../migrations/0001_accounts.sql?raw";
@@ -32,14 +33,14 @@ async function createKey(token: string) {
 let googlePrivate: CryptoKey;
 let googleJwk: Record<string, unknown>;
 beforeAll(async () => {
-  await env.DB.exec((schema + recoverySchema + oauthSchema).replace(/\n/g, " "));
+  await env.DB.exec((schema + recoverySchema + oauthSchema + desktopSchema).replace(/\n/g, " "));
   const keys = await generateKeyPair("RS256", { extractable: true });
   googlePrivate = keys.privateKey;
   googleJwk = { ...await exportJWK(keys.publicKey), kid: "fixture-google", alg: "RS256", use: "sig" };
 });
 beforeEach(async () => {
   vi.spyOn(env.EMAIL, "send").mockResolvedValue({ messageId: "fixture-email" });
-  await env.DB.batch(["oauth_flows", "oauth_identities", "account_actions", "sessions", "api_keys", "hosts", "accounts", "auth_limits"].map(table => env.DB.prepare("DELETE FROM " + table)));
+  await env.DB.batch(["desktop_google_flows", "oauth_flows", "oauth_identities", "account_actions", "sessions", "api_keys", "hosts", "accounts", "auth_limits"].map(table => env.DB.prepare("DELETE FROM " + table)));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -274,16 +275,19 @@ it("keeps legacy API keys usable before email verification and after it", async 
   expect((await requestModels()).status).toBe(200);
 });
 
-it("serves the portal only at /account with isolated assets", async () => {
+it("serves the unified homepage at / and the portal at /account with isolated assets", async () => {
   const assets = vi.spyOn(env.ASSETS, "fetch").mockImplementation(async input => {
     const request = input instanceof Request ? input : new Request(String(input));
     return new Response(new URL(request.url).pathname);
   });
+  expect(await (await call("/")).text()).toBe("/home");
   expect(await (await call("/account")).text()).toBe("/");
   expect(await (await call("/hosting-assets/app.js")).text()).toBe("/app.js");
+  expect(await (await call("/hosting-assets/site.css")).text()).toBe("/site.css");
+  expect(await (await call("/hosting-assets/site.js")).text()).toBe("/site.js");
+  expect(await (await call("/account/privacy")).text()).toBe("/privacy");
   assets.mockClear();
-  expect((await call("/")).status).toBe(404);
-  expect((await call("/research-paper" )).status).toBe(404);
+  expect((await call("/research-paper")).status).toBe(404);
   expect(assets).not.toHaveBeenCalled();
 });
 
@@ -475,4 +479,110 @@ it("completes Resend verification and password fallback while keeping API keys v
   expect((await post("/api/password/reset",{token:reset,password:"replacement-password-123"})).status).toBe(200);
   expect((await call("/api/me","GET",undefined,owner.token)).status).toBe(401);
   expect((await call("/v1/models","GET",undefined,key.key,"https://tls.wingit.tech")).status).toBe(200);
+});
+
+it("lists connection status with a client URL and probes only an owned tunnel", async () => {
+  const owner = await signup();
+  const other = await signup("other@example.com");
+  await call("/api/hosts", "POST", { slug: "workspace", model: "fixture" }, owner.token);
+  const listing = async () => (await call("/api/hosts", "GET", undefined, owner.token)).json();
+  expect(await listing()).toMatchObject([{
+    slug: "workspace", status: "offline", public_url: "https://tls.wingit.tech/workspace/v1",
+  }]);
+  const fetchOrigin = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+  const path = "/api/hosts/workspace/connection";
+  expect((await call(path, "GET", undefined, other.token)).status).toBe(404);
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "offline", reachable: false });
+  expect(fetchOrigin).not.toHaveBeenCalled();
+
+  await env.DB.prepare("UPDATE hosts SET tunnel_id='fixture',connection_expires=? WHERE slug='workspace'")
+    .bind(now() + 90).run();
+  expect(await listing()).toMatchObject([{ status: "connecting" }]);
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "connecting", reachable: true });
+  expect(fetchOrigin).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/tlso-.*\/health$/), expect.objectContaining({
+    redirect: "manual",
+    headers: { Authorization: expect.stringMatching(/^Bearer tls_origin_/) },
+  }));
+  await env.DB.prepare("UPDATE hosts SET last_seen=? WHERE slug='workspace'").bind(now()).run();
+  expect(await listing()).toMatchObject([{ status: "online" }]);
+  fetchOrigin.mockResolvedValueOnce(new Response(null, { status: 302 }));
+  expect(await (await call(path, "GET", undefined, owner.token)).json()).toEqual({ status: "online", reachable: false });
+});
+
+it("runs a bounded playground prompt against the owner's registered online model", async () => {
+  const owner = await signup();
+  const other = await signup("other@example.com");
+  await call("/api/hosts", "POST", { slug: "playground", model: "fixture" }, owner.token);
+  const path = "/api/hosts/playground/try";
+  const data = { prompt: "The sky is", model: "other-model", max_tokens: 1000 };
+  expect((await call(path, "POST", data, owner.token)).status).toBe(409);
+  expect((await call(path, "POST", data, other.token)).status).toBe(404);
+  await env.DB.prepare("UPDATE hosts SET tunnel_id='fixture',last_seen=? WHERE slug='playground'").bind(now()).run();
+  const originFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, config) => {
+    expect(String(input)).toMatch(/^https:\/\/tlso-.*\/v1\/completions$/);
+    expect(config?.redirect).toBe("manual");
+    expect(config?.headers).toMatchObject({ Authorization: expect.stringMatching(/^Bearer tls_origin_/) });
+    expect(JSON.parse(String(config?.body))).toEqual({ model: "fixture", prompt: "The sky is", max_tokens: 64, temperature: 0 });
+    return Response.json({ choices: [{ text: " blue" }] }, { headers: { "Set-Cookie": "ignored=true" } });
+  });
+  expect((await call(path, "POST", { prompt: "a".repeat(2001) }, owner.token)).status).toBe(400);
+  expect(originFetch).not.toHaveBeenCalled();
+  const response = await call(path, "POST", data, owner.token);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Set-Cookie")).toBeNull();
+  expect(await response.json()).toEqual({ choices: [{ text: " blue" }] });
+});
+
+it("serves the Télos logo from the account asset path", async () => {
+  const assets = vi.spyOn(env.ASSETS, "fetch").mockImplementation(async input => {
+    expect(new URL((input as Request).url).pathname).toBe("/telos-logo.png");
+    return new Response("fixture image", { headers: { "Content-Type": "image/png" } });
+  });
+  const response = await call("/hosting-assets/telos-logo.png");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Content-Type")).toBe("image/png");
+  expect(assets).toHaveBeenCalledOnce();
+});
+
+it("exchanges Google browser approval for exactly one Desktop session", async () => {
+  const base = "/api/desktop/google";
+  const device_code = "a".repeat(64);
+  const device_hash = await hash(device_code);
+  const started = await call(base + "/start", "POST", { device_hash });
+  expect(started.status).toBe(200);
+  const { user_code, verification_uri } = await started.json<{user_code: string; verification_uri: string}>();
+  expect(verification_uri).toBe(origin + base + "/verify");
+  const poll = (code = device_code) => call(base + "/poll", "POST", { device_code: code });
+  expect(await (await poll()).json()).toEqual({ status: "pending" });
+  expect(await (await poll(device_hash)).json()).toEqual({ status: "expired" });
+
+  const flow = await startOAuth("google", undefined, "desktop");
+  await googleMock(flow);
+  const callback = await callbackOAuth("google", flow);
+  expect(callback.headers.get("location")).toBe(base + "/verify");
+  const browserToken = sessionFrom(callback);
+  const proof = callback.headers.get("set-cookie")!.match(/__Host-telos_desktop_google=([^;,\s]+)/)![1];
+  const cookie = "__Host-telos_session=" + browserToken;
+  const approve = (headers: Record<string, string>) => app.fetch(new Request(origin + base + "/approve", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ user_code }),
+  }), env);
+  expect((await approve({Cookie: cookie})).status).toBe(401);
+  const approvedCookie = cookie + "; __Host-telos_desktop_google=" + proof;
+  expect((await approve({Cookie: approvedCookie, Origin: "https://other.invalid"})).status).toBe(403);
+  expect((await approve({Cookie: approvedCookie})).status).toBe(200);
+  const results = await Promise.all([poll(), poll()]);
+  const payloads = await Promise.all(results.map(response => response.json<{status:string; token?:string}>()));
+  expect(payloads.map(result => result.status).sort()).toEqual(["approved", "expired"]);
+  const token = payloads.find(result => result.status === "approved")!.token!;
+  expect(token).not.toBe(browserToken);
+  expect(await (await call("/api/me", "GET", undefined, token)).json()).toMatchObject({email:"fixture@gmail.com"});
+});
+
+it("cancels a Desktop Google request with the device secret", async () => {
+  const base = "/api/desktop/google";
+  const device_code = "b".repeat(64);
+  expect((await call(base + "/start", "POST", { device_hash: await hash(device_code) })).status).toBe(200);
+  expect(await (await call(base + "/cancel", "POST", { device_code })).json()).toEqual({status:"cancelled"});
+  expect(await (await call(base + "/poll", "POST", { device_code })).json()).toEqual({status:"expired"});
 });

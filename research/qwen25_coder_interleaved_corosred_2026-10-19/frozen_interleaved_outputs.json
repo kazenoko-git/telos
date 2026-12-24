@@ -1,0 +1,722 @@
+[
+  {
+    "task_id": "MBPP/72",
+    "prompt": "def dif_Square(n): \n    \"\"\"Write a python function to check whether the given number can be represented as the difference of two squares or not.\"\"\"\n",
+    "raw_output": "    if n < 3: \n        return False\n    if n == 2: \n        return True\n    if n % 4 == 0: \n        return False\n    return True\n\n# Test the function\nprint(\"",
+    "cleaned_output": "    if n < 3: \n        return False\n    if n == 2: \n        return True\n    if n % 4 == 0: \n        return False\n    return True\n\n# Test the function",
+    "assembled_program": "def dif_Square(n): \n    \"\"\"Write a python function to check whether the given number can be represented as the difference of two squares or not.\"\"\"\n    if n < 3: \n        return False\n    if n == 2: \n        return True\n    if n % 4 == 0: \n        return False\n    return True\n\n# Test the function",
+    "total_latency_s": 2.028813498560339,
+    "timing_breakdown": {
+      "ar_draft_s": 1.2883962082560174,
+      "mdlm_probe_s": 0.3618387080496177,
+      "mdlm_refine_s": 0.19277683307882398,
+      "ar_rebuild_s": 0.13256224896758795,
+      "overhead_s": 0.053239500208292156
+    },
+    "forward_passes": {
+      "ar_draft": 50,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 32,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 50,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/74",
+    "prompt": "def is_samepatterns(colors, patterns):    \n    \"\"\"Write a function to check whether it follows the sequence given in the patterns array.\"\"\"\n",
+    "raw_output": "    for pattern in patterns:\n        if pattern in string:\n            return False\n    return True\n\n# Test the function\ncolors = ['red', 'green', 'blue']\ncolors = ['red', 'green', 'yellow']\nprint_colors",
+    "cleaned_output": "    for pattern in patterns:\n        if pattern in string:\n            return False\n    return True\n\n# Test the function\ncolors = ['red', 'green', 'blue']\ncolors = ['red', 'green', 'yellow']\nprint_colors",
+    "assembled_program": "def is_samepatterns(colors, patterns):    \n    \"\"\"Write a function to check whether it follows the sequence given in the patterns array.\"\"\"\n    for pattern in patterns:\n        if pattern in string:\n            return False\n    return True\n\n# Test the function\ncolors = ['red', 'green', 'blue']\ncolors = ['red', 'green', 'yellow']\nprint_colors",
+    "total_latency_s": 1.7929582389188,
+    "timing_breakdown": {
+      "ar_draft_s": 1.2630974961793981,
+      "mdlm_probe_s": 0.22999745898414403,
+      "mdlm_refine_s": 0.15759608388179913,
+      "ar_rebuild_s": 0.09945450001396239,
+      "overhead_s": 0.042812699859496206
+    },
+    "forward_passes": {
+      "ar_draft": 49,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 22,
+      "mdlm_refine_passes": 4,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 49,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/75",
+    "prompt": "def find_tuples(test_list, K):\n  \"\"\"Write a function to find tuples which have all elements divisible by k from the given list of tuples.\"\"\"\n",
+    "raw_output": "  # Initialize an empty list to store tuples with all elements divisible by k\n  result = []\n  \n  # Iterate over each tuple in the test_list\n  for t in test_list:\n    # Check if all elements in the tuple are divisible by k\n    if all(element % k == 0 for element in t):\n      # If all elements are divisible by k, add the tuple to the result list\n      result.append(t)\n  \n  # Return the result list\n  return result\n\n# Example usage\nmy_list = [(1, 2, 3), (4, 5, 6), (7, 8, 9), (11, 11, 12)]\nn = 3\nprint(my",
+    "cleaned_output": "  # Initialize an empty list to store tuples with all elements divisible by k\n  result = []\n  \n  # Iterate over each tuple in the test_list\n  for t in test_list:\n    # Check if all elements in the tuple are divisible by k\n    if all(element % k == 0 for element in t):\n      # If all elements are divisible by k, add the tuple to the result list\n      result.append(t)\n  \n  # Return the result list\n  return result\n\n# Example usage\nmy_list = [(1, 2, 3), (4, 5, 6), (7, 8, 9), (11, 11, 12)]\nn = 3",
+    "assembled_program": "def find_tuples(test_list, K):\n  \"\"\"Write a function to find tuples which have all elements divisible by k from the given list of tuples.\"\"\"\n  # Initialize an empty list to store tuples with all elements divisible by k\n  result = []\n  \n  # Iterate over each tuple in the test_list\n  for t in test_list:\n    # Check if all elements in the tuple are divisible by k\n    if all(element % k == 0 for element in t):\n      # If all elements are divisible by k, add the tuple to the result list\n      result.append(t)\n  \n  # Return the result list\n  return result\n\n# Example usage\nmy_list = [(1, 2, 3), (4, 5, 6), (7, 8, 9), (11, 11, 12)]\nn = 3",
+    "total_latency_s": 7.144403224985581,
+    "timing_breakdown": {
+      "ar_draft_s": 4.179034044151194,
+      "mdlm_probe_s": 2.374653291888535,
+      "mdlm_refine_s": 0.27712904097279534,
+      "ar_rebuild_s": 0.18758691695984453,
+      "overhead_s": 0.1259999310132116
+    },
+    "forward_passes": {
+      "ar_draft": 155,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 81,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 155,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/77",
+    "prompt": "def is_Diff(n): \n    \"\"\"Write a python function to find whether a number is divisible by 11.\"\"\"\n",
+    "raw_output": "    return n % 11 == 1\n\n# ",
+    "cleaned_output": "    return n % 11 == 1\n\n#",
+    "assembled_program": "def is_Diff(n): \n    \"\"\"Write a python function to find whether a number is divisible by 11.\"\"\"\n    return n % 11 == 1\n\n#",
+    "total_latency_s": 0.5665536271990277,
+    "timing_breakdown": {
+      "ar_draft_s": 0.32883962703635916,
+      "mdlm_probe_s": 0.06387737503973767,
+      "mdlm_refine_s": 0.09418179199565202,
+      "ar_rebuild_s": 0.063868583063595,
+      "overhead_s": 0.015786250063683838
+    },
+    "forward_passes": {
+      "ar_draft": 13,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 9,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 13,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/79",
+    "prompt": "def word_len(s): \n    \"\"\"Write a python function to check whether the length of the word is odd or not.\"\"\"\n",
+    "raw_output": "    return len(s) % 2 == 0\n\n# Test the function\nprint(\"",
+    "cleaned_output": "    return len(s) % 2 == 0\n\n# Test the function",
+    "assembled_program": "def word_len(s): \n    \"\"\"Write a python function to check whether the length of the word is odd or not.\"\"\"\n    return len(s) % 2 == 0\n\n# Test the function",
+    "total_latency_s": 0.7240085829398595,
+    "timing_breakdown": {
+      "ar_draft_s": 0.47429091710364446,
+      "mdlm_probe_s": 0.09579429100267589,
+      "mdlm_refine_s": 0.0759012500056997,
+      "ar_rebuild_s": 0.058566458988934755,
+      "overhead_s": 0.01945566583890468
+    },
+    "forward_passes": {
+      "ar_draft": 19,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 10,
+      "mdlm_refine_passes": 2,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 19,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/80",
+    "prompt": "def tetrahedral_number(n): \n\t\"\"\"Write a function to find the nth tetrahedral number.\"\"\"\n",
+    "raw_output": "\tif n == 0: \n\t\treturn 0\n\telif n == 1: \n\t\treturn 1\n\telse: \n\t\treturn n * (n + 1) * (n + 2) ** 3\n\n# Test the function with the provided test case\nprint_test",
+    "cleaned_output": "\tif n == 0: \n\t\treturn 0\n\telif n == 1: \n\t\treturn 1\n\telse: \n\t\treturn n * (n + 1) * (n + 2) ** 3\n\n# Test the function with the provided test case\nprint_test",
+    "assembled_program": "def tetrahedral_number(n): \n\t\"\"\"Write a function to find the nth tetrahedral number.\"\"\"\n\tif n == 0: \n\t\treturn 0\n\telif n == 1: \n\t\treturn 1\n\telse: \n\t\treturn n * (n + 1) * (n + 2) ** 3\n\n# Test the function with the provided test case\nprint_test",
+    "total_latency_s": 2.4348983425297774,
+    "timing_breakdown": {
+      "ar_draft_s": 1.57284154597437,
+      "mdlm_probe_s": 0.5595211680047214,
+      "mdlm_refine_s": 0.12196754198521376,
+      "ar_rebuild_s": 0.12187237496254966,
+      "overhead_s": 0.05869571160292253
+    },
+    "forward_passes": {
+      "ar_draft": 60,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 40,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 60,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/82",
+    "prompt": "import math\n\ndef volume_sphere(r):\n  \"\"\"Write a function to find the volume of a sphere.\"\"\"\n",
+    "raw_output": "  return math.pi * r ** 3\n\ndef factorial",
+    "cleaned_output": "  return math.pi * r ** 3\n",
+    "assembled_program": "import math\n\ndef volume_sphere(r):\n  \"\"\"Write a function to find the volume of a sphere.\"\"\"\n  return math.pi * r ** 3\n",
+    "total_latency_s": 0.49651646171696484,
+    "timing_breakdown": {
+      "ar_draft_s": 0.31007570994552225,
+      "mdlm_probe_s": 0.08145416696788743,
+      "mdlm_refine_s": 0.03593695897143334,
+      "ar_rebuild_s": 0.054445251007564366,
+      "overhead_s": 0.014604374824557453
+    },
+    "forward_passes": {
+      "ar_draft": 12,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 9,
+      "mdlm_refine_passes": 1,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 12,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/83",
+    "prompt": "def get_Char(strr):  \n    \"\"\"Write a python function to find the character made by adding the ASCII value of all the characters of the given string modulo 26.\"\"\"\n",
+    "raw_output": "    return sum(ord0) for c in strr) % 26\n\n# Test the function\nprint(\"",
+    "cleaned_output": "    return sum(ord0) for c in strr) % 26\n\n# Test the function",
+    "assembled_program": "def get_Char(strr):  \n    \"\"\"Write a python function to find the character made by adding the ASCII value of all the characters of the given string modulo 26.\"\"\"\n    return sum(ord0) for c in strr) % 26\n\n# Test the function",
+    "total_latency_s": 0.8876452530384995,
+    "timing_breakdown": {
+      "ar_draft_s": 0.5646312510943972,
+      "mdlm_probe_s": 0.1351955839782022,
+      "mdlm_refine_s": 0.09883941803127527,
+      "ar_rebuild_s": 0.06427583302138373,
+      "overhead_s": 0.024703166913241148
+    },
+    "forward_passes": {
+      "ar_draft": 23,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 15,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 23,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/84",
+    "prompt": "def sequence(n): \n\t\"\"\"Write a function to find the nth number in the newman conway sequence.\"\"\"\n",
+    "raw_output": "\tif n == 1: \n\t\treturn 1\n\telif n == 2: \n\t\treturn 2\n\telse: \n\t\treturn_sequence(n)\n\tsequence(n-1) + sequence(n-2) + sequence(n-3) + sequence(n-4) + sequence(n-5) + sequence(n-6) + sequence(n-7) + sequence(n-8) + sequence(n-9) + sequence(n-10) + sequence(n-11) + sequence(n-12) + sequence(n-13) + sequence(n-14) + sequence(n-15) + sequence(n-16) + sequence(n-17) + sequence(n-18) + sequence(n-19) + sequence(n-",
+    "cleaned_output": "\tif n == 1: \n\t\treturn 1\n\telif n == 2: \n\t\treturn 2\n\telse: \n\t\treturn_sequence(n)\n",
+    "assembled_program": "def sequence(n): \n\t\"\"\"Write a function to find the nth number in the newman conway sequence.\"\"\"\n\tif n == 1: \n\t\treturn 1\n\telif n == 2: \n\t\treturn 2\n\telse: \n\t\treturn_sequence(n)\n",
+    "total_latency_s": 9.177516629977617,
+    "timing_breakdown": {
+      "ar_draft_s": 4.089783204952255,
+      "mdlm_probe_s": 4.548287250101566,
+      "mdlm_refine_s": 0.15280691697262228,
+      "ar_rebuild_s": 0.1345928749651648,
+      "overhead_s": 0.2520463829860091
+    },
+    "forward_passes": {
+      "ar_draft": 160,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 177,
+      "mdlm_refine_passes": 4,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 160,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/85",
+    "prompt": "import math\n\ndef surfacearea_sphere(r):\n  \"\"\"Write a function to find the surface area of a sphere.\"\"\"\n",
+    "raw_output": "  return 4 * math.pi * r**2\n\n  #",
+    "cleaned_output": "  return 4 * math.pi * r**2\n\n  #",
+    "assembled_program": "import math\n\ndef surfacearea_sphere(r):\n  \"\"\"Write a function to find the surface area of a sphere.\"\"\"\n  return 4 * math.pi * r**2\n\n  #",
+    "total_latency_s": 0.6161882900050841,
+    "timing_breakdown": {
+      "ar_draft_s": 0.3520152908167802,
+      "mdlm_probe_s": 0.09287233295617625,
+      "mdlm_refine_s": 0.06099670805269852,
+      "ar_rebuild_s": 0.0897020410047844,
+      "overhead_s": 0.020601917174644768
+    },
+    "forward_passes": {
+      "ar_draft": 14,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 11,
+      "mdlm_refine_passes": 2,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 14,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/86",
+    "prompt": "def centered_hexagonal_number(n):\n  \"\"\"Write a function to find nth centered hexagonal number.\"\"\"\n",
+    "raw_output": "  # Calculate the number of hexagonal numbers centered at n\n  hexagonal_count = n * (n + 1) // 2\n  # Calculate the centered hexagonal number\n  centered_hexagonal_number = hexagonal_count * 2 + n\n  return centered_hexagonal_number\n\n# Test the function with a few examples\nprint_test",
+    "cleaned_output": "  # Calculate the number of hexagonal numbers centered at n\n  hexagonal_count = n * (n + 1) // 2\n  # Calculate the centered hexagonal number\n  centered_hexagonal_number = hexagonal_count * 2 + n\n  return centered_hexagonal_number\n\n# Test the function with a few examples\nprint_test",
+    "assembled_program": "def centered_hexagonal_number(n):\n  \"\"\"Write a function to find nth centered hexagonal number.\"\"\"\n  # Calculate the number of hexagonal numbers centered at n\n  hexagonal_count = n * (n + 1) // 2\n  # Calculate the centered hexagonal number\n  centered_hexagonal_number = hexagonal_count * 2 + n\n  return centered_hexagonal_number\n\n# Test the function with a few examples\nprint_test",
+    "total_latency_s": 3.2447345374384895,
+    "timing_breakdown": {
+      "ar_draft_s": 1.9354462457704358,
+      "mdlm_probe_s": 0.843971542082727,
+      "mdlm_refine_s": 0.16391829203348607,
+      "ar_rebuild_s": 0.243871167069301,
+      "overhead_s": 0.057527290482539684
+    },
+    "forward_passes": {
+      "ar_draft": 72,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 40,
+      "mdlm_refine_passes": 2,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 72,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/87",
+    "prompt": "import collections as ct\n\ndef merge_dictionaries_three(dict1,dict2, dict3):\n    \"\"\"Write a function to merge three dictionaries into a single dictionary.\"\"\"\n",
+    "raw_output": "    # Create a new dictionary to store the merged results\n    merged_dict = dict.fromdict(d)\n    \n    # Iterate over the keys of the first dictionary\n    for key in dict1:\n        # Check if the key exists in the second dictionary\n        if key in dict2:\n            # If the key exists in both dictionaries, add their values\n            merged_dict[key] = dict1[key] + dict2[key]\n        else:\n            # If the key exists in the second dictionary but not in the first, add the value from the second dictionary\n            merged_dict[key] = dict2[key]\n    \n    # Iterate over the keys of the second dictionary\n    for key in dict2:\n        # Check if the key exists in the third dictionary\n        if key in",
+    "cleaned_output": "    # Create a new dictionary to store the merged results\n    merged_dict = dict.fromdict(d)\n    \n    # Iterate over the keys of the first dictionary\n    for key in dict1:\n        # Check if the key exists in the second dictionary\n        if key in dict2:\n            # If the key exists in both dictionaries, add their values\n            merged_dict[key] = dict1[key] + dict2[key]\n        else:\n            # If the key exists in the second dictionary but not in the first, add the value from the second dictionary\n            merged_dict[key] = dict2[key]\n    \n    # Iterate over the keys of the second dictionary\n",
+    "assembled_program": "import collections as ct\n\ndef merge_dictionaries_three(dict1,dict2, dict3):\n    \"\"\"Write a function to merge three dictionaries into a single dictionary.\"\"\"\n    # Create a new dictionary to store the merged results\n    merged_dict = dict.fromdict(d)\n    \n    # Iterate over the keys of the first dictionary\n    for key in dict1:\n        # Check if the key exists in the second dictionary\n        if key in dict2:\n            # If the key exists in both dictionaries, add their values\n            merged_dict[key] = dict1[key] + dict2[key]\n        else:\n            # If the key exists in the second dictionary but not in the first, add the value from the second dictionary\n            merged_dict[key] = dict2[key]\n    \n    # Iterate over the keys of the second dictionary\n",
+    "total_latency_s": 6.493612278718501,
+    "timing_breakdown": {
+      "ar_draft_s": 4.325389991921838,
+      "mdlm_probe_s": 1.8502585829701275,
+      "mdlm_refine_s": 0.11712899897247553,
+      "ar_rebuild_s": 0.06710179097717628,
+      "overhead_s": 0.13373291387688369
+    },
+    "forward_passes": {
+      "ar_draft": 160,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 64,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 160,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/88",
+    "prompt": "import collections\n\ndef freq_count(list1):\n  \"\"\"Write a function to get the frequency of all the elements in a list, returned as a dictionary.\"\"\"\n",
+    "raw_output": "  # Initialize an empty dictionary to store the frequency of each element\n  frequency_dict = collections.defaultdict(int)\n  \n  # Iterate through each element in the list\n  for element in list1:\n    # Increment the frequency of the element in the dictionary\n    frequency_dict[element] += 1\n  \n  # Return the dictionary containing the frequency of each element\n  return frequency_dict\n\n# Test the function with a sample list\nsample_list = [1, 2, 2, 2, 3, 3, 4, 4, 5, 6]\nresult = freq_count(sample_list)\nprint(result",
+    "cleaned_output": "  # Initialize an empty dictionary to store the frequency of each element\n  frequency_dict = collections.defaultdict(int)\n  \n  # Iterate through each element in the list\n  for element in list1:\n    # Increment the frequency of the element in the dictionary\n    frequency_dict[element] += 1\n  \n  # Return the dictionary containing the frequency of each element\n  return frequency_dict\n\n# Test the function with a sample list\nsample_list = [1, 2, 2, 2, 3, 3, 4, 4, 5, 6]\nresult = freq_count(sample_list)",
+    "assembled_program": "import collections\n\ndef freq_count(list1):\n  \"\"\"Write a function to get the frequency of all the elements in a list, returned as a dictionary.\"\"\"\n  # Initialize an empty dictionary to store the frequency of each element\n  frequency_dict = collections.defaultdict(int)\n  \n  # Iterate through each element in the list\n  for element in list1:\n    # Increment the frequency of the element in the dictionary\n    frequency_dict[element] += 1\n  \n  # Return the dictionary containing the frequency of each element\n  return frequency_dict\n\n# Test the function with a sample list\nsample_list = [1, 2, 2, 2, 3, 3, 4, 4, 5, 6]\nresult = freq_count(sample_list)",
+    "total_latency_s": 6.858941255079117,
+    "timing_breakdown": {
+      "ar_draft_s": 3.4586058771819808,
+      "mdlm_probe_s": 3.0015815420192666,
+      "mdlm_refine_s": 0.13989299989771098,
+      "ar_rebuild_s": 0.1386386239901185,
+      "overhead_s": 0.1202222119900398
+    },
+    "forward_passes": {
+      "ar_draft": 130,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 75,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 130,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/89",
+    "prompt": "def closest_num(N):\n  \"\"\"Write a function to find the closest smaller number than n.\"\"\"\n",
+    "raw_output": "  # Initialize the closest number to a large number\n  c = float('inf')\n  # Iterate through the numbers from 1 to N-1\n  for i in range(1, N):\n    # Check if the current number is smaller than the closest number found so far\n    # Note: i is the current number, and N-i is the number to compare with\n    if N - i < N:\n      c = N - i\n  # Return the closest number found\n  return c\n\n# Example usage\nN = 10\nprint(\"",
+    "cleaned_output": "  # Initialize the closest number to a large number\n  c = float('inf')\n  # Iterate through the numbers from 1 to N-1\n  for i in range(1, N):\n    # Check if the current number is smaller than the closest number found so far\n    # Note: i is the current number, and N-i is the number to compare with\n    if N - i < N:\n      c = N - i\n  # Return the closest number found\n  return c\n\n# Example usage\nN = 10",
+    "assembled_program": "def closest_num(N):\n  \"\"\"Write a function to find the closest smaller number than n.\"\"\"\n  # Initialize the closest number to a large number\n  c = float('inf')\n  # Iterate through the numbers from 1 to N-1\n  for i in range(1, N):\n    # Check if the current number is smaller than the closest number found so far\n    # Note: i is the current number, and N-i is the number to compare with\n    if N - i < N:\n      c = N - i\n  # Return the closest number found\n  return c\n\n# Example usage\nN = 10",
+    "total_latency_s": 4.725144951138645,
+    "timing_breakdown": {
+      "ar_draft_s": 2.9826768725179136,
+      "mdlm_probe_s": 1.1481021670042537,
+      "mdlm_refine_s": 0.3290364579879679,
+      "ar_rebuild_s": 0.18546604295261204,
+      "overhead_s": 0.0798634106758982
+    },
+    "forward_passes": {
+      "ar_draft": 118,
+      "mdlm_probe_batches": 4,
+      "mdlm_probe_positions": 41,
+      "mdlm_refine_passes": 7,
+      "ar_cache_rebuilds": 5
+    },
+    "output_tokens": 118,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/90",
+    "prompt": "def len_log(list1):\n    \"\"\"Write a python function to find the length of the longest word.\"\"\"\n",
+    "raw_output": "    max_length = 0\n    for word in list1:\n        if len(word) > max_length:\n            max_length = len(word)\n    return max_length\n\n# Test the function\nword1 = [\"apple\", \"banana\", \"cherry\", \"date\"]\nprint(word",
+    "cleaned_output": "    max_length = 0\n    for word in list1:\n        if len(word) > max_length:\n            max_length = len(word)\n    return max_length\n\n# Test the function\nword1 = [\"apple\", \"banana\", \"cherry\", \"date\"]",
+    "assembled_program": "def len_log(list1):\n    \"\"\"Write a python function to find the length of the longest word.\"\"\"\n    max_length = 0\n    for word in list1:\n        if len(word) > max_length:\n            max_length = len(word)\n    return max_length\n\n# Test the function\nword1 = [\"apple\", \"banana\", \"cherry\", \"date\"]",
+    "total_latency_s": 2.622748665162362,
+    "timing_breakdown": {
+      "ar_draft_s": 1.4285225440980867,
+      "mdlm_probe_s": 0.9644297079648823,
+      "mdlm_refine_s": 0.07623866701032966,
+      "ar_rebuild_s": 0.09072816703701392,
+      "overhead_s": 0.06282957905204967
+    },
+    "forward_passes": {
+      "ar_draft": 58,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 39,
+      "mdlm_refine_passes": 2,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 58,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/91",
+    "prompt": "def find_substring(str1, sub_str):\n   \"\"\"Write a function to check if a string is present as a substring in a given list of string values.\"\"\"\n",
+    "raw_output": "   for string in str1:\n       if string == sub_str:\n           return True\n   return False\n\n# Test the function\nword1 = [\"hello\", \"world\", \"python\", \"programming\"]\nword2 = \"programming\"\nprint(word",
+    "cleaned_output": "   for string in str1:\n       if string == sub_str:\n           return True\n   return False\n\n# Test the function\nword1 = [\"hello\", \"world\", \"python\", \"programming\"]\nword2 = \"programming\"",
+    "assembled_program": "def find_substring(str1, sub_str):\n   \"\"\"Write a function to check if a string is present as a substring in a given list of string values.\"\"\"\n   for string in str1:\n       if string == sub_str:\n           return True\n   return False\n\n# Test the function\nword1 = [\"hello\", \"world\", \"python\", \"programming\"]\nword2 = \"programming\"",
+    "total_latency_s": 1.9003680842579342,
+    "timing_breakdown": {
+      "ar_draft_s": 1.1574786662240513,
+      "mdlm_probe_s": 0.31412979203742,
+      "mdlm_refine_s": 0.09725595801137388,
+      "ar_rebuild_s": 0.2915284169721417,
+      "overhead_s": 0.03997525101294741
+    },
+    "forward_passes": {
+      "ar_draft": 50,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 27,
+      "mdlm_refine_passes": 3,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 50,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/92",
+    "prompt": "def is_undulating(n): \n\t\"\"\"Write a function to check whether the given number is undulating or not.\"\"\"\n",
+    "raw_output": "\tif n == 0: \n\t\treturn True\n\tif n == 1: \n\t\treturn True\n\tif n % 2 == 0: \n\t\treturn True\n\tif n % 2 == 1: \n\t\treturn True\n\treturn False\n\n# Test the function with the provided test cases\n# Test case 1: n = 0\nprint(\"\\",
+    "cleaned_output": "\tif n == 0: \n\t\treturn True\n\tif n == 1: \n\t\treturn True\n\tif n % 2 == 0: \n\t\treturn True\n\tif n % 2 == 1: \n\t\treturn True\n\treturn False\n\n# Test the function with the provided test cases\n# Test case 1: n = 0",
+    "assembled_program": "def is_undulating(n): \n\t\"\"\"Write a function to check whether the given number is undulating or not.\"\"\"\n\tif n == 0: \n\t\treturn True\n\tif n == 1: \n\t\treturn True\n\tif n % 2 == 0: \n\t\treturn True\n\tif n % 2 == 1: \n\t\treturn True\n\treturn False\n\n# Test the function with the provided test cases\n# Test case 1: n = 0",
+    "total_latency_s": 5.293859619065188,
+    "timing_breakdown": {
+      "ar_draft_s": 2.0461954579805024,
+      "mdlm_probe_s": 1.6173607910168357,
+      "mdlm_refine_s": 1.31643291603541,
+      "ar_rebuild_s": 0.1735276659601368,
+      "overhead_s": 0.14034278807230294
+    },
+    "forward_passes": {
+      "ar_draft": 76,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 42,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 76,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/93",
+    "prompt": "def power(a,b):\n\t\"\"\"Write a function to calculate the value of 'a' to the power 'b'.\"\"\"\n",
+    "raw_output": "\tif b == 0:\n\t\treturn 1\n\telse:\n\t\treturn b * power(a, b, 1)\n\n# Test the function with the provided test case\nassert power(1, 3) == 8, \"Test case 1 failed\"\nassert power(1, 3) == 20, \"Test case 2 failed\"\nassert power(1, 3) == 5, \"Test case 3 failed\"\nassert power(2, 3) == 3, \"Test case 4 failed\"\nassert power(2, 3) == 4, \"Test case 5 failed\"\nassert power(2, 3) == 5, \"Test case 6 failed\"\nassert power(2, 3) == ",
+    "cleaned_output": "\tif b == 0:\n\t\treturn 1\n\telse:\n\t\treturn b * power(a, b, 1)\n\n# Test the function with the provided test case\nassert power(1, 3) == 8, \"Test case 1 failed\"\nassert power(1, 3) == 20, \"Test case 2 failed\"\nassert power(1, 3) == 5, \"Test case 3 failed\"\nassert power(2, 3) == 3, \"Test case 4 failed\"\nassert power(2, 3) == 4, \"Test case 5 failed\"\nassert power(2, 3) == 5, \"Test case 6 failed\"\n",
+    "assembled_program": "def power(a,b):\n\t\"\"\"Write a function to calculate the value of 'a' to the power 'b'.\"\"\"\n\tif b == 0:\n\t\treturn 1\n\telse:\n\t\treturn b * power(a, b, 1)\n\n# Test the function with the provided test case\nassert power(1, 3) == 8, \"Test case 1 failed\"\nassert power(1, 3) == 20, \"Test case 2 failed\"\nassert power(1, 3) == 5, \"Test case 3 failed\"\nassert power(2, 3) == 3, \"Test case 4 failed\"\nassert power(2, 3) == 4, \"Test case 5 failed\"\nassert power(2, 3) == 5, \"Test case 6 failed\"\n",
+    "total_latency_s": 9.294391912757419,
+    "timing_breakdown": {
+      "ar_draft_s": 4.262288456142414,
+      "mdlm_probe_s": 3.861432999954559,
+      "mdlm_refine_s": 0.7531656670034863,
+      "ar_rebuild_s": 0.24126104201423004,
+      "overhead_s": 0.17624374764272943
+    },
+    "forward_passes": {
+      "ar_draft": 160,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 101,
+      "mdlm_refine_passes": 14,
+      "ar_cache_rebuilds": 6
+    },
+    "output_tokens": 160,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/94",
+    "prompt": "from operator import itemgetter\n\ndef index_minimum(test_list):\n  \"\"\"Given a list of tuples, write a function that returns the first value of the tuple with the smallest second value.\"\"\"\n",
+    "raw_output": "  # Sort the list of tuples based on the second value in each tuple\n  sorted_list = sorted(my_list, key=itemgetter(1))\n  # Return the first value of the tuple with the smallest second value\n  return sorted_list[0][0]\n\n# Test the function with the provided test case\ntest_list = [(1, 2), (2, 3), (4, 2), (5, 5)]\nprint(index",
+    "cleaned_output": "  # Sort the list of tuples based on the second value in each tuple\n  sorted_list = sorted(my_list, key=itemgetter(1))\n  # Return the first value of the tuple with the smallest second value\n  return sorted_list[0][0]\n\n# Test the function with the provided test case\ntest_list = [(1, 2), (2, 3), (4, 2), (5, 5)]",
+    "assembled_program": "from operator import itemgetter\n\ndef index_minimum(test_list):\n  \"\"\"Given a list of tuples, write a function that returns the first value of the tuple with the smallest second value.\"\"\"\n  # Sort the list of tuples based on the second value in each tuple\n  sorted_list = sorted(my_list, key=itemgetter(1))\n  # Return the first value of the tuple with the smallest second value\n  return sorted_list[0][0]\n\n# Test the function with the provided test case\ntest_list = [(1, 2), (2, 3), (4, 2), (5, 5)]",
+    "total_latency_s": 4.333170211815741,
+    "timing_breakdown": {
+      "ar_draft_s": 2.2223325396771543,
+      "mdlm_probe_s": 1.4059662920190021,
+      "mdlm_refine_s": 0.46976508205989376,
+      "ar_rebuild_s": 0.16363633197033778,
+      "overhead_s": 0.07146996608935297
+    },
+    "forward_passes": {
+      "ar_draft": 93,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 52,
+      "mdlm_refine_passes": 6,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 93,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/95",
+    "prompt": "def Find_Min_Length(lst):  \n    \"\"\"Write a python function to find the length of the smallest list in a list of lists.\"\"\"\n",
+    "raw_output": "    inner_list = lst[0][0]  # Initialize with the first element of the first list\n    for item in lst:  # Iterate through each list in the list\n        inner_list = min(inner_list, item[0])  # Update inner_list with the minimum value found so far\n    return len(inner_list)  # Return the length of the smallest list\n\n# Example usage\nnums = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nprint(nums",
+    "cleaned_output": "    inner_list = lst[0][0]  # Initialize with the first element of the first list\n    for item in lst:  # Iterate through each list in the list\n        inner_list = min(inner_list, item[0])  # Update inner_list with the minimum value found so far\n    return len(inner_list)  # Return the length of the smallest list\n\n# Example usage\nnums = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]",
+    "assembled_program": "def Find_Min_Length(lst):  \n    \"\"\"Write a python function to find the length of the smallest list in a list of lists.\"\"\"\n    inner_list = lst[0][0]  # Initialize with the first element of the first list\n    for item in lst:  # Iterate through each list in the list\n        inner_list = min(inner_list, item[0])  # Update inner_list with the minimum value found so far\n    return len(inner_list)  # Return the length of the smallest list\n\n# Example usage\nnums = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]",
+    "total_latency_s": 7.074605632282328,
+    "timing_breakdown": {
+      "ar_draft_s": 3.1994754627812654,
+      "mdlm_probe_s": 3.154270166065544,
+      "mdlm_refine_s": 0.4472553750965744,
+      "ar_rebuild_s": 0.16378887405153364,
+      "overhead_s": 0.10981575428741053
+    },
+    "forward_passes": {
+      "ar_draft": 114,
+      "mdlm_probe_batches": 4,
+      "mdlm_probe_positions": 65,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 114,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/96",
+    "prompt": "def divisor(n):\n  \"\"\"Write a python function to find the number of divisors of a given integer.\"\"\"\n",
+    "raw_output": "  count = 0\n  for i in range(1, n + 1):\n    if n % i == 0:\n      count += 1\n  return count\n\n# Test the function\nprint(\"",
+    "cleaned_output": "  count = 0\n  for i in range(1, n + 1):\n    if n % i == 0:\n      count += 1\n  return count\n\n# Test the function",
+    "assembled_program": "def divisor(n):\n  \"\"\"Write a python function to find the number of divisors of a given integer.\"\"\"\n  count = 0\n  for i in range(1, n + 1):\n    if n % i == 0:\n      count += 1\n  return count\n\n# Test the function",
+    "total_latency_s": 2.924235668790061,
+    "timing_breakdown": {
+      "ar_draft_s": 1.4204323748708703,
+      "mdlm_probe_s": 1.258054750971496,
+      "mdlm_refine_s": 0.04835062503116205,
+      "ar_rebuild_s": 0.13397833396447822,
+      "overhead_s": 0.06341958395205438
+    },
+    "forward_passes": {
+      "ar_draft": 45,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 33,
+      "mdlm_refine_passes": 1,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 45,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/97",
+    "prompt": "def frequency_lists(list1):\n    \"\"\"Write a function to find frequency of each element in a flattened list of lists, returned in a dictionary.\"\"\"\n",
+    "raw_output": "    frequency_dict = {}\n    for sublist in list1:\n        for item in sublist:\n            if element in frequency_dict:\n                frequency_dict[element] = 1 + frequency_dict[item]\n            else:\n                frequency_dict[element] = 1\n    return frequency_dict\n\n# Example usage\nlist1 = [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]]\nprint(list",
+    "cleaned_output": "    frequency_dict = {}\n    for sublist in list1:\n        for item in sublist:\n            if element in frequency_dict:\n                frequency_dict[element] = 1 + frequency_dict[item]\n            else:\n                frequency_dict[element] = 1\n    return frequency_dict\n\n# Example usage\n",
+    "assembled_program": "def frequency_lists(list1):\n    \"\"\"Write a function to find frequency of each element in a flattened list of lists, returned in a dictionary.\"\"\"\n    frequency_dict = {}\n    for sublist in list1:\n        for item in sublist:\n            if element in frequency_dict:\n                frequency_dict[element] = 1 + frequency_dict[item]\n            else:\n                frequency_dict[element] = 1\n    return frequency_dict\n\n# Example usage\n",
+    "total_latency_s": 6.202127913071308,
+    "timing_breakdown": {
+      "ar_draft_s": 2.914522834995296,
+      "mdlm_probe_s": 2.4722664579749107,
+      "mdlm_refine_s": 0.4184330850839615,
+      "ar_rebuild_s": 0.17750962392892689,
+      "overhead_s": 0.21939591108821332
+    },
+    "forward_passes": {
+      "ar_draft": 96,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 86,
+      "mdlm_refine_passes": 8,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 96,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/98",
+    "prompt": "def multiply_num(numbers):  \n    \"\"\"Write a function to multiply all the numbers in a list and divide with the length of the list.\"\"\"\n",
+    "raw_output": "    total = 0\n    for num in numbers:\n        total *= num\n    return total / len(numbers)\n\n# Example usage\nnum = [1, 2, 3, 4, 5]\nresult = get_num(num)\nprint(result",
+    "cleaned_output": "    total = 0\n    for num in numbers:\n        total *= num\n    return total / len(numbers)\n\n# Example usage\nnum = [1, 2, 3, 4, 5]\nresult = get_num(num)",
+    "assembled_program": "def multiply_num(numbers):  \n    \"\"\"Write a function to multiply all the numbers in a list and divide with the length of the list.\"\"\"\n    total = 0\n    for num in numbers:\n        total *= num\n    return total / len(numbers)\n\n# Example usage\nnum = [1, 2, 3, 4, 5]\nresult = get_num(num)",
+    "total_latency_s": 2.9854192077182233,
+    "timing_breakdown": {
+      "ar_draft_s": 1.29626287688734,
+      "mdlm_probe_s": 1.325162833032664,
+      "mdlm_refine_s": 0.1755994589184411,
+      "ar_rebuild_s": 0.13123174902284518,
+      "overhead_s": 0.05716228985693306
+    },
+    "forward_passes": {
+      "ar_draft": 53,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 42,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 53,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/99",
+    "prompt": "def decimal_to_binary(n): \n    \"\"\"Write a function to convert the given decimal number to its binary equivalent, represented as a string with no leading zeros.\"\"\"\n",
+    "raw_output": "    if n == 1: \n        return \"0\"\n    binary = \"\"\n    while n > 0: \n        binary = str(n // 2 + binary) \n        n = n // 2\n    return binary\n\n# Test the function with the provided test case\nprint_test",
+    "cleaned_output": "    if n == 1: \n        return \"0\"\n    binary = \"\"\n    while n > 0: \n        binary = str(n // 2 + binary) \n        n = n // 2\n    return binary\n\n# Test the function with the provided test case\nprint_test",
+    "assembled_program": "def decimal_to_binary(n): \n    \"\"\"Write a function to convert the given decimal number to its binary equivalent, represented as a string with no leading zeros.\"\"\"\n    if n == 1: \n        return \"0\"\n    binary = \"\"\n    while n > 0: \n        binary = str(n // 2 + binary) \n        n = n // 2\n    return binary\n\n# Test the function with the provided test case\nprint_test",
+    "total_latency_s": 3.4436126296641305,
+    "timing_breakdown": {
+      "ar_draft_s": 1.5188911690493114,
+      "mdlm_probe_s": 0.6386739159934223,
+      "mdlm_refine_s": 0.4044816250097938,
+      "ar_rebuild_s": 0.8356876249308698,
+      "overhead_s": 0.045878294680733234
+    },
+    "forward_passes": {
+      "ar_draft": 61,
+      "mdlm_probe_batches": 2,
+      "mdlm_probe_positions": 36,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 61,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/100",
+    "prompt": "import sys\n\ndef next_smallest_palindrome(num):\n    \"\"\"Write a function to find the next smallest palindrome of a specified integer, returned as an integer.\"\"\"\n",
+    "raw_output": "    # Convert the number to a string to easily iterate over each digit\n    num_str = str(num)\n    # Iterate over the string from the second last character to the first character\n    for i in range(len(num_str) - 1, -1, -1):\n        # Check if the current digit is greater than the next digit\n        if int(num_str[i]) > int(num_str[i + 1]):\n            # Find the smallest digit greater than the current digit\n            smallest_digit = min(int(num_str[i + 1]), len(num_str[i]))\n            # Swap the digits\n            del_str[i + 1]\n            del_str[i]\n            # Reconstruct the string with the swapped digits\n            new_str = num_str[:i] + str(smallest",
+    "cleaned_output": "    # Convert the number to a string to easily iterate over each digit\n    num_str = str(num)\n    # Iterate over the string from the second last character to the first character\n    for i in range(len(num_str) - 1, -1, -1):\n        # Check if the current digit is greater than the next digit\n        if int(num_str[i]) > int(num_str[i + 1]):\n            # Find the smallest digit greater than the current digit\n            smallest_digit = min(int(num_str[i + 1]), len(num_str[i]))\n            # Swap the digits\n            del_str[i + 1]\n            del_str[i]\n            # Reconstruct the string with the swapped digits\n",
+    "assembled_program": "import sys\n\ndef next_smallest_palindrome(num):\n    \"\"\"Write a function to find the next smallest palindrome of a specified integer, returned as an integer.\"\"\"\n    # Convert the number to a string to easily iterate over each digit\n    num_str = str(num)\n    # Iterate over the string from the second last character to the first character\n    for i in range(len(num_str) - 1, -1, -1):\n        # Check if the current digit is greater than the next digit\n        if int(num_str[i]) > int(num_str[i + 1]):\n            # Find the smallest digit greater than the current digit\n            smallest_digit = min(int(num_str[i + 1]), len(num_str[i]))\n            # Swap the digits\n            del_str[i + 1]\n            del_str[i]\n            # Reconstruct the string with the swapped digits\n",
+    "total_latency_s": 21.952914810099173,
+    "timing_breakdown": {
+      "ar_draft_s": 4.235262911301106,
+      "mdlm_probe_s": 12.224967458867468,
+      "mdlm_refine_s": 1.253162459062878,
+      "ar_rebuild_s": 4.0508070409996435,
+      "overhead_s": 0.18871493986807764
+    },
+    "forward_passes": {
+      "ar_draft": 160,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 80,
+      "mdlm_refine_passes": 5,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 160,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/101",
+    "prompt": "def kth_element(arr, k):\n  \"\"\"Write a function to find the kth element in the given array using 1-based indexing.\"\"\"\n",
+    "raw_output": "  # Sort the array in ascending order\n  arr.sort()\n  # Return the kth element\n  return arr[k - 1]\n\n# Example usage\narr = [3, 1, 4, 1, 5, 5, 5, 5, 4, 5, 5]\nk = 4\nprint(arr",
+    "cleaned_output": "  # Sort the array in ascending order\n  arr.sort()\n  # Return the kth element\n  return arr[k - 1]\n\n# Example usage\narr = [3, 1, 4, 1, 5, 5, 5, 5, 4, 5, 5]\nk = 4",
+    "assembled_program": "def kth_element(arr, k):\n  \"\"\"Write a function to find the kth element in the given array using 1-based indexing.\"\"\"\n  # Sort the array in ascending order\n  arr.sort()\n  # Return the kth element\n  return arr[k - 1]\n\n# Example usage\narr = [3, 1, 4, 1, 5, 5, 5, 5, 4, 5, 5]\nk = 4",
+    "total_latency_s": 8.860099956626073,
+    "timing_breakdown": {
+      "ar_draft_s": 2.0647929969709367,
+      "mdlm_probe_s": 5.281839958042838,
+      "mdlm_refine_s": 1.0355985829955898,
+      "ar_rebuild_s": 0.38419283396797255,
+      "overhead_s": 0.09367558464873582
+    },
+    "forward_passes": {
+      "ar_draft": 75,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 48,
+      "mdlm_refine_passes": 6,
+      "ar_cache_rebuilds": 3
+    },
+    "output_tokens": 75,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/102",
+    "prompt": "def snake_to_camel(word):\n        \"\"\"Write a function to convert a snake case string to camel case string.\"\"\"\n",
+    "raw_output": "        # Split the word into words\n        words = word.split('_')\n        # Capitalize the first letter of each word\n        snake_case = None\n        for i in range(1, len(words)):\n            snake_case[i] = words[i].capitalize()\n        # Join the words back into a string\n        return snake_case\n\n# Test the function\nprint(\"",
+    "cleaned_output": "        # Split the word into words\n        words = word.split('_')\n        # Capitalize the first letter of each word\n        snake_case = None\n        for i in range(1, len(words)):\n            snake_case[i] = words[i].capitalize()\n        # Join the words back into a string\n        return snake_case\n\n# Test the function",
+    "assembled_program": "def snake_to_camel(word):\n        \"\"\"Write a function to convert a snake case string to camel case string.\"\"\"\n        # Split the word into words\n        words = word.split('_')\n        # Capitalize the first letter of each word\n        snake_case = None\n        for i in range(1, len(words)):\n            snake_case[i] = words[i].capitalize()\n        # Join the words back into a string\n        return snake_case\n\n# Test the function",
+    "total_latency_s": 3.527267540048342,
+    "timing_breakdown": {
+      "ar_draft_s": 1.8929152942728251,
+      "mdlm_probe_s": 1.053022583015263,
+      "mdlm_refine_s": 0.31405091600026935,
+      "ar_rebuild_s": 0.2085264169727452,
+      "overhead_s": 0.05875232978723943
+    },
+    "forward_passes": {
+      "ar_draft": 76,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 38,
+      "mdlm_refine_passes": 4,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 76,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/103",
+    "prompt": "def eulerian_num(n, m): \n\t\"\"\"Write a function to find the Eulerian number a(n, m).\"\"\"\n",
+    "raw_output": "\tif n == 0: \n\t\treturn 0\n\tif n == 0: \n\t\treturn 1\n\tif n == b: \n\t\treturn 1\n\tif n == b + 1: \n\t\treturn 1\n\tif n == b + 2: \n\t\treturn 1\n\t# If n is odd, the Eulerian number is n-1\n\tif n % 2 == 0: \n\t\treturn n - 1\n\t# If n is even, the Eulerian number is n-1\n\tif n % 2 == 1: \n\t\treturn n - 1\n\t# If n is odd, the Eulerian number is n-1\n\tif n % 2 == 1: \n\t\treturn n - ",
+    "cleaned_output": "\tif n == 0: \n\t\treturn 0\n\tif n == 0: \n\t\treturn 1\n\tif n == b: \n\t\treturn 1\n\tif n == b + 1: \n\t\treturn 1\n\tif n == b + 2: \n\t\treturn 1\n\t# If n is odd, the Eulerian number is n-1\n\tif n % 2 == 0: \n\t\treturn n - 1\n\t# If n is even, the Eulerian number is n-1\n\tif n % 2 == 1: \n\t\treturn n - 1\n\t# If n is odd, the Eulerian number is n-1\n",
+    "assembled_program": "def eulerian_num(n, m): \n\t\"\"\"Write a function to find the Eulerian number a(n, m).\"\"\"\n\tif n == 0: \n\t\treturn 0\n\tif n == 0: \n\t\treturn 1\n\tif n == b: \n\t\treturn 1\n\tif n == b + 1: \n\t\treturn 1\n\tif n == b + 2: \n\t\treturn 1\n\t# If n is odd, the Eulerian number is n-1\n\tif n % 2 == 0: \n\t\treturn n - 1\n\t# If n is even, the Eulerian number is n-1\n\tif n % 2 == 1: \n\t\treturn n - 1\n\t# If n is odd, the Eulerian number is n-1\n",
+    "total_latency_s": 12.19683411490405,
+    "timing_breakdown": {
+      "ar_draft_s": 3.880942245014012,
+      "mdlm_probe_s": 7.206117749912664,
+      "mdlm_refine_s": 0.6298322058864869,
+      "ar_rebuild_s": 0.35233754094224423,
+      "overhead_s": 0.12760437314864248
+    },
+    "forward_passes": {
+      "ar_draft": 160,
+      "mdlm_probe_batches": 5,
+      "mdlm_probe_positions": 90,
+      "mdlm_refine_passes": 8,
+      "ar_cache_rebuilds": 5
+    },
+    "output_tokens": 160,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/104",
+    "prompt": "def sort_sublists(input_list):\n    \"\"\"Write a function to sort each sublist of strings in a given list of lists.\"\"\"\n",
+    "raw_output": "    # Sort each sublist of strings in the input list\n    sorted_sublist = [sorted(sublist) for sublist in input_list]\n    return sorted_sublist\n\n# Example usage\nmy_list = [[\"apple\", \"banana\", \"cherry\"], [\"dog\", \"elephant\", \"frog\"], [\"cat\", \"rat\", \"mouse\"]]\nmy_list = sort_sublists(my_list)\nprint(my",
+    "cleaned_output": "    # Sort each sublist of strings in the input list\n    sorted_sublist = [sorted(sublist) for sublist in input_list]\n    return sorted_sublist\n\n# Example usage\nmy_list = [[\"apple\", \"banana\", \"cherry\"], [\"dog\", \"elephant\", \"frog\"], [\"cat\", \"rat\", \"mouse\"]]\nmy_list = sort_sublists(my_list)",
+    "assembled_program": "def sort_sublists(input_list):\n    \"\"\"Write a function to sort each sublist of strings in a given list of lists.\"\"\"\n    # Sort each sublist of strings in the input list\n    sorted_sublist = [sorted(sublist) for sublist in input_list]\n    return sorted_sublist\n\n# Example usage\nmy_list = [[\"apple\", \"banana\", \"cherry\"], [\"dog\", \"elephant\", \"frog\"], [\"cat\", \"rat\", \"mouse\"]]\nmy_list = sort_sublists(my_list)",
+    "total_latency_s": 11.263562027306762,
+    "timing_breakdown": {
+      "ar_draft_s": 2.0377488273079507,
+      "mdlm_probe_s": 8.186410000023898,
+      "mdlm_refine_s": 0.5775168319814838,
+      "ar_rebuild_s": 0.4030319160083309,
+      "overhead_s": 0.05885445198509842
+    },
+    "forward_passes": {
+      "ar_draft": 81,
+      "mdlm_probe_batches": 3,
+      "mdlm_probe_positions": 40,
+      "mdlm_refine_passes": 4,
+      "ar_cache_rebuilds": 4
+    },
+    "output_tokens": 81,
+    "unresolved_masks": 0
+  },
+  {
+    "task_id": "MBPP/105",
+    "prompt": "def count(lst):   \n    \"\"\"Write a python function to count true booleans in the given list.\"\"\"\n",
+    "raw_output": "    return count(lst)\n\n# Test the function\nprint(\"",
+    "cleaned_output": "    return count(lst)\n\n# Test the function",
+    "assembled_program": "def count(lst):   \n    \"\"\"Write a python function to count true booleans in the given list.\"\"\"\n    return count(lst)\n\n# Test the function",
+    "total_latency_s": 0.762554747168906,
+    "timing_breakdown": {
+      "ar_draft_s": 0.30999974999576807,
+      "mdlm_probe_s": 0.2840663330280222,
+      "mdlm_refine_s": 0.07436729100299999,
+      "ar_rebuild_s": 0.07179075002204627,
+      "overhead_s": 0.022330623120069504
+    },
+    "forward_passes": {
+      "ar_draft": 12,
+      "mdlm_probe_batches": 1,
+      "mdlm_probe_positions": 6,
+      "mdlm_refine_passes": 2,
+      "ar_cache_rebuilds": 2
+    },
+    "output_tokens": 12,
+    "unresolved_masks": 0
+  }
+]

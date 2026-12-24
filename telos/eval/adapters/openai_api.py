@@ -3,7 +3,6 @@ OpenAI-Compatible REST API Adapter.
 
 Zero-dependency HTTP client compatible with:
 - vLLM / SGLang / TGI / Ollama local servers
-- AFM 3 Core endpoints
 - OpenAI / DeepSeek / Mistral / Anthropic proxies
 - Concurrent multi-threaded evaluation via ThreadPoolExecutor
 """

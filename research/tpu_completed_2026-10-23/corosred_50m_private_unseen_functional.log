@@ -1,0 +1,195 @@
+
+================================================================================
+  TÉLOS BENCHMARK EVALUATION: PRIVATE_UNSEEN [DUAL TRACK: NO HINT & HINT]
+================================================================================
+
+>>> Running Track 1/2: NO HINT (Base Specification) <<<
+
+================================================================================
+  TÉLOS BENCHMARK EVALUATION: PRIVATE_UNSEEN (BASE PROMPTS) (512 TASKS)
+  Subprocess Sandbox: spawn | Timeout: 3.0s | Decoding: Greedy (T=0.0)
+================================================================================
+  [10/512] Completed... Current Pass@1: 0.0%
+  [20/512] Completed... Current Pass@1: 0.0%
+  [30/512] Completed... Current Pass@1: 0.0%
+  [40/512] Completed... Current Pass@1: 0.0%
+  [50/512] Completed... Current Pass@1: 0.0%
+  [60/512] Completed... Current Pass@1: 0.0%
+  [70/512] Completed... Current Pass@1: 0.0%
+  [80/512] Completed... Current Pass@1: 0.0%
+  [90/512] Completed... Current Pass@1: 0.0%
+  [100/512] Completed... Current Pass@1: 0.0%
+  [110/512] Completed... Current Pass@1: 0.0%
+  [120/512] Completed... Current Pass@1: 0.0%
+  [130/512] Completed... Current Pass@1: 0.0%
+  [140/512] Completed... Current Pass@1: 0.7%
+  [150/512] Completed... Current Pass@1: 0.7%
+  [160/512] Completed... Current Pass@1: 0.6%
+  [170/512] Completed... Current Pass@1: 0.6%
+  [180/512] Completed... Current Pass@1: 0.6%
+  [190/512] Completed... Current Pass@1: 0.5%
+  [200/512] Completed... Current Pass@1: 0.5%
+  [210/512] Completed... Current Pass@1: 0.5%
+  [220/512] Completed... Current Pass@1: 0.5%
+  [230/512] Completed... Current Pass@1: 0.4%
+  [240/512] Completed... Current Pass@1: 0.4%
+  [250/512] Completed... Current Pass@1: 0.4%
+  [260/512] Completed... Current Pass@1: 0.4%
+  [270/512] Completed... Current Pass@1: 0.4%
+  [280/512] Completed... Current Pass@1: 0.4%
+  [290/512] Completed... Current Pass@1: 0.3%
+  [300/512] Completed... Current Pass@1: 0.3%
+  [310/512] Completed... Current Pass@1: 0.6%
+  [320/512] Completed... Current Pass@1: 0.6%
+  [330/512] Completed... Current Pass@1: 0.9%
+  [340/512] Completed... Current Pass@1: 0.9%
+  [350/512] Completed... Current Pass@1: 0.9%
+  [360/512] Completed... Current Pass@1: 0.8%
+  [370/512] Completed... Current Pass@1: 1.4%
+  [380/512] Completed... Current Pass@1: 1.3%
+  [390/512] Completed... Current Pass@1: 1.5%
+  [400/512] Completed... Current Pass@1: 1.5%
+  [410/512] Completed... Current Pass@1: 1.5%
+  [420/512] Completed... Current Pass@1: 1.4%
+  [430/512] Completed... Current Pass@1: 1.4%
+  [440/512] Completed... Current Pass@1: 1.4%
+  [450/512] Completed... Current Pass@1: 1.3%
+  [460/512] Completed... Current Pass@1: 1.3%
+  [470/512] Completed... Current Pass@1: 1.3%
+  [480/512] Completed... Current Pass@1: 1.2%
+  [490/512] Completed... Current Pass@1: 1.2%
+  [500/512] Completed... Current Pass@1: 1.2%
+  [510/512] Completed... Current Pass@1: 1.2%
+  [512/512] Completed... Current Pass@1: 1.2%
+
+---------------------------------------------------------------------------------------------------------
+  Category                     | Total | Pass@1 (%) | AST Valid (%) | Rep-3 (%) | Num Recall | Num Prec
+---------------------------------------------------------------------------------------------------------
+  Algorithms & Numerical       | 64    |       0.0% |        100.0% |     22.4% |      13.1% | 17.8%
+  Data Structures & Collections | 64    |       0.0% |         98.4% |     37.9% |      14.5% | 26.1%
+  String & Text Processing     | 64    |       1.6% |         93.8% |     28.3% |      10.9% | 16.0%
+  Object-Oriented Programming  | 64    |       0.0% |         98.4% |     57.3% |      41.1% | 50.0%
+  Control Flow & Loops         | 64    |       1.6% |         90.6% |     46.1% |      31.9% | 51.2%
+  Built-ins & Iteration        | 64    |       6.2% |         96.9% |     16.2% |      21.0% | 16.2%
+  Exception Handling & Context Managers | 64    |       0.0% |         96.9% |     43.3% |       4.7% | 9.1%
+  Imports, Typing & Signatures | 64    |       0.0% |         98.4% |     32.6% |       8.4% | 9.0%
+---------------------------------------------------------------------------------------------------------
+  OVERALL PASS@1:       1.17% (95% CI: [0.39%, 2.15%])
+  OVERALL AST VALIDITY: 96.68%
+  Execution Breakdown:  {'PASSED': 6, 'FAILED_ASSERTION': 261, 'SYNTAX_ERROR': 17, 'TIMEOUT': 0, 'RUNTIME_EXCEPTION': 228, 'MEMORY_EXCEEDED': 0}
+
+  [GENERATION DYNAMICS & REPETITION METRICS]
+  Avg Token Length:     75.0 tokens | Early Exits (<=4 tok): 0.0%
+  N-Gram Repetition:    2-gram: 42.2% | 3-gram: 35.5% | 4-gram: 32.2%
+  Redundancy & Loops:   Line Repetition: 25.1% | Consecutive Dups: 11.3% | Degenerate Loops: 57.8%
+
+  [NUMERICAL & CONSTANT RETENTION (TASKS WITH PROMPT/DOCSTRING NUMBERS)]
+  Evaluated Tasks:      352 tasks containing explicit numeric specifications
+  Numeric Recall:       17.3% of required numbers appeared in completions
+  Numeric Precision:    23.7% of generated numbers were ground-truth matches
+  Exact Constant Match: 9.4% of tasks preserved ALL required numbers
+  Zero Numbers Emitted: 57.7% of tasks omitted numbers entirely (e.g. 'return val')
+  Hallucinated Numbers: 23.0% of tasks generated invented numbers
+=========================================================================================================
+
+
+>>> Running Track 2/2: HINT (Algorithmic Guidance) <<<
+
+================================================================================
+  TÉLOS BENCHMARK EVALUATION: PRIVATE_UNSEEN (HINT PROMPTS) (512 TASKS)
+  Subprocess Sandbox: spawn | Timeout: 3.0s | Decoding: Greedy (T=0.0)
+================================================================================
+  [10/512] Completed... Current Pass@1: 0.0%
+  [20/512] Completed... Current Pass@1: 0.0%
+  [30/512] Completed... Current Pass@1: 0.0%
+  [40/512] Completed... Current Pass@1: 0.0%
+  [50/512] Completed... Current Pass@1: 0.0%
+  [60/512] Completed... Current Pass@1: 0.0%
+  [70/512] Completed... Current Pass@1: 0.0%
+  [80/512] Completed... Current Pass@1: 0.0%
+  [90/512] Completed... Current Pass@1: 0.0%
+  [100/512] Completed... Current Pass@1: 0.0%
+  [110/512] Completed... Current Pass@1: 0.0%
+  [120/512] Completed... Current Pass@1: 0.0%
+  [130/512] Completed... Current Pass@1: 0.0%
+<string>:9: SyntaxWarning: invalid escape sequence '\d'
+<string>:9: SyntaxWarning: invalid escape sequence '\d'
+<string>:9: SyntaxWarning: invalid escape sequence '\d'
+  [140/512] Completed... Current Pass@1: 0.0%
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+  [150/512] Completed... Current Pass@1: 0.0%
+  [160/512] Completed... Current Pass@1: 0.0%
+  [170/512] Completed... Current Pass@1: 0.0%
+  [180/512] Completed... Current Pass@1: 0.0%
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+<string>:9: SyntaxWarning: invalid escape sequence '\w'
+  [190/512] Completed... Current Pass@1: 0.0%
+  [200/512] Completed... Current Pass@1: 0.0%
+  [210/512] Completed... Current Pass@1: 0.0%
+  [220/512] Completed... Current Pass@1: 0.0%
+  [230/512] Completed... Current Pass@1: 0.0%
+  [240/512] Completed... Current Pass@1: 0.0%
+  [250/512] Completed... Current Pass@1: 0.0%
+  [260/512] Completed... Current Pass@1: 0.0%
+  [270/512] Completed... Current Pass@1: 0.0%
+  [280/512] Completed... Current Pass@1: 0.0%
+  [290/512] Completed... Current Pass@1: 0.0%
+  [300/512] Completed... Current Pass@1: 0.0%
+  [310/512] Completed... Current Pass@1: 0.3%
+  [320/512] Completed... Current Pass@1: 0.3%
+  [330/512] Completed... Current Pass@1: 0.6%
+  [340/512] Completed... Current Pass@1: 0.6%
+  [350/512] Completed... Current Pass@1: 0.6%
+  [360/512] Completed... Current Pass@1: 0.8%
+  [370/512] Completed... Current Pass@1: 1.4%
+  [380/512] Completed... Current Pass@1: 1.6%
+  [390/512] Completed... Current Pass@1: 1.8%
+  [400/512] Completed... Current Pass@1: 1.8%
+  [410/512] Completed... Current Pass@1: 1.7%
+  [420/512] Completed... Current Pass@1: 1.7%
+  [430/512] Completed... Current Pass@1: 1.6%
+  [440/512] Completed... Current Pass@1: 1.6%
+  [450/512] Completed... Current Pass@1: 1.6%
+  [460/512] Completed... Current Pass@1: 1.5%
+  [470/512] Completed... Current Pass@1: 1.7%
+  [480/512] Completed... Current Pass@1: 1.9%
+  [490/512] Completed... Current Pass@1: 1.8%
+  [500/512] Completed... Current Pass@1: 1.8%
+  [510/512] Completed... Current Pass@1: 1.8%
+  [512/512] Completed... Current Pass@1: 1.8%
+
+---------------------------------------------------------------------------------------------------------
+  Category                     | Total | Pass@1 (%) | AST Valid (%) | Rep-3 (%) | Num Recall | Num Prec
+---------------------------------------------------------------------------------------------------------
+  Algorithms & Numerical       | 64    |       0.0% |        100.0% |     54.7% |      37.9% | 55.5%
+  Data Structures & Collections | 64    |       0.0% |         98.4% |     51.1% |      24.0% | 32.9%
+  String & Text Processing     | 64    |       0.0% |         98.4% |     41.5% |      24.0% | 32.5%
+  Object-Oriented Programming  | 64    |       0.0% |        100.0% |     43.8% |      29.6% | 42.9%
+  Control Flow & Loops         | 64    |       1.6% |         92.2% |     52.3% |      55.7% | 61.7%
+  Built-ins & Iteration        | 64    |       9.4% |        100.0% |     12.7% |      24.8% | 23.4%
+  Exception Handling & Context Managers | 64    |       0.0% |         98.4% |     48.9% |       8.6% | 15.7%
+  Imports, Typing & Signatures | 64    |       3.1% |         95.3% |     37.3% |       8.0% | 9.1%
+---------------------------------------------------------------------------------------------------------
+  OVERALL PASS@1:       1.76% (95% CI: [0.78%, 2.93%])
+  OVERALL AST VALIDITY: 97.85%
+  Execution Breakdown:  {'PASSED': 9, 'FAILED_ASSERTION': 245, 'SYNTAX_ERROR': 11, 'TIMEOUT': 0, 'RUNTIME_EXCEPTION': 247, 'MEMORY_EXCEEDED': 0}
+
+  [GENERATION DYNAMICS & REPETITION METRICS]
+  Avg Token Length:     90.2 tokens | Early Exits (<=4 tok): 0.0%
+  N-Gram Repetition:    2-gram: 49.5% | 3-gram: 42.8% | 4-gram: 38.7%
+  Redundancy & Loops:   Line Repetition: 28.2% | Consecutive Dups: 11.9% | Degenerate Loops: 52.9%
+
+  [NUMERICAL & CONSTANT RETENTION (TASKS WITH PROMPT/DOCSTRING NUMBERS)]
+  Evaluated Tasks:      384 tasks containing explicit numeric specifications
+  Numeric Recall:       26.8% of required numbers appeared in completions
+  Numeric Precision:    35.3% of generated numbers were ground-truth matches
+  Exact Constant Match: 13.5% of tasks preserved ALL required numbers
+  Zero Numbers Emitted: 49.0% of tasks omitted numbers entirely (e.g. 'return val')
+  Hallucinated Numbers: 22.7% of tasks generated invented numbers
+=========================================================================================================
+
+[OK] Saved evaluation report to /Users/ivansamuel/Documents/Projects/telos/research/tpu_completed_2026-10-23/corosred_50m_private_unseen_functional.json
+

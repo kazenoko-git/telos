@@ -1,0 +1,505 @@
+/* Custom Paper/Dark-themed accessible pickers and popover menus */
+.native-select-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+.picker-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.picker-trigger {
+  width: 100%;
+  min-height: var(--field-h);
+  padding: 0 10px 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px #15162706;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 450;
+}
+.picker-compact .picker-trigger {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12px;
+  box-shadow: none;
+}
+.picker-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background: var(--surface);
+}
+.picker-trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.picker-trigger.is-placeholder .picker-value { color: var(--muted); }
+.picker-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.picker-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform .14s;
+}
+.picker-trigger[aria-expanded="true"] .picker-chevron {
+  transform: rotate(180deg);
+  color: var(--accent-dark);
+}
+
+.picker-menu {
+  z-index: 1000;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: var(--shadow-popover);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.picker-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink);
+}
+.picker-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.picker-check {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  opacity: 0;
+  flex-shrink: 0;
+}
+.picker-option[aria-selected="true"] {
+  font-weight: 550;
+  color: var(--accent-dark);
+}
+.picker-option[aria-selected="true"] .picker-check { opacity: 1; }
+.picker-option.is-active,
+.picker-option:hover:not(.is-disabled) {
+  background: var(--tint);
+  color: var(--accent-dark);
+}
+.picker-option.is-disabled {
+  opacity: .45;
+  cursor: default;
+}
+.picker-empty {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.picker-empty.is-error { color: var(--danger); }
+
+/* Compact popover action menu (Blueprints File & View overflow) */
+.popover-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 40;
+  min-width: 184px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: var(--shadow-popover);
+  display: grid;
+  gap: 1px;
+}
+.popover-menu button {
+  width: 100%;
+  height: auto;
+  padding: 7px 10px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--ink);
+}
+.popover-menu button:hover:not(:disabled),
+.popover-menu button:focus-visible {
+  background: var(--tint);
+  color: var(--accent-dark);
+  outline: none;
+}
+.popover-menu .menu-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 6px;
+}
+
+[data-density="compact"] .picker-trigger { min-height: 32px; }
+
+.blueprint-run-settings { display: grid; gap: 9px; }
+.blueprint-run-settings label { font-weight: 550; }
+.blueprint-run-settings input:not([type=checkbox]) { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px; }
+.blueprint-path { display: flex; gap: 6px; }
+.blueprint-path button { flex: none; }
+#blueprint-updates { max-width: 100px; }
+#blueprint-run-options { border-top: 1px solid var(--line); padding-top: 10px; }
+#blueprint-run-options summary { cursor: pointer; color: var(--muted); }
+#blueprint-run-options[open] label { display: block; margin: 8px 0 4px; }
+#blueprint-trust-label { font-weight: 400; font-size: 12px; color: var(--muted); }
+#blueprint-image { display: grid; place-items: center; min-height: 208px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; margin: 0; overflow: hidden; }
+#blueprint-image-empty { color: var(--muted); padding: 14px; text-align: center; }
+#blueprint-image canvas { display: block; width: min(100%, 192px); height: auto; margin: 12px; image-rendering: pixelated; border-radius: 4px; }
+#blueprint-image figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 11px; }
+#blueprint-dock {
+  min-width: 0;
+  max-height: 38vh;
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 0 12px;
+}
+.run-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  background: var(--surface);
+}
+.run-strip select { flex: 1; min-width: 96px; width: 0; height: 32px; }
+.run-strip button { padding: 6px 10px; font-size: 12px; }
+#blueprint-dock p:not(:empty) { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 12px; }
+#blueprint-dock #blueprint-image { min-height: 0; padding: 8px; margin-bottom: 10px; }
+#blueprint-dock #blueprint-image:has(#blueprint-image-empty:not([hidden])) { display: none; }
+#blueprint-dock #blueprint-image canvas { width: auto; height: 112px; max-width: 100%; object-fit: contain; margin: 0; }
+#run-settings { padding: 6px 0 14px; }
+.workbench .graph-history { bottom: calc(42px + var(--dock-height, 0px)); }
+
+#workspace-tabs .browser-tab { flex-shrink: 0; }
+#blueprints-view.has-docked-library:not(.has-docked-inspector) { grid-template-columns: 228px minmax(0,1fr); }
+#blueprints-view.has-docked-library.has-docked-inspector { grid-template-columns: 228px minmax(0,1fr) 256px; }
+.has-docked-library .operator-rail { display: none; }
+.library-head { flex-wrap: wrap; }
+.library-head-actions { width: 100%; justify-content: space-between; }
+.library-head-actions button { padding-inline: 0; }
+#operators { gap: 6px; }
+[data-category] { --block: #a35132; }
+[data-category="io"], [data-category="shape"] { --block: #34796d; }
+[data-category="layers"], [data-category="norm"] { --block: #566fa0; }
+[data-category="activations"], [data-category="control"] { --block: #896197; }
+[data-category="loss"], [data-category="losses"] { --block: #9d4c60; }
+.operator[data-category], .node[data-category] {
+  background: color-mix(in srgb, var(--block) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--block) 30%, var(--line));
+  border-left: 4px solid var(--block);
+  cursor: grab;
+  touch-action: none;
+}
+.operator[data-category] span { background: transparent; color: color-mix(in srgb,var(--block) 80%,var(--ink)); }
+.operator[data-category]:hover, .node.selected, .node.snap-target { border-color: var(--block); }
+.node .type { color: color-mix(in srgb, var(--block) 74%, var(--ink)); }
+.node.selected { box-shadow: 0 0 0 2px color-mix(in srgb,var(--block) 20%,transparent); }
+.node.snap-target { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.drag-block { position: fixed; pointer-events: none; z-index: 1000; background: var(--surface); padding: 10px 14px; box-shadow: var(--lift); border: 1px solid var(--accent); border-radius: 8px; }
+.block-slots { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 2px; }
+.block-slots input, .block-slots button { padding: 0 6px; height: 21px; min-height: 0; font-size: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.block-slots input { width: 66px; }
+#blueprints-view { container-type: inline-size; }
+@container (min-width: 1060px) {
+  #blueprints-view:not(.has-docked-inspector) .workbench {
+    grid-template-columns: minmax(0,1fr) 252px;
+    grid-template-rows: auto minmax(0,1fr) 32px;
+  }
+  #blueprints-view:not(.has-docked-inspector) .workbench:has(#subgraph-bar:not([hidden])) { grid-template-rows: auto 36px minmax(0,1fr) 32px; }
+  #blueprints-view:not(.has-docked-inspector) .document-head { grid-column: 1 / -1; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-dock { grid-column: 2; grid-row: 2 / -1; border: 0; border-left: 1px solid var(--line); max-height: none; padding: 14px; }
+  #blueprints-view:not(.has-docked-inspector) .graph-history { bottom: 42px; }
+  #blueprints-view:not(.has-docked-inspector) .run-strip::before { content: "Dataset"; width: 100%; font: 19px var(--serif); }
+  #blueprints-view:not(.has-docked-inspector) .run-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 0; }
+  #blueprints-view:not(.has-docked-inspector) .run-strip select, #blueprints-view:not(.has-docked-inspector) .run-strip::before { width: 100%; grid-column: 1/-1; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-image canvas { height: 160px; }
+  #blueprints-view:not(.has-docked-inspector) #blueprint-image figcaption { flex-direction: column; }
+}
+
+#block-stack { padding: 28px clamp(16px, 5%, 48px) 78px; }
+.stack-piece {
+  --block: #ac5734;
+  --fill: color-mix(in srgb, var(--block) 14%,var(--surface));
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  margin: 0 auto 3px;
+  max-width: 520px;
+  padding: 13px 15px 10px;
+  background: var(--fill);
+  border-radius: 9px;
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--block) 42%, transparent);
+  font-size: 12px;
+}
+.stack-piece[data-category="io"] { --block: #358575; }
+.stack-piece[data-category="layers"] { --block: #587fbc; }
+.stack-piece[data-category="control"], .stack-piece[data-category="activations"] { --block: #8854b2; }
+.stack-piece:not(:last-child)::after {
+  content: ""; position: absolute; background: var(--fill); bottom: -6px; left: 28px;
+  width: 40px; height: 9px; z-index: 1; border-radius: 0 0 7px 7px;
+  border-bottom: 2px solid color-mix(in srgb, var(--block) 42%, transparent);
+}
+.stack-piece:first-child { border-top-left-radius: 24px; }
+.stack-head { width: 100%; display: flex; align-items: center; gap: 10px; }
+.stack-head small { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.stack-head button { padding: 0; min-height: 20px; border: 0; background: transparent; }
+.stack-head .stack-title { font-size: 14px; font-weight: 650; text-align: left; }
+.stack-head .stack-action { margin-left: auto; letter-spacing: 2px; }
+/* What each block gives the next: shape, then its own weights. Dim while a new check runs. */
+.stack-outcome { display: flex; gap: 8px; margin-left: auto; font: 11px var(--mono); color: var(--muted); transition: opacity .15s; }
+.stack-outcome:empty { display: none; }
+.stack-outcome:not(:empty) + .stack-action { margin-left: 0; }
+.stack-weights { opacity: .75; }
+.stack-outcome.is-error { width: 100%; margin: 0; align-items: center; font: 12px var(--sans); color: var(--danger, #b3261e); }
+.stack-outcome .stack-fix { padding: 1px 10px; min-height: 22px; border-radius: 11px; font-size: 12px; background: var(--surface); }
+.shapes-stale .stack-outcome, .shapes-stale .node .shape { opacity: .45; }
+.movable, .movable .stack-title { cursor: grab; touch-action: none; }
+.stack-piece label { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
+.stack-piece :is(input,select) { background: var(--surface); border: 0; border-radius: 12px; padding: 2px 8px; height: 24px; font-size: 12px; width: auto; max-width: 185px; }
+.stack-piece input { width: 64px; }
+.stack-piece.chosen { outline: 1.5px solid var(--block); }
+.stack-socket.drop-here, #operator-library.drop-here { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+/* Keep hit targets stationary as the pointer crosses a block boundary. */
+.stack-piece:has(.drop-here), .stack-piece.drop-here { box-shadow: inset 0 3px var(--accent); }
+.workbench:has(#block-stack:not([hidden])) .graph-history > :nth-child(n+3) { display: none; }
+#blueprints-view #blueprint-dock #blueprint-preview-output canvas { width: 100%; height: auto; }
+.library-buttons { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.library-buttons button, #archive-confirm button { padding: 4px 6px; flex: 1; font-size: 11px; }
+#archive-delete, #archive-remove { color: var(--danger); }
+#archive-question { font-size: 12px; overflow-wrap: anywhere; }
+
+.run-strip .picker-wrap, #dataset-hint { grid-column: 1/-1; min-width: 0; flex: 1 1 120px; }
+#dataset-hint { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#blueprint-dock #blueprint-training-result {
+  font: 12px/1.4 var(--sans, system-ui);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.last-run-facts { color: var(--muted); font-variant-numeric: tabular-nums; flex: 1 0 100%; order: 3; }
+#blueprint-training-result .last-run-open { margin-left: auto; flex: none; font-size: 12px; padding: 3px 9px; }
+.loss-header, .audio-controls { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.loss-header span { color: var(--accent); font-variant-numeric: tabular-nums; }
+.run-metrics { display: grid; grid-template-columns: auto 1fr; gap: 5px; margin: 0; width: 100%; font-size: 11px; }
+.run-metrics dt { color: var(--muted); }
+.run-metrics dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; font-weight: 550; }
+.audio-controls button { flex: 1; font-size: 11px; padding-inline: 4px; }
+#blueprint-run-status { color: var(--muted); }
+.dataset-meta { display: flex; align-items: center; grid-column: 1/-1; flex: 1 1 100px; min-width: 0; }
+#dataset-refresh { padding: 0 4px; min-height: 0; height: 18px; color: var(--muted); background: transparent; border: none; font-size: 15px; }
+
+#run-details { font-size: 12px; padding-bottom: 10px; }
+#run-details summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+#run-details summary:hover { color: var(--ink); }
+#run-details > div:not(:empty) { padding: 10px 0; border-top: 1px solid var(--line); }
+#run-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#blueprint-dock #blueprint-training-result { padding: 8px 0 0; }
+#blueprint-run-status:empty { display: none; }
+#blueprint-run-preview { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+#blueprint-run-preview:empty,
+#blueprint-run-status:not(:empty) ~ #blueprint-run-preview,
+#blueprint-training-result:not([hidden]) ~ #blueprint-run-preview { display: none; }
+
+.function-editor { flex-basis: 100%; min-width: 0; }
+.function-editor summary { cursor: pointer; color: var(--accent); }
+.function-editor textarea { width: 100%; min-height: 130px; margin: 8px 0; font: 12px/1.5 var(--mono); padding: 8px; }
+.stack-piece small { color: var(--muted); }
+#filter { margin-top: 6px; }
+.stack-piece input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+#blueprints-view .workbench:has(#block-stack:not([hidden])) .graph-history {
+  bottom: 2px;
+  left: 6px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.workbench:has(#block-stack:not([hidden])) .status { padding-left: 108px; }
+.stack-piece[data-category="control"] .stack-action { padding-inline: 6px; }
+
+#first-project, .guide-ask {
+  font-size: 12px; color: var(--accent); background: transparent; border: none; padding: 6px 0;
+}
+#first-project { width: 100%; text-align: left; margin-top: 4px; }
+.block-guide { max-width: 520px; margin: 0 auto 18px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.block-guide h2 { font: 400 22px/1.2 var(--serif); margin: 0; }
+.block-guide p { color: var(--muted); line-height: 1.5; margin: 7px 0 10px; }
+.block-guide button { font-size: 12px; margin-right: 14px; }
+#test-color { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+#test-color input { width: 42px; height: 26px; padding: 1px; cursor: pointer; }
+#test-color { white-space: nowrap; gap: 4px; }
+#blueprint-dock #blueprint-image:has(.preview-bars) { justify-items: stretch; }
+#blueprint-dock #blueprint-preview-output:has(.preview-bars) { width: 100%; justify-self: stretch; }
+#blueprint-dock .preview-bar-row { grid-template-columns: 58px minmax(36px, 1fr) 34px; }
+
+/* Keep results readable beside the assistant and reserve room for the canvas. */
+#blueprint-dock[aria-busy="true"] #blueprint-run-status::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px;
+  border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #blueprint-dock[aria-busy="true"] #blueprint-run-status::before { animation: run-spin .8s linear infinite; }
+}
+@keyframes run-spin { to { transform: rotate(360deg); } }
+.loss-header + canvas + .loss-header { padding-block: 2px 6px; }
+.stack-piece label[title] { cursor: help; }
+.stack-piece :is(input,select):focus-visible { outline: 2px solid var(--block); outline-offset: 1px; }
+.stack-head .stack-action { min-width: 28px; border-radius: 6px; }
+.stack-head .stack-action:hover { background: var(--surface); }
+@container (min-width: 820px) and (max-width: 1059px) {
+  #blueprint-dock:has(#blueprint-training-result:not([hidden])):has(#blueprint-image-empty[hidden]):has(#run-settings[hidden]) {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 16px;
+  }
+  #blueprint-dock > :is(.run-strip,details) { grid-column: 1 / -1; }
+  #blueprint-dock #blueprint-training-result { margin-bottom: 4px; }
+}
+
+/* Snap wiring: the input from the block above needs no control; other sources are chips. */
+.stack-socket.snapped { display: none; }
+.stack-socket { display: inline-flex; }
+.stack-link { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border: 0; border-radius: 12px; background: var(--surface); font-size: 12px; cursor: pointer; touch-action: none; }
+.stack-link-port { color: var(--muted); }
+.stack-link-source { font-family: var(--mono); font-size: 11px; color: var(--ink); }
+.stack-link-source::before { content: "↖ "; color: var(--block); }
+.stack-link.is-empty { outline: 1.5px dashed var(--block); }
+.stack-link.is-empty .stack-link-source { color: var(--block); font-family: var(--sans); }
+.stack-link:hover { box-shadow: 0 0 0 1.5px var(--block); }
+.stack-piece.is-source { box-shadow: 0 0 0 2px var(--block); }
+.wiring .stack-piece { cursor: crosshair; }
+.wiring .stack-piece:not(.can-feed) { opacity: .45; cursor: not-allowed; }
+.wiring .stack-piece.can-feed:hover, .stack-piece.drop-here { box-shadow: 0 0 0 2px var(--accent); }
+.stack-piece.cannot-feed { box-shadow: 0 0 0 2px var(--danger, #b3261e); }
+.link-ghost { position: fixed; z-index: 1000; height: 2px; background: var(--accent); transform-origin: 0 50%; pointer-events: none; border-radius: 1px; }
+
+/* Kinds: the tab under a block takes the shape of the data it gives, and its output line names it. */
+.stack-kind { display: inline-flex; color: var(--block); }
+.stack-kind .workspace-icon { width: 13px; height: 13px; }
+.stack-piece[data-kind="vector"]:not(:last-child)::after { border-radius: 0 0 7px 7px; }
+.stack-piece[data-kind="sequence"]:not(:last-child)::after { width: 52px; border-radius: 0 0 3px 3px;
+  background: repeating-linear-gradient(90deg, var(--fill) 0 14px, transparent 14px 19px); border-bottom-style: dashed; }
+.stack-piece[data-kind="image"]:not(:last-child)::after { width: 32px; height: 11px; bottom: -8px; border-radius: 0 0 2px 2px; }
+.stack-piece[data-kind="volume"]:not(:last-child)::after { width: 32px; height: 11px; bottom: -8px; border-radius: 0 0 2px 2px; border-bottom-style: double; border-bottom-width: 4px; }
+.stack-piece[data-kind="tokens"]:not(:last-child)::after { width: 30px; clip-path: polygon(0 0, 100% 0, 50% 100%); height: 10px; border: 0; }
+.drag-block.refused { background: var(--danger, #b3261e); color: #fff; max-width: 320px; white-space: normal; }
+
+/* Peek: what the chosen block makes. Fixed height while loading so the stack does not move. */
+.stack-peek { width: 100%; }
+.stack-peek:empty:not(.is-loading) { display: none; }
+.stack-peek.is-loading { height: 96px; border-radius: 8px; background: color-mix(in srgb, var(--block) 8%, var(--surface)); }
+@media (prefers-reduced-motion: no-preference) {
+  .stack-peek.is-loading { animation: peek-wait 1.2s ease-in-out infinite alternate; }
+  .stack-peek:not(.is-loading) { animation: telos-fade .2s ease-out; }
+}
+@keyframes peek-wait { to { opacity: .55; } }
+.peek-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: var(--surface); overflow-x: auto; }
+.peek-figure { margin: 0; display: grid; gap: 4px; justify-items: start; }
+.peek-figure canvas { height: 72px; width: auto; image-rendering: pixelated; border-radius: 3px; }
+.peek-input canvas { height: 48px; }
+.peek-figure figcaption { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.peek-arrow { color: var(--muted); }
+.peek-bars { display: flex; align-items: center; gap: 1px; height: 72px; }
+.peek-bars { background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.peek-bars i { width: 5px; min-height: 1px; background: var(--block); border-radius: 1px; }
+.peek-tokens { font: 12px/1.5 var(--mono); white-space: pre-wrap; max-width: 420px; }
+.peek-input .peek-tokens { max-width: 140px; }
+.peek-note { margin: 4px 2px 0; font-size: 11px; color: var(--muted); }
+
+/* Starters: three complete models on the empty canvas. */
+.block-guide.is-starters { max-width: 640px; }
+.starter-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.block-guide .starter-card { margin: 0; display: grid; justify-items: start; align-content: start; gap: 6px; text-align: left;
+  padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; height: auto; }
+.starter-card:is(:hover, :focus-visible) { border-color: var(--accent); }
+.starter-card strong { font-size: 14px; }
+.starter-card span { color: var(--muted); line-height: 1.4; white-space: normal; }
+.starter-icon { width: 22px; height: 22px; color: var(--accent); }
+.guide-more { margin: 10px 0 0; }
+
+/* What it learned: predictions on unseen examples, in the dock. */
+#blueprint-predictions { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#blueprint-predictions[hidden] { display: none; }
+#blueprint-predictions.is-stale .predictions-grid { opacity: .4; }
+.predictions-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.predictions-head strong { font-size: 13px; }
+.predictions-score { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.predictions-score.is-all { color: var(--good, #3b8a5a); }
+.predictions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; transition: opacity .2s; }
+.predictions-grid.is-text { grid-template-columns: 1fr; gap: 4px; }
+.prediction { margin: 0; display: grid; gap: 3px; justify-items: center; }
+.prediction canvas, .prediction-swatch { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 6px; display: block; }
+.prediction figcaption { font-size: 11px; display: grid; justify-items: center; line-height: 1.2; }
+.prediction figcaption > span { display: inline-flex; align-items: center; gap: 2px; }
+.prediction figcaption .inline-icon { width: 11px; height: 11px; }
+.prediction.is-wrong figcaption > span { color: var(--danger, #b4442f); }
+.prediction figcaption small { color: var(--muted); font-size: 10px; }
+.prediction-text { margin: 0; font: 12px/1.5 var(--mono); }
+.prediction-text strong { color: var(--accent); font-weight: 600; }
+.predictions-stale { margin: 0; font-size: 12px; color: var(--muted); }
+.predictions-stale:empty { display: none; }
+
+/* Shared sizes: one number many blocks use. */
+.sizes-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 12px; }
+.sizes-bar > strong { font-size: 12px; margin-right: 2px; }
+.size-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px 2px 9px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font: 12px var(--mono); }
+.size-chip input { width: 52px; padding: 2px 6px; border-radius: 999px; font: inherit; }
+.size-remove { padding: 2px; }
+.size-offer { display: inline-flex; gap: 6px; align-items: baseline; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px dashed var(--line); }
+.size-offer span { color: var(--muted); }
+.size-offer strong { color: var(--accent); }
+.stack-piece label.is-linked { gap: 4px; }
+.size-pill { font: 11px var(--mono); padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
+.stack-piece label.is-linked input { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Palette: blocks that cannot take what the chosen block gives. */
+.operator.wont-fit { opacity: .45; }
+.operator.wont-fit:hover { opacity: .8; }

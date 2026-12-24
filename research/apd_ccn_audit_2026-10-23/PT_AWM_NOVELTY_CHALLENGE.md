@@ -1,0 +1,23 @@
+Ivan's direct questions about PT-AWM:
+
+“Is it novel?
+
+Also: What do you mean by Assume A -> derive B -> derive C; separately derive D; discover A is false -> invalidate A, B, C, preserve D? This is regular reasoning. What is different?”
+
+This challenges the architectural contribution itself. Describing a desirable reasoning behavior is not explaining a new architecture. Our previous response presented this example as a useful mechanism, but Ivan correctly points out that humans, ordinary reasoning programs, and models can already reason this way. Please answer him directly before proposing anything else.
+
+1. Is PT-AWM genuinely novel? Give an evidence-bounded verdict: established overlap, possibly new synthesis, or a specific new mechanism. If you cannot establish novelty, say “novelty unestablished.” An exact acronym or combination not appearing in a search is insufficient. Dependency-directed belief revision, truth-maintenance systems, dependency graphs, explicit memory and recurrent control are already known. What precise structural change survives comparison with the closest neural AND symbolic systems? Identify those comparators from primary sources, not only broad DNC/DeltaNet baselines. Do not demand that every constituent be new, but do identify a nontrivial contribution beyond assembling familiar components.
+
+2. Explain what differs computationally from regular reasoning. Contrast: (a) an AR model writing “A was false, ignore B and C”; (b) a recurrent memory model with learned deletion; (c) a classical truth-maintenance system; (d) PT-AWM as actually specified. If the difference is explicit bookkeeping or executing a known algorithm inside a learned memory, label it honestly. Why is this a new backbone rather than a recurrent controller plus an attached truth-maintenance data structure? Ordinary reasoning behavior alone is not novelty, and an explicit data structure alone does not establish a novel backbone.
+
+3. Show one small worked STATE TRANSITION, including actual dependencies, slot values and controller state, where the proposed primitive does something structurally different. Explain how it could save total useful computation against an equally capable baseline, without assuming the baseline must regenerate all intermediate text or cannot implement rollback/reuse. Distinguish behavior, representation, execution efficiency, and architectural novelty. Do not substitute “more cheap ticks” for a quality-at-equal-compute argument.
+
+4. Address the current specification's central consistency issues only to determine whether the claimed mechanism exists; do not start another endless patch cycle:
+- Queries depend on recurrent h, but retraction changes workspace slots without retracting or recomputing h. Contamination can persist outside the tracked memory.
+- Deduction values and target selection depend on controller state, old blended target values, keys, and read weights. The provenance equations only track selected premise masks and target identity, not all of these causal dependencies. Dense soft reads may spread dependencies across nearly every slot. Explain whether your mask means logical justification, actual computational influence, or a learned approximation; these are not interchangeable.
+- gamma_minus=max(0,-tanh(...))<1 gives gradual damping, not the advertised exact one-cycle zeroing. The write equations do not restore confidence c after retraction. Hard bitmask inference and hard slot selection are changes of semantics that must be specified rather than assumed equivalent to the soft training equations.
+- Slot identifiers are mutable locations, not immutable hypothesis versions. What happens when a slot is overwritten or reused while descendant masks still refer to it? A union mask also loses distinct alternative justifications for the same conclusion; invalidating one support need not invalidate a conclusion with another valid support.
+- Prompt fact writes are weighted blends into a fixed bank; they do not guarantee exact retention of arbitrary prompt details.
+These issues matter because “exact selective retraction of every contaminated descendant” is your defining claim, not optional implementation detail.
+
+Please give a concise candid answer. We want ideas, so this is not a request for another exhaustive research paper. But we must not confuse familiar reasoning behavior with a new architecture. If PT-AWM is only a potentially useful neural implementation of an existing truth-maintenance algorithm, say that plainly. If the claimed architectural novelty collapses, acknowledge it rather than rename it, defend it with a cost ratio alone, or repair it repeatedly. First resolve Ivan's questions; do not immediately generate another acronym.

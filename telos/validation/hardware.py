@@ -1,7 +1,7 @@
 """Fresh-process single-device release checks, runnable on CPU, CUDA or TPU.
 
 python -m telos.validation.hardware --hardware cuda --output /tmp/telos-v172
-TPU users must supply truthful TPU_ACCELERATOR_TYPE metadata (e.g. v5e-1).
+Use --hardware tpu for TorchTPU. Legacy --hardware xla users must supply truthful TPU_ACCELERATOR_TYPE metadata (e.g. v5e-1).
 All child stdout/stderr, commands, source hashes and results are preserved.
 """
 import argparse
@@ -45,6 +45,16 @@ def require_device(hardware):
             raise RuntimeError('This runner requires exactly one real CUDA device')
         from telos.training.hardware import detect_cuda_profile
         return vars(detect_cuda_profile())
+    if hardware == 'tpu':
+        from telos.tpu import synchronize, tpu_device
+        device = tpu_device()
+        if device.type != 'tpu' or torch.tpu.device_count() != 1:
+            raise RuntimeError('This runner requires exactly one native TPU device')
+        probe = torch.ones(4, device=device).sum()
+        synchronize()
+        if probe.device.type != 'tpu' or probe.item() != 4:
+            raise RuntimeError('Native TPU arithmetic check failed')
+        return {'backend': 'TorchTPU', 'device': str(device), 'devices': 1}
     if hardware == 'xla':
         from telos.training.xla_utils import clean_tpu_environment
         clean_tpu_environment()  # Before importing/initializing PJRT.
@@ -54,6 +64,8 @@ def require_device(hardware):
             raise RuntimeError('This runner requires exactly one real TPU device')
         return {'torch_xla': torch_xla.__version__, 'device': xr.device_type(),
                 'devices': xr.global_runtime_device_count()}
+    if hardware != 'cpu':
+        raise ValueError(f'Unknown hardware: {hardware}')
     return {'device': 'cpu', 'devices': 1}
 
 
@@ -66,7 +78,7 @@ def benchmark(args):
     from telos.training.trainer_pytorch import UnifiedPyTorchTrainer
     from telos.training.hardware import detect_cuda_profile
     set_global_seed(42)
-    precision = detect_cuda_profile().precision if args.hardware == 'cuda' else ('bf16' if args.hardware == 'xla' else 'float32')
+    precision = detect_cuda_profile().precision if args.hardware == 'cuda' else ('bf16' if args.hardware in ('tpu', 'xla') else 'float32')
     cfg = {'paradigm': 'ar', 'model': {'vocab_size': 256, 'seq_len': args.seq_len},
            'training': {'max_steps': args.steps, 'batch_size': 2, 'gradient_accumulation': 1,
                         'warmup_steps': 1, 'max_lr': .001, 'min_lr': .0001, 'seed': 42,
@@ -77,6 +89,8 @@ def benchmark(args):
                              n_heads=2, n_kv_heads=2, is_causal=True)
     initial = {k: v.detach().clone() for k, v in model.state_dict().items()}
     trainer = UnifiedPyTorchTrainer('ar', model, cfg, device_type=args.hardware)
+    if args.hardware in ('tpu', 'xla') and trainer.device.type != args.hardware:
+        raise RuntimeError(f'Requested {args.hardware} benchmark landed on {trainer.device}')
     report = {}
     def capture(steps, elapsed, latencies, bs, grad_accum):
         if not steps or elapsed <= 0 or not all(np.isfinite(latencies)):
@@ -231,7 +245,7 @@ def child(args):
     # Memory hooks are a separate CPU/CUDA diagnostic; TPU peak allocation is untested.
     # A launcher parent must never initialize PJRT before torch_xla.launch.
     if args.task == 'nf4':
-        device = {'requested': args.hardware, 'scope': 'CPU probe for XLA; CUDA allocator probe for CUDA'}
+        device = {'requested': args.hardware, 'scope': 'CPU probe for TPU and XLA, CUDA allocator probe for CUDA'}
     elif args.task == 'train' and args.hardware == 'xla':
         device = {'requested': 'xla', 'initialization': 'deferred to training worker'}
     else:
@@ -291,7 +305,7 @@ def invoke(args, root, task, case='', compiled=False, restart=False, interrupt=F
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--hardware', choices=['cpu', 'cuda', 'xla'], required=True)
+    parser.add_argument('--hardware', choices=['cpu', 'cuda', 'tpu', 'xla'], required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--steps', type=int, default=12)
     parser.add_argument('--seq-len', type=int, default=64)

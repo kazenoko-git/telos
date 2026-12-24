@@ -116,7 +116,17 @@ def test_xla_master_lookup_uses_verified_process_index(monkeypatch):
 
 
 @pytest.mark.parametrize("method", ["sft", "dpo"])
-def test_posttrain_cpu_writes_reloadable_checkpoint(tmp_path, method):
+@pytest.mark.parametrize("hardware", ["cpu", "tpu"])
+def test_posttrain_writes_reloadable_checkpoint(tmp_path, method, hardware, monkeypatch):
+    calls = []
+    if hardware == "tpu":
+        # Exercise the native dispatch and export path with an explicit CPU stand-in.
+        monkeypatch.setitem(sys.modules, "telos.tpu", types.SimpleNamespace(
+            tpu_device=lambda: torch.device("cpu"), synchronize=lambda: calls.append("sync")))
+        monkeypatch.setattr(torch, "tpu", types.SimpleNamespace(get_rng_state=torch.get_rng_state), raising=False)
+        if not hasattr(torch, "accelerator"):
+            monkeypatch.setattr(torch, "accelerator", types.SimpleNamespace(), raising=False)
+        monkeypatch.setattr(torch.accelerator, "random", torch, raising=False)
     tokenizer = load_tokenizer()
     checkpoint_dir = tmp_path / "pretrained"
     checkpoint_dir.mkdir()
@@ -145,10 +155,13 @@ def test_posttrain_cpu_writes_reloadable_checkpoint(tmp_path, method):
 
     result = posttrain(
         checkpoint, data, tmp_path / f"{method}-out", method=method,
-        tokenizer_path=tokenizer_path(), hardware="cpu", max_steps=1,
+        tokenizer_path=tokenizer_path(), hardware=hardware, max_steps=1,
         batch_size=1, max_length=8, save_every=0, seed=7,
     )
     assert result.is_file()
+    if hardware == "tpu":
+        assert calls == ["sync"]
+        assert "tpu_rng" in torch.load(result.with_suffix(".resume.pt"), weights_only=True)
     reloaded, backend, vocab_size = load_model_from_checkpoint(result)
     assert backend == "pytorch"
     assert vocab_size == model_config.vocab_size
@@ -168,3 +181,14 @@ def test_checkpoint_directory_excludes_adapter_and_resume_sidecars(tmp_path):
                  'checkpoint_step_10.adapter.pt','checkpoint_step_10.resume.rank1.pt']:
         (tmp_path/name).touch()
     assert _checkpoint_file(tmp_path).name == 'checkpoint_step_10.pt'
+
+def test_native_tpu_selection_and_precision(monkeypatch):
+    from telos.posttrain.trainer import _torch_precision
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    monkeypatch.setenv("TORCH_TPU_TOPOLOGY", "1,1,1")
+    assert _resolve_backend("auto") == "tpu"
+    assert _resolve_backend("xla") == "xla"
+    device = types.SimpleNamespace(type="tpu")
+    assert _torch_precision(device, "auto") == torch.bfloat16
+    with pytest.raises(ValueError, match="bf16"):
+        _torch_precision(device, "fp16")

@@ -5,8 +5,15 @@
 <title>Télos · Model hosting</title><link rel="stylesheet" href="/hosting-assets/style.css">
 <script src="/hosting-assets/app.js" defer></script>
 </head>
-<body>
-<header><a href="/" class="brand">Télos</a><span>Model hosting</span><button id="logout" hidden>Sign out</button></header>
+<body class="hosting-console">
+<header class="console-header">
+  <div class="console-header-inner">
+    <a class="console-brand" href="/"><img src="/hosting-assets/telos-logo.png" width="122" height="38" alt="Télos"></a>
+    <a class="console-hosting" href="/account">Hosting</a>
+    <a class="console-source" href="https://github.com/kazenoko-git/telos">GitHub ↗</a>
+    <button id="logout" type="button" class="secondary" hidden>Sign out</button>
+  </div>
+</header>
 <main>
 <div id="notice" role="status" aria-live="polite"></div>
 <section id="auth">
@@ -29,21 +36,67 @@
 </form>
 </section>
 <div id="dashboard" hidden>
-<div class="intro"><h1>Your hosting</h1><p id="email"></p></div>
-<section id="linked-providers"><h2>Sign-in methods</h2><p>Link a provider while signed in to keep your existing API keys and endpoints. Sign in again first if your session is over 10 minutes old.</p><div id="identity-list"></div><div class="actions"><button id="link-google" type="button" hidden>Link Google</button><button id="link-github" type="button" hidden>Link GitHub</button></div></section>
+  <div class="console-nav-bar">
+    <nav class="workspace-nav" aria-label="Hosting workspace">
+      <a href="#docs" aria-current="page">Docs</a><a href="#endpoints">Endpoints</a><a class="account-link" href="#api-keys">API keys</a><a class="account-link" href="#linked-providers">Sign-in methods</a>
+      <details class="workspace-account">
+        <summary>Account</summary>
+        <div><a href="#api-keys">API keys</a><a href="#linked-providers">Sign-in methods</a></div>
+      </details>
+    </nav>
+    <p id="email"></p>
+  </div>
+  <section id="docs" class="console-view" aria-labelledby="docs-title">
+    <div class="docs-intro">
+      <div>
+        <h1 id="docs-title">Serve your model.</h1>
+        <p>Run models locally. Connect from any OpenAI-compatible client.</p>
+        <a href="https://github.com/kazenoko-git/telos/blob/main/docs/hosting.md">Read the hosting guide ↗</a>
+      </div>
+      <div class="docs-terminal">
+        <h2>Install serving support</h2>
+        <pre><span aria-hidden="true">$</span> pip install 'telos-ml[serve]'</pre>
+        <p>Install <code>cloudflared</code> to connect the tunnel.</p>
+      </div>
+    </div>
+    <ol class="docs-steps">
+      <li><div><h2><a href="#new-host">Reserve an endpoint</a></h2><p>Choose an address and model ID.</p></div></li>
+      <li><div><h2><a href="#endpoints">Connect the model</a></h2><p>Run the launch command on your model host.</p></div></li>
+      <li><div><h2><a href="#api-keys">Create an API key</a></h2><p>Add the key, base URL, and model ID to your client.</p></div></li>
+    </ol>
+  </section>
+  <section id="endpoints" class="console-view" hidden>
+    <div class="workspace-heading">
+      <div><h1>Endpoints</h1><p id="endpoint-summary" role="status"></p></div>
+      <div class="endpoint-toolbar">
+        <button id="refresh-hosts" type="button" class="secondary">Refresh status</button>
+        <a class="endpoint-add" href="#new-host">New endpoint <span aria-hidden="true">＋</span></a>
+      </div>
+    </div>
+    <div class="endpoint-tools" id="endpoint-tools" hidden>
+      <label>Search endpoints<input id="search-hosts" type="search" placeholder="Name or model ID"></label>
+      <label><span id="status-filter-label">Status</span><select id="filter-hosts" aria-labelledby="status-filter-label"><option value="all">Any status</option><option value="online">Online</option><option value="connecting">Connecting</option><option value="offline">Offline</option></select></label>
+    </div>
+    <div id="hosts"></div>
+    <form id="new-host" class="endpoint-create">
+      <h3>Reserve an endpoint</h3>
+      <p>Get an address for your model, then connect it from the machine running Télos.</p>
+      <div class="inline">
+        <label>Endpoint name<input name="slug" placeholder="my-model" pattern="[a-z0-9](?:[a-z0-9\-]{0,38}[a-z0-9])?" maxlength="40" required></label>
+        <label>Model ID<input name="model" placeholder="my-model" maxlength="200" required></label>
+        <button>Reserve endpoint</button>
+      </div>
+    </form>
+  </section>
 <section id="verification" hidden><h2>Verify your email</h2><p>Check your inbox before creating keys or reserving new endpoints. Existing keys keep working.</p><button id="resend-verification" type="button">Send verification email</button></section>
-<section>
-<h2>API keys</h2><p>Keys work across your endpoints and the shared pool. Revocation and rotation apply to new requests immediately.</p>
+<section id="api-keys" class="console-view" hidden>
+<h1>API keys</h1><p>Keys work across your endpoints and the shared pool. Revocation and rotation apply to new requests immediately.</p>
 <form id="new-key" class="inline"><label>Key name<input name="name" placeholder="Laptop" required maxlength="80"></label><button>Create key</button></form>
 <div id="keys"></div>
 </section>
-<section>
-<h2>Model endpoints</h2>
-<form id="new-host" class="inline"><label>Username<input name="slug" placeholder="my-model" pattern="[a-z0-9][a-z0-9-]{0,39}" maxlength="40" required></label><label>Model ID<input name="model" placeholder="my-model" maxlength="200" required></label><button>Reserve endpoint</button></form>
-<p>Shared models can receive prompts from any Telos account. API clients connect to <code>https://tls.wingit.tech/v1</code> and select a model from <code>/v1/models</code>.</p>
-<div id="hosts"></div>
-</section>
+<section id="linked-providers" class="console-view" hidden><h1>Sign-in methods</h1><p>Link a provider while signed in to keep your existing API keys and endpoints. Sign in again first if your session is over 10 minutes old.</p><div id="identity-list"></div><div class="actions"><button id="link-google" type="button" hidden>Link Google</button><button id="link-github" type="button" hidden>Link GitHub</button></div></section>
 </div>
+<footer class="console-footer"><a href="/account/privacy">Hosting privacy</a></footer>
 </main>
 <dialog id="secret"><h2>Save your API key</h2><p>This is the only time its full value is displayed.</p><textarea id="secret-value" readonly aria-label="New API key"></textarea><div class="actions"><button id="copy-secret">Copy key</button><button id="close-secret" class="secondary">Done</button></div></dialog>
 </body></html>

@@ -17,11 +17,13 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
+from telos.extensions import resolve_callable
 from telos.data.tokenizer import checkpoint_tokenizer_path, export_checkpoint_tokenizer, load_tokenizer
 from telos.models.checkpoint import (
     EXTERNAL_MLX_ARCHITECTURES, EXTERNAL_MLX_MOE_ARCHITECTURES,
     load_checkpoint, load_model_from_checkpoint, resolve_checkpoint,
 )
+from telos.models.hf_causal import apply_external_adapter, is_hf_checkpoint, load_hf_causal, weight_signature
 from . import grpo
 from .resume import PosttrainResume
 from telos.training.checkpoint import atomic_write
@@ -229,11 +231,11 @@ def _torch_precision(device, precision):
         return None
     if precision == "auto":
         from telos.training.hardware import cuda_has_native_bf16
-        precision = "bf16" if device.type == "xla" or cuda_has_native_bf16(device) else "fp16"
+        precision = "bf16" if device.type in {"tpu", "xla"} or cuda_has_native_bf16(device) else "fp16"
     if device.type == "cuda" and precision == "bf16" and not torch.cuda.is_bf16_supported():
         raise ValueError("BF16 was requested but this CUDA device does not support it")
-    if device.type == "xla" and precision == "fp16":
-        raise ValueError("XLA post-training supports bf16 or float32")
+    if device.type in {"tpu", "xla"} and precision == "fp16":
+        raise ValueError("TPU post-training supports bf16 or float32")
     return {"float32": None, "bf16": torch.bfloat16, "fp16": torch.float16}[precision]
 
 
@@ -293,7 +295,7 @@ def _sft_loss_from_model(model, input_ids, labels, device, world_size=1):
     raw_model = getattr(model, "_orig_mod", model)
     raw_model = getattr(raw_model, "module", raw_model)
     can_sparse_project = (
-        input_ids.device.type != "xla"
+        input_ids.device.type not in {"xla", "tpu"}
         and model is raw_model
         and hasattr(raw_model, "hidden_states")
         and hasattr(raw_model, "output_projection")
@@ -343,7 +345,7 @@ def _torch_token_logps(model, input_ids, labels):
     raw_model = getattr(model, "_orig_mod", model)
     raw_model = getattr(raw_model, "module", raw_model)
     can_sparse_project = (
-        input_ids.device.type != "xla"
+        input_ids.device.type not in {"xla", "tpu"}
         and model is raw_model
         and hasattr(raw_model, "hidden_states")
         and hasattr(raw_model, "output_projection")
@@ -370,12 +372,9 @@ def _sequence_logps(model, input_ids, labels):
 
 def _resolve_backend(name: str) -> str:
     if name != "auto":
-        if name not in {"mlx", "cuda", "xla", "cpu"}:
-            raise ValueError("hardware must be auto, mlx, cuda, xla, or cpu; PyTorch MPS is not used")
+        if name not in {"mlx", "cuda", "tpu", "xla", "cpu"}:
+            raise ValueError("hardware must be auto, mlx, cuda, tpu, xla, or cpu; PyTorch MPS is not used")
         return name
-    from telos.training.xla_utils import is_tpu_environment
-    if is_tpu_environment():
-        return "xla"
     if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
         try:
             from telos.training.core import metal_usable
@@ -387,6 +386,9 @@ def _resolve_backend(name: str) -> str:
             "Apple Silicon was detected but MLX/Metal is unavailable; install telos-ml[mlx] "
             "or explicitly select --hardware cpu"
         )
+    from telos.tpu import in_tpu_environment
+    if in_tpu_environment():
+        return "tpu"
     try:
         from telos.training.core import metal_usable
         if metal_usable():
@@ -506,6 +508,25 @@ def _mlx_loss(model, input_ids, labels):
     logps = _mlx_logps(model, input_ids, labels)
     mask = (labels[:, 1:] != -100).astype(mx.float32)
     return -mx.sum(logps) / mx.maximum(mx.sum(mask), 1.0)
+
+
+def _mlx_response_only_loss(model, ids, positions, labels):
+    import mlx.core as mx
+
+    from telos.training.mlx_losses import cross_entropy
+
+    if getattr(model, "max_batch_size", None) == 1 and ids.shape[0] > 1:
+        hidden = mx.concatenate(
+            [model.hidden_states(ids[i:i + 1], is_causal=True) for i in range(ids.shape[0])],
+            axis=0,
+        )
+    else:
+        hidden = model.hidden_states(ids, is_causal=True)
+    hidden = hidden[:, :-1].reshape(-1, hidden.shape[-1])
+    logits = model.logits_from_hidden(hidden[positions])
+    valid = (labels != -100).astype(mx.float32)
+    losses = cross_entropy(logits, mx.maximum(labels, 0), reduction="none")
+    return mx.sum(losses * valid) / mx.maximum(mx.sum(valid), 1.0)
 
 
 def _mlx_preference_loss(chosen, rejected, ref_chosen, ref_rejected, beta):
@@ -805,11 +826,24 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
 
     rl = options.get("grpo")
     if rl:
-        prepared, eos, pad = grpo.prepare_prompts(records, tokenizer, max_length, rl["max_new_tokens"])
+        special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config) if is_external else None
+        prepared, eos, pad = grpo.prepare_prompts(
+            records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids,
+        )
+        # As below: the longest prompt and its answer, not a downloaded model's whole context.
+        longest = max((len(prefix) for _, prefix in prepared), default=0) + rl["max_new_tokens"]
+        max_length = min(max_length, -(-longest // 64) * 64)
         reward = grpo.reward_function(rl["reward"])
     else:
         special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
         prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
+        # Fixed-width batches pad to max_length. For a downloaded model that is its whole
+        # context (40K tokens and more), far past any example, so pad to the longest
+        # example instead, rounded up so the compiled step still sees one shape.
+        longest = max((len(row["_" + key][0]) for row in prepared for key in ("response", "chosen", "rejected")
+                       if "_" + key in row), default=0)
+        if longest:
+            max_length = min(max_length, -(-longest // 64) * 64)
     fixed = options["padding"] != "batch"
     from .mlx_batches import collate_mlx, ReferenceScores
     if method == "dpo":
@@ -850,6 +884,16 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         idx = mx.array(keep_rows, dtype=mx.int32)
         return [(k[idx], v[idx]) for k, v in cache]
 
+    def sample_external(ids, positions):
+        hidden = model.hidden_states(mx.array(ids), is_causal=True)
+        selected = hidden[mx.arange(len(positions)), mx.array(positions)]
+        logits = model.logits_from_hidden(selected).astype(mx.float32)
+        tokens = mx.random.categorical(logits)
+        chosen = mx.take_along_axis(logits, tokens[:, None], axis=-1).squeeze(-1)
+        logps = chosen - mx.logsumexp(logits, axis=-1)
+        mx.eval(tokens, logps)
+        return tokens.tolist(), logps.tolist()
+
     def distill_loss(active_model, ids, labels, teacher_logits, teacher_routes=None, prompt_lengths=None):
         if window_cfg is not None:
             return _mlx_window_distill_loss(
@@ -864,8 +908,18 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         policy = _mlx_token_logps(active_model, ids, labels)
         return grpo.mlx_loss(policy, old, ref, labels, advantages, beta, rl["clip_epsilon"])
 
-    loss_fn = {"sft": _mlx_loss, "dpo": dpo_loss, "distill": distill_loss, "grpo": grpo_loss}[method]
-    value_and_grad = nn.value_and_grad(model, loss_fn)
+    objective = resolve_callable(options["objective"], "objective") if "objective" in options else None
+
+    def sft_loss(active_model, ids, labels):
+        if objective is not None:
+            return objective(_mlx_logits(active_model, ids).astype(mx.float32), labels[:, 1:])
+        return _mlx_loss(active_model, ids, labels)
+
+    response_only = options.get("response_only_sft", False)
+    if response_only and not all(hasattr(model, name) for name in ("hidden_states", "logits_from_hidden")):
+        raise ValueError("Response-only projection requires a model exposing hidden states and a logits head")
+    loss_fn = {"sft": sft_loss, "dpo": dpo_loss, "distill": distill_loss, "grpo": grpo_loss}[method]
+    value_and_grad = nn.value_and_grad(model, _mlx_response_only_loss if response_only else loss_fn)
     optimizer.init(master_params if master_params is not None else model.trainable_parameters())
     state = [model.state, optimizer.state, mx.random.state]
     if master_params is not None:
@@ -876,6 +930,9 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
         and hasattr(model, "ssd_loss_and_grad")
         and method in {"sft", "distill"}
     )
+
+    if response_only and use_ssd_segmented:
+        raise ValueError("Response-only projection is unavailable for SSD-segmented post-training")
 
     def _ssd_step_loss_and_grad(*args):
         from telos.models.window_routing import add_grad_trees, zero_grad_tree
@@ -895,6 +952,8 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
                 targets = row_labels[:, 1:]
                 valid = (targets != -100).astype(mx.float32)
                 if method == "sft":
+                    if objective is not None:
+                        return objective(logits.astype(mx.float32), targets)
                     denom = mx.maximum(mx.sum(valid), 1.0)
                     ce = cross_entropy(logits, mx.maximum(targets, 0), reduction="none") * valid
                     return mx.sum(ce) / denom
@@ -967,6 +1026,10 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
             _response_rows(micro_batch, "chosen") + _response_rows(micro_batch, "rejected"))
         ids, labels = collate_mlx(rows, max_length, fixed=fixed)
         if method == "sft":
+            if response_only:
+                from .mlx_batches import response_projection_rows
+
+                return (ids, *response_projection_rows(rows, ids.shape[1]))
             return (ids, labels)
         if method == "distill":
             if window_cfg is not None:
@@ -1020,10 +1083,14 @@ def _posttrain_mlx(source_model, source_backend, checkpoint_path, source_config,
             metrics = ""
             if rl:
                 batch = randomizer.choices(prepared, k=batch_size)
-                rows, action_logps, advantages, mean_reward, uniform = grpo.collect_rollouts_cached(
-                    batch, tokenizer, eos, pad, rl["group_size"], rl["max_new_tokens"],
-                    sample_prefill, sample_decode, slice_cache, reward,
-                )
+                rollout_args = (batch, tokenizer, eos, pad, rl["group_size"], rl["max_new_tokens"])
+                if is_external:
+                    rollout = grpo.collect_rollouts(*rollout_args, sample_external, reward)
+                else:
+                    rollout = grpo.collect_rollouts_cached(
+                        *rollout_args, sample_prefill, sample_decode, slice_cache, reward,
+                    )
+                rows, action_logps, advantages, mean_reward, uniform = rollout
                 ids, labels = collate_mlx(rows, max_length, fixed=fixed)
                 old = mx.array(grpo.collate_old_logps(rows, action_logps, ids.shape[1]))
                 if reference is not None:
@@ -1292,44 +1359,157 @@ _EXTERNAL_TORCH_EXTRA = frozenset({
 EXTERNAL_TORCH_ARCHITECTURES = EXTERNAL_MLX_ARCHITECTURES | _EXTERNAL_TORCH_EXTRA
 
 
-def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str, device: torch.device):
-    import transformers
-    from transformers import AutoModelForCausalLM
+def _load_external_hf_torch(checkpoint_dir: Path, source_config: dict, precision: str,
+                            device: torch.device, *, factory=None, quantize_on_cpu=False):
+    return load_hf_causal(
+        checkpoint_dir, source_config, torch.device("cpu") if quantize_on_cpu else device,
+        dtype=_torch_precision(device, precision) or torch.float32,
+        allow_vision_text=source_config.get("model_type") in EXTERNAL_TORCH_ARCHITECTURES, factory=factory,
+    )
 
-    if source_config.get("quantization") or source_config.get("quantization_config", {}).get("mode") == "affine":
-        raise ValueError("PyTorch/CUDA post-training requires an unpacked HuggingFace checkpoint; MLX-quantized Safetensors require --hardware mlx")
-    dtype = _torch_precision(device, precision) or torch.float32
+
+def _hf_token_logps(model, input_ids, labels, attention_mask):
+    logits = model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False).logits[:, :-1].float()
+    targets = labels[:, 1:]
+    logps = -F.cross_entropy(
+        logits.transpose(1, 2), targets, ignore_index=-100, reduction="none",
+    )
+    return logps
+
+
+def _hf_sequence_logps(model, input_ids, labels, attention_mask):
+    return _hf_token_logps(model, input_ids, labels, attention_mask).sum(dim=-1)
+
+
+def _external_grpo_update(model, optimizer, trainable, batch, tokenizer, special_ids,
+                          reward, settings, max_length, device, beta, *, select_policy_loss=None):
+    from .adapters import disable_lora_adapters
+
+    _, eos, pad = special_ids
+
+    @torch.no_grad()
+    def sample(ids, positions):
+        input_ids = torch.as_tensor(ids, device=device)
+        indices = torch.as_tensor(positions, device=device)
+        mask = torch.arange(input_ids.shape[1], device=device)[None, :] <= indices[:, None]
+        logits = model(input_ids=input_ids, attention_mask=mask, use_cache=False).logits
+        logps = logits[torch.arange(input_ids.shape[0], device=device), indices].float().log_softmax(-1)
+        tokens = torch.multinomial(logps.exp(), 1)
+        return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
+
+    rollout = None
+    if settings["external_cache"]:
+        rollout = _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device)
+    if rollout is None:
+        rollout = grpo.collect_rollouts(
+            batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"], sample, reward,
+        )
+    rows, action_logps, advantages, mean_reward, uniform = rollout
+    ids, labels, mask = _external_batch(rows, tokenizer, max_length, device, fixed=settings["fixed"])
+    old = torch.as_tensor(grpo.collate_old_logps(rows, action_logps, ids.shape[1]), device=device)
+    advantages = torch.as_tensor(advantages, device=device)
+    with torch.no_grad(), disable_lora_adapters(model):
+        reference = _hf_token_logps(model, ids, labels, mask) if beta else old
+    loss = old.new_zeros(())
+    if beta or uniform < 1:
+        def policy_loss(ids, labels, mask, old, reference, advantages):
+            policy = _hf_token_logps(model, ids, labels, mask)
+            return grpo.torch_loss(policy, old, reference, labels, advantages, beta, settings["clip_epsilon"])
+
+        loss_args = (ids, labels, mask, old, reference, advantages)
+        if select_policy_loss is not None:
+            policy_loss = select_policy_loss(policy_loss, loss_args)
+        for _ in range(settings["policy_updates"]):
+            optimizer.zero_grad(set_to_none=True)
+            loss = policy_loss(*loss_args)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            optimizer.step()
+    return float(loss.detach()), mean_reward, uniform
+
+
+class _UnsupportedRolloutCache(Exception):
+    pass
+
+
+@torch.no_grad()
+def _hf_cached_rollout(model, batch, tokenizer, eos, pad, settings, reward, device):
+    """Share prompt prefill for caches that support repeat and batch selection."""
+    rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else torch.get_rng_state()
+
+    def cache_rows(cache, rows=None, *, repeats=1):
+        if isinstance(cache, (tuple, list)) and cache and all(
+            isinstance(layer, (tuple, list)) and all(torch.is_tensor(tensor) for tensor in layer)
+            for layer in cache
+        ):
+            return tuple(tuple(
+                value.repeat_interleave(repeats, dim=0) if rows is None else value.index_select(0, rows)
+                for value in layer
+            ) for layer in cache)
+        if cache is None or not all(callable(getattr(cache, method, None)) for method in (
+            "batch_repeat_interleave", "batch_select_indices",
+        )):
+            raise _UnsupportedRolloutCache
+        if rows is None:
+            cache.batch_repeat_interleave(repeats)
+        else:
+            cache.batch_select_indices(rows)
+        return cache
+
+    def pick(logits):
+        logps = logits.float().log_softmax(-1)
+        tokens = torch.multinomial(logps.exp(), 1)
+        return tokens.squeeze(-1).tolist(), logps.gather(-1, tokens).squeeze(-1).tolist()
+
+    def prefill(ids, group_size):
+        output = model(input_ids=torch.as_tensor(ids, device=device), use_cache=True)
+        cache = cache_rows(getattr(output, "past_key_values", None), repeats=group_size)
+        return (*pick(output.logits[:, -1].repeat_interleave(group_size, dim=0)), cache)
+
+    def decode(ids, cache):
+        output = model(input_ids=torch.as_tensor(ids, device=device), past_key_values=cache, use_cache=True)
+        next_cache = getattr(output, "past_key_values", None)
+        if next_cache is None:
+            raise _UnsupportedRolloutCache
+        return (*pick(output.logits[:, -1]), next_cache)
+
+    def select(cache, rows):
+        return cache_rows(cache, torch.as_tensor(rows, device=device))
+
     try:
-        model = AutoModelForCausalLM.from_pretrained(str(checkpoint_dir), torch_dtype=dtype)
-    except (KeyError, ValueError):
-        for arch in source_config.get("architectures") or ():
-            cls = getattr(transformers, arch, None)
-            if cls is not None:
-                return cls.from_pretrained(str(checkpoint_dir), torch_dtype=dtype).to(device)
-        auto_vl = getattr(transformers, "AutoModelForImageTextToText", None)
-        if auto_vl is not None:
-            return auto_vl.from_pretrained(str(checkpoint_dir), torch_dtype=dtype).to(device)
-        raise
-    return model.to(device)
+        return grpo.collect_rollouts_cached(
+            batch, tokenizer, eos, pad, settings["group_size"], settings["max_new_tokens"],
+            prefill, decode, select, reward,
+        )
+    except _UnsupportedRolloutCache:
+        if device.type == "cuda":
+            torch.cuda.set_rng_state(rng, device)
+        else:
+            torch.set_rng_state(rng)
+        return None
+
+
+def _external_batch(rows, tokenizer, max_length, device, *, fixed=False):
+    ids, labels = _collate(rows, tokenizer, max_length, device, fixed=fixed)
+    lengths = torch.tensor([len(row["_encoded"][0]) for row in rows], device=device)
+    mask = torch.arange(ids.shape[1], device=device)[None, :] < lengths[:, None]
+    return ids, labels, mask
 
 
 def _posttrain_external_torch(
     checkpoint_path: Path, source_config: dict, data: str | Path, output: str | Path, *,
     tokenizer_ref, method: str, backend_name: str, max_steps: int, batch_size: int,
     learning_rate: float, max_length: int, save_every: int, seed: int, precision: str,
-    options: dict, reward: str,
+    options: dict, resume: str | Path | None, beta: float,
 ):
-    from telos.training.inkling2_window_distill import (
-        DEFAULT_LORA_TARGETS,
-        distill_step,
-        export_adapter,
-        patch_moe_for_window_distill,
-    )
+    from telos.training.inkling2_window_distill import distill_step, export_adapter
 
-    if method not in {"sft", "distill"}:
-        raise ValueError("External PyTorch/CUDA checkpoints currently support sft or distill")
-    if options["finetune"] != "lora":
-        raise ValueError("External PyTorch/CUDA checkpoints require --finetune lora")
+    if method not in {"sft", "dpo", "distill", "grpo"}:
+        raise ValueError("External PyTorch checkpoints support sft, dpo, distill or grpo")
+    if options["finetune"] not in {"lora", "qlora"}:
+        raise ValueError("External PyTorch/CUDA checkpoints require --finetune lora or qlora")
+    if options.get("window") and options["finetune"] == "qlora":
+        raise ValueError("Window-pinned Torch distillation requires --finetune lora")
     if options.get("distill", {}).get("teacher"):
         raise ValueError("External PyTorch/CUDA window distillation uses the base weights as the teacher")
     if backend_name == "cuda" and not torch.cuda.is_available():
@@ -1342,39 +1522,57 @@ def _posttrain_external_torch(
         torch.cuda.manual_seed_all(seed)
 
     tokenizer = load_tokenizer(tokenizer_ref)
-    records = _read_records(data, method, reward)
+    rl = options.get("grpo")
+    records = _read_records(data, method, rl["reward"] if rl else "exact")
     special_ids = _special_token_ids(tokenizer, checkpoint_path, source_config)
-    prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
+    if rl:
+        prepared, _, _ = grpo.prepare_prompts(records, tokenizer, max_length, rl["max_new_tokens"], special_ids=special_ids)
+        reward_fn = grpo.reward_function(rl["reward"])
+        rl = {**rl, "fixed": options["padding"] == "fixed" or options.get("autotune_external", False)}
+    else:
+        prepared = _prepare_records(records, tokenizer, max_length, method, special_ids=special_ids)
 
-    model = _load_external_hf_torch(checkpoint_path.parent, source_config, precision, device)
-    model.train()
-    if hasattr(model, "gradient_checkpointing_enable"):
+    quantize_on_cpu = device.type == "cuda" and options["finetune"] == "qlora"
+    model = _load_external_hf_torch(
+        checkpoint_path.parent, source_config, precision, device, factory=options.get("model_factory"),
+        quantize_on_cpu=quantize_on_cpu,
+    )
+    if not rl and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     window_cfg = options.get("window")
-    targets = tuple(options["lora_targets"]) if options.get("lora_targets") else DEFAULT_LORA_TARGETS
-    ctx = patch_moe_for_window_distill(
-        model,
-        window_size=window_cfg["window_size"] if window_cfg else None,
-        lora_rank=options["lora_rank"],
-        lora_alpha=options["lora_alpha"],
-        selector_rank=window_cfg["selector_rank"] if window_cfg else 32,
-        token_router_rank=window_cfg["token_router_rank"] if window_cfg else 16,
-        lora_targets=targets,
-        require_moe=bool(window_cfg),
-        router_training=window_cfg.get("router_training", "adapter") if window_cfg else "adapter",
-    )
+    if not options.get("window") and (
+        method in {"dpo", "grpo"} or options["finetune"] == "qlora"
+        or source_config.get("model_type") not in EXTERNAL_TORCH_ARCHITECTURES
+    ):
+        options = {**options, "adapter_layout": "projection"}
+    ctx = apply_external_adapter(model, options)
+    if quantize_on_cpu:
+        model.to(device)
+    model.train(not rl)
 
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
     final_path = out_dir / "model.adapter.safetensors"
-    if final_path.exists() or any(out_dir.glob("checkpoint_step_*.adapter.safetensors")):
+    resume_path = out_dir / "training.resume.pt"
+    if resume is None and (final_path.exists() or resume_path.exists() or any(out_dir.glob("checkpoint_step_*.adapter.safetensors"))):
         raise FileExistsError(f"Output directory already contains adapters: {out_dir}")
 
     trainable = [p for p in model.parameters() if p.requires_grad]
+    if not trainable:
+        raise ValueError("No external model projections match the LoRA targets")
     optimizer = torch.optim.AdamW(trainable, lr=learning_rate)
     randomizer = random.Random(seed)
+    session = PosttrainResume(
+        resume, backend_name, records, tokenizer,
+        dict(method=method, max_steps=max_steps, batch_size=batch_size,
+             learning_rate=learning_rate, max_length=max_length, seed=seed, beta=beta,
+             model_config=source_config, options=options),
+        trainable_only=True,
+    )
+    session.restore(model, optimizer, randomizer=randomizer)
     grad_accum = int(options.get("grad_accum", 1))
+    objective = resolve_callable(options["objective"], "objective") if "objective" in options else None
     distill = options.get("distill") or {"alpha": 0.5, "temperature": 1.0}
     kl_weight = distill["alpha"] if method == "distill" else 0.0
     ce_weight = 1.0 if method == "sft" else max(0.0, 1.0 - distill["alpha"])
@@ -1386,7 +1584,7 @@ def _posttrain_external_torch(
         cfg = copy.deepcopy(source_config)
         cfg["data"] = {**(cfg.get("data") or {}), "tokenizer": tokenizer_file}
         cfg["posttrain"] = {
-            "method": method, "source_checkpoint": str(checkpoint_path),
+            "method": method, "source_checkpoint": str(checkpoint_path.resolve()),
             "step": step, "backend": backend_name, "options": options,
             "adapter": path.name,
             **({"window_size": window_cfg["window_size"]} if window_cfg else {}),
@@ -1397,31 +1595,87 @@ def _posttrain_external_torch(
         (out_dir / "config.json").write_text(json.dumps(cfg, indent=2, default=str), encoding="utf-8")
         return path
 
-    for step in range(1, max_steps + 1):
-        optimizer.zero_grad(set_to_none=True)
-        total_loss = 0.0
-        for _ in range(grad_accum):
-            batch = randomizer.choices(prepared, k=batch_size)
-            rows = _response_rows(batch, "response")
-            input_ids, labels = _collate(rows, tokenizer, max_length, device, fixed=False)
-            pad_mask = torch.zeros_like(input_ids, dtype=torch.long)
-            for i, row in enumerate(rows):
-                pad_mask[i, : len(row["_encoded"][0])] = 1
-            prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
-            loss, _ = distill_step(
-                model, ctx, input_ids, prompt_lens, pad_mask,
-                kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
-                temperature=distill["temperature"],
+    tune = options.get("autotune_external", False)
+    selected = None
+
+    def select_loss(function, inputs, expected_runs):
+        nonlocal selected
+        if selected is None:
+            from dataclasses import asdict
+            from telos.models.torch_autotune import tune_torch
+
+            selected, trial = tune_torch(
+                function, inputs, parameters=tuple(trainable),
+                buffers=tuple(model.buffers()), expected_runs=expected_runs,
             )
-            (loss / grad_accum).backward()
-            total_loss += float(loss.item()) / grad_accum
-        torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-        optimizer.step()
+            atomic_write(out_dir / "execution-plan.json", lambda path: Path(path).write_text(
+                json.dumps(asdict(trial), indent=2) + "\n",
+            ))
+        return selected
+
+    def sft_loss(input_ids, labels, mask):
+        logits = model(input_ids=input_ids, attention_mask=mask, use_cache=False).logits[:, :-1].float()
+        if objective is not None:
+            return objective(logits, labels[:, 1:])
+        return _sft_loss(logits, labels, device)
+
+    for step in range(session.step + 1, max_steps + 1):
+        metrics = ""
+        if rl:
+            batch = randomizer.choices(prepared, k=batch_size)
+            total_loss, mean_reward, uniform = _external_grpo_update(
+                model, optimizer, trainable, batch, tokenizer, special_ids,
+                reward_fn, rl, max_length, device, beta,
+                select_policy_loss=(
+                    lambda fn, inputs: select_loss(fn, inputs, (max_steps - step + 1) * rl["policy_updates"])
+                ) if tune else None,
+            )
+            metrics = f" reward={mean_reward:.4g} uniform_groups={uniform:.1%}"
+        else:
+            optimizer.zero_grad(set_to_none=True)
+            total_loss = 0.0
+            for _ in range(grad_accum):
+                batch = randomizer.choices(prepared, k=batch_size)
+                rows = (_response_rows(batch, "chosen") + _response_rows(batch, "rejected")) if method == "dpo" else (
+                    _response_rows(batch, "response")
+                )
+                input_ids, labels, pad_mask = _external_batch(rows, tokenizer, max_length, device, fixed=tune or options["padding"] == "fixed")
+                prompt_lens = torch.tensor(_batch_prompt_lengths(labels), dtype=torch.long, device=device)
+                if method == "dpo":
+                    from .adapters import disable_lora_adapters
+
+                    with torch.no_grad(), disable_lora_adapters(model):
+                        model.eval()
+                        try:
+                            reference = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                        finally:
+                            model.train()
+                    policy = _hf_sequence_logps(model, input_ids, labels, pad_mask)
+                    ref_chosen, ref_rejected = reference.chunk(2)
+                    chosen, rejected = policy.chunk(2)
+                    loss = -F.logsigmoid(beta * ((chosen - rejected) - (ref_chosen - ref_rejected))).mean()
+                elif tune:
+                    inputs = (input_ids, labels, pad_mask)
+                    loss = select_loss(sft_loss, inputs, (max_steps - step + 1) * grad_accum)(*inputs)
+                elif objective is not None:
+                    loss = sft_loss(input_ids, labels, pad_mask)
+                else:
+                    loss, _ = distill_step(
+                        model, ctx, input_ids, prompt_lens, pad_mask,
+                        kl_weight=kl_weight, ce_weight=ce_weight, cov_weight=cov_weight,
+                        temperature=distill["temperature"],
+                    )
+                (loss / grad_accum).backward()
+                total_loss += float(loss.item()) / grad_accum
+            torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+            optimizer.step()
         if step == 1 or step % 10 == 0 or step == max_steps:
-            print(f"[{method.upper()}/{backend_name.upper()}] step {step}/{max_steps} loss={total_loss:.4f}", flush=True)
+            print(f"[{method.upper()}/{backend_name.upper()}] step {step}/{max_steps} loss={total_loss:.4f}{metrics}", flush=True)
         if save_every and step % save_every == 0 and step != max_steps:
+            session.save(resume_path, model, optimizer, step, randomizer=randomizer)
             save(step)
 
+    session.save(resume_path, model, optimizer, max_steps, randomizer=randomizer)
     result = save(max_steps, final=True)
     print(f"Saved post-trained adapter: {result}", flush=True)
     return result
@@ -1460,6 +1714,11 @@ def _posttrain(
     policy_updates: int = 2,
     clip_epsilon: float = 0.2,
     reward: str = "exact",
+    objective: str | None = None,
+    response_only_sft: bool = False,
+    model_factory: str | None = None,
+    autotune_external: bool = False,
+    external_rollout_cache: bool = True,
     teacher: str | Path | None = None,
     distill_alpha: float = 0.5,
     distill_temperature: float = 1.0,
@@ -1510,6 +1769,25 @@ def _posttrain(
                 "temperature": distill_temperature,
             }
     backend_name = _resolve_backend(hardware)
+    if backend_name == "tpu":
+        from telos.tpu import tpu_device
+        existing_group = torch.distributed.is_initialized()
+        device = tpu_device()
+        if not existing_group and torch.distributed.is_initialized():
+            _resources.callback(torch.distributed.destroy_process_group)
+        world = torch.distributed.get_world_size() if torch.distributed.is_initialized() else 1
+        if devices != "auto" and int(devices) != world:
+            raise ValueError("TPU devices must match the torchrun world size")
+    if response_only_sft:
+        if backend_name != "mlx" or method != "sft" or objective is not None:
+            raise ValueError("Response-only projection requires MLX SFT with the default objective")
+        options["response_only_sft"] = True
+    custom_loss = None
+    if objective is not None:
+        if method != "sft" or backend_name == "xla":
+            raise ValueError("Custom objectives require SFT on CPU, CUDA, TPU or MLX")
+        custom_loss = resolve_callable(objective, "objective")
+        options["objective"] = objective
     if router_training not in {"adapter", "full"}:
         raise ValueError("router_training must be adapter or full")
     if router_training == "full" and window_size is None:
@@ -1531,12 +1809,12 @@ def _posttrain(
             "router_training": router_training,
         }
     if method == "grpo":
-        distributed_cuda = (
-            backend_name == "cuda" and torch.distributed.is_initialized()
+        distributed_training = (
+            backend_name in {"cuda", "tpu"} and torch.distributed.is_initialized()
             and torch.distributed.get_world_size() > 1
         )
-        if backend_name == "xla" or distributed_cuda or (devices != "auto" and int(devices) != 1):
-            raise ValueError("GRPO supports single-device MLX, CUDA and CPU")
+        if backend_name == "xla" or distributed_training or (devices != "auto" and int(devices) != 1):
+            raise ValueError("GRPO supports single-device MLX, CUDA, TPU and CPU")
         if finetune != "full" and lora_dropout:
             raise ValueError("GRPO requires zero LoRA dropout")
         if (group_size < 2 or max_new_tokens < 1 or policy_updates < 1
@@ -1545,13 +1823,29 @@ def _posttrain(
         options["grpo"] = dict(group_size=group_size, max_new_tokens=max_new_tokens,
                                policy_updates=policy_updates, clip_epsilon=clip_epsilon, reward=reward)
     checkpoint_path = _checkpoint_file(checkpoint)
-    options["base_sha256"] = _sha256_file(checkpoint_path)
     options["base_checkpoint"] = str(checkpoint_path.resolve())
     source_config = _checkpoint_config(checkpoint_path)
     model_type = source_config.get("model_type")
     is_external_mlx = backend_name == "mlx" and model_type in EXTERNAL_MLX_ARCHITECTURES
-    is_external_torch = backend_name in {"cuda", "cpu"} and model_type in EXTERNAL_TORCH_ARCHITECTURES and checkpoint_path.suffix == ".safetensors"
+    is_external_torch = backend_name in {"cuda", "cpu"} and is_hf_checkpoint(checkpoint_path, source_config)
+    if is_external_torch and backend_name == "cuda":
+        launched_distributed = torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1
+        if launched_distributed or (devices != "auto" and int(devices) != 1):
+            raise ValueError("External CUDA post-training requires a single device")
+    options["base_sha256"] = (weight_signature if is_external_torch else _sha256_file)(checkpoint_path)
     is_mlx_moe = is_external_mlx and model_type in EXTERNAL_MLX_MOE_ARCHITECTURES
+    if autotune_external:
+        if not is_external_torch or method not in {"sft", "grpo"}:
+            raise ValueError("External autotuning requires external Torch SFT or GRPO")
+        if torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
+            raise ValueError("External autotuning requires single-device training")
+        options["autotune_external"] = True
+    if is_external_torch and method == "grpo":
+        options["grpo"]["external_cache"] = external_rollout_cache
+    if model_factory is not None:
+        if not is_external_torch:
+            raise ValueError("A model factory requires an external Torch checkpoint on CPU or CUDA")
+        options["model_factory"] = model_factory
     if memory_budget_mib is not None and not is_mlx_moe:
         raise ValueError("--memory-budget-mib is supported for native MLX MoE checkpoints.")
     tokenizer_ref = checkpoint_tokenizer_path(checkpoint_path, source_config, tokenizer_path)
@@ -1559,7 +1853,7 @@ def _posttrain(
     print(f"[POSTTRAIN] method={method.upper()} backend={backend_name}", flush=True)
     if devices != "auto" and int(devices) < 1:
         raise ValueError("devices must be 'auto' or a positive integer")
-    if backend_name not in {"xla", "cuda"} and devices != "auto" and int(devices) != 1:
+    if backend_name not in {"xla", "cuda", "tpu"} and devices != "auto" and int(devices) != 1:
         raise ValueError(f"{backend_name} post-training is single-device; use devices=1")
     if is_external_torch:
         text_cfg = source_config.get("text_config", source_config)
@@ -1580,7 +1874,8 @@ def _posttrain(
             seed=seed,
             precision=precision,
             options=options,
-            reward=reward,
+            resume=resume,
+            beta=beta,
         )
     if backend_name == "xla":
         if checkpoint_path.suffix == ".safetensors":
@@ -1608,8 +1903,8 @@ def _posttrain(
     memory_guard = None
     model_budget_mib = None
     if is_external_mlx:
-        if method == "grpo":
-            raise ValueError("GRPO currently supports native Telos checkpoints; use sft, dpo or distill for external checkpoints")
+        if method == "grpo" and is_mlx_moe:
+            raise ValueError("External MLX GRPO currently requires a dense checkpoint")
         if finetune == "full":
             raise ValueError("External MLX checkpoints require --finetune lora or qlora")
         separate_teacher = bool(options.get("distill", {}).get("teacher"))
@@ -1669,15 +1964,16 @@ def _posttrain(
         )
 
     if backend != "pytorch":
-        raise ValueError("CUDA/CPU post-training requires a native PyTorch checkpoint")
+        raise ValueError("CUDA/TPU/CPU post-training requires a native PyTorch checkpoint")
     if backend_name == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is not available")
     model.config.max_seq_len = configured_length
     model.config.is_causal = True
-    ddp = backend_name == "cuda" and torch.distributed.is_initialized()
+    ddp = backend_name in {"cuda", "tpu"} and torch.distributed.is_initialized()
     rank = torch.distributed.get_rank() if ddp else 0
     world_size = torch.distributed.get_world_size() if ddp else 1
-    device = torch.device(f"cuda:{int(os.environ.get('LOCAL_RANK', 0))}" if backend_name == "cuda" else "cpu")
+    if backend_name != "tpu":
+        device = torch.device(f"cuda:{int(os.environ.get('LOCAL_RANK', 0))}" if backend_name == "cuda" else "cpu")
     if ddp and devices != "auto" and int(devices) != world_size:
         raise ValueError("Requested devices must match the torchrun world size")
     # Adapt on CPU so NF4 quantization never synchronizes the training accelerator.
@@ -1727,7 +2023,7 @@ def _posttrain(
         for parameter in reference.parameters():
             parameter.requires_grad_(False)
     if ddp:
-        model = torch.nn.parallel.DistributedDataParallel(model, device_ids=[device.index])
+        model = torch.nn.parallel.DistributedDataParallel(model, device_ids=None if backend_name == "tpu" else [device.index])
         # Frozen reference has no gradient synchronization and stays rank-local.
         device_ids = [device.index]
     elif backend_name == "cuda":
@@ -1761,10 +2057,14 @@ def _posttrain(
         rank=rank, world_size=world_size if ddp else (len(device_ids) if backend_name == "cuda" else 1))
     if ddp:
         torch.manual_seed(seed + rank)
-        torch.cuda.manual_seed_all(seed + rank)
+        if backend_name == "cuda":
+            torch.cuda.manual_seed_all(seed + rank)
     session.restore(model, optimizer, reference, randomizer, scaler=scaler)
 
     def save(step: int, final: bool = False):
+        if backend_name == "tpu":
+            from telos.tpu import synchronize
+            synchronize()
         output_path = out_dir / ("checkpoint_final.pt" if final else f"checkpoint_step_{step}.pt")
         backbone = getattr(model, "module", model)
         saved_config = copy.deepcopy(source_config)
@@ -1788,7 +2088,7 @@ def _posttrain(
             _atomic_torch_save({
                 "global_step": step,
                 "model_state_dict": _export_torch(model),
-                "optimizer_state_dict": optimizer.state_dict(),
+                "optimizer_state_dict": _to_cpu(optimizer.state_dict()) if backend_name == "tpu" else optimizer.state_dict(),
                 "config": saved_config,
                 "posttrain": {"method": method, "source_checkpoint": str(checkpoint_path), "step": step, "options": options},
             }, output_path)
@@ -1894,7 +2194,11 @@ def _posttrain(
                 with sync_ctx:
                     with _autocast(device, amp_dtype):
                         if method == "sft":
-                            loss = _sft_loss_from_model(active_model, input_ids, labels, device, world_size)
+                            if custom_loss is None:
+                                loss = _sft_loss_from_model(active_model, input_ids, labels, device, world_size)
+                            else:
+                                logits = active_model(input_ids, mask_override=True, next_token_only=True)
+                                loss = custom_loss(logits.float(), labels[:, 1:])
                         elif method == "distill":
                             with torch.no_grad():
                                 if reference is not None:
@@ -1953,15 +2257,18 @@ def _posttrain(
 
 
 def posttrain(*args, **kwargs):
-    """Post-training entry point; SFT/DPO can use one CUDA device per torchrun process."""
+    """Post-training entry point; SFT/DPO can use one CUDA or TPU device per torchrun process."""
     owned_group = False
     distributed = int(os.environ.get("WORLD_SIZE", "1")) > 1 and "LOCAL_RANK" in os.environ
     if distributed:
         if kwargs.get("method", "sft").lower() == "grpo":
-            raise ValueError("GRPO supports single-device MLX, CUDA and CPU")
+            raise ValueError("GRPO supports single-device MLX, CUDA, TPU and CPU")
         backend = _resolve_backend(kwargs.get("hardware", "auto"))
+        if backend == "tpu":
+            with ExitStack() as resources:
+                return _posttrain(*args, _resources=resources, **kwargs)
         if backend != "cuda":
-            raise ValueError("torchrun post-training requires the CUDA backend; XLA uses its native launcher")
+            raise ValueError("torchrun post-training requires CUDA or TPU; XLA uses its native launcher")
         import torch.distributed as dist
         torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
         if not dist.is_initialized():

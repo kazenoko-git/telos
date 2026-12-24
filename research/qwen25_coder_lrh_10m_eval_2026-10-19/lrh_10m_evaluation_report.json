@@ -1,0 +1,447 @@
+{
+  "model_id": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "weights_path": "/Users/ivansamuel/Documents/Projects/telos/models/lrh_qwen25_10m/lrh_qwen25_10m.safetensors",
+  "holdout_tasks_count": 30,
+  "token_eval": {
+    "total_tokens": 861,
+    "ambiguous_tokens": 260,
+    "valid_tokens": 601,
+    "roc_auc": 0.8961538461538462,
+    "balanced_accuracy": 0.8024916387959866,
+    "tpr_correct": 0.8984615384615384,
+    "tnr_error_detection": 0.7065217391304348,
+    "mean_pos_score": 1.8027820587158203,
+    "mean_neg_score": -1.549920916557312,
+    "separation": 3.3527029752731323
+  },
+  "generative_eval": {
+    "total_tasks": 30,
+    "passed_tasks": 4,
+    "pass_at_1": 13.333333333333334,
+    "mean_score_passed": 5.981614542774955,
+    "mean_score_failed": 4.264863629641942,
+    "sequence_pass_auc": 0.8557692307692307
+  },
+  "records": [
+    {
+      "task_id": "MBPP/72",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "SyntaxError: unterminated string literal (detected at line 1)",
+      "ast_valid": [
+        false,
+        "SyntaxError: unterminated string literal (detected at line 1) (line 1)"
+      ],
+      "mean_lrh_score": 3.172809483236051,
+      "min_lrh_score": -1.7582625150680542,
+      "generated_tokens": 160,
+      "generated_code": "To solve this problem, we need to determine if a given number can be expressed as the difference of two squares. Here's a step-by-step approach to implement this:\n\n1. **Understand the Problem**: We need to check if a number `n` can be written as the difference of two squares. This means that `n` must be of the form `k^2 - m^2` where `k` and `m` are integers.\n\n2. **Formulate the Condition**: For `n` to be expressible as the difference of two squares, `n` must be of the form `k^2 - m^2` where `k` and `m` are integers. This can be written as:\n   \\[\n   n = (k^2"
+    },
+    {
+      "task_id": "MBPP/74",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.307311399036553,
+      "min_lrh_score": -2.7327706813812256,
+      "generated_tokens": 160,
+      "generated_code": "# Check if the length of the colors array is equal to the length of the patterns array\n    if len(colors) != len(patterns):\n        return False\n\n    # Iterate through each pattern in the patterns array\n    for pattern in patterns:\n        # Check if the pattern is a substring of the colors array\n        if pattern not in colors:\n            return False\n\n    # If all patterns are found in the colors array, return True\n    return True\n\n# Example usage:\ncolors = ['red', 'green', 'blue']\npatterns = ['red', 'yellow', 'blue']"
+    },
+    {
+      "task_id": "MBPP/75",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.869408811116591,
+      "min_lrh_score": -2.370612382888794,
+      "generated_tokens": 160,
+      "generated_code": "  # Initialize an empty list to store tuples with all elements divisible by k\n  result = []\n\n  # Iterate over each tuple in the test_list\n  for tup in test_list:\n    # Check if all elements in the tuple are divisible by k\n    if all(x % k == 0 for x in tup):\n      # If all elements are divisible by k, add the tuple to the result list\n      result.append(tup)\n\n  # Return the result list\n  return result\n\n# Example usage:\ntest_list = [(1, 2, 3), (4, 5, 6), (7, 8, 9), (10, 11, 12)]\nK = 3"
+    },
+    {
+      "task_id": "MBPP/77",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 6.708662297180854,
+      "min_lrh_score": -2.330716848373413,
+      "generated_tokens": 160,
+      "generated_code": "    # Check if the number is divisible by 11\n    if n % 11 == 0:\n        return True\n    else:\n        return False\n\n# Test the function with the provided test case\nassert is_Diff(11) == True, \"Test case 1 failed\"\nassert is_Diff(12) == False, \"Test case 2 failed\"\nassert is_Diff(13) == True, \"Test case 3 failed\"\nassert is_Diff(14) == False, \"Test case 4 failed\"\nassert is_Diff(15) == True, \"Test case 5 failed\"\nassert is_Diff(16) == False, \"Test case 6 failed\"\nassert is_Diff(17"
+    },
+    {
+      "task_id": "MBPP/79",
+      "passed": true,
+      "status": "PASSED",
+      "error": "All assertions and statements passed",
+      "ast_valid": [
+        true,
+        null
+      ],
+      "mean_lrh_score": 6.000750470743514,
+      "min_lrh_score": -2.712319850921631,
+      "generated_tokens": 160,
+      "generated_code": "# Example usage:\n# word_len(\"hello\") should return True\n# word_len(\"world\") should return False\n# word_len(\"python\") should return True\n# word_len(\"programming\") should return False\n# word_len(\"a\") should return True\n# word_len(\"b\") should return False\n# word_len(\"c\") should return True\n# word_len(\"d\") should return False\n# word_len(\"e\") should return True\n# word_len(\"f\") should return False\n# word_len(\"g\") should return True\n# word_len(\"h\") should return False\n# word_len(\"i\") should return True\n# word_len(\"j\") should return False\n# word_len(\"k\") should return True\n# word_len(\"l\")"
+    },
+    {
+      "task_id": "MBPP/80",
+      "passed": true,
+      "status": "PASSED",
+      "error": "All assertions and statements passed",
+      "ast_valid": [
+        true,
+        null
+      ],
+      "mean_lrh_score": 6.83963141925633,
+      "min_lrh_score": -1.7088022232055664,
+      "generated_tokens": 160,
+      "generated_code": "def tetrahedral_number(n):\n    \"\"\"Write a function to find the nth tetrahedral number.\"\"\"\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n    elif n == 2:\n        return 4\n    elif n == 3:\n        return 10\n    else:\n        return tetrahedral_number(n-1) + tetrahedral_number(n-2) + tetrahedral_number(n-3) + tetrahedral_number(n-4)\n\n# Test the function with the provided test cases"
+    },
+    {
+      "task_id": "MBPP/82",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 2.7788644477329925,
+      "min_lrh_score": -1.853009819984436,
+      "generated_tokens": 132,
+      "generated_code": "# Calculate the volume using the formula V = \u03c0r^3\n  volume = math.pi * r**3\n\n  return volume\n\n# Example usage:\n# print(volume_sphere(5))  # Output: 78.53981633974483\n\n"
+    },
+    {
+      "task_id": "MBPP/83",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "SyntaxError: unterminated string literal (detected at line 1)",
+      "ast_valid": [
+        false,
+        "SyntaxError: unterminated string literal (detected at line 1) (line 1)"
+      ],
+      "mean_lrh_score": 2.1659761488437654,
+      "min_lrh_score": -0.19905361533164978,
+      "generated_tokens": 15,
+      "generated_code": "Here's the Python code for the given problem:\n"
+    },
+    {
+      "task_id": "MBPP/84",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "SyntaxError: '(' was never closed",
+      "ast_valid": [
+        false,
+        "SyntaxError: '(' was never closed (line 20)"
+      ],
+      "mean_lrh_score": 5.685634077899158,
+      "min_lrh_score": -1.5804622173309326,
+      "generated_tokens": 160,
+      "generated_code": "def sequence(n):\n    \"\"\"Write a function to find the nth number in the newman conway sequence.\"\"\"\n    if n == 1:\n        return 1\n    elif n == 2:\n        return 1\n    else:\n        return sequence(n-1) + sequence(n-2)\n\n# Test the function with the provided test case\nassert sequence(1) == 1\nassert sequence(2) == 1\nassert sequence(3) == 2\nassert sequence(4) == 4\nassert sequence(5) == 7\nassert sequence(6) == 13\nassert sequence(7) == 24\nassert sequence(8) == 44\nassert sequence(9) == 77\nassert sequence("
+    },
+    {
+      "task_id": "MBPP/85",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 3.1265342412580703,
+      "min_lrh_score": -1.7593164443969727,
+      "generated_tokens": 145,
+      "generated_code": "# Calculate the surface area using the formula 4 * pi * r^2\n  surface_area = 4 * math.pi * r**2\n\n  return surface_area\n\n# Example usage:\n# print(surfacearea_sphere(5))  # Output: 157.07963267948966\n\n"
+    },
+    {
+      "task_id": "MBPP/86",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 3.5959079623813777,
+      "min_lrh_score": -1.9597938060760498,
+      "generated_tokens": 137,
+      "generated_code": "# Calculate the nth centered hexagonal number\n  centered_hexagonal_number = (n * (n + 1)) // 2\n\n  return centered_hexagonal_number\n\n# Example usage:"
+    },
+    {
+      "task_id": "MBPP/87",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 5.750911613448989,
+      "min_lrh_score": -2.4126906394958496,
+      "generated_tokens": 160,
+      "generated_code": "    # Create a new dictionary to store the merged results\n    merged_dict = {}\n\n    # Iterate over the keys of the first dictionary\n    for key in dict1:\n        # Check if the key exists in the second dictionary\n        if key in dict2:\n            # If the key exists in both dictionaries, add their values\n            merged_dict[key] = dict1[key] + dict2[key]\n        else:\n            # If the key exists in the second dictionary but not in the first, add the value from the second dictionary\n            merged_dict[key] = dict2[key]\n\n    # Iterate over the keys of the second dictionary\n"
+    },
+    {
+      "task_id": "MBPP/88",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 5.594089467450976,
+      "min_lrh_score": -2.6550378799438477,
+      "generated_tokens": 160,
+      "generated_code": "  # Initialize an empty dictionary to store the frequency of each element\n  frequency_dict = {}\n\n  # Iterate through each element in the list\n  for element in list1:\n    # If the element is already in the dictionary, increment its count\n    if element in frequency_dict:\n      frequency_dict[element] += 1\n    # If the element is not in the dictionary, add it with a count of 1\n    else:\n      frequency_dict[element] = 1\n\n  # Return the dictionary containing the frequency of each element\n  return frequency_dict\n\n# Example usage\nlist1 = [1, 2, 2, 3, 3, 3, 4, 4, 4, 4]"
+    },
+    {
+      "task_id": "MBPP/89",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.511978499998804,
+      "min_lrh_score": -2.5538032054901123,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize the closest number to a large value\n  closest = float('inf')\n\n  # Iterate through the numbers from 1 to N-1\n  for i in range(1, N):\n    # Check if the current number is smaller than the closest number found so far\n    if i < closest:\n      closest = i\n\n  # Return the closest number found\n  return closest\n\n# Example usage:"
+    },
+    {
+      "task_id": "MBPP/90",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.907495777355507,
+      "min_lrh_score": -2.5145955085754395,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize variables to keep track of the longest word and its length\n    longest_word = \"\"\n    max_length = 0\n\n    # Iterate through each word in the list\n    for word in list1:\n        # Check if the current word is longer than the longest word found so far\n        if len(word) > max_length:\n            # Update the longest word and its length\n            longest_word = word\n            max_length = len(word)\n\n    # Return the length of the longest word\n    return max_length\n\n# Example usage\nlist1 = [\"apple\", \"banana\", \"cherry\", \"date\"]"
+    },
+    {
+      "task_id": "MBPP/91",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "SyntaxError: unterminated string literal (detected at line 1)",
+      "ast_valid": [
+        false,
+        "SyntaxError: unterminated string literal (detected at line 1) (line 1)"
+      ],
+      "mean_lrh_score": 2.1477095122848238,
+      "min_lrh_score": -0.25383105874061584,
+      "generated_tokens": 14,
+      "generated_code": "Here's the Python code for the function:\n"
+    },
+    {
+      "task_id": "MBPP/92",
+      "passed": true,
+      "status": "PASSED",
+      "error": "All assertions and statements passed",
+      "ast_valid": [
+        true,
+        null
+      ],
+      "mean_lrh_score": 6.52084282496944,
+      "min_lrh_score": -1.7227983474731445,
+      "generated_tokens": 160,
+      "generated_code": "def is_undulating(n):\n    \"\"\"Write a function to check whether the given number is undulating or not.\"\"\"\n    if n <= 1:\n        return False\n    elif n == 2:\n        return True\n    elif n % 2 == 0:\n        return False\n    else:\n        return True\n\n# Test the function with the provided test cases"
+    },
+    {
+      "task_id": "MBPP/93",
+      "passed": true,
+      "status": "PASSED",
+      "error": "All assertions and statements passed",
+      "ast_valid": [
+        true,
+        null
+      ],
+      "mean_lrh_score": 4.565233456130539,
+      "min_lrh_score": -2.117192506790161,
+      "generated_tokens": 70,
+      "generated_code": "# Example usage:\n# print(power(2,3))  # Output: 8\n# print(power(5,2))  # Output: 25\n# print(power(3,0))  # Output: 1\n# print(power(10,1)) # Output: 1000\n"
+    },
+    {
+      "task_id": "MBPP/94",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 3.8512292713247005,
+      "min_lrh_score": -3.0747416019439697,
+      "generated_tokens": 160,
+      "generated_code": "# Sort the list of tuples based on the second value in each tuple\n  sorted_list = sorted(test_list, key=itemgetter(1))\n\n  # Return the first value of the tuple with the smallest second value\n  return sorted_list[0][0]\n\n# Example usage:\ntest_list = [(1, 2), (3, 1), (4, 2), (5, 3)]"
+    },
+    {
+      "task_id": "MBPP/95",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 5.002869346179068,
+      "min_lrh_score": -2.315412759780884,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize the minimum length to a large number\n    min_length = float('inf')\n\n    # Iterate through each sublist in the list\n    for sublist in lst:\n        # Calculate the length of the current sublist\n        length = len(sublist)\n        # Update the minimum length if the current sublist is smaller\n        if length < min_length:\n            min_length = length\n\n    # Return the minimum length found\n    return min_length\n\n# Example usage:\nlst = [[1, 2, 3], [4, 5], [6, 7, 8, 9]]"
+    },
+    {
+      "task_id": "MBPP/96",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.846511195541825,
+      "min_lrh_score": -2.431403875350952,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize a counter for divisors\n  divisor_count = 0\n\n  # Iterate through possible divisors from 1 to n\n  for i in range(1, n + 1):\n    # Check if i is a divisor of n\n    if n % i == 0:\n      # Increment the counter for each divisor found\n      divisor_count += 1\n\n  # Return the total count of divisors\n  return divisor_count\n\n# Example usage:"
+    },
+    {
+      "task_id": "MBPP/97",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 6.034672278165817,
+      "min_lrh_score": -2.091658115386963,
+      "generated_tokens": 160,
+      "generated_code": "    # Flatten the list of lists\n    flattened_list = [item for sublist in list1 for item in sublist]\n\n    # Create a dictionary to store frequency of each element\n    frequency_dict = {}\n\n    # Count the frequency of each element\n    for element in flattened_list:\n        if element in frequency_dict:\n            frequency_dict[element] += 1\n        else:\n            frequency_dict[element] = 1\n\n    return frequency_dict\n\n# Example usage:\nlist1 = [[1, 2, 3], [4, 5], [6, 7, 8, 9], [10]]"
+    },
+    {
+      "task_id": "MBPP/98",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.01207777429372,
+      "min_lrh_score": -2.5522470474243164,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize the result to 1 (since multiplying by 1 does not change the number)\n    result = 1\n\n    # Iterate through each number in the list\n    for number in numbers:\n        # Multiply the current number by the result\n        result *= number\n\n    # Divide the result by the length of the list\n    result /= len(numbers)\n\n    # Return the final result\n    return result\n\n# Example usage:\nnumbers = [1, 2, 3, 4]"
+    },
+    {
+      "task_id": "MBPP/99",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "SyntaxError: unterminated string literal (detected at line 1)",
+      "ast_valid": [
+        false,
+        "SyntaxError: unterminated string literal (detected at line 1) (line 1)"
+      ],
+      "mean_lrh_score": 2.1781992529119765,
+      "min_lrh_score": -0.36359283328056335,
+      "generated_tokens": 14,
+      "generated_code": "Here's the Python code for the function:\n"
+    },
+    {
+      "task_id": "MBPP/100",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 5.167028849327471,
+      "min_lrh_score": -2.3392181396484375,
+      "generated_tokens": 160,
+      "generated_code": "    # Convert the number to a string to easily iterate over each digit\n    num_str = str(num)\n    \n    # Iterate over the string from the second last character to the first character\n    for i in range(len(num_str) - 2, -1, -1):\n        # Check if the current character is greater than the next character\n        if num_str[i] > num_str[i + 1]:\n            # Find the smallest digit greater than the current character\n            for j in range(i + 1, len(num_str)):\n                if num_str[j] > num_str[i]:\n                    # Swap the characters\n                    num_str[i], num_str[j] = num_str[j], num_str[i]\n                    # Convert the string back to an integer\n                    return int"
+    },
+    {
+      "task_id": "MBPP/101",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.689426260624896,
+      "min_lrh_score": -2.5901522636413574,
+      "generated_tokens": 160,
+      "generated_code": "# Check if the array is empty\n  if not arr:\n    return None\n\n  # Initialize the kth element to the first element of the array\n  kth_element = arr[0]\n\n  # Iterate through the array starting from the second element\n  for i in range(1, len(arr)):\n    # Update the kth element to the next element in the array\n    kth_element = arr[i]\n\n  # Return the kth element\n  return kth_element\n\n# Example usage:\narr = [1, 2, 3, 4, 5]\nk = 3"
+    },
+    {
+      "task_id": "MBPP/102",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.716856895235833,
+      "min_lrh_score": -1.8944621086120605,
+      "generated_tokens": 160,
+      "generated_code": "# Split the word into words using the underscore as a delimiter\n        words = word.split('_')\n\n        # Initialize the camel case string with the first word\n        camel_case = words[0]\n\n        # Iterate over the words starting from the second word\n        for i in range(1, len(words)):\n            # Capitalize the first letter of each word except the first one\n            camel_case += words[i][0].upper() + words[i][1:]\n\n        return camel_case\n\n# Example usage:"
+    },
+    {
+      "task_id": "MBPP/103",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 3.576900142952218,
+      "min_lrh_score": -2.830400228500366,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize the Eulerian number to 0\n\teulerian_num = 0\n\n\t# Iterate through all possible values of n and m\n\tfor n in range(1, n + 1):\n\t\tfor m in range(1, m + 1):\n\t\t\t# Calculate the Eulerian number for the given n and m\n\t\t\teulerian_num += n * m\n\n\t# Return the Eulerian number\n\treturn eulerian_num\n\n# Example usage\nn = 5\nm = 3"
+    },
+    {
+      "task_id": "MBPP/104",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 3.474063112284057,
+      "min_lrh_score": -2.7373170852661133,
+      "generated_tokens": 160,
+      "generated_code": "# Iterate over each sublist in the input list\n    for sublist in input_list:\n        # Sort the sublist of strings\n        sublist.sort()\n\n    # Return the modified list of lists\n    return input_list\n\n# Example usage:\ninput_list = [[\"apple\", \"banana\", \"cherry\"], [\"dog\", \"elephant\", \"frog\"], [\"cat\", \"dog\", \"elephant\"]]\nsorted_list = sort_sublists(input_list)"
+    },
+    {
+      "task_id": "MBPP/105",
+      "passed": false,
+      "status": "SYNTAX_ERROR",
+      "error": "IndentationError: unexpected indent",
+      "ast_valid": [
+        false,
+        "IndentationError: unexpected indent (line 2)"
+      ],
+      "mean_lrh_score": 4.013326252624393,
+      "min_lrh_score": -1.976041555404663,
+      "generated_tokens": 160,
+      "generated_code": "# Initialize a counter for true booleans\n    true_count = 0\n\n    # Iterate through each element in the list\n    for element in lst:\n        # Check if the element is true\n        if element:\n            # Increment the counter if the element is true\n            true_count += 1\n\n    # Return the total count of true booleans\n    return true_count\n\n# Example usage:\n# lst = [True, False, True, False, True]\n# print(count(lst))  # Output: 3\n\nThis function iterates through each element in the provided list and checks if it is true. If an element is true, it increments the `true_count`. Finally, it returns the total count of true booleans found in the list. The"
+    }
+  ]
+}

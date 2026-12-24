@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Work toward 2.0.0rc1, mostly in Télos Desktop. The plan and what each phase covers is in [the desktop design plan](docs/desktop-design-plan.md).
+
+### Added
+- Desktop keeps every run, lists what you made in a Library, and has guided flows for every job, with shared pickers and icons. Blueprints build like Scratch.
+- Hugging Face models to start from, showing only architectures Télos can fine-tune here and whether each fits this computer's memory, with download progress. Fine-tune examples come from a file, from a Hugging Face dataset, or written in the app, and a file shows its first example as `Q: … → …`.
+- Evaluation offers every bundled suite and your own tests: graded by exact answer, by a contained phrase, by a number or by a pattern. It measures bits per byte on your own text, and the speed and time to first word of every model.
+- Evaluation for Blueprint models, each tested on data it never trained on: classifiers on held-out rows, forecasters on the last fifth of their series beside guessing no change, cleaners beside doing nothing, and makers on looking real, variety and copying. "Spot the real one" is a blind pick between a real and a made picture, tallied per model.
+- Training on a series scales each column and gives predictions back in the series' own units. Paired data and image folders keep one in five examples back, and the checkpoint records what was held out.
+- How long in fine-tuning shows the time from the model's last run and whether it fits in memory (`python -m telos.desktop_finetune fits`).
+
+### Changed
+- Automatic warmup is never more than a tenth of the run, so short runs reach their full learning rate (5 steps: 1 warmup step, 100: 10). Runs of 500 steps or more are unchanged.
+
+### Fixed
+- The sandboxed Rust compile links with the real compiler on Linux, where `cc` is a link through `/etc/alternatives` that the sandbox does not share.
+- Playground gives one conversation the whole width, and Evaluation's past results open in place with their winner and score.
+
 ## [1.9.1rc2] - 2026-11-27
 
 ### Fixed

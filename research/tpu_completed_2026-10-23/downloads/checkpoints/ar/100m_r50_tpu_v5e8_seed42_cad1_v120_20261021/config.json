@@ -1,0 +1,45 @@
+{
+  "model": {
+    "vocab_size": 8192,
+    "seq_len": 512,
+    "max_seq_len": 512,
+    "d_model": 768,
+    "n_layers": 14,
+    "n_heads": 12,
+    "n_kv_heads": 12,
+    "tied_embeddings": true,
+    "use_reliability_head": false,
+    "mask_token_id": 1,
+    "paradigm": "ar",
+    "is_causal": true
+  },
+  "training": {
+    "batch_size": 48,
+    "gradient_accumulation": 1,
+    "max_steps": 25432,
+    "max_lr": 0.0003464101615137754,
+    "min_lr": 3.464101615137754e-05,
+    "warmup_steps": 508,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "precision": "bf16",
+    "seed": 42,
+    "default_cadence": 1,
+    "lr_cadence": 1,
+    "sched_cadence": 1,
+    "cadence": 1
+  },
+  "checkpoint": {
+    "checkpoint_dir": "/kaggle/working/telos_ar_r50_tpu_v5e8_20261021/checkpoints/ar/100m_r50_tpu_v5e8_seed42_cad1_v120_20261021",
+    "save_every_steps": 4000
+  },
+  "data": {
+    "train_path": "/kaggle/working/telos_ar_r50_tpu_v5e8_20261021/data/python_corpus_5b.bin"
+  },
+  "_resolved_params": 105404160,
+  "_backend": "pytorch",
+  "_device": "xla",
+  "_device_count": 8,
+  "seed": 42,
+  "paradigm": "ar"
+}

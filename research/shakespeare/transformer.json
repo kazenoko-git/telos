@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "name": "Shakespeare transformer",
+  "inputs": {
+    "tokens": {
+      "shape": [
+        2,
+        64
+      ],
+      "dtype": "int64"
+    }
+  },
+  "nodes": [
+    {
+      "id": "embedding",
+      "op": "embedding",
+      "inputs": [
+        "tokens"
+      ],
+      "params": {
+        "num_embeddings": 32,
+        "embedding_dim": 80
+      }
+    },
+    {
+      "id": "pos",
+      "op": "positional_embedding",
+      "inputs": [
+        "embedding"
+      ],
+      "params": {
+        "max_length": 64,
+        "embedding_dim": 80
+      }
+    },
+    {
+      "id": "attn1",
+      "op": "attention",
+      "inputs": [
+        "pos"
+      ],
+      "params": {
+        "embed_dim": 80,
+        "num_heads": 4,
+        "causal": true
+      }
+    },
+    {
+      "id": "res1_1",
+      "op": "add",
+      "inputs": [
+        "attn1",
+        "pos"
+      ],
+      "params": {}
+    },
+    {
+      "id": "norm1_1",
+      "op": "layer_norm",
+      "inputs": [
+        "res1_1"
+      ],
+      "params": {
+        "normalized_shape": 80
+      }
+    },
+    {
+      "id": "ffn1_up",
+      "op": "linear",
+      "inputs": [
+        "norm1_1"
+      ],
+      "params": {
+        "in_features": 80,
+        "out_features": 192
+      }
+    },
+    {
+      "id": "ffn1_act",
+      "op": "gelu",
+      "inputs": [
+        "ffn1_up"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ffn1_down",
+      "op": "linear",
+      "inputs": [
+        "ffn1_act"
+      ],
+      "params": {
+        "in_features": 192,
+        "out_features": 80
+      }
+    },
+    {
+      "id": "res1_2",
+      "op": "add",
+      "inputs": [
+        "ffn1_down",
+        "norm1_1"
+      ],
+      "params": {}
+    },
+    {
+      "id": "norm1_2",
+      "op": "layer_norm",
+      "inputs": [
+        "res1_2"
+      ],
+      "params": {
+        "normalized_shape": 80
+      }
+    },
+    {
+      "id": "attn2",
+      "op": "attention",
+      "inputs": [
+        "norm1_2"
+      ],
+      "params": {
+        "embed_dim": 80,
+        "num_heads": 4,
+        "causal": true
+      }
+    },
+    {
+      "id": "res2_1",
+      "op": "add",
+      "inputs": [
+        "attn2",
+        "norm1_2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "norm2_1",
+      "op": "layer_norm",
+      "inputs": [
+        "res2_1"
+      ],
+      "params": {
+        "normalized_shape": 80
+      }
+    },
+    {
+      "id": "ffn2_up",
+      "op": "linear",
+      "inputs": [
+        "norm2_1"
+      ],
+      "params": {
+        "in_features": 80,
+        "out_features": 192
+      }
+    },
+    {
+      "id": "ffn2_act",
+      "op": "gelu",
+      "inputs": [
+        "ffn2_up"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ffn2_down",
+      "op": "linear",
+      "inputs": [
+        "ffn2_act"
+      ],
+      "params": {
+        "in_features": 192,
+        "out_features": 80
+      }
+    },
+    {
+      "id": "res2_2",
+      "op": "add",
+      "inputs": [
+        "ffn2_down",
+        "norm2_1"
+      ],
+      "params": {}
+    },
+    {
+      "id": "norm2_2",
+      "op": "layer_norm",
+      "inputs": [
+        "res2_2"
+      ],
+      "params": {
+        "normalized_shape": 80
+      }
+    },
+    {
+      "id": "head",
+      "op": "linear",
+      "inputs": [
+        "norm2_2"
+      ],
+      "params": {
+        "in_features": 80,
+        "out_features": 32
+      }
+    }
+  ],
+  "outputs": {
+    "scores": "head"
+  },
+  "training": {
+    "adapter": "text",
+    "optimizer": "adamw",
+    "lr": 0.002,
+    "steps": 1200,
+    "batch_size": 8
+  },
+  "inference": {
+    "entry": "root",
+    "output": "scores",
+    "mode": "text"
+  },
+  "layout": {}
+}

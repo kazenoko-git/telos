@@ -1,0 +1,66 @@
+{
+  "model": {
+    "vocab_size": 8192,
+    "seq_len": 512,
+    "max_seq_len": 512,
+    "d_model": 512,
+    "n_layers": 14,
+    "n_heads": 8,
+    "n_kv_heads": 8,
+    "tied_embeddings": true,
+    "use_reliability_head": true,
+    "mask_token_id": 1,
+    "paradigm": "corosred",
+    "is_causal": true
+  },
+  "training": {
+    "batch_size": 48,
+    "gradient_accumulation": 1,
+    "max_steps": 12716,
+    "max_lr": 0.0004242640687119285,
+    "min_lr": 4.2426406871192855e-05,
+    "warmup_steps": 254,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "precision": "bf16",
+    "seed": 42,
+    "default_cadence": 1,
+    "lr_cadence": 1,
+    "sched_cadence": 1,
+    "cadence": 1
+  },
+  "checkpoint": {
+    "checkpoint_dir": "/kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/checkpoints/corosred/unified/50m_r50_tpu_v5e8_seed42_cad1_v120_20261021",
+    "save_every_steps": 4000
+  },
+  "data": {
+    "train_path": "/kaggle/working/telos_corosred_r50_tpu_v5e8_20261021/data/python_corpus_5b.bin"
+  },
+  "_resolved_params": 49166848,
+  "_backend": "pytorch",
+  "_device": "xla",
+  "_device_count": 8,
+  "seed": 42,
+  "corosred": {
+    "unified": true,
+    "phase": "unified",
+    "alpha_max": 0.85,
+    "alpha_min": 0.6,
+    "beta_min": 0.15,
+    "beta_max": 0.35,
+    "gamma_max": 0.1,
+    "hold_fraction": 0.2,
+    "decay_power": 2.5,
+    "gamma_gate_auc": 0.55,
+    "acc_gate_threshold": 0.65,
+    "causal_ratio": 0.65,
+    "routing_cache_steps": 50,
+    "adaptive_rebalance": false,
+    "mask_prob": 0.2,
+    "k_amb": 5,
+    "default_cadence": 1,
+    "sched_cadence": 1,
+    "cadence": 1
+  },
+  "paradigm": "corosred"
+}

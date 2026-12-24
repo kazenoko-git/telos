@@ -18,6 +18,7 @@ import sys
 VARIANTS = {
     "reference": (8, {}),
     "buffers16": (8, {"MLX_MAX_OPS_PER_BUFFER": "16", "MLX_MAX_MB_PER_BUFFER": "16"}),
+    "qkv_rope": (8, {"MLX_MAX_OPS_PER_BUFFER": "16", "MLX_MAX_MB_PER_BUFFER": "16"}),
     "buffers128": (8, {"MLX_MAX_OPS_PER_BUFFER": "128", "MLX_MAX_MB_PER_BUFFER": "128"}),
     "buffers1000": (8, {"MLX_MAX_OPS_PER_BUFFER": "1000", "MLX_MAX_MB_PER_BUFFER": "400"}),
     "microbatch16": (16, {}),
@@ -57,6 +58,8 @@ def main():
         if variant != "defaults":
             command += ["--compiled-accumulation", "--force-fused-attention",
                         "--experimental-packed-swiglu"]
+        if variant == "qkv_rope":
+            command += ["--experimental-qkv-rope"]
         print(f"Starting {index + 1}/{len(sequence)}: {variant}", flush=True)
         with (output / f"{index:02d}_{variant}.log").open("w") as log:
             process = subprocess.run(command, cwd=root, env={**env, **overrides},

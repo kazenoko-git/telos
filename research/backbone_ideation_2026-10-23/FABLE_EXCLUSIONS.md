@@ -1,0 +1,7 @@
+
+
+MANDATORY DIVERSITY EXCLUSIONS: Another researcher (Fable 5.1) already supplied the following THREE families. DO NOT return these, rename them, make minor modifications to them, or use them as the defining primitive:
+1. Mutable pointer/link graph per token; learned cursor hops along prev/next/same-token/resolved links; memoized reference lookup/path compression; single or multiple cursor variants.
+2. Asynchronous event-driven local token/text/cell rewriting; dirty flags or tension scheduling; insertion/deletion/replacement in small windows; annotations as hidden state; compression into summary cells to bring distant material together.
+3. Unordered fact/token/phrase entries reacting in pairs through quantized/codebook/hash ports; consumption/production rules; goal-gated neural production systems or chemical-reaction-style chaining; same operation for parsing and reasoning; persistent derived entries across queries.
+Avoid all three at the mechanism level. Sharing the broad goal of computation reuse is fine; borrowing the actual state and update primitive is not. Deliberately seek a different representation AND defining operation. At the end include a three-row contrast explaining how your proposal differs from EACH excluded family. If an idea overlaps, discard it privately and generate another before returning your final answer. Do not spend the response critiquing Fable. The user wants additional nonduplicate ideas.

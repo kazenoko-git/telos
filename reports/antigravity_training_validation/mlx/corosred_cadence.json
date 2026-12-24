@@ -1,0 +1,23 @@
+{
+  "cadence_1": {
+    "cadence": 1,
+    "steps": 50,
+    "total_tokens": 51200,
+    "elapsed_seconds": 1.249326957971789,
+    "tokens_per_second": 40982.0661223226,
+    "probe_call_count": 50,
+    "mean_latency_ms_per_step": 24.98653915943578
+  },
+  "cadence_25": {
+    "cadence": 25,
+    "steps": 50,
+    "total_tokens": 51200,
+    "elapsed_seconds": 0.15000016707926989,
+    "tokens_per_second": 341332.953135596,
+    "probe_call_count": 3,
+    "mean_latency_ms_per_step": 3.0000033415853977
+  },
+  "throughput_change_percent": 732.8837109305106,
+  "time_reduction_percent": 87.99352194218345,
+  "feedback_semantics_note": "IMPORTANT: Cadence=25 is a training-feedback change, not a pure execution-time optimization. By probing reliability metrics every 25 updates instead of every 1 update, the loss weighting schedule (alpha, beta, gamma) and adaptive rebalancing receive sparser feedback. This alters future gradient trajectories and learning dynamics."
+}

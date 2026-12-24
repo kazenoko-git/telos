@@ -1,0 +1,1592 @@
+[
+  {
+    "task_id": "MBPP/2",
+    "prompt": "def similar_elements(test_tup1, test_tup2):\n  \"\"\"Write a function to find the shared elements from the given two lists.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      69,
+      48,
+      70
+    ],
+    "decisions": [
+      {
+        "pos": 69,
+        "orig_token_id": 6094,
+        "orig_token_str": " shared",
+        "p_ar": 0.43883442878723145,
+        "pred_token_id": 6094,
+        "pred_token_str": " shared",
+        "p_mdlm": 0.9997681975364685,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 48,
+        "orig_token_id": 6094,
+        "orig_token_str": " shared",
+        "p_ar": 0.5242490768432617,
+        "pred_token_id": 6094,
+        "pred_token_str": " shared",
+        "p_mdlm": 0.9995753169059753,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 70,
+        "orig_token_id": 21773,
+        "orig_token_str": "_tuple",
+        "p_ar": 0.5345662236213684,
+        "pred_token_id": 21773,
+        "pred_token_str": "_tuple",
+        "p_mdlm": 0.9980388283729553,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def similar_elements(test_tup1, test_tup2):\n  \"\"\"Write a function to find the shared elements from the given two lists.\"\"\"\n  # Convert the lists to sets to remove duplicates and allow for efficient lookup\n  set1 = set(test_tup1)\n  set2 = set(test_tup2)\n  \n  # Find the intersection of the two sets\n  shared_elements = set1.intersection(set2)\n  \n  # Convert the intersection back to a tuple\n  shared_tuple = tuple(shared_elements)\n  \n  return shared_tuple\n\n# Test the function with provided data points",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 6.5764612090424635
+  },
+  {
+    "task_id": "MBPP/3",
+    "prompt": "import math\n\ndef is_not_prime(n):\n    \"\"\"Write a python function to identify non-prime numbers.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      1,
+      9,
+      12
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.5727157592773438,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9999991655349731,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 9,
+        "orig_token_id": 3007,
+        "orig_token_str": " True",
+        "p_ar": 0.6317214965820312,
+        "pred_token_id": 3007,
+        "pred_token_str": " True",
+        "p_mdlm": 0.591325581073761,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 12,
+        "orig_token_id": 369,
+        "orig_token_str": " for",
+        "p_ar": 0.6679816246032715,
+        "pred_token_id": 369,
+        "pred_token_str": " for",
+        "p_mdlm": 0.9999933242797852,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "import math\n\ndef is_not_prime(n):\n    \"\"\"Write a python function to identify non-prime numbers.\"\"\"\n    if n <= 1:\n        return True\n    for i in range(2, int(math.sqrt(n)) + 1):\n        if n % i == 0:\n            return True\n    return False\n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.7365222500520758
+  },
+  {
+    "task_id": "MBPP/4",
+    "prompt": "import heapq as hq\n\ndef heap_queue_largest(nums,n):\n  \"\"\"Write a function to find the n largest integers from a given list of numbers, returned in descending order.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      10,
+      40,
+      75
+    ],
+    "decisions": [
+      {
+        "pos": 10,
+        "orig_token_id": 10307,
+        "orig_token_str": " nums",
+        "p_ar": 0.4117395281791687,
+        "pred_token_id": 10307,
+        "pred_token_str": " nums",
+        "p_mdlm": 0.9998666048049927,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 40,
+        "orig_token_id": 18,
+        "orig_token_str": "3",
+        "p_ar": 0.5004308223724365,
+        "pred_token_id": 17,
+        "pred_token_str": "2",
+        "p_mdlm": 0.6135704517364502,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      },
+      {
+        "pos": 75,
+        "orig_token_id": 18,
+        "orig_token_str": "3",
+        "p_ar": 0.5631756782531738,
+        "pred_token_id": 20,
+        "pred_token_str": "5",
+        "p_mdlm": 0.26894277334213257,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "import heapq as hq\n\ndef heap_queue_largest(nums,n):\n  \"\"\"Write a function to find the n largest integers from a given list of numbers, returned in descending order.\"\"\"\n  # Sort the list in descending order\n  nums.sort(reverse=True)\n  # Return the first n elements from the sorted list\n  return nums[:n]\n\n# Example usage\nnums = [2, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\nn = 3",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "MUTATED",
+    "latency_seconds": 3.3771877490216866
+  },
+  {
+    "task_id": "MBPP/6",
+    "prompt": "def is_Power_Of_Two (x): \n    return x and (not(x & (x - 1)))\n\ndef differ_At_One_Bit_Pos(a,b): \n    \"\"\"Write a python function to check whether the two numbers differ at one bit position only or not.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      2,
+      1,
+      9
+    ],
+    "decisions": [
+      {
+        "pos": 2,
+        "orig_token_id": 320,
+        "orig_token_str": " (",
+        "p_ar": 0.24575620889663696,
+        "pred_token_id": 320,
+        "pred_token_str": " (",
+        "p_mdlm": 0.9440317749977112,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.303075909614563,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9998641014099121,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 9,
+        "orig_token_id": 16,
+        "orig_token_str": "1",
+        "p_ar": 0.6532431840896606,
+        "pred_token_id": 16,
+        "pred_token_str": "1",
+        "p_mdlm": 0.7875000238418579,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def is_Power_Of_Two (x): \n    return x and (not(x & (x - 1)))\n\ndef differ_At_One_Bit_Pos(a,b): \n    \"\"\"Write a python function to check whether the two numbers differ at one bit position only or not.\"\"\"\n    return (a ^ b) & 1\n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 0.4944739999482408
+  },
+  {
+    "task_id": "MBPP/7",
+    "prompt": "import re\n\ndef find_char_long(text):\n  \"\"\"Write a function to find all words which are at least 4 characters long in a string.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      15,
+      50,
+      52
+    ],
+    "decisions": [
+      {
+        "pos": 15,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.1980919986963272,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9999977350234985,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 50,
+        "orig_token_id": 1045,
+        "orig_token_str": " some",
+        "p_ar": 0.20287588238716125,
+        "pred_token_id": 5248,
+        "pred_token_str": " multiple",
+        "p_mdlm": 0.3424811065196991,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 52,
+        "orig_token_id": 323,
+        "orig_token_str": " and",
+        "p_ar": 0.22205595672130585,
+        "pred_token_id": 323,
+        "pred_token_str": " and",
+        "p_mdlm": 0.9726697206497192,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "import re\n\ndef find_char_long(text):\n  \"\"\"Write a function to find all words which are at least 4 characters long in a string.\"\"\"\n  # Use regular expression to find words longer than 4 characters\n  return re.findall(r'\\b\\w{4,}\\b', text)\n\n# Test the function with a sample string\nsample_text = \"This is a sample text with some words and longer words.\"\nresult = find_char_long(sample_text)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 2.754185875004623
+  },
+  {
+    "task_id": "MBPP/8",
+    "prompt": "def square_nums(nums):\n \"\"\"Write a function to find squares of individual elements in a list.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      14,
+      2,
+      0
+    ],
+    "decisions": [
+      {
+        "pos": 14,
+        "orig_token_id": 37378,
+        "orig_token_str": "numbers",
+        "p_ar": 0.3467981219291687,
+        "pred_token_id": 37378,
+        "pred_token_str": "numbers",
+        "p_mdlm": 0.9992788434028625,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 2,
+        "orig_token_id": 87,
+        "orig_token_str": "x",
+        "p_ar": 0.5053044557571411,
+        "pred_token_id": 87,
+        "pred_token_str": "x",
+        "p_mdlm": 0.9955955147743225,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 0,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.5403620004653931,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.7787758111953735,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def square_nums(nums):\n \"\"\"Write a function to find squares of individual elements in a list.\"\"\"\n return [x**2 for x in nums]\n\n# Example usage\nnumbers = [1, 2, 3, 4, 5]\nsquared_numbers = square_nums(numbers)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.4171620829729363
+  },
+  {
+    "task_id": "MBPP/9",
+    "prompt": "def find_Rotations(str): \n    \"\"\"Write a python function to find the minimum number of rotations (greater than 0) required to get the same string.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      1,
+      7,
+      15
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 308,
+        "orig_token_str": " n",
+        "p_ar": 0.16709087789058685,
+        "pred_token_id": 308,
+        "pred_token_str": " n",
+        "p_mdlm": 0.7022863030433655,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 7,
+        "orig_token_id": 369,
+        "orig_token_str": " for",
+        "p_ar": 0.19513452053070068,
+        "pred_token_id": 369,
+        "pred_token_str": " for",
+        "p_mdlm": 0.9998538494110107,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 15,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.28519874811172485,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9995937943458557,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def find_Rotations(str): \n    \"\"\"Write a python function to find the minimum number of rotations (greater than 0) required to get the same string.\"\"\"\n    n = len(str)\n    for i in range(n): \n        if str[i:] == str[:i]: \n            return i \n    return -1\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 1.7055157920112833
+  },
+  {
+    "task_id": "MBPP/11",
+    "prompt": "def remove_Occ(s,ch): \n    \"\"\"Write a python function to remove first and last occurrence of a given character from the string.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      1,
+      28,
+      14
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.17361889779567719,
+        "pred_token_id": 369,
+        "pred_token_str": " for",
+        "p_mdlm": 0.4973710775375366,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 28,
+        "orig_token_id": 14990,
+        "orig_token_str": "hello",
+        "p_ar": 0.2653733193874359,
+        "pred_token_id": 14990,
+        "pred_token_str": "hello",
+        "p_mdlm": 0.981671154499054,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 14,
+        "orig_token_id": 11700,
+        "orig_token_str": " \"\")",
+        "p_ar": 0.3430320918560028,
+        "pred_token_id": 13453,
+        "pred_token_str": " '')",
+        "p_mdlm": 0.9015385508537292,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def remove_Occ(s,ch): \n    \"\"\"Write a python function to remove first and last occurrence of a given character from the string.\"\"\"\n    if ch in s: \n        s = s.replace(ch, '') \n    return s \n\n# Test the function\ns = \"hello world\"\nch = \"o\"",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "MUTATED",
+    "latency_seconds": 1.6266807920183055
+  },
+  {
+    "task_id": "MBPP/12",
+    "prompt": "def sort_matrix(M):\n    \"\"\"Write a function to sort a given matrix in ascending order according to the sum of its rows.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      37,
+      34,
+      32
+    ],
+    "decisions": [
+      {
+        "pos": 37,
+        "orig_token_id": 16,
+        "orig_token_str": "1",
+        "p_ar": 0.4287351667881012,
+        "pred_token_id": 16,
+        "pred_token_str": "1",
+        "p_mdlm": 0.9999234676361084,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 34,
+        "orig_token_id": 2278,
+        "orig_token_str": " [\n",
+        "p_ar": 0.5453738570213318,
+        "pred_token_id": 2278,
+        "pred_token_str": " [\n",
+        "p_mdlm": 0.981791615486145,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 32,
+        "orig_token_id": 18110,
+        "orig_token_str": "matrix",
+        "p_ar": 0.5549519658088684,
+        "pred_token_id": 18110,
+        "pred_token_str": "matrix",
+        "p_mdlm": 0.999411940574646,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def sort_matrix(M):\n    \"\"\"Write a function to sort a given matrix in ascending order according to the sum of its rows.\"\"\"\n    # Sort the matrix based on the sum of its rows\n    sorted_matrix = sorted(M, key=sum)\n    return sorted_matrix\n\n# Example usage\nmatrix = [\n    [1, 2, 3],\n    [4, 5, 6],\n    [7, 8, 9]\n]\n\nsorted_matrix = sort_matrix(matrix)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 3.3160757930018008
+  },
+  {
+    "task_id": "MBPP/14",
+    "prompt": "def find_Volume(l,b,h) : \n    \"\"\"Write a python function to find the volume of a triangular prism.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      19,
+      1,
+      11
+    ],
+    "decisions": [
+      {
+        "pos": 19,
+        "orig_token_id": 18,
+        "orig_token_str": "3",
+        "p_ar": 0.36368945240974426,
+        "pred_token_id": 20,
+        "pred_token_str": "5",
+        "p_mdlm": 0.4956209063529968,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.3830525279045105,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9999909400939941,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 11,
+        "orig_token_id": 75,
+        "orig_token_str": "l",
+        "p_ar": 0.4363427758216858,
+        "pred_token_id": 64,
+        "pred_token_str": "a",
+        "p_mdlm": 0.7308069467544556,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def find_Volume(l,b,h) : \n    \"\"\"Write a python function to find the volume of a triangular prism.\"\"\"\n    return l*b*h\n\n# Test the function\na = 5\nb = 3\nh = 4\nvolume = find_Volume(l,b,h)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "RUNTIME_EXCEPTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 1.2521230420097709
+  },
+  {
+    "task_id": "MBPP/16",
+    "prompt": "import re\n\ndef text_lowercase_underscore(text):\n        \"\"\"Write a function to that returns true if the input string contains sequences of lowercase letters joined with an underscore and false otherwise.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      30,
+      19,
+      26
+    ],
+    "decisions": [
+      {
+        "pos": 30,
+        "orig_token_id": 43575,
+        "orig_token_str": "])(",
+        "p_ar": 0.30442264676094055,
+        "pred_token_id": 43575,
+        "pred_token_str": "])(",
+        "p_mdlm": 0.8590838313102722,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 19,
+        "orig_token_id": 6,
+        "orig_token_str": "'",
+        "p_ar": 0.3799847960472107,
+        "pred_token_id": 6,
+        "pred_token_str": "'",
+        "p_mdlm": 0.9972943663597107,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 26,
+        "orig_token_id": 30,
+        "orig_token_str": "?",
+        "p_ar": 0.38870930671691895,
+        "pred_token_id": 30,
+        "pred_token_str": "?",
+        "p_mdlm": 0.9940751791000366,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "import re\n\ndef text_lowercase_underscore(text):\n        \"\"\"Write a function to that returns true if the input string contains sequences of lowercase letters joined with an underscore and false otherwise.\"\"\"\n        # Regular expression to match sequences of lowercase letters joined with an underscore\n        pattern = r'(?<=[a-z])(?=[a-z])(?=[a-z])'\n        # Search for the pattern in the input text\n        if re.search(pattern, text):\n            return True\n        else:\n            return False\n\n# Test the function with provided data points",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 3.224335249979049
+  },
+  {
+    "task_id": "MBPP/17",
+    "prompt": "def square_perimeter(a):\n  \"\"\"Write a function that returns the perimeter of a square given its side length as input.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      1,
+      4,
+      5
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.600591778755188,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9926306009292603,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 4,
+        "orig_token_id": 353,
+        "orig_token_str": " *",
+        "p_ar": 0.9024906158447266,
+        "pred_token_id": 13,
+        "pred_token_str": ".",
+        "p_mdlm": 0.8363907933235168,
+        "accepted": false,
+        "rejection_reason": "below_ar_prob"
+      },
+      {
+        "pos": 5,
+        "orig_token_id": 264,
+        "orig_token_str": " a",
+        "p_ar": 0.9810611009597778,
+        "pred_token_id": 20,
+        "pred_token_str": "5",
+        "p_mdlm": 0.40438929200172424,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def square_perimeter(a):\n  \"\"\"Write a function that returns the perimeter of a square given its side length as input.\"\"\"\n  return 4 * a\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 0.5080941239721142
+  },
+  {
+    "task_id": "MBPP/18",
+    "prompt": "NO_OF_CHARS = 256\ndef str_to_list(string): \n\ttemp = [] \n\tfor x in string: \n\t\ttemp.append(x) \n\treturn temp \ndef lst_to_string(List): \n\treturn ''.join(List) \ndef get_char_count_array(string): \n\tcount = [0] * NO_OF_CHARS \n\tfor i in string: \n\t\tcount[ord(i)] += 1\n\treturn count\n\ndef remove_dirty_chars(string, second_string): \n\t\"\"\"Write a function to remove characters from the first string which are present in the second string.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      26,
+      73,
+      70
+    ],
+    "decisions": [
+      {
+        "pos": 26,
+        "orig_token_id": 600,
+        "orig_token_str": " i",
+        "p_ar": 0.4587836265563965,
+        "pred_token_id": 600,
+        "pred_token_str": " i",
+        "p_mdlm": 0.9999523162841797,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 73,
+        "orig_token_id": 1102,
+        "orig_token_str": " result",
+        "p_ar": 0.5075947642326355,
+        "pred_token_id": 1102,
+        "pred_token_str": " result",
+        "p_mdlm": 0.9962925314903259,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 70,
+        "orig_token_id": 8,
+        "orig_token_str": ")",
+        "p_ar": 0.5268437266349792,
+        "pred_token_id": 8,
+        "pred_token_str": ")",
+        "p_mdlm": 0.9988256096839905,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "NO_OF_CHARS = 256\ndef str_to_list(string): \n\ttemp = [] \n\tfor x in string: \n\t\ttemp.append(x) \n\treturn temp \ndef lst_to_string(List): \n\treturn ''.join(List) \ndef get_char_count_array(string): \n\tcount = [0] * NO_OF_CHARS \n\tfor i in string: \n\t\tcount[ord(i)] += 1\n\treturn count\n\ndef remove_dirty_chars(string, second_string): \n\t\"\"\"Write a function to remove characters from the first string which are present in the second string.\"\"\"\n\t# Initialize an empty list to store the result\n\tresult = []\n\t# Iterate through each character in the first string\n\tfor i in string: \n\t\t# Check if the character is not present in the second string\n\t\tif i not in second_string: \n\t\t\t# Append the character to the result list\n\t\t\tresult.append(i) \n\treturn result \n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 5.855169750051573
+  },
+  {
+    "task_id": "MBPP/19",
+    "prompt": "def test_duplicate(arraynums):\n    \"\"\"Write a function to find whether a given array of integers contains any duplicate element.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      11,
+      16,
+      13
+    ],
+    "decisions": [
+      {
+        "pos": 11,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.3433665633201599,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9990161657333374,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 16,
+        "orig_token_id": 961,
+        "orig_token_str": " !=",
+        "p_ar": 0.827049970626831,
+        "pred_token_id": 961,
+        "pred_token_str": " !=",
+        "p_mdlm": 0.5645111799240112,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 13,
+        "orig_token_id": 6110,
+        "orig_token_str": "(array",
+        "p_ar": 0.8655638098716736,
+        "pred_token_id": 1500,
+        "pred_token_str": "(d",
+        "p_mdlm": 0.17160677909851074,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def test_duplicate(arraynums):\n    \"\"\"Write a function to find whether a given array of integers contains any duplicate element.\"\"\"\n    # Check if the array has duplicate elements\n    if len(arraynums) != len(set(arraynums)):\n        return True\n    else:\n        return False\n\n# Test the function with the provided data points",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.8943928750231862
+  },
+  {
+    "task_id": "MBPP/20",
+    "prompt": "def is_woodall(x): \n\t\"\"\"Write a function to check if the given number is woodball or not.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      2,
+      4,
+      0
+    ],
+    "decisions": [
+      {
+        "pos": 2,
+        "orig_token_id": 1018,
+        "orig_token_str": " %",
+        "p_ar": 0.25082024931907654,
+        "pred_token_id": 1018,
+        "pred_token_str": " %",
+        "p_mdlm": 0.9784753322601318,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 4,
+        "orig_token_id": 17,
+        "orig_token_str": "2",
+        "p_ar": 0.3401741683483124,
+        "pred_token_id": 16,
+        "pred_token_str": "1",
+        "p_mdlm": 0.6232026815414429,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      },
+      {
+        "pos": 0,
+        "orig_token_id": 743,
+        "orig_token_str": "\tif",
+        "p_ar": 0.40064722299575806,
+        "pred_token_id": 743,
+        "pred_token_str": "\tif",
+        "p_mdlm": 0.9660596251487732,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def is_woodall(x): \n\t\"\"\"Write a function to check if the given number is woodball or not.\"\"\"\n\tif x % 1 == 0: \n\t\treturn True \n\telse: \n\t\treturn False \n\n# Test the function with the provided test cases",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 1.1739489570027217
+  },
+  {
+    "task_id": "MBPP/56",
+    "prompt": "def rev(num):    \n    rev_num = 0\n    while (num > 0):  \n        rev_num = (rev_num * 10 + num % 10) \n        num = num // 10  \n    return rev_num\n\ndef check(n):    \n    \"\"\"Write a python function to check if a given number is one less than twice its reverse.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      9,
+      1,
+      8
+    ],
+    "decisions": [
+      {
+        "pos": 9,
+        "orig_token_id": 5772,
+        "orig_token_str": " rev",
+        "p_ar": 0.4692625105381012,
+        "pred_token_id": 5772,
+        "pred_token_str": " rev",
+        "p_mdlm": 0.5792247653007507,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 5772,
+        "orig_token_str": " rev",
+        "p_ar": 0.5368988513946533,
+        "pred_token_id": 5772,
+        "pred_token_str": " rev",
+        "p_mdlm": 0.3508438766002655,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 8,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.5929178595542908,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.8145168423652649,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def rev(num):    \n    rev_num = 0\n    while (num > 0):  \n        rev_num = (rev_num * 10 + num % 10) \n        num = num // 10  \n    return rev_num\n\ndef check(n):    \n    \"\"\"Write a python function to check if a given number is one less than twice its reverse.\"\"\"\n    rev_num = rev(n)\n    return rev_num == 2 * n - 1\n\n# Test the function with some examples",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 1.5846067080274224
+  },
+  {
+    "task_id": "MBPP/57",
+    "prompt": "def find_Max_Num(arr) : \n    \"\"\"Write a python function to find the largest number that can be formed with the given list of digits.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      81,
+      59,
+      78
+    ],
+    "decisions": [
+      {
+        "pos": 81,
+        "orig_token_id": 16,
+        "orig_token_str": "1",
+        "p_ar": 0.26762890815734863,
+        "pred_token_id": 18,
+        "pred_token_str": "3",
+        "p_mdlm": 0.8396416902542114,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      },
+      {
+        "pos": 59,
+        "orig_token_id": 1102,
+        "orig_token_str": " result",
+        "p_ar": 0.4381253719329834,
+        "pred_token_id": 1102,
+        "pred_token_str": " result",
+        "p_mdlm": 0.9986706972122192,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 78,
+        "orig_token_id": 18,
+        "orig_token_str": "3",
+        "p_ar": 0.4756600856781006,
+        "pred_token_id": 18,
+        "pred_token_str": "3",
+        "p_mdlm": 0.3692033588886261,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def find_Max_Num(arr) : \n    \"\"\"Write a python function to find the largest number that can be formed with the given list of digits.\"\"\"\n    # Sort the digits in descending order\n    arr.sort(reverse=True)\n    # Initialize the result with the first digit\n    result = arr[0]\n    # Iterate through the sorted digits and find the largest number\n    for i in range(1, len(arr)) : \n        result = max(result, arr[i])\n    return result\n\n# Example usage\narr = [3, 3, 4, 1, 5, 9, 2, 6, 5, 3, 5]",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 5.505282125028316
+  },
+  {
+    "task_id": "MBPP/58",
+    "prompt": "def opposite_Signs(x,y): \n    \"\"\"Write a python function to check whether the given two integers have opposite sign or not.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      3,
+      4,
+      1
+    ],
+    "decisions": [
+      {
+        "pos": 3,
+        "orig_token_id": 33247,
+        "orig_token_str": "*y",
+        "p_ar": 0.30165353417396545,
+        "pred_token_id": 16,
+        "pred_token_str": "1",
+        "p_mdlm": 0.2996809780597687,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 4,
+        "orig_token_id": 366,
+        "orig_token_str": " <",
+        "p_ar": 0.36308106780052185,
+        "pred_token_id": 366,
+        "pred_token_str": " <",
+        "p_mdlm": 0.31952905654907227,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.5398321151733398,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9994966983795166,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def opposite_Signs(x,y): \n    \"\"\"Write a python function to check whether the given two integers have opposite sign or not.\"\"\"\n    if x*y < 0: \n        return True\n    else: \n        return False\n\n# Test the function with the provided test case",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.1367741670110263
+  },
+  {
+    "task_id": "MBPP/59",
+    "prompt": "def is_octagonal(n): \n\t\"\"\"Write a function to find the nth octagonal number.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      29,
+      39,
+      10
+    ],
+    "decisions": [
+      {
+        "pos": 29,
+        "orig_token_id": 743,
+        "orig_token_str": "\tif",
+        "p_ar": 0.22556766867637634,
+        "pred_token_id": 743,
+        "pred_token_str": "\tif",
+        "p_mdlm": 0.9999395608901978,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 39,
+        "orig_token_id": 23,
+        "orig_token_str": "8",
+        "p_ar": 0.26173514127731323,
+        "pred_token_id": 17,
+        "pred_token_str": "2",
+        "p_mdlm": 0.5245301723480225,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      },
+      {
+        "pos": 10,
+        "orig_token_id": 2505,
+        "orig_token_str": "Input",
+        "p_ar": 0.3252110779285431,
+        "pred_token_id": 2505,
+        "pred_token_str": "Input",
+        "p_mdlm": 0.38232603669166565,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def is_octagonal(n): \n\t\"\"\"Write a function to find the nth octagonal number.\"\"\"\n\tif n <= 0: \n\t\treturn \"Input must be a positive integer.\"\n\tif n == 1: \n\t\treturn 1\n\tif n == 2: \n\t\treturn 2\n\tif n == 3: \n\t\treturn 27\n\tif n == 4: \n\t\treturn 64\n\tif n == 5: \n\t\treturn 125\n\tif n == 6: \n\t\treturn 216\n\tif n == 7: \n\t\treturn 343\n\tif n == 8: \n\t\treturn 512\n\tif n == 9: \n\t\treturn 729\n\tif n == 10: \n\t\treturn 1000\n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 7.876558250049129
+  },
+  {
+    "task_id": "MBPP/61",
+    "prompt": "from collections import defaultdict\n\ndef count_Substrings(s):\n    \"\"\"Write a python function to count the number of substrings with the sum of digits equal to their length.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      125,
+      55,
+      138
+    ],
+    "decisions": [
+      {
+        "pos": 125,
+        "orig_token_id": 16,
+        "orig_token_str": "1",
+        "p_ar": 0.29606392979621887,
+        "pred_token_id": 16,
+        "pred_token_str": "1",
+        "p_mdlm": 0.9998860359191895,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 55,
+        "orig_token_id": 1337,
+        "orig_token_str": "(c",
+        "p_ar": 0.3307271897792816,
+        "pred_token_id": 1337,
+        "pred_token_str": "(c",
+        "p_mdlm": 0.99937903881073,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 138,
+        "orig_token_id": 15,
+        "orig_token_str": "0",
+        "p_ar": 0.3436533510684967,
+        "pred_token_id": 15,
+        "pred_token_str": "0",
+        "p_mdlm": 0.8914124369621277,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "from collections import defaultdict\n\ndef count_Substrings(s):\n    \"\"\"Write a python function to count the number of substrings with the sum of digits equal to their length.\"\"\"\n    # Initialize a dictionary to store the count of substrings\n    count = defaultdict(int)\n    # Iterate through each character in the string\n    for i in range(len(s)):\n        # Calculate the sum of digits for the current substring\n        current_sum = sum(int(c) for c in s[i:])\n        # Update the count of substrings with the current sum\n        count[current_sum] += 1\n    # Return the total count of substrings with the sum of digits equal to their length\n    return sum(count.values())\n\n# Test the function with the provided data points\nassert count_Substrings(\"123456789\") == 10\nassert count_Substrings(\"111111111\") == 10",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 9.052876374917105
+  },
+  {
+    "task_id": "MBPP/62",
+    "prompt": "def smallest_num(xs):\n  \"\"\"Write a python function to find smallest number in a list.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      1,
+      14,
+      10
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.24785608053207397,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9999679327011108,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 14,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.42420002818107605,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9997864365577698,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 10,
+        "orig_token_id": 374,
+        "orig_token_str": " is",
+        "p_ar": 0.43682727217674255,
+        "pred_token_id": 374,
+        "pred_token_str": " is",
+        "p_mdlm": 0.9951059818267822,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def smallest_num(xs):\n  \"\"\"Write a python function to find smallest number in a list.\"\"\"\n  if not xs:\n    raise ValueError(\"List is empty\")\n  return min(xs)\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.1504832920618355
+  },
+  {
+    "task_id": "MBPP/63",
+    "prompt": "def max_difference(test_list):\n  \"\"\"Write a function to find the maximum difference between available pairs in the given tuple list.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      133,
+      88,
+      97
+    ],
+    "decisions": [
+      {
+        "pos": 133,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.49991336464881897,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9999971389770508,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 88,
+        "orig_token_id": 3638,
+        "orig_token_str": " diff",
+        "p_ar": 0.6672296524047852,
+        "pred_token_id": 3638,
+        "pred_token_str": " diff",
+        "p_mdlm": 0.9999595880508423,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 97,
+        "orig_token_id": 15,
+        "orig_token_str": "0",
+        "p_ar": 0.6790313124656677,
+        "pred_token_id": 15,
+        "pred_token_str": "0",
+        "p_mdlm": 0.8866168856620789,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def max_difference(test_list):\n  \"\"\"Write a function to find the maximum difference between available pairs in the given tuple list.\"\"\"\n  # Sort the list of tuples based on the second element of each tuple\n  sorted_list = sorted(test_list, key=lambda x: x[1])\n  # Initialize the maximum difference to a very small number\n  max_diff = float('-inf')\n  # Iterate through the sorted list to find the maximum difference\n  for i in range(len(sorted_list) - 1):\n    # Calculate the difference between consecutive tuples\n    diff = sorted_list[i + 1][0] - sorted_list[i][1]\n    # Update the maximum difference if the current difference is greater\n    if diff > max_diff:\n      max_diff = diff\n  return max_diff\n\n# Example usage\n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 8.559470667038113
+  },
+  {
+    "task_id": "MBPP/64",
+    "prompt": "def subject_marks(subjectmarks):\n \"\"\"Write a function to sort a list of tuples using the second value of each tuple.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      20,
+      0,
+      46
+    ],
+    "decisions": [
+      {
+        "pos": 20,
+        "orig_token_id": 51128,
+        "orig_token_str": " [('",
+        "p_ar": 0.3123364746570587,
+        "pred_token_id": 51128,
+        "pred_token_str": " [('",
+        "p_mdlm": 0.9576947093009949,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 0,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.3608519434928894,
+        "pred_token_id": 262,
+        "pred_token_str": "   ",
+        "p_mdlm": 0.4040129482746124,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 46,
+        "orig_token_id": 17,
+        "orig_token_str": "2",
+        "p_ar": 0.42504167556762695,
+        "pred_token_id": 20,
+        "pred_token_str": "5",
+        "p_mdlm": 0.6217291951179504,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def subject_marks(subjectmarks):\n \"\"\"Write a function to sort a list of tuples using the second value of each tuple.\"\"\"\n return sorted(subjectmarks, key=lambda x: x[1])\n\n# Example usage\nsubject_marks = [('Math', 85), ('Science', 90), ('History', 78), ('English', 85)]\nsorted_marks = subject_marks(subject_marks)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "RUNTIME_EXCEPTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 2.3072800840018317
+  },
+  {
+    "task_id": "MBPP/65",
+    "prompt": "def recursive_list_sum(data_list):\n\t\"\"\"Write a function to flatten a list and sum all of its elements.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      33,
+      0,
+      34
+    ],
+    "decisions": [
+      {
+        "pos": 33,
+        "orig_token_id": 691,
+        "orig_token_str": "data",
+        "p_ar": 0.3327575623989105,
+        "pred_token_id": 3615,
+        "pred_token_str": "items",
+        "p_mdlm": 0.13189490139484406,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      },
+      {
+        "pos": 0,
+        "orig_token_id": 743,
+        "orig_token_str": "\tif",
+        "p_ar": 0.4200907349586487,
+        "pred_token_id": 743,
+        "pred_token_str": "\tif",
+        "p_mdlm": 0.9982386827468872,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 34,
+        "orig_token_id": 284,
+        "orig_token_str": " =",
+        "p_ar": 0.5474334955215454,
+        "pred_token_id": 284,
+        "pred_token_str": " =",
+        "p_mdlm": 0.9995444416999817,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def recursive_list_sum(data_list):\n\t\"\"\"Write a function to flatten a list and sum all of its elements.\"\"\"\n\tif not data_list:\n\t\treturn 0\n\telse:\n\t\treturn data_list[0] + recursive_list_sum(data_list[1:])\n\n# Example usage\ndata = [1, 2, [3, 4], 5]",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "RUNTIME_EXCEPTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 1.8607443740474992
+  },
+  {
+    "task_id": "MBPP/66",
+    "prompt": "def pos_count(list):\n  \"\"\"Write a python function to count the number of positive numbers in a list.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      8,
+      1,
+      2
+    ],
+    "decisions": [
+      {
+        "pos": 8,
+        "orig_token_id": 1629,
+        "orig_token_str": " num",
+        "p_ar": 0.42078322172164917,
+        "pred_token_id": 1629,
+        "pred_token_str": " num",
+        "p_mdlm": 0.6227626204490662,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 1760,
+        "orig_token_str": " count",
+        "p_ar": 0.4640669524669647,
+        "pred_token_id": 1760,
+        "pred_token_str": " count",
+        "p_mdlm": 0.9999605417251587,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 2,
+        "orig_token_id": 284,
+        "orig_token_str": " =",
+        "p_ar": 0.9218589663505554,
+        "pred_token_id": 284,
+        "pred_token_str": " =",
+        "p_mdlm": 0.9999964237213135,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def pos_count(list):\n  \"\"\"Write a python function to count the number of positive numbers in a list.\"\"\"\n  count = 0\n  for num in list:\n    if num > 0:\n      count += 1\n  return count\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 1.2269004580448382
+  },
+  {
+    "task_id": "MBPP/67",
+    "prompt": "def bell_number(n):   \n    \"\"\"Write a function to find the number of ways to partition a set of Bell numbers.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      1,
+      22,
+      6
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.45173242688179016,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9999250173568726,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 22,
+        "orig_token_id": 16,
+        "orig_token_str": "1",
+        "p_ar": 0.5077090859413147,
+        "pred_token_id": 17,
+        "pred_token_str": "2",
+        "p_mdlm": 0.6752114295959473,
+        "accepted": true,
+        "rejection_reason": "accepted"
+      },
+      {
+        "pos": 6,
+        "orig_token_id": 510,
+        "orig_token_str": ":\n",
+        "p_ar": 0.515552282333374,
+        "pred_token_id": 510,
+        "pred_token_str": ":\n",
+        "p_mdlm": 0.9999998807907104,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 1,
+    "assembled_program": "def bell_number(n):   \n    \"\"\"Write a function to find the number of ways to partition a set of Bell numbers.\"\"\"\n    if n == 0:\n        return 1\n    elif n == 1:\n        return 2\n    else:\n        return bell_number(n-1) + bell_number(n-2)\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "MUTATED",
+    "latency_seconds": 1.7657880840124562
+  },
+  {
+    "task_id": "MBPP/68",
+    "prompt": "def is_Monotonic(A): \n    \"\"\"Write a python function to check whether the given array is monotonic or not.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      15,
+      1,
+      78
+    ],
+    "decisions": [
+      {
+        "pos": 15,
+        "orig_token_id": 7703,
+        "orig_token_str": " increasing",
+        "p_ar": 0.15283523499965668,
+        "pred_token_id": 7703,
+        "pred_token_str": " increasing",
+        "p_mdlm": 0.9988536834716797,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 421,
+        "orig_token_str": " if",
+        "p_ar": 0.2613542675971985,
+        "pred_token_id": 421,
+        "pred_token_str": " if",
+        "p_mdlm": 0.9998997449874878,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 78,
+        "orig_token_id": 32,
+        "orig_token_str": "A",
+        "p_ar": 0.3784032166004181,
+        "pred_token_id": 26350,
+        "pred_token_str": "nums",
+        "p_mdlm": 0.17388565838336945,
+        "accepted": false,
+        "rejection_reason": "below_floor_0.50"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def is_Monotonic(A): \n    \"\"\"Write a python function to check whether the given array is monotonic or not.\"\"\"\n    if len(A) <= 1: \n        return True\n    increasing = decreasing = True\n    for i in range(1, len(A)): \n        if A[i] > A[i-1]: \n            decreasing = False\n        if A[i] < A[i-1]: \n            increasing = False\n    return increasing or decreasing\n\n# Test the function\nA = [1, 2, 3, 4, 5]",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 4.300262124976143
+  },
+  {
+    "task_id": "MBPP/69",
+    "prompt": "def is_sublist(l, s):\n\t\"\"\"Write a function to check whether a list contains the given sublist or not.\"\"\"\n",
+    "ar_passed": false,
+    "selected_positions": [
+      11,
+      0,
+      42
+    ],
+    "decisions": [
+      {
+        "pos": 11,
+        "orig_token_id": 743,
+        "orig_token_str": "\tif",
+        "p_ar": 0.31118538975715637,
+        "pred_token_id": 743,
+        "pred_token_str": "\tif",
+        "p_mdlm": 0.983380913734436,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 0,
+        "orig_token_id": 743,
+        "orig_token_str": "\tif",
+        "p_ar": 0.3307943642139435,
+        "pred_token_id": 743,
+        "pred_token_str": "\tif",
+        "p_mdlm": 0.9986279010772705,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 42,
+        "orig_token_id": 600,
+        "orig_token_str": " i",
+        "p_ar": 0.332387238740921,
+        "pred_token_id": 600,
+        "pred_token_str": " i",
+        "p_mdlm": 0.9998648166656494,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def is_sublist(l, s):\n\t\"\"\"Write a function to check whether a list contains the given sublist or not.\"\"\"\n\tif not l or not s:\n\t\treturn False\n\tif len(l) < len(s):\n\t\treturn False\n\tfor i in range(len(l)):\n\t\tif l[i] == s[0]:\n\t\t\tif i + 1 == len(l) or l[i + 1] != s[1]:\n\t\t\t\treturn True\n\treturn False\n\n# Test the function",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "FAILED_ASSERTION",
+    "passed": false,
+    "status": "UNCHANGED_FAIL",
+    "latency_seconds": 2.8867919169715606
+  },
+  {
+    "task_id": "MBPP/70",
+    "prompt": "def find_equal_tuple(Input):\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n\ndef get_equal(Input):\n  \"\"\"Write a function to find whether all the given tuples have equal length or not.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      1,
+      15,
+      44
+    ],
+    "decisions": [
+      {
+        "pos": 1,
+        "orig_token_id": 595,
+        "orig_token_str": " k",
+        "p_ar": 0.21551816165447235,
+        "pred_token_id": 595,
+        "pred_token_str": " k",
+        "p_mdlm": 0.951690137386322,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 15,
+        "orig_token_id": 5181,
+        "orig_token_str": " flag",
+        "p_ar": 0.6055062413215637,
+        "pred_token_id": 5181,
+        "pred_token_str": " flag",
+        "p_mdlm": 0.999840259552002,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 44,
+        "orig_token_id": 470,
+        "orig_token_str": " return",
+        "p_ar": 0.8719078302383423,
+        "pred_token_id": 470,
+        "pred_token_str": " return",
+        "p_mdlm": 0.9999520778656006,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def find_equal_tuple(Input):\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n\ndef get_equal(Input):\n  \"\"\"Write a function to find whether all the given tuples have equal length or not.\"\"\"\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 2.4682362499879673
+  },
+  {
+    "task_id": "MBPP/71",
+    "prompt": "def comb_sort(nums):\n    \"\"\"Write a function to sort a list of elements.\"\"\"\n",
+    "ar_passed": true,
+    "selected_positions": [
+      73,
+      26,
+      1
+    ],
+    "decisions": [
+      {
+        "pos": 73,
+        "orig_token_id": 26350,
+        "orig_token_str": "nums",
+        "p_ar": 0.3787415027618408,
+        "pred_token_id": 26350,
+        "pred_token_str": "nums",
+        "p_mdlm": 0.9966476559638977,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 26,
+        "orig_token_id": 1445,
+        "orig_token_str": "(n",
+        "p_ar": 0.42222467064857483,
+        "pred_token_id": 1445,
+        "pred_token_str": "(n",
+        "p_mdlm": 0.7641509771347046,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      },
+      {
+        "pos": 1,
+        "orig_token_id": 308,
+        "orig_token_str": " n",
+        "p_ar": 0.4910186529159546,
+        "pred_token_id": 308,
+        "pred_token_str": " n",
+        "p_mdlm": 0.76900315284729,
+        "accepted": false,
+        "rejection_reason": "natural_noop"
+      }
+    ],
+    "accepted_edits_count": 0,
+    "assembled_program": "def comb_sort(nums):\n    \"\"\"Write a function to sort a list of elements.\"\"\"\n    n = len(nums)\n    gap = n // 2\n    while gap > 0:\n        for i in range(n - gap):\n            if nums[i] > nums[i + gap]:\n                nums[i], nums[i + gap] = nums[i + gap], nums[i]\n        gap //= 2\n    return nums\n\n# Example usage\nnums = [64, 34, 25, 12, 22, 11, 90]\nsorted_nums = comb_sort(nums)",
+    "ast_valid": true,
+    "ast_error": null,
+    "outcome": "PASSED",
+    "passed": true,
+    "status": "UNCHANGED_PASS",
+    "latency_seconds": 4.995732791023329
+  }
+]

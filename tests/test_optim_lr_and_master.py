@@ -145,3 +145,62 @@ def test_pytorch_master_weights_precision_and_resume():
         # Master weights MUST have been synced from the loaded model weights (42.0)
         for _, mp in trainer.param_to_master:
             assert torch.allclose(mp.data, torch.tensor(42.0)), "Master weights were not updated from loaded checkpoint!"
+
+
+def test_cpu_offload_optimizer_bf16_and_cross_backend_resume(tmp_path):
+    """Verify cpu_offload_optimizer keeps bf16 model weights, fp32 CPU master+AdamW, and resumes master_params=None checkpoints."""
+    import copy
+    import torch
+    import yaml
+    from telos.models import TelosTransformer
+    from telos.training import UnifiedPyTorchTrainer
+
+    # 1. Verify A100 20GB YAML keeps exact model architecture parity with v5e8 YAML for cross-backend resume
+    v5e8 = yaml.safe_load(open("configs/ar/bitmoe_2.25b_a377m_v5e8.yaml"))["model"]
+    a100 = yaml.safe_load(open("configs/ar/bitmoe_2.25b_a377m_a100_20gb.yaml"))["model"]
+    v5e8_cmp = {k: v for k, v in v5e8.items() if k != "use_grad_checkpoint"}
+    a100_cmp = {k: v for k, v in a100.items() if k != "use_grad_checkpoint"}
+    assert v5e8_cmp == a100_cmp
+
+    # 2. Save a standard FP32 checkpoint (master_params=None, like TPU v5e-8)
+    tokens = torch.randint(0, 128, (8, 32), dtype=torch.int64).numpy()
+    data_bin = tmp_path / "train.bin"
+    tokens.astype("uint16").tofile(data_bin)
+    base_cfg = {
+        "model": {"vocab_size": 128, "d_model": 32, "n_layers": 1, "n_heads": 2, "max_seq_len": 32},
+        "training": {"max_steps": 6, "warmup_steps": 1, "precision": "bf16", "batch_size": 2, "gradient_accumulation": 1},
+        "data": {"train_path": str(data_bin), "synthetic": False},
+        "checkpoint": {"checkpoint_dir": str(tmp_path / "ckpt_fp32"), "save_every_steps": 0},
+    }
+    m_fp32 = TelosTransformer(**base_cfg["model"])
+    t_fp32 = UnifiedPyTorchTrainer("ar", m_fp32, copy.deepcopy(base_cfg), device_type="cpu")
+    t_fp32.train(save_every_seconds=None, max_session_steps=1)
+    ckpt_path = tmp_path / "step1_fp32.pt"
+    t_fp32.save_checkpoint(ckpt_path, sync=True)
+
+    # 3. Resume into CPU-offloaded BF16 trainer (cross_backend=True, master_params=None in source)
+    offload_cfg = copy.deepcopy(base_cfg)
+    offload_cfg["training"]["cpu_offload_optimizer"] = True
+    offload_cfg["training"]["gradient_accumulation"] = 2
+    offload_cfg["training"]["batch_size"] = 1
+    m_bf16 = TelosTransformer(**offload_cfg["model"])
+    t_offload = UnifiedPyTorchTrainer("ar", m_bf16, offload_cfg, device_type="cpu")
+    assert all(p.dtype == torch.bfloat16 for p in t_offload.model.parameters())
+    assert all(mp.dtype == torch.float32 and mp.device.type == "cpu" for _, mp in t_offload.param_to_master)
+
+    t_offload.load_checkpoint(ckpt_path, cross_backend=True)
+    # Verify fp32 master retained full fp32 checkpoint values (not truncated to bf16)
+    saved = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    expected_emb = saved["model_state_dict"]["tok_embeddings.weight"].float()
+    assert torch.equal(t_offload.param_to_master[0][1].data, expected_emb)
+
+    # Run 1 training step and save; saved model_state_dict must carry updated fp32 master weights
+    t_offload.train(resume_step=1, save_every_seconds=None, max_session_steps=1)
+    assert t_offload.global_step == 2
+    out_ckpt = tmp_path / "step2_offload.pt"
+    t_offload.save_checkpoint(out_ckpt, sync=True)
+    reloaded = torch.load(out_ckpt, map_location="cpu", weights_only=False)
+    assert reloaded["master_params"] is None
+    assert reloaded["model_state_dict"]["tok_embeddings.weight"].dtype == torch.float32
+    assert torch.equal(reloaded["model_state_dict"]["tok_embeddings.weight"], t_offload.param_to_master[0][1].data)
+

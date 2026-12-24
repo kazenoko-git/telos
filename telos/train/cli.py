@@ -176,10 +176,9 @@ def train(
         raise ValueError("Use resume_checkpoint alone; it restores both weights and training state")
     if resume_step < 0:
         raise ValueError("Resume step must be nonnegative")
-    if hardware in {"auto", "xla", "tpu"}:
-        from telos.training.xla_utils import is_tpu_environment, clean_tpu_environment
-        if hardware in {"xla", "tpu"} or is_tpu_environment():
-            clean_tpu_environment()
+    if hardware == "xla":
+        from telos.training.xla_utils import clean_tpu_environment
+        clean_tpu_environment()
     cfg = build_config(
         default_cadence=default_cadence,
         paradigm=paradigm,
@@ -243,6 +242,11 @@ def train(
         value = cfg.get("data", {}).get(key)
         if value and Path(value).is_file():
             cfg["data"][key] = str(Path(value).resolve())
+
+    if kwargs.get("mlx_log_every") is not None:
+        if cfg["_backend"] != "mlx" or kwargs["mlx_log_every"] < 1:
+            raise ValueError("MLX diagnostics require MLX and a positive interval")
+        cfg["training"]["mlx_log_every"] = kwargs["mlx_log_every"]
 
     backend = cfg["_backend"]
     device = cfg["_device"]
@@ -471,12 +475,13 @@ def main():
                         help="Force fused MLX SDPA (experimental; full-model gain is unconfirmed)")
     parser.add_argument("--tokenizer", type=str, default=None, help="Path to custom BPE tokenizer JSON or HF model")
     parser.add_argument("--vocab-size", type=int, default=None, help="Vocabulary size override")
-    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "xla", "cpu", "pytorch"], help="Hardware backend")
+    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "tpu", "xla", "cpu", "pytorch"], help="Hardware backend")
     parser.add_argument("--devices", type=str, default="auto", help="Hardware device count (e.g. 1, 4, 8, auto)")
 
     # Training Dynamics & Checkpoints
     parser.add_argument("--seq-len", type=int, default=512, help="Context sequence length")
     parser.add_argument("--max-steps", type=int, default=None, help="Maximum training steps override")
+    parser.add_argument("--mlx-log-every", type=int, help="Log MLX metrics every N steps, including MDLM timestep weights")
     parser.add_argument("--max-lr", type=float, default=None, help="Peak learning rate override")
     parser.add_argument("--min-lr", type=float, default=None, help="Floor learning rate override")
     parser.add_argument("--warmup-steps", type=int, default=None, help="Warmup steps override")
@@ -559,6 +564,7 @@ def main():
             hardware=args.hardware,
             devices=args.devices,
             max_steps=args.max_steps,
+            mlx_log_every=args.mlx_log_every,
             max_lr=args.max_lr,
             min_lr=args.min_lr,
             warmup_steps=args.warmup_steps,

@@ -333,11 +333,9 @@ def set_global_seed(seed: int = 42):
     except ImportError:
         pass
 
-    try:
-        import torch_xla.core.xla_model as xm
-        xm.set_rng_state(seed)
-    except Exception:
-        pass
+    # Loading XLA here would initialize a competing runtime on native TPUs.
+    if "torch_xla.core.xla_model" in sys.modules:
+        sys.modules["torch_xla.core.xla_model"].set_rng_state(seed)
 
     if MLX_AVAILABLE:
         try:

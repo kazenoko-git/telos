@@ -55,7 +55,7 @@ def main():
     parser.add_argument("--paradigm", type=str, default="mdlm", choices=["ar", "mdlm", "undlm", "corosred"], help="Training paradigm")
     parser.add_argument("--params", type=str, default="12M", help="Target parameter budget (e.g. 12M, 25M, 50M, 100M)")
     parser.add_argument("--duration", type=float, default=15.0, help="Benchmark duration in seconds (capped at 300)")
-    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "xla", "cpu"], help="Hardware backend")
+    parser.add_argument("--hardware", type=str, default="auto", choices=["auto", "mlx", "cuda", "mps", "tpu", "xla", "cpu"], help="Hardware backend")
     parser.add_argument("--devices", type=str, default="auto", help="Hardware device count (e.g. 1, 4, auto)")
     parser.add_argument("--effective-batch", type=str, default=None, help="Effective batch size")
     parser.add_argument("--batch-size", type=int, default=None, help="Microbatch size")

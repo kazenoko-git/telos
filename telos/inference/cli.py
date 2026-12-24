@@ -17,6 +17,7 @@ def main():
     source.add_argument("--prompt-file", type=Path, help="Read the prompt from a UTF-8 file, or - for stdin")
     parser.add_argument("--tokenizer", type=Path, help="Override the checkpoint tokenizer JSON")
     parser.add_argument("--config", type=Path, help="Override checkpoint architecture metadata (JSON or YAML)")
+    parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
     parser.add_argument("--device", default="auto", help="auto, mlx, cpu, cuda, or cuda:N")
     parser.add_argument("--context-length", type=int, help="Limit the context to at most this many tokens")
     parser.add_argument("--memory-budget-mib", type=int, help="Maximum RAM budget for native MLX MoE")
@@ -55,7 +56,7 @@ def main():
         generator = TextGenerator.from_checkpoint(
             args.checkpoint, tokenizer=args.tokenizer, config=config, device=args.device,
             context_length=args.context_length, memory_budget_mib=args.memory_budget_mib,
-            window_size=args.window_size, window_adapter=args.window_adapter,
+            window_size=args.window_size, window_adapter=args.window_adapter, model_factory=args.model_factory,
         )
         if getattr(generator.model, "weight_storage", None) == "ssd_experts":
             print("Flash-MoE: streaming routed experts from SSD.", file=sys.stderr)

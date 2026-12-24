@@ -1,0 +1,107 @@
+{
+  "mlx_version": "0.32.2",
+  "device": {
+    "device_name": "Apple M5 Pro",
+    "max_recommended_working_set_size": 19069665280,
+    "memory_size": 25769803776,
+    "architecture": "applegpu_g17s",
+    "max_buffer_length": 14302248960,
+    "resource_limit": 499000
+  },
+  "v1.8.6_metal_ce": {
+    "bf16": {
+      "rows": 2040,
+      "vocab": 8192,
+      "custom_metal_ce_ms": 0.689,
+      "builtin_ce_ms": 4.522,
+      "speedup_vs_builtin": 6.563,
+      "custom_peak_mb": 63.77,
+      "builtin_peak_mb": 318.78,
+      "loss_abs_diff": 0.0
+    },
+    "fp32": {
+      "rows": 2040,
+      "vocab": 8192,
+      "custom_metal_ce_ms": 1.006,
+      "builtin_ce_ms": 3.437,
+      "speedup_vs_builtin": 3.417,
+      "custom_peak_mb": 191.28,
+      "builtin_peak_mb": 318.79,
+      "loss_abs_diff": 0.0
+    }
+  },
+  "v1.8.6_fused_projection_ce": {
+    "bf16": {
+      "rows": 2040,
+      "d_model": 512,
+      "vocab": 8192,
+      "fused_mpp_ms": 6.115,
+      "dense_proj_ce_ms": 6.928,
+      "speedup_vs_dense": 1.133,
+      "fused_peak_mb": 41.04,
+      "dense_peak_mb": 346.75,
+      "memory_reduction_pct": 88.2,
+      "loss_abs_diff": 0.0
+    },
+    "fp32": {
+      "rows": 2040,
+      "d_model": 512,
+      "vocab": 8192,
+      "fused_mpp_ms": 14.018,
+      "dense_proj_ce_ms": 13.018,
+      "speedup_vs_dense": 0.929,
+      "fused_peak_mb": 114.78,
+      "dense_peak_mb": 368.76,
+      "memory_reduction_pct": 68.9,
+      "loss_abs_diff": 0.0
+    }
+  },
+  "v1.8.6_ar_step_50m_class": {
+    "config": {
+      "batch_size": 4,
+      "seq_len": 512,
+      "d_model": 512,
+      "n_layers": 8,
+      "vocab": 8192
+    },
+    "step_ms": 49.219,
+    "tok_per_sec": 41528.7,
+    "peak_gpu_mb": 1322.19
+  },
+  "v1.8.7_reliability_skip": {
+    "reliability_scores_ms": 3.156,
+    "full_logits_and_reliability_ms": 3.141,
+    "speedup": 0.995,
+    "skip_peak_mb": 156.77,
+    "full_peak_mb": 156.77,
+    "max_abs_diff": 0.0
+  },
+  "v1.8.7_mlx_mdlm_sampler": {
+    "cosine_default": {
+      "sample_ms": 50.729,
+      "gen_tok_per_sec": 2365.5,
+      "peak_gpu_mb": 93.74
+    },
+    "fast_dllm_thresh_0.7": {
+      "sample_ms": 48.051,
+      "gen_tok_per_sec": 2497.3,
+      "peak_gpu_mb": 93.74
+    },
+    "prophet_margin_0.25": {
+      "sample_ms": 53.044,
+      "gen_tok_per_sec": 2262.3,
+      "peak_gpu_mb": 93.74
+    }
+  },
+  "v1.8.8_qlora_zero_copy_ref": {
+    "active_mb_zero_copy": 35.68,
+    "active_mb_with_deepcopy_ref": 70.18,
+    "extra_model_memory_saved_mb": 34.5,
+    "deepcopy_setup_ms": 2.005,
+    "zero_copy_ref_fwd_ms": 16.033,
+    "deepcopy_ref_fwd_ms": 19.802,
+    "zero_copy_peak_mb": 363.55,
+    "deepcopy_peak_mb": 569.05,
+    "parity_max_abs_diff": 0.0
+  }
+}

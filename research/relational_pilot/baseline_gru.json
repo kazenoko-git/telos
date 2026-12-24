@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "name": "GRU Baseline (Parameter-Matched)",
+  "inputs": {
+    "tokens": {
+      "shape": [
+        2,
+        32
+      ],
+      "dtype": "int64"
+    }
+  },
+  "nodes": [
+    {
+      "id": "embedding",
+      "op": "embedding",
+      "inputs": [
+        "tokens"
+      ],
+      "params": {
+        "num_embeddings": 32,
+        "embedding_dim": 84
+      }
+    },
+    {
+      "id": "memory",
+      "op": "gru",
+      "inputs": [
+        "embedding"
+      ],
+      "params": {
+        "input_size": 84,
+        "hidden_size": 84,
+        "batch_first": true
+      }
+    },
+    {
+      "id": "head",
+      "op": "linear",
+      "inputs": [
+        "memory:0"
+      ],
+      "params": {
+        "in_features": 84,
+        "out_features": 32
+      }
+    }
+  ],
+  "outputs": {
+    "scores": "head"
+  },
+  "training": {
+    "adapter": "text",
+    "optimizer": "adamw",
+    "lr": 0.003,
+    "steps": 300,
+    "batch_size": 8
+  },
+  "inference": {
+    "entry": "root",
+    "output": "scores",
+    "mode": "text"
+  }
+}

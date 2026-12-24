@@ -32,9 +32,6 @@ _TORCH_IMPORTS = {
 }
 
 def __getattr__(name: str):
-    if name == "afm":
-        import importlib
-        return importlib.import_module(".afm", __package__)
     if name == "inference":
         import importlib
         return importlib.import_module(".inference", __package__)
@@ -69,7 +66,6 @@ __all__ = [
     "prepare_dataset",
     "evaluate",
     "benchmark",
-    "afm",
     "inference",
     "TextGenerator",
     "TelosTransformer",

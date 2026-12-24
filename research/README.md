@@ -1,3 +1,7 @@
+## Active direction and archived research
+
+AR is the mainline. COROSred is archived with no further compute planned. See [the 2026-10-23 decision and results](AR_MAINLINE_COROSRED_ARCHIVE_2026-10-23.md) for evidence, limits, and the explicit reopening requirement.
+
 # Télos Research Papers & Scaling Studies
 
 This directory contains research papers, scaling studies, and architecture notes for **télos** (τέλος) by **Wing It Research**.

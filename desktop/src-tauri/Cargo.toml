@@ -1,0 +1,13 @@
+[package]
+name = "telos-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+libc = "0.2"
+serde_json = { version = "1", features = ["preserve_order"] }
+tauri = { version = "2.12.5", features = [] }
+tauri-plugin-dialog = "2.8.4"

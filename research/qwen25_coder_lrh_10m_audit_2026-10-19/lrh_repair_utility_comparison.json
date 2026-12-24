@@ -1,0 +1,82 @@
+{
+  "model_1_lrh_alone": {
+    "test_auroc": 0.9147033308621823,
+    "test_error_auprc": 0.8265746582785575,
+    "brier_score": 0.11272428929805756,
+    "log_loss": 0.34669971466064453
+  },
+  "model_2a_ar_features_only": {
+    "test_auroc": 0.9246680024043763,
+    "test_error_auprc": 0.8522858452571039,
+    "brier_score": 0.10627945512533188,
+    "log_loss": 0.3413253426551819,
+    "weights": [
+      0.5617311000823975,
+      0.11328122764825821,
+      -1.4658626317977905
+    ]
+  },
+  "model_2b_lrh_plus_ar_features": {
+    "test_auroc": 0.9278601514996084,
+    "test_error_auprc": 0.8552401333878596,
+    "brier_score": 0.10347751528024673,
+    "log_loss": 0.32928234338760376,
+    "weights": {
+      "lrh_weight": 0.7286385893821716,
+      "ar_top1_weight": 0.5611463785171509,
+      "ar_margin_weight": -0.14901325106620789,
+      "ar_entropy_weight": -1.1708693504333496
+    },
+    "incremental_gain": {
+      "delta_auroc": 0.003192149095232133,
+      "delta_logloss": 0.012042999267578125
+    }
+  },
+  "model_3_offline_repair_traces": [
+    {
+      "outcome": "BENEFICIAL (+1)",
+      "task_id": "MBPP/3",
+      "token": " True",
+      "replacement": " False",
+      "ar_entropy": 0.26008492708206177,
+      "ar_margin": 0.8954360485076904,
+      "rank": "10/33"
+    },
+    {
+      "outcome": "BENEFICIAL (+1)",
+      "task_id": "MBPP/58",
+      "token": " <",
+      "replacement": " >",
+      "ar_entropy": 1.8779672384262085,
+      "ar_margin": 0.035492122173309326,
+      "rank": "3/44"
+    },
+    {
+      "outcome": "HARMFUL (-1)",
+      "task_id": "MBPP/17",
+      "token": " return",
+      "replacement": " correct",
+      "ar_entropy": 1.4927908182144165,
+      "ar_margin": 0.4308999627828598,
+      "rank": "N/A"
+    },
+    {
+      "outcome": "HARMFUL (-1)",
+      "task_id": "MBPP/17",
+      "token": " return",
+      "replacement": " \"\"\"\n",
+      "ar_entropy": 1.4927908182144165,
+      "ar_margin": 0.4308999627828598,
+      "rank": "N/A"
+    },
+    {
+      "outcome": "HARMFUL (-1)",
+      "task_id": "MBPP/17",
+      "token": "4",
+      "replacement": "1",
+      "ar_entropy": 0.7108086943626404,
+      "ar_margin": 0.35421472787857056,
+      "rank": "N/A"
+    }
+  ]
+}

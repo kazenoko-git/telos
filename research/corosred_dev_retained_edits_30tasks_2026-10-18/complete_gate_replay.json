@@ -1,0 +1,42 @@
+{
+  "Policy 1: Rank 1 (Lowest p_AR)": {
+    "total_candidates": 17,
+    "cache_hits": 5,
+    "cache_misses": 12,
+    "missing_count": 0,
+    "unchanged_noop": 10,
+    "rejected_conf_floor": 6,
+    "rejected_rel_conf": 0,
+    "accepted_edits": 1,
+    "programs_changed": 1,
+    "programs_unchanged": 29,
+    "fixed_programs": [
+      "MBPP/58"
+    ],
+    "regressed_programs": [],
+    "neutral_changed_programs": []
+  },
+  "Policy 2: Budget k=3 (Lowest p_AR)": {
+    "total_candidates": 49,
+    "cache_hits": 6,
+    "cache_misses": 43,
+    "missing_count": 0,
+    "unchanged_noop": 30,
+    "rejected_conf_floor": 11,
+    "rejected_rel_conf": 1,
+    "accepted_edits": 7,
+    "programs_changed": 6,
+    "programs_unchanged": 24,
+    "fixed_programs": [
+      "MBPP/58"
+    ],
+    "regressed_programs": [],
+    "neutral_changed_programs": [
+      "MBPP/3",
+      "MBPP/6",
+      "MBPP/11",
+      "MBPP/16",
+      "MBPP/64"
+    ]
+  }
+}

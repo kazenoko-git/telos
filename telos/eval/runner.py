@@ -329,7 +329,8 @@ def _generate_greedy_completion(
     backend: str,
     prompt: str,
     max_new_tokens: int = 128,
-    stop_tokens: Optional[List[int]] = None
+    stop_tokens: Optional[List[int]] = None,
+    stop_words: Optional[List[str]] = None,
 ) -> str:
     """Generates code completion using deterministic greedy decoding (Temperature = 0.0)."""
     p_ids = tokenizer.encode(prompt).ids
@@ -342,7 +343,7 @@ def _generate_greedy_completion(
 
     curr_ids = list(p_ids)
     stop_set = set(stop_tokens or [0, 3])  # EOS / PAD
-    stop_words = ["\ndef ", "\nclass ", "\nif __name__"]
+    stop_words = stop_words or ["\ndef ", "\nclass ", "\nif __name__"]
 
     # Bound max generation so sequence length never exceeds max_seq_len
     actual_max_new = min(max_new_tokens, max_seq_len - len(curr_ids))
@@ -396,6 +397,9 @@ def _generate_greedy_completion(
     # Decode only the newly generated continuation tokens
     continuation_ids = curr_ids[len(p_ids):]
     return tokenizer.decode(continuation_ids)
+
+
+TASK_TEXT_LIMIT = 1200
 
 
 def evaluate_functional(
@@ -668,6 +672,10 @@ def evaluate_functional(
         task_results.append({
             "id": task.get("id", idx),
             "category": cat,
+            # What was asked, what came back and what was wanted, so results can be read case by case.
+            "prompt": prompt[:TASK_TEXT_LIMIT],
+            "answer": str(raw_completion)[:TASK_TEXT_LIMIT],
+            "expected": str(task.get("target_answer") or task.get("answer_key") or task.get("canonical_solution") or "")[:TASK_TEXT_LIMIT],
             "outcome": outcome.value,
             "ast_valid": is_ast_valid,
             "ast_error": ast_err,
@@ -919,8 +927,8 @@ def _evaluate_single(
     elif (
         kwargs.get("api_base")
         or kwargs.get("api_key")
-        or kwargs.get("backend") in ["openai_api", "gemini_api", "huggingface", "mlx_lm", "swift", "swift_afm"]
-        or any(x in str(checkpoint).lower() for x in ["afm-3", "afm", "ternary-bonsai", "gemma", "gemini", "http://", "https://"])
+        or kwargs.get("backend") in ["openai_api", "gemini_api", "huggingface", "mlx_lm"]
+        or any(x in str(checkpoint).lower() for x in ["ternary-bonsai", "gemma", "gemini", "http://", "https://"])
     ):
         adapter = load_adapter(
             model_identifier=str(checkpoint),
@@ -1235,8 +1243,11 @@ def _place_native_model(model, backend, device="auto"):
             raise ValueError("MLX checkpoints require MLX evaluation")
         return model
     import torch
-    from telos.training.xla_utils import get_xla_device, is_tpu_environment
-    if device in ("xla", "tpu") or (device in (None, "auto") and is_tpu_environment()):
+    from telos.tpu import tpu_device, in_tpu_environment
+    if device == "tpu" or (device in (None, "auto") and in_tpu_environment()):
+        target = tpu_device()
+    elif device == "xla":
+        from telos.training.xla_utils import get_xla_device
         target = get_xla_device()
     elif device not in (None, "auto"):
         target = torch.device(device)
@@ -1366,19 +1377,19 @@ def main():
         nargs="+",
         dest="checkpoints",
         required=True,
-        help="One or more paths to checkpoint file(s) (.safetensors, .pt), HF models, or API model names (e.g. 'afm-3-core', 'ternary-bonsai-27b', 'gemma-4-12b', 'gemini-4-26b-a4b')"
+        help="One or more paths to checkpoint file(s) (.safetensors, .pt), HF models, or API model names (e.g. 'ternary-bonsai-27b', 'gemma-4-12b', 'gemini-4-26b-a4b')"
     )
     parser.add_argument(
         "--backend",
         type=str,
         default="auto",
-        choices=["auto", "telos_native", "openai_api", "gemini_api", "huggingface", "mlx_lm", "swift", "swift_afm"],
+        choices=["auto", "telos_native", "openai_api", "gemini_api", "huggingface", "mlx_lm"],
         help="Model runtime backend. 'auto' selects based on model string."
     )
     parser.add_argument("--api-base", type=str, default=None, help="Base URL for OpenAI-compatible REST server (e.g. http://localhost:8000/v1)")
     parser.add_argument("--api-key", type=str, default=None, help="API key for OpenAI or Gemini")
     parser.add_argument("--concurrency", type=int, default=8, help="Number of concurrent worker threads for API models")
-    parser.add_argument("--device", type=str, default="auto", help="Native device ('auto', 'cpu', 'cuda', 'xla', 'mlx')")
+    parser.add_argument("--device", type=str, default="auto", help="Native device ('auto', 'cpu', 'cuda', 'tpu', 'xla', 'mlx')")
     parser.add_argument("--torch-dtype", type=str, default="bfloat16", help="Precision for HuggingFace models ('bfloat16', 'float16', 'float32')")
     parser.add_argument("--quantization", type=str, default=None, choices=["4bit", "8bit", None], help="Quantization for HF models")
     parser.add_argument(

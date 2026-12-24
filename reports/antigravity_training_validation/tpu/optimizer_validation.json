@@ -1,0 +1,38 @@
+{
+  "target_commit": "3eb97d4d67544de660bbf805d2563fd2f1c6d7f5",
+  "status": "BLOCKED",
+  "reason": "Physical TPU accelerator hardware and torch_xla runtime unavailable in execution environment",
+  "timestamp": "2026-11-19T20:45:00Z",
+  "hardware_probed": {
+    "system": "Darwin",
+    "release": "27.2.0",
+    "machine": "arm64",
+    "chipset": "Apple Silicon",
+    "physical_tpu_detected": false,
+    "cloud_tpu_detected": false,
+    "accelerator_type": null
+  },
+  "environment": {
+    "python_executable": ".venv/bin/python",
+    "python_version": "3.13.14",
+    "torch_version": "2.13.0",
+    "torch_cuda_available": false,
+    "torch_mps_available": true,
+    "torch_xla_installed": false,
+    "torch_xla_error": "ModuleNotFoundError: No module named 'torch_xla'"
+  },
+  "probed_commands": [
+    {
+      "command": ".venv/bin/python scripts/validate_xla_dynamic_optimizer.py --device xla",
+      "exit_code": 1,
+      "error": "ModuleNotFoundError: No module named 'torch_xla'"
+    }
+  ],
+  "policy_compliance": {
+    "substituted_cpu_as_accelerator": false,
+    "substituted_mock_as_accelerator": false,
+    "silent_paid_resource_provisioning": false,
+    "note": "Per validation rules, CPU execution and mock tests are strictly distinguished from accelerator verification and cannot validate XLA graph compilation counts or stability."
+  },
+  "reproduction_command": "python scripts/validate_xla_dynamic_optimizer.py --device xla --output reports/antigravity_training_validation/tpu/optimizer_validation.json"
+}

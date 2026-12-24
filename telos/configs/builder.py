@@ -5,6 +5,7 @@ tokenizer, hardware, hardware count) into an executable training configuration.
 Supports optional YAML config file bypasses.
 """
 
+import json
 import os
 import math
 from pathlib import Path
@@ -17,7 +18,7 @@ def auto_detect_hardware() -> tuple[str, str, int]:
     """
     Detects optimal hardware backend, device type, and available device count.
     Returns:
-        (backend: 'mlx' | 'pytorch', device: 'cuda' | 'xla' | 'mps' | 'cpu', device_count: int)
+        (backend: 'mlx' | 'pytorch', device: 'cuda' | 'tpu' | 'xla' | 'mps' | 'cpu', device_count: int)
     """
     import platform
     is_mac = platform.system().lower() == "darwin"
@@ -31,14 +32,10 @@ def auto_detect_hardware() -> tuple[str, str, int]:
         except Exception:
             pass
 
-    # 2. Check PyTorch-XLA (Google Cloud / TPU Pods)
-    # Check non-intrusively via environment inspection or cached device singleton
-    # to avoid premature ComputationClient initialization before the trainer starts.
-    import os
-    from telos.training.xla_utils import is_tpu_environment, is_xla_initialized, get_xla_world_size
-    if is_tpu_environment() or is_xla_initialized():
-        count = get_xla_world_size()
-        return "pytorch", "xla", max(1, count)
+    # TorchTPU binds one worker to each device.
+    from telos.tpu import in_tpu_environment, world_size
+    if in_tpu_environment():
+        return "pytorch", "tpu", world_size()
 
     # 3. Check NVIDIA CUDA GPUs
     try:
@@ -102,7 +99,19 @@ def build_config(
     # 2. Tokenizer & Vocab Size
     if tokenizer:
         d_cfg["tokenizer"] = str(tokenizer)
-    actual_vocab = vocab_size or m_cfg.get("vocab_size", 8192)
+    corpus_vocab = None
+    if data_path is not None and not synthetic:
+        sidecar = Path(f"{data_path}.json")
+        if sidecar.is_file():
+            corpus = json.loads(sidecar.read_text(encoding="utf-8"))
+            if isinstance(corpus, dict) and corpus.get("synthetic") is False:
+                corpus_vocab = corpus.get("vocab_size")
+                if corpus.get("tokenizer") and not d_cfg.get("tokenizer"):
+                    source_tokenizer = sidecar.parent / corpus["tokenizer"]
+                    if not source_tokenizer.is_file():
+                        raise ValueError(f"Corpus tokenizer file is unavailable: {source_tokenizer}")
+                    d_cfg["tokenizer"] = str(source_tokenizer.resolve())
+    actual_vocab = vocab_size or m_cfg.get("vocab_size") or corpus_vocab or 8192
     m_cfg["vocab_size"] = actual_vocab
     m_cfg["seq_len"] = seq_len
     m_cfg["max_seq_len"] = seq_len
@@ -171,11 +180,16 @@ def build_config(
     cfg["_device"] = final_device
     
     dev_count = det_count if devices in ["auto", None] else int(devices)
+    if final_device == "tpu":
+        from telos.tpu import world_size
+        if devices not in ("auto", None) and dev_count != world_size():
+            raise ValueError("--devices must match WORLD_SIZE. Use torchrun for multiple TPUs.")
+        dev_count = world_size()
     cfg["_device_count"] = dev_count
 
     # 5. Profile Inheritance Resolution (tpu:, mac:, gpu:, lightning:)
     profile_candidate = None
-    if final_device == "xla" or hw in ["tpu", "xla"]:
+    if final_device in ("tpu", "xla") or hw in ["tpu", "xla"]:
         profile_candidate = "tpu"
     elif final_backend == "mlx" or final_device in ["mps", "mac"]:
         profile_candidate = "mac"
@@ -192,7 +206,7 @@ def build_config(
             t_cfg["batch_size"] = prof["batch_size"]
         if grad_accum is None and "gradient_accumulation" in prof:
             t_cfg["gradient_accumulation"] = prof["gradient_accumulation"]
-        if devices in ["auto", None] and "num_devices" in prof:
+        if final_device != "tpu" and devices in ["auto", None] and "num_devices" in prof:
             dev_count = prof["num_devices"]
             cfg["_device_count"] = dev_count
         if "compile" in prof and t_cfg.get("compile") is None:
@@ -217,7 +231,7 @@ def build_config(
             t_cfg[option] = kwargs[option]
     d_model = m_cfg["d_model"]
     
-    if final_device == "xla":
+    if final_device in ("tpu", "xla"):
         # Set TPU microbatch size based on model width to maintain target batch size
         auto_microbatch = 32 if d_model <= 512 else 16
         auto_accum = 1 if d_model <= 512 else 2
@@ -285,9 +299,13 @@ def build_config(
             eff_b = max(1, eff_b // seq_len)
         
         # In multi-device setups (e.g. 8 TPU cores or 8 GPUs), effective_batch is the total cluster target
+        if final_device == "tpu" and eff_b % dev_count:
+            raise ValueError("Effective batch must divide evenly across TPU workers")
+        if final_device == "tpu" and batch_size and eff_b % (batch_size * dev_count):
+            raise ValueError("Effective batch must be a multiple of the cluster microbatch")
         eff_per_device = max(1, eff_b // dev_count) if dev_count > 1 else eff_b
         if batch_size is None:
-            if final_device == "xla" and eff_per_device <= 48 and d_model <= 512:
+            if final_device in ("tpu", "xla") and eff_per_device <= 48 and d_model <= 512:
                 actual_bs = eff_per_device
             else:
                 max_cand = min(auto_microbatch, eff_per_device)
@@ -299,7 +317,7 @@ def build_config(
     elif grad_accum is not None:
         t_cfg["gradient_accumulation"] = grad_accum
     else:
-        if final_device == "xla" and batch_size is None:
+        if final_device in ("tpu", "xla") and batch_size is None:
             t_cfg["gradient_accumulation"] = auto_accum
         elif final_device == "cuda" and batch_size is None:
             # Scale target effective batch: 384 sequences (196k tok/step) on >=70GB H100/A100, 256 sequences on others
@@ -312,10 +330,10 @@ def build_config(
 
     # Hardware Safeguard: On TPU v5e (16 GB HBM), for d_model >= 768 (100M+),
     # microbatch > 16 without gradient accumulation can cause HBM exhaustion during full bidirectional infilling.
-    if final_device == "xla" and t_cfg["batch_size"] > 16 and grad_accum != 1 and d_model >= 768:
+    if final_device in ("tpu", "xla") and t_cfg["batch_size"] > 16 and grad_accum != 1 and d_model >= 768:
         raw_bs = t_cfg["batch_size"]
-        safe_microbatch = 16
-        accum_multiplier = max(1, math.ceil(raw_bs / safe_microbatch))
+        safe_microbatch = max(size for size in range(1, 17) if raw_bs % size == 0)
+        accum_multiplier = raw_bs // safe_microbatch
         t_cfg["batch_size"] = safe_microbatch
         t_cfg["gradient_accumulation"] = t_cfg.get("gradient_accumulation", 1) * accum_multiplier
 
@@ -341,7 +359,9 @@ def build_config(
     # Width-adjusted scaling law: base lr = 6e-4 * sqrt(256 / d_model)
     auto_max_lr = 6.0e-4 * math.sqrt(256.0 / max(64, d_model))
     auto_min_lr = 0.1 * auto_max_lr
-    auto_warmup = max(50, min(2000, int(0.02 * t_cfg["max_steps"])))
+    # Warmup is 2% of the steps, 50 to 2,000, but never more than a tenth of the run, so a short run
+    # still reaches its full learning rate.
+    auto_warmup = min(max(50, min(2000, int(0.02 * t_cfg["max_steps"]))), max(1, t_cfg["max_steps"] // 10))
 
     t_cfg["max_lr"] = float(max_lr if max_lr is not None else t_cfg.get("max_lr", auto_max_lr))
     t_cfg["min_lr"] = float(min_lr if min_lr is not None else t_cfg.get("min_lr", auto_min_lr))
@@ -404,7 +424,7 @@ def build_config(
 
     # Cadence defaults and overrides (learning rate, schedule weights, metric reduction)
     # Default cadence is set to 25 if TPU else 1
-    is_tpu = (final_device == "xla") or (hw in ["tpu", "xla"])
+    is_tpu = (final_device in ("tpu", "xla")) or (hw in ["tpu", "xla"])
     auto_default_cadence = 25 if is_tpu else 1
     default_cadence = kwargs.get("default_cadence")
     if default_cadence is None:

@@ -16,6 +16,26 @@ def collate_mlx(rows, max_length, *, fixed=False):
     return mx.array(ids), mx.array(labels)
 
 
+def response_projection_rows(rows, width):
+    """Gather shifted response positions in small, reusable shape buckets."""
+    import mlx.core as mx
+
+    stride = width - 1
+    positions, targets = [], []
+    for row_index, row in enumerate(rows):
+        for position, target in enumerate(row["_encoded"][1][1:]):
+            if target != -100:
+                positions.append(row_index * stride + position)
+                targets.append(target)
+
+    bucket = min(len(rows) * stride, max(16, ((len(positions) + 15) // 16) * 16))
+    padding = bucket - len(positions)
+    return (
+        mx.array(positions + [0] * padding, dtype=mx.int32),
+        mx.array(targets + [-100] * padding, dtype=mx.int32),
+    )
+
+
 class ReferenceScores:
     """Cache individual response scores, retaining at most a batch-based budget.
 

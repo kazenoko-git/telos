@@ -255,13 +255,8 @@ def repair_budget_k3_retained(
     return repaired_text, True, edits_log, latency
 
 
-def evaluate_candidate(
-    prompt: str,
-    raw_completion: str,
-    test_harness: str,
-    timeout_seconds: float = 3.0,
-) -> Tuple[bool, bool, str, str]:
-    """Clean, check AST, and execute completion in sandbox."""
+def candidate_source(prompt: str, raw_completion: str) -> str:
+    """Assemble the source that will be checked and executed."""
     completion = clean_functional_completion(prompt, raw_completion)
     try:
         tree = ast.parse(completion)
@@ -272,6 +267,17 @@ def evaluate_candidate(
     except SyntaxError:
         full_code = prompt + ("\n" if not prompt.endswith("\n") else "") + completion
 
+    return full_code
+
+
+def evaluate_candidate(
+    prompt: str,
+    raw_completion: str,
+    test_harness: str,
+    timeout_seconds: float = 3.0,
+) -> Tuple[bool, bool, str, str]:
+    """Clean, check AST, and execute completion in sandbox."""
+    full_code = candidate_source(prompt, raw_completion)
     is_ast_valid, _ = check_ast_validity(full_code)
     outcome, details = execute_code_sandboxed(
         code=full_code,

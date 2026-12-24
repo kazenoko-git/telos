@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import sysconfig
 from pathlib import Path
@@ -14,16 +15,50 @@ class SandboxUnavailable(RuntimeError):
     """Raised when this host has no supported OS sandbox backend."""
 
 
+_SYSTEM_LIBRARIES = ("/usr/lib/", "/System/")
+
+
+def _linked_library_folders(executable: str, seen: set[str] | None = None) -> set[str]:
+    """Folders of the non-system libraries a macOS executable loads, and theirs in turn.
+
+    A runtime from Homebrew or similar (Node, for one) links libraries kept outside its own
+    folder, and dyld must read them before the program starts.
+    """
+    seen = set() if seen is None else seen
+    try:
+        listing = subprocess.run(["otool", "-L", executable], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    folders = set()
+    for line in listing.splitlines()[1:]:
+        library = line.strip().split(" (", 1)[0]
+        if not library.startswith("/") or library.startswith(_SYSTEM_LIBRARIES):
+            continue
+        resolved = str(Path(library).resolve())
+        if resolved in seen or not os.path.exists(resolved):
+            continue
+        seen.add(resolved)
+        folders.update({str(Path(library).parent), str(Path(resolved).parent)})
+        # dyld reads each symlink on the way (Homebrew's opt/name -> Cellar/name/version).
+        folders.update(str(parent) for parent in Path(library).parents if parent.is_symlink())
+        folders.update(_linked_library_folders(resolved, seen))
+    return folders
+
+
 def sandbox_command(
     command: list[str],
     scratch_dir: str | Path,
     *,
     extra_executables: tuple[str, ...] = (),
+    runtime_queries: bool = False,
+    read_roots: tuple[str, ...] = (),
 ) -> tuple[list[str], dict[str, str]]:
     """Wrap a command in a network-denying, scratch-only OS sandbox.
 
     Supported hosts must provide macOS ``sandbox-exec`` or Linux ``bwrap``.
-    The function fails closed if neither backend is available.
+    The function fails closed if neither backend is available. ``runtime_queries`` lets a
+    managed runtime such as the JVM read system settings and look up file attributes (never
+    file contents) on macOS, which it needs to start.
     """
     # Resolve the entry point before applying a restrictive read policy. A
     # virtualenv can traverse intermediate symlinks outside its runtime roots.
@@ -51,6 +86,7 @@ def sandbox_command(
         sandbox_exec = shutil.which("sandbox-exec")
         if not sandbox_exec:
             raise SandboxUnavailable("macOS sandbox-exec is unavailable")
+        extra_read_roots = read_roots
         read_roots = {
             "/System/Library",
             "/usr/lib",
@@ -65,7 +101,11 @@ def sandbox_command(
         for executable in executable_paths:
             read_roots.add(str(Path(executable).parent))
             read_roots.add(str(Path(executable).parent.parent))
+            read_roots.update(_linked_library_folders(executable))
+        read_roots.update(str(Path(root).resolve()) for root in extra_read_roots)
         rules = ["(version 1)", "(deny default)", "(deny network*)"]
+        if runtime_queries:
+            rules.extend(["(allow sysctl-read)", "(allow file-read-metadata)"])
         if extra_executables:
             rules.append("(allow process-fork)")
         rules.extend(f"(allow file-read* (subpath {json.dumps(root)}))" for root in sorted(read_roots))

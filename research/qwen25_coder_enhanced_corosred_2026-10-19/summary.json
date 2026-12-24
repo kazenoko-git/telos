@@ -1,0 +1,20 @@
+{
+  "model_family": "Qwen2.5-Coder-0.5B-Instruct",
+  "benchmark": "MBPP (30 Tasks)",
+  "timestamp": 1792388212,
+  "ar_baseline": {
+    "pass_at_1_pct": 50.0,
+    "pass_count": 15
+  },
+  "enhanced_corosred": {
+    "pass_at_1_pct": 53.3,
+    "pass_count": 16,
+    "fixes": [
+      "MBPP/64"
+    ],
+    "regressions": [],
+    "candidates_evaluated": 232,
+    "disagreements_found": 46,
+    "accepted_edits": 3
+  }
+}

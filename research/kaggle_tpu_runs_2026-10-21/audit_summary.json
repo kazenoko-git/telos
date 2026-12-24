@@ -1,0 +1,42 @@
+{
+  "package": "telos-ml==1.2.0",
+  "pypi_wheel_sha256": "544ecac5fdbf3d1441fb975b61cee0b2f291e03441060430fc822ee501c8647d",
+  "trainer_source_sha256": "3ef10a7ce793c9817ba4361d6f3799934b3c55263a02af822264cd2738450d43",
+  "cli_source_sha256": "c77ce5448e58ffbbf315d610f48d619cdacfb3152dc49ffc138b31cbf2fde8ae",
+  "notebooks": [
+    {
+      "file": "ar_50m_then_100m.ipynb",
+      "sha256": "bcd54a5b16e3c42d7bd43a2a2d0e5e78c3a7c220b73b5c227e63dd83034e652f",
+      "code_cells": 4
+    },
+    {
+      "file": "corosred_50m.ipynb",
+      "sha256": "ce21f1bf5f11db853902b9a442bb8d3ee0926d911b91dc1711294c151ea903e5",
+      "code_cells": 4
+    }
+  ],
+  "checks": {
+    "published_wheel_cli_configs": 3,
+    "published_wheel_rank_regression_tests": 5,
+    "spawn_forwarding": 3,
+    "failed_spawn_aborts": true,
+    "simulated_pipeline_scenarios": 10,
+    "dataset_cell_scenarios": 4,
+    "embedded_preflight_scripts_compile": true
+  },
+  "physical_tpu_executed_locally": false,
+  "settings_required": [
+    "TPU v5e-8",
+    "Internet enabled",
+    "HF_TOKEN secret enabled with write access to Kazenowoko/telos"
+  ],
+  "training": {
+    "per_worker_batch": 48,
+    "workers": 8,
+    "grad_accum": 1,
+    "effective_batch": 384,
+    "sequence_length": 512,
+    "cadence": 1,
+    "checkpoint_save_every": 4000
+  }
+}

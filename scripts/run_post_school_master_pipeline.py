@@ -4,7 +4,6 @@ Master Autonomous Overnight & Post-School Benchmark Pipeline.
 Executes sequential evaluations across 5 compact/edge models:
 1. Waits for Liquid AI LFM 2.5 8B A1B MLX to complete (active now).
 2. IBM Granite 4.2 3B MLX: Repairs truncated MATH and GPQA tasks with 4,096 tokens.
-3. Apple AFM 3 Core Advanced: Repairs truncated MATH and GPQA tasks with 4,096 tokens.
 4. Microsoft Phi 4 Mini Reasoning: Runs full 7-suite institutional evaluation.
 5. Google Gemma 4 E4B: Runs full 7-suite institutional evaluation.
 6. Compiles final 5-model publication-grade comparative scorecard.
@@ -19,7 +18,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from telos.eval.adapters.openai_api import OpenAIAPIAdapter
-from telos.eval.adapters.swift_afm import SwiftAFMAdapter
 from telos.eval.reasoning_eval import evaluate_arc_sample, evaluate_competition_math_sample
 from telos.eval.runner import evaluate
 
@@ -246,44 +244,6 @@ def phase_ibm_granite_repair():
     )
 
     run_lms_command(["unload", "granite-4.2-3b-mlx"])
-
-
-def phase_apple_afm3_repair():
-    """Phase 3: Repair Apple AFM 3 Core Advanced truncated MATH and GPQA tasks."""
-    print("\n" + "=" * 90)
-    print("  PHASE 3: APPLE AFM 3 CORE ADVANCED TRUNCATION REPAIR (4,096 TOKENS)")
-    print("  Runtime Backend: Native Swift FoundationModels.framework IPC")
-    print("=" * 90 + "\n")
-
-    adapter = SwiftAFMAdapter("afm-3-core-advanced")
-
-    # 1. MATH
-    math_eval = LOGS_DIR / "eval_report_afm3_competition_math_full.json"
-    math_suite = BENCH_DIR / "competition_math_suite.json"
-    repair_truncated_tasks(
-        "AFM 3 Core Advanced", adapter, math_eval, math_suite, "math", max_tokens=4096
-    )
-    update_master_summary(
-        LOGS_DIR / "eval_report_afm3_master_summary.json",
-        "competition_math",
-        math_eval,
-        "Competition MATH (Hendrycks — 4,096 Tokens)",
-    )
-
-    # 2. GPQA Diamond
-    gpqa_eval = LOGS_DIR / "eval_report_afm3_gpqa_diamond_full.json"
-    gpqa_suite = BENCH_DIR / "gpqa_diamond_suite.json"
-    repair_truncated_tasks(
-        "AFM 3 Core Advanced", adapter, gpqa_eval, gpqa_suite, "science", max_tokens=4096
-    )
-    update_master_summary(
-        LOGS_DIR / "eval_report_afm3_master_summary.json",
-        "gpqa_diamond",
-        gpqa_eval,
-        "GPQA Diamond (PhD Science — 4,096 Tokens)",
-    )
-
-    adapter.close()
 
 
 def run_full_suite_for_model(

@@ -1,11 +1,16 @@
 # télos (τέλος)
 
+## Research status — 2026-10-23
+
+**AR is the active training and research mainline. COROSred is archived; no further COROSred compute is planned or authorized without an explicit decision to reopen it.** Existing code and artifacts remain available for reproducibility. The matched 50M TPU run favored AR on functional generation and repetition; causal probe results were broadly similar. See the [results and archive decision](research/AR_MAINLINE_COROSRED_ARCHIVE_2026-10-23.md). Historical COROSred descriptions below are retained as research history.
+
+
 [![PyPI Version](https://img.shields.io/pypi/v/telos-ml.svg)](https://pypi.org/project/telos-ml/)
 [![Python Versions](https://img.shields.io/pypi/pyversions/telos-ml.svg)](https://pypi.org/project/telos-ml/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/kazenoko-git/telos/blob/main/LICENSE)
 [![Hardware Support](https://img.shields.io/badge/hardware-Apple%20Silicon%20(MLX)%20%7C%20CUDA%20%7C%20TPU%20(XLA)-orange)](https://github.com/kazenoko-git/telos)
 
-**Télos** is a high-performance Python framework for discrete diffusion and autoregressive language modeling. It features zero-config dimensional training across Apple Silicon (MLX), NVIDIA GPUs (CUDA), and Google Cloud TPUs (PyTorch-XLA), alongside native access to Apple on-device Foundation Models.
+**Télos** is a high-performance Python framework for discrete diffusion and autoregressive language modeling. It features zero-config dimensional training across Apple Silicon (MLX), NVIDIA GPUs (CUDA), and Google Cloud TPUs (PyTorch-XLA).
 
 ---
 
@@ -39,7 +44,6 @@ pip install "telos-ml[dev]"
   - **Apple Silicon**: Native Metal execution via Apple MLX (`mlx.core`).
   - **NVIDIA CUDA**: Scaled PyTorch training with FlashAttention-2, mixed precision (native BF16 or scaled FP16), and master weight accumulation.
   - **Google Cloud TPU**: Multi-core single-chip and Pod scaling with PJRT runtime.
-- **Apple Foundation Models (AFM) Bridge**: Direct Python access to Apple's native on-device language models on macOS Sequoia via compiled Swift IPC.
 - **Evaluation & Benchmarks**: 100 contextual probes, code execution suites (HumanEval, MBPP), cybersecurity audits, and tool-use verification.
 - **High-Throughput Data Preparation**: Memory-mapped binary token streaming (`.bin`) with custom Byte-Level BPE tokenization.
 
@@ -68,8 +72,6 @@ telos bench --hardware auto
 # Evaluate a trained checkpoint across evaluation suites
 telos eval --checkpoint checkpoints/mdlm/checkpoint_final.pt
 
-# Query on-device Apple Foundation Model status (macOS only)
-telos afm status
 ```
 
 For preference optimization, use `telos posttrain --method dpo` with JSONL records containing `prompt`, `chosen`, and `rejected` strings. Select `--hardware mlx`, `cuda`, `xla`, or `cpu`; Apple Silicon post-training uses MLX rather than PyTorch MPS. `telos train` remains an alias for `telos pretrain`.
@@ -112,24 +114,6 @@ from telos.models import MLXTelosTransformer
 mlx_model = MLXTelosTransformer(config)
 ```
 
-#### Apple Foundation Models (macOS Sequoia)
-Access Apple's system language model directly from Python:
-
-```python
-from telos import afm
-
-# Verify system availability
-status = afm.status()
-if status["available"]:
-    # Synchronous generation
-    response = afm.generate("Explain discrete diffusion models in two sentences.")
-    print(response)
-
-    # Streaming generation
-    for chunk in afm.stream("Write a Python binary search function."):
-        print(chunk, end="", flush=True)
-```
-
 #### Loading Model Checkpoints Securely
 Télos enforces `weights_only=True` to prevent arbitrary code execution during deserialization:
 
@@ -149,7 +133,6 @@ model, backend, vocab_size = load_model_from_checkpoint("checkpoints/model.pt")
 | **`mlx`** | Apple Silicon (M1/M2/M3/M4) | Apple MLX | Zero-copy unified memory, Metal acceleration |
 | **`cuda`** | NVIDIA GPUs (Ampere, Ada, Hopper) | PyTorch | `torch.compile`, FlashAttention-2, bfloat16 |
 | **`xla`** | Google Cloud TPU (v2/v3/v4/v5) | PyTorch-XLA | PJRT runtime, distributed data-parallel |
-| **`afm`** | Apple Silicon (macOS 15.0+) | Swift Bridge | SystemLanguageModel on-device inference |
 
 ---
 

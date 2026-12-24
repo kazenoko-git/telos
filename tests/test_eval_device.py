@@ -14,7 +14,14 @@ def test_xla_uses_runtime_device(monkeypatch):
     monkeypatch.setattr(xla_utils, 'is_tpu_environment', lambda: True)
     model = Model()
     assert _place_native_model(model, 'pytorch', 'xla') is model
-    assert _place_native_model(model, 'pytorch', 'auto') is model
+    from telos import tpu
+    native = object()
+    monkeypatch.setattr(tpu, "tpu_device", lambda: native)
+    class Native:
+        def to(self, device):
+            return device
+    for choice in ("auto", "tpu"):
+        assert _place_native_model(Native(), "pytorch", choice) is native
 
 
 def test_explicit_device_failure_propagates():

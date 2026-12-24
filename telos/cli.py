@@ -9,7 +9,6 @@ Routes subcommands:
   telos download ... -> Download a Hugging Face Safetensors checkpoint
   telos eval ...      -> 100 contextual probes and model evaluation
   telos bench ...     -> 5-minute hardware throughput benchmark
-  telos afm ...       -> Apple on-device Foundation Models (status, generate)
   telos test ...      -> Unified test suite & model verification
 """
 
@@ -52,7 +51,11 @@ def main():
         print("  eval documents  Export/replay the packaged 512-task document suite")
         print("  eval report  Turn saved evaluation JSON into a portable cream report (--output report.html)")
         print("  bench      Hardware throughput & step latency benchmark (strictly capped at 5 minutes)")
-        print("  afm        Apple on-device Foundation Models (availability status, generation)")
+        print("  run        Execute a budgeted local workflow from a JSON plan")
+        print("  blueprint  Inspect, train and sample architecture blueprints")
+        print("  desktop    Open the native Architecture Studio")
+        print("  workflow   Validate or compile a workflow preset")
+        print("  tui        Open a lightweight interactive command menu")
         print("  test       Run unified verification suite across model contracts, causality, and samplers")
         print("\nRun 'telos <command> --help' for detailed options on any command.\n")
         sys.exit(0)
@@ -88,14 +91,26 @@ def main():
     elif cmd in ["bench", "benchmark"]:
         from telos.bench.runner import main as bench_main
         bench_main()
-    elif cmd == "afm":
-        from telos.afm.cli import main as afm_main
-        afm_main()
+    elif cmd == "run":
+        from telos.run import main as run_main
+        run_main()
+    elif cmd == "blueprint":
+        from telos.blueprints import main as blueprint_main
+        blueprint_main()
+    elif cmd == "workflow":
+        from telos.workflow_presets import main as workflow_main
+        workflow_main()
+    elif cmd == "desktop":
+        from telos.desktop import main as desktop_main
+        desktop_main()
+    elif cmd == "tui":
+        from telos.tui import main as tui_main
+        tui_main()
     elif cmd in ["test", "verify"]:
         from telos.testing.suite import main as test_main
         test_main()
     else:
-        print(f"Error: Unknown command '{cmd}'. Available: dataprep, pretrain, posttrain, generate, download, serve, eval, bench, afm, test.")
+        print(f"Error: Unknown command '{cmd}'. Available: dataprep, pretrain, posttrain, generate, download, serve, eval, bench, test.")
         sys.exit(1)
 
 

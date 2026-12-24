@@ -241,7 +241,15 @@ class Qwen3MLX(nn.Module):
             if layer.moe is not None:
                 layer.moe._window_controller = self._window_controller
         self.norm = weights.take("model.norm.weight", (width,))
-        self.head = None if config.get("tie_word_embeddings", False) else weights.matrix("lm_head", self.vocab_size, width)
+        if config.get("tie_word_embeddings", False):
+            self.head = None
+            if isinstance(self.embedding, _DenseWeights) and "lm_head.weight" in weights.tensors:
+                duplicate = weights.take("lm_head.weight", (self.vocab_size, width))
+                original = self.embedding.weight
+                if duplicate.dtype != original.dtype or not mx.array_equal(duplicate, original).item():
+                    raise ValueError("Qwen3 tied output head differs from the embedding")
+        else:
+            self.head = weights.matrix("lm_head", self.vocab_size, width)
         if weights.tensors:
             raise ValueError(f"Unexpected Qwen3 checkpoint tensor: {next(iter(weights.tensors))}")
 

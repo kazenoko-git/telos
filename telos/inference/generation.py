@@ -16,6 +16,8 @@ from telos.models.checkpoint import (
     load_checkpoint,
     resolve_checkpoint,
 )
+from telos.models.hf_causal import HFCausalGeneration, is_hf_checkpoint, load_external_adapter, load_hf_causal
+from telos.models.mlx_lm_causal import MLXLMCausalGeneration, UnsupportedMetalArchitecture, metal_bridge_available
 from telos.models.ssd_profile import SSDGenerationProfile
 from .prefix_cache import PrefixKVCache
 
@@ -52,10 +54,19 @@ class GenerationResult:
 class GenerationStream:
     """Iterable text stream that captures usage and timing stats on completion."""
 
-    def __init__(self, iterator, finalize):
+    def __init__(self, iterator, finalize, *, batch_input=None, batch_tokens=None,
+                 metal_input=None, decode_batch_token=None, flush_batch=None):
         self._iterator = iterator
         self._finalize = finalize
+        self.batch_input = batch_input
+        self._batch_tokens = batch_tokens
+        self.metal_input = metal_input
+        self.decode_batch_token = decode_batch_token
+        self.flush_batch = flush_batch
         self.stats: GenerationStats | None = None
+
+    def set_batch_tokens(self, tokens):
+        self._batch_tokens.extend(tokens)
 
     def __iter__(self):
         try:
@@ -63,6 +74,11 @@ class GenerationStream:
         finally:
             if self.stats is None:
                 self.stats = self._finalize()
+
+    def finish_batch(self, *, flush=True):
+        tail = self.flush_batch() if flush else ""
+        self.stats = self._finalize()
+        return tail
 
 
 def _stop_boundary(text, stops):
@@ -143,7 +159,7 @@ class TextGenerator:
 
     def __init__(self, model, tokenizer, *, backend, max_seq_len, add_bos=False,
                  bos_id=None, stop_ids=None, allow_padded_vocab=False, checkpoint_dir=None,
-                 prefix_cache_entries=0):
+                 prefix_cache_entries=0, external_base=False):
         if backend not in {"mlx", "pytorch"}:
             raise ValueError(f"Unsupported inference backend: {backend}")
         if not isinstance(max_seq_len, int) or max_seq_len < 2:
@@ -153,9 +169,10 @@ class TextGenerator:
         self.backend = backend
         self.max_seq_len = max_seq_len
         self.add_bos = add_bos
+        self.external_base = external_base
+        self._batchable = isinstance(model, HFCausalGeneration)
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir is not None else None
         self.prefix_cache = PrefixKVCache(prefix_cache_entries if getattr(model, "supports_prefix_cache", True) else 0)
-        self._last_cached_tokens = 0
         checkpoint_vocab = model.vocab_size if backend == "mlx" else model.config.vocab_size
         self.vocab_size = tokenizer.get_vocab_size()
         if self.vocab_size != checkpoint_vocab:
@@ -172,7 +189,7 @@ class TextGenerator:
     @classmethod
     def from_checkpoint(cls, checkpoint, *, tokenizer=None, config=None, device="auto",
                         context_length=None, prefix_cache_entries=0, memory_budget_mib=None,
-                        window_size=None, window_adapter=None):
+                        window_size=None, window_adapter=None, model_factory=None):
         """Load native weights, tokenizer and context limit from a file or directory."""
         if memory_budget_mib is not None and (type(memory_budget_mib) is not int or memory_budget_mib < 1):
             raise ValueError("Memory budget must be a positive number of MiB.")
@@ -181,10 +198,62 @@ class TextGenerator:
         if type(prefix_cache_entries) is not int or prefix_cache_entries < 0:
             raise ValueError("Prefix cache entries must be a non-negative integer.")
         checkpoint = resolve_checkpoint(checkpoint)
-        model, backend, _, metadata = load_checkpoint(
-            checkpoint, config, strict_metadata=True, device=device, context_length=context_length,
-            memory_budget_mib=memory_budget_mib, prefix_cache_entries=prefix_cache_entries,
+        metadata = config
+        if metadata is None and checkpoint.with_name("config.json").is_file():
+            from json import loads
+
+            metadata = loads(checkpoint.with_name("config.json").read_text(encoding="utf-8"))
+        posttrain = metadata.get("posttrain") if isinstance(metadata, dict) else None
+        torch_adapter = (
+            isinstance(posttrain, dict) and posttrain.get("backend") in {"cpu", "cuda"}
+            and checkpoint.name.endswith(".adapter.safetensors")
         )
+        external = isinstance(metadata, dict) and is_hf_checkpoint(checkpoint, metadata)
+        metal_model = None
+        if (
+            external and not posttrain and model_factory is None
+            and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES
+            and checkpoint.name in {"model.safetensors", "model.safetensors.index.json"}
+            and checkpoint.stat().st_size
+            and (device == "mlx" or (device == "auto" and metal_bridge_available()))
+        ):
+            if memory_budget_mib is not None:
+                raise ValueError("External MLX-LM generation cannot enforce the native MLX memory budget")
+            try:
+                metal_model = MLXLMCausalGeneration.from_checkpoint(checkpoint, metadata)
+            except UnsupportedMetalArchitecture:
+                if device == "mlx":
+                    raise
+        external_torch = (
+            external and metal_model is None
+            and (device in {"cpu", "cuda"} or device.startswith("cuda:") or
+                 (device == "auto" and (
+                     torch_adapter or model_factory is not None
+                     or (metadata.get("architectures") and metadata["model_type"] not in EXTERNAL_MLX_ARCHITECTURES)
+                 )))
+        )
+        if model_factory is not None and not external_torch:
+            raise ValueError("A model factory requires external Torch generation")
+        if metal_model is not None:
+            model, backend = metal_model, "mlx"
+        elif external_torch:
+            import torch
+
+            if memory_budget_mib is not None:
+                raise ValueError("The MLX memory budget is unavailable for Transformers generation")
+            target = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
+            dtype = "auto" if target.startswith("cuda") else None
+            if torch_adapter:
+                loaded = load_external_adapter(checkpoint, metadata, target, dtype=dtype, factory=model_factory)
+            else:
+                loaded = load_hf_causal(checkpoint.parent, metadata, target, dtype=dtype, factory=model_factory)
+            model = HFCausalGeneration(loaded)
+            backend = "pytorch"
+        else:
+            model, backend, _, metadata = load_checkpoint(
+                checkpoint, config, strict_metadata=True, device=device, context_length=context_length,
+                memory_budget_mib=memory_budget_mib, prefix_cache_entries=prefix_cache_entries,
+            )
         if getattr(model, "weight_storage", None) == "ssd_experts":
             prefix_cache_entries = 0
         if backend == "mlx":
@@ -205,7 +274,7 @@ class TextGenerator:
         m_cfg = metadata.get("model", metadata)
         limit = m_cfg.get("max_seq_len") or m_cfg.get("seq_len") or getattr(model, "max_seq_len", 512)
         if backend == "pytorch":
-            limit = model.config.max_seq_len
+            limit = model.max_seq_len if external_torch else model.config.max_seq_len
         elif metadata.get("model_type") in EXTERNAL_MLX_MOE_ARCHITECTURES:
             limit = model.max_seq_len
         if context_length is not None:
@@ -221,7 +290,7 @@ class TextGenerator:
             except Exception as exc:
                 raise ValueError(f"Invalid tokenizer JSON: {tokenizer_path}") from exc
         options = {}
-        if metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
+        if external_torch or metal_model is not None or metadata.get("model_type") in EXTERNAL_MLX_ARCHITECTURES:
             from json import loads
 
             generation_path = checkpoint.with_name("generation_config.json")
@@ -230,6 +299,7 @@ class TextGenerator:
             stop_ids = set(eos if isinstance(eos, list) else [eos])
             stop_ids.add(generation.get("pad_token_id", metadata.get("pad_token_id")))
             options = {"allow_padded_vocab": True, "stop_ids": stop_ids - {None},
+                       "external_base": not metadata.get("posttrain"),
                        "bos_id": generation.get("bos_token_id", metadata.get("bos_token_id"))}
         if window_adapter is not None:
             if backend != "mlx" or not hasattr(model, "set_window_size"):
@@ -243,11 +313,14 @@ class TextGenerator:
             model.set_window_size(window_size)
 
         bos_id = options.get("bos_id", resolved_tokenizer.token_to_id("[BOS]"))
-        return cls(model, resolved_tokenizer, backend=backend, max_seq_len=limit,
+        generator = cls(model, resolved_tokenizer, backend=backend, max_seq_len=limit,
                    add_bos=bool(metadata.get("posttrain")) and bos_id is not None,
                    checkpoint_dir=checkpoint.parent, prefix_cache_entries=prefix_cache_entries, **options)
+        if model_factory is not None:
+            generator._batchable = False
+        return generator
 
-    def _torch_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode):
+    def _torch_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, on_cache_hit=None):
         import torch
 
         device = next(self.model.parameters()).device
@@ -259,11 +332,11 @@ class TextGenerator:
         prompt_ids = list(ids)
         prompt_len = len(prompt_ids)
         cache = None
-        self._last_cached_tokens = 0
         if cache_mode != "off" and self.prefix_cache.max_entries > 0:
             matched_len, cache = self.prefix_cache.lookup(prompt_ids)
             if matched_len > 0:
-                self._last_cached_tokens = matched_len
+                if on_cache_hit is not None:
+                    on_cache_hit(matched_len)
                 ids = prompt_ids[matched_len:]
 
         for step in range(count):
@@ -271,8 +344,12 @@ class TextGenerator:
                 if step == 1 and cache_mode == "static":
                     cache = _reserve_torch_cache(cache, prompt_len + count - 1, prompt_len)
                 input_ids = torch.tensor([ids], device=device, dtype=torch.long)
-                if cache_mode == "off":
+                if isinstance(self.model, HFCausalGeneration):
+                    logits, cache = self.model.next_logits(input_ids, cache, use_cache=cache_mode != "off")
+                    logits = logits[:self.vocab_size]
+                elif cache_mode == "off":
                     hidden = self.model.hidden_states(input_ids, mask_override=True)
+                    logits = self.model.output_projection(hidden[:, -1])[0]
                 else:
                     position = prompt_len + step - 1 if step and cache_mode == "static" else None
                     hidden, cache = self.model.hidden_states_with_cache(
@@ -280,10 +357,10 @@ class TextGenerator:
                     )
                     if step == 0 and self.prefix_cache.max_entries > 0:
                         self.prefix_cache.put(prompt_ids, cache)
-                logits = self.model.output_projection(hidden[:, -1])[0]
+                    logits = self.model.output_projection(hidden[:, -1])[0]
                 token = _torch_sample(logits, temperature, top_k, top_p, rng)
             yield token
-            ids = [*ids, token] if cache_mode == "off" else [token]
+            ids = [*ids, token] if cache_mode == "off" or cache is None else [token]
 
     def _mlx_prefill(self, inputs, kv_cache=None):
         prefill = getattr(self.model, "prefill_last_hidden", None)
@@ -291,7 +368,10 @@ class TextGenerator:
             return prefill(inputs, kv_cache=kv_cache) if kv_cache is not None else prefill(inputs)
         return self.model.hidden_states_with_cache(inputs, kv_cache=kv_cache, is_causal=True)
 
-    def _mlx_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None):
+    def _mlx_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
+        if isinstance(self.model, MLXLMCausalGeneration):
+            yield from self._mlx_lm_tokens(ids, count, temperature, top_k, top_p, seed, cache_mode)
+            return
         cache = getattr(self.model, "_expert_cache", None)
         request = getattr(cache, "request", None)
         if ssd_profile is not None:
@@ -300,20 +380,46 @@ class TextGenerator:
             context = request() if request is not None else nullcontext()
         with context:
             yield from self._mlx_request_tokens(ids, count, temperature, top_k, top_p, seed, cache_mode,
-                                                ssd_profile=ssd_profile)
+                                                ssd_profile=ssd_profile, on_cache_hit=on_cache_hit)
 
-    def _mlx_request_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None):
+    def _mlx_lm_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode):
+        import secrets
+
+        import mlx.core as mx
+
+        key = mx.random.key(secrets.randbits(64) if seed is None else seed) if temperature else None
+
+        def sample(logits):
+            nonlocal key
+            current_key = None
+            if key is not None:
+                key, current_key = mx.random.split(key)
+            token = _mlx_sample_device(logits.reshape(-1)[:self.vocab_size], temperature, top_k, top_p, current_key)
+            return token.reshape(1)
+
+        if cache_mode == "off":
+            ids = list(ids)
+            for _ in range(count):
+                logits = self.model.model(mx.array([ids]))[:, -1]
+                token = int(sample(logits).item())
+                yield token
+                ids.append(token)
+        else:
+            sampler = None if not temperature and self.vocab_size == self.model.vocab_size else sample
+            yield from self.model.tokens(ids, count, sampler=sampler)
+
+    def _mlx_request_tokens(self, ids, count, temperature, top_k, top_p, seed, cache_mode, *, ssd_profile=None, on_cache_hit=None):
         import secrets
 
         import mlx.core as mx
 
         prompt_ids = list(ids)
         initial_cache = None
-        self._last_cached_tokens = 0
         if cache_mode != "off" and self.prefix_cache.max_entries > 0:
             matched_len, initial_cache = self.prefix_cache.lookup(prompt_ids)
             if matched_len > 0:
-                self._last_cached_tokens = matched_len
+                if on_cache_hit is not None:
+                    on_cache_hit(matched_len)
                 ids = prompt_ids[matched_len:]
 
         if cache_mode == "dynamic" and count > 1 and getattr(self.model, "weight_storage", None) != "ssd_experts":
@@ -461,7 +567,8 @@ class TextGenerator:
         yield from self._mlx_pipelined_cached_tokens(ids, count, 0.0, 0, 1.0, None)
 
     def stream_with_stats(self, prompt, *, max_new_tokens=128, temperature=0.0, top_k=0, top_p=1.0,
-                          seed=None, stop=(), add_bos=None, cache="auto", ssd_profile: SSDGenerationProfile | None = None):
+                          seed=None, stop=(), add_bos=None, cache="auto",
+                          raw_completion=False, ssd_profile: SSDGenerationProfile | None = None):
         """Return a GenerationStream that yields text chunks and records usage/timing."""
         if not isinstance(max_new_tokens, int) or max_new_tokens < 0:
             raise ValueError("max_new_tokens must be a non-negative integer.")
@@ -478,10 +585,11 @@ class TextGenerator:
             raise ValueError("Stop strings must be nonempty text.")
         if cache not in {"auto", "dynamic", "static", "off"}:
             raise ValueError("cache must be auto, dynamic, static or off.")
-        if self.backend == "mlx" and cache == "static":
-            raise ValueError("Static KV storage is available on PyTorch.")
+        native_torch = self.backend == "pytorch" and not isinstance(self.model, HFCausalGeneration)
+        if not native_torch and cache == "static":
+            raise ValueError("Static KV storage requires native PyTorch generation.")
         if cache == "auto":
-            cache = "dynamic" if self.backend == "mlx" else "static"
+            cache = "static" if native_torch else "dynamic"
         if cache == "off" and getattr(self.model, "weight_storage", None) == "ssd_experts":
             raise ValueError("SSD expert streaming requires the dynamic KV cache.")
         if ssd_profile is not None and (
@@ -489,7 +597,8 @@ class TextGenerator:
         ):
             raise ValueError("SSD profiling requires native Inkling 2 with SSD expert streaming.")
 
-        ids = self.tokenizer.encode(prompt, add_special_tokens=False).ids
+        use_tokenizer_template = raw_completion and self.external_base and add_bos is None
+        ids = self.tokenizer.encode(prompt, add_special_tokens=use_tokenizer_template).ids
         if add_bos is None:
             add_bos = self.add_bos
         if not ids or (add_bos and ids[0] != self.bos_id):
@@ -506,6 +615,7 @@ class TextGenerator:
             "completion_tokens": 0,
             "finish_reason": "length",
             "ttft_seconds": None,
+            "cached_tokens": 0,
         }
 
         def finalize():
@@ -515,51 +625,110 @@ class TextGenerator:
                 finish_reason=state["finish_reason"],
                 ttft_seconds=state["ttft_seconds"],
                 total_seconds=time.perf_counter() - started,
-                cached_tokens=self._last_cached_tokens,
+                cached_tokens=state["cached_tokens"],
             )
+
+        batch_input = (ids, count) if self._batchable and not temperature and cache == "dynamic" and count else None
+        metal_input = (ids, count) if (
+            isinstance(self.model, MLXLMCausalGeneration) and not temperature and cache == "dynamic"
+            and count
+        ) else None
+        batch_tokens = []
+        decoder = DecodeStream(skip_special_tokens=True)
+        generated = []
+        pending = ""
+        decoded_length = 0
+
+        def decode_token(token, ready):
+            nonlocal pending, decoded_length
+            if state["ttft_seconds"] is None:
+                state["ttft_seconds"] = ready - started
+            if token in self.stop_ids:
+                state["finish_reason"] = "stop"
+                return "", True, False
+            generated.append(token)
+            state["completion_tokens"] += 1
+            chunk = decoder.step(self.tokenizer, token) or ""
+            decoded_length += len(chunk)
+            if not chunk:
+                return "", False, False
+            pending += chunk
+            boundary, stopped = _stop_boundary(pending, stops)
+            output, pending = pending[:boundary], pending[boundary:]
+            if stopped:
+                state["finish_reason"] = "stop"
+            return output, stopped, stopped
+
+        def flush():
+            # Flush any incomplete trailing byte sequence without re-decoding each step.
+            tail = pending + self.tokenizer.decode(generated, skip_special_tokens=True)[decoded_length:]
+            matches = [index for stop in stops if (index := tail.find(stop)) >= 0]
+            if matches:
+                state["finish_reason"] = "stop"
+                return tail[:min(matches)]
+            return tail
 
         def iterate():
             if count == 0:
                 return
 
             tokens = self._mlx_tokens if self.backend == "mlx" else self._torch_tokens
-            decoder = DecodeStream(skip_special_tokens=True)
-            generated = []
-            pending = ""
-            decoded_length = 0
-            profile_options = {"ssd_profile": ssd_profile} if ssd_profile is not None else {}
-            for token in tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options):
-                if state["ttft_seconds"] is None:
-                    state["ttft_seconds"] = time.perf_counter() - started
-                if token in self.stop_ids:
-                    state["finish_reason"] = "stop"
-                    break
-                generated.append(token)
-                state["completion_tokens"] += 1
-                chunk = decoder.step(self.tokenizer, token) or ""
-                decoded_length += len(chunk)
-                if chunk:
-                    pending += chunk
-                    boundary, stopped = _stop_boundary(pending, stops)
-                    if boundary:
-                        yield pending[:boundary]
-                    if stopped:
-                        state["finish_reason"] = "stop"
-                        return
-                    pending = pending[boundary:]
+            def cache_hit(count):
+                state["cached_tokens"] = count
 
-            # Flush any incomplete trailing byte sequence without re-decoding each step.
-            pending += self.tokenizer.decode(generated, skip_special_tokens=True)[decoded_length:]
-            matches = [index for stop in stops if (index := pending.find(stop)) >= 0]
-            if matches:
-                state["finish_reason"] = "stop"
-                final = pending[:min(matches)]
+            profile_options = {"on_cache_hit": cache_hit} if self.prefix_cache.max_entries else {}
+            if ssd_profile is not None:
+                profile_options["ssd_profile"] = ssd_profile
+            if batch_tokens:
+                state["ttft_seconds"] = batch_tokens[0][1] - started
+                token_ids = (token for token, _ in batch_tokens)
             else:
-                final = pending
+                token_ids = tokens(ids, count, temperature, top_k, top_p, seed, cache, **profile_options)
+            for token in token_ids:
+                chunk, stopped, matched_text = decode_token(token, time.perf_counter())
+                if chunk:
+                    yield chunk
+                if matched_text:
+                    return
+                if stopped:
+                    break
+            final = flush()
             if final:
                 yield final
 
-        return GenerationStream(iterate(), finalize)
+        return GenerationStream(
+            iterate(), finalize, batch_input=batch_input, batch_tokens=batch_tokens,
+            metal_input=metal_input, decode_batch_token=decode_token, flush_batch=flush,
+        )
+
+    def collect_greedy_batch(self, streams):
+        """Decode equal-length prepared requests as independent rows of one HF batch."""
+        import torch
+
+        input_rows, limits = zip(*(stream.batch_input for stream in streams), strict=True)
+        device = next(self.model.parameters()).device
+        ids = torch.tensor(input_rows, dtype=torch.long, device=device)
+        histories = [[] for _ in streams]
+        live = [True] * len(streams)
+        cache = None
+        with torch.inference_mode():
+            for step in range(max(limits)):
+                logits, cache = self.model.next_logits_batch(ids, cache, use_cache=True)
+                tokens = logits[:, :self.vocab_size].argmax(dim=-1)
+                ready_tokens = tokens.tolist()
+                ready = time.perf_counter()
+                for row, token in enumerate(ready_tokens):
+                    if live[row]:
+                        histories[row].append((token, ready))
+                        live[row] = token not in self.stop_ids and step + 1 < limits[row]
+                if not any(live):
+                    break
+                next_ids = tokens[:, None]
+                ids = next_ids if cache is not None else torch.cat((ids, next_ids), dim=1)
+
+        for stream, tokens in zip(streams, histories, strict=True):
+            stream.set_batch_tokens(tokens)
+        return ["".join(stream) for stream in streams]
 
     def stream(self, prompt, **options):
         """Yield continuation chunks, withholding stop strings across token boundaries."""

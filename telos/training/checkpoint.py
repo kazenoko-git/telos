@@ -62,20 +62,30 @@ def tokenizer_signature(cfg):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def validate_resume(saved, cfg, backend, dataset=None):
+def validate_resume(saved, cfg, backend, dataset=None, *, cross_backend: bool = False):
     if saved.get("resume_format") != FORMAT_VERSION:
         raise ValueError("Checkpoint has no complete training state; use --init-checkpoint for a weights-only restart")
-    if saved["backend"] != backend:
+    if not cross_backend and saved["backend"] != backend:
         raise ValueError("Reliable resume requires the original training backend/device")
-    for key in ("model", "training", "corosred", "crsr", "phase", "paradigm"):
-        if saved["config"].get(key) != cfg.get(key):
-            raise ValueError(f"Resume configuration mismatch: {key}")
+    if cross_backend:
+        # Enforce identical core architecture, paradigm, and tokenizer while allowing
+        # hardware-specific knobs (use_grad_checkpoint, batch_size, compile, max_steps).
+        saved_m = {k: v for k, v in saved["config"].get("model", {}).items() if k != "use_grad_checkpoint"}
+        curr_m = {k: v for k, v in cfg.get("model", {}).items() if k != "use_grad_checkpoint"}
+        if saved_m != curr_m:
+            raise ValueError("Resume configuration mismatch: model")
+        if saved["config"].get("paradigm") != cfg.get("paradigm"):
+            raise ValueError("Resume configuration mismatch: paradigm")
+    else:
+        for key in ("model", "training", "corosred", "crsr", "phase", "paradigm"):
+            if saved["config"].get(key) != cfg.get(key):
+                raise ValueError(f"Resume configuration mismatch: {key}")
     step = saved["global_step"]
     if not isinstance(step, int) or not 0 <= step <= int(cfg["training"]["max_steps"]):
         raise ValueError("Invalid checkpoint step")
     if saved["tokenizer"] != tokenizer_signature(cfg):
         raise ValueError("Tokenizer differs from the saved training run")
-    if dataset is not None and saved["dataset"] != dataset:
+    if not cross_backend and dataset is not None and saved["dataset"] != dataset:
         raise ValueError("Training data differs from the saved training run")
 
 

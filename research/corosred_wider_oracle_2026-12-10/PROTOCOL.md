@@ -1,0 +1,3 @@
+# Wider COROSred proposal audit
+
+Reuse all 60 original paired-audit drafts and the same frozen Qwen3 models and MBPP harness. Teacher-force the saved text to rank each eligible contiguous span by its maximum AR token entropy. Query up to 12 spans per length for 1, 2, 3, 4 and 6 tokens. For each query, evaluate the greedy fill and an alternate that substitutes the second choice at the position with the smallest lead over its runner-up. Deduplicate by executed source. Preserve the original denominator and report distinct coverage contributed by wider spans and the second proposal. Inspect every fail-to-pass case for target-function changes and cleanup effects. This is a follow-up on the same tasks.

@@ -1,6 +1,31 @@
 const $ = selector => document.querySelector(selector);
 const notice = message => { $("#notice").textContent = message; };
 
+const workspaceViews = ["docs", "endpoints", "api-keys", "linked-providers"];
+
+function showWorkspaceView(scroll = false) {
+  const hash = location.hash.slice(1);
+  const view = hash === "new-host" ? "endpoints" : workspaceViews.includes(hash) ? hash : "docs";
+  for (const id of workspaceViews) {
+    $("#" + id).hidden = id !== view;
+    for (const link of document.querySelectorAll(".workspace-nav a[href='#" + id + "']")) {
+      if (id === view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  if (!scroll) return;
+  if (hash === "new-host") $("#new-host").scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", () => {
+  if (!$("#dashboard").hidden) showWorkspaceView(true);
+});
+
+$(".workspace-account").addEventListener("click", event => {
+  if (event.target.closest("a")) event.currentTarget.open = false;
+});
+
 async function api(path, method = "GET", data) {
   const response = await fetch("/api/" + path, {
     method, credentials: "same-origin", headers: { "Content-Type": "application/json" },
@@ -35,10 +60,166 @@ function reveal(value) {
   $("#secret").showModal();
 }
 
+let endpoints = [];
+const statusLabel = { online: "Online", connecting: "Connecting", offline: "Offline" };
+const shellQuote = value => "'" + String(value).replaceAll("'", "'\"'\"'") + "'";
+
+function copyButton(label, value, status) {
+  return button(label, async () => {
+    await navigator.clipboard.writeText(value);
+    status.textContent = label === "Copy URL" ? "API base URL copied." : "Command copied.";
+  });
+}
+
+function endpointCard(host) {
+  const row = node("article", undefined, "endpoint-card");
+  const header = node("div", undefined, "endpoint-header");
+  const title = node("div");
+  title.append(node("h3", host.slug), node("p", host.model, "endpoint-model"));
+  const badge = node("span", statusLabel[host.status], "endpoint-status");
+  badge.dataset.state = host.status;
+  header.append(title, badge);
+
+  const message = node("p", "", "muted endpoint-message");
+  message.setAttribute("role", "status");
+  const address = node("div", undefined, "endpoint-url");
+  address.append(node("code", host.public_url), copyButton("Copy URL", host.public_url, message));
+
+  const connection = node("details", undefined, "endpoint-instructions");
+  const serve = "telos serve --checkpoint '/path/to/checkpoint' --model-name " +
+    shellQuote(host.model) + " --tunnel " + shellQuote(host.slug);
+  const curl = "curl " + shellQuote(host.public_url + "/models") +
+    ' -H "Authorization: Bearer $TELOS_API_KEY"';
+  const commands = node("div", undefined, "actions");
+  commands.append(copyButton("Copy launch command", serve, message), copyButton("Copy cURL", curl, message));
+  const keyLink = node("a", "API keys");
+  keyLink.href = "#api-keys";
+  const keyHelp = node("p", "Set TELOS_API_KEY in your shell before running cURL. ");
+  keyHelp.append(keyLink);
+  connection.append(
+    node("summary", "Connection instructions"), node("h4", "Launch on your machine"),
+    node("pre", serve), node("h4", "List advertised models"), node("pre", curl), keyHelp, commands,
+  );
+
+  const playground = node("details", undefined, "endpoint-instructions");
+  const form = node("form");
+  const promptLabel = node("label", "Prompt");
+  const prompt = node("textarea");
+  prompt.required = true;
+  prompt.maxLength = 2000;
+  promptLabel.append(prompt);
+  const send = node("button", "Run prompt");
+  const answer = node("pre");
+  answer.hidden = true;
+  answer.setAttribute("role", "status");
+  form.append(promptLabel, send, answer);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    send.disabled = true;
+    answer.hidden = false;
+    answer.textContent = "Waiting for the model…";
+    try {
+      const result = await api("hosts/" + encodeURIComponent(host.slug) + "/try", "POST", { prompt: prompt.value });
+      const completion = result.choices?.[0]?.text;
+      answer.textContent = typeof completion === "string" && completion
+        ? completion
+        : "The model returned an empty completion.";
+    } catch (error) {
+      answer.textContent = error.message;
+    } finally {
+      send.disabled = false;
+    }
+  });
+  playground.append(node("summary", "Try a prompt"), form);
+  playground.hidden = host.status !== "online";
+
+  const actions = node("div", undefined, "actions");
+  const probe = button("Check connection", async () => {
+    probe.disabled = true;
+    message.textContent = "Checking the model tunnel…";
+    try {
+      const result = await api("hosts/" + encodeURIComponent(host.slug) + "/connection");
+      host.status = result.status;
+      badge.dataset.state = result.status;
+      badge.textContent = statusLabel[result.status];
+      playground.hidden = result.status !== "online";
+      updateEndpointSummary();
+      message.textContent = result.reachable
+        ? (result.status === "online" ? "The model server is reachable." : "Tunnel reachable. Waiting for the next heartbeat.")
+        : (result.status === "offline" ? "Endpoint is offline. Run the launch command to connect." : "The model server did not respond.");
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      probe.disabled = false;
+    }
+  });
+  const visibility = button(host.shared ? "Make private" : "Share with pool", async () => {
+    if (!host.shared && !confirm("Allow other Télos accounts to send requests to this model?")) return;
+    visibility.disabled = true;
+    try {
+      const result = await api("hosts/" + encodeURIComponent(host.slug), "PATCH", { shared: !host.shared });
+      host.shared = result.shared;
+      visibility.textContent = host.shared ? "Make private" : "Share with pool";
+      message.textContent = host.shared ? "Visible in the shared pool." : "Only your account can access this endpoint.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      visibility.disabled = false;
+    }
+  });
+  actions.append(probe, visibility);
+  row.append(header, address, actions, playground, connection, message);
+  return row;
+}
+
+function updateEndpointSummary() {
+  const online = endpoints.filter(host => host.status === "online").length;
+  $("#endpoint-summary").textContent = endpoints.length
+    ? online + " online · " + endpoints.length + " reserved"
+    : "No endpoints reserved";
+}
+
+function renderEndpoints() {
+  updateEndpointSummary();
+  $("#endpoint-tools").hidden = endpoints.length === 0;
+  const query = $("#search-hosts").value.trim().toLowerCase();
+  const status = $("#filter-hosts").value;
+  const visible = endpoints.filter(host =>
+    (status === "all" || status === host.status) &&
+    (host.slug.toLowerCase().includes(query) || host.model.toLowerCase().includes(query)),
+  );
+  const list = $("#hosts");
+  list.replaceChildren(...visible.map(endpointCard));
+  if (visible.length) return;
+  const empty = node("div", undefined, "endpoint-empty");
+  empty.append(node("h3", endpoints.length ? "No matching endpoints" : "Connect your first model"));
+  empty.append(node("p", endpoints.length
+    ? "Change the search or status filter."
+    : "Reserve an endpoint below to get an API base URL and a launch command."));
+  list.append(empty);
+}
+
+async function refreshEndpoints() {
+  endpoints = await api("hosts");
+  renderEndpoints();
+}
+
+$("#search-hosts").addEventListener("input", renderEndpoints);
+$("#filter-hosts").addEventListener("change", renderEndpoints);
+$("#refresh-hosts").addEventListener("click", event => {
+  const target = event.currentTarget;
+  act(async () => {
+    target.disabled = true;
+    try { await refreshEndpoints(); }
+    finally { target.disabled = false; }
+  });
+});
+
 async function refresh() {
   const owner = await api("me");
   $("#auth").hidden = true;
   $("#dashboard").hidden = false;
+  showWorkspaceView();
   $("#logout").hidden = false;
   $("#email").textContent = owner.email;
   $("#verification").hidden = Boolean(owner.email_verified_at);
@@ -71,28 +252,8 @@ async function refresh() {
     $("#keys").append(row);
   }
   if (!keys.length) $("#keys").append(node("p", "Create a key to connect your API clients."));
-  $("#hosts").replaceChildren();
-  for (const host of hosts) {
-    const row = node("div", undefined, "item");
-    row.append(node("h3", host.model), node("code", "https://tls.wingit.tech/" + host.slug + "/v1"));
-    row.append(node("p", host.last_seen > Date.now()/1000 - 90 ? "Online" : "Offline", "muted"));
-    const command = 'telos serve --checkpoint "<path>" --model-name "' + host.model + '" --tunnel ' + host.slug;
-    row.append(node("code", command));
-    const share = node("label", undefined, "share");
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = Boolean(host.shared);
-    checkbox.addEventListener("change", () => act(async () => {
-      checkbox.disabled = true;
-      try { await api("hosts/" + host.slug, "PATCH", { shared: checkbox.checked }); }
-      catch (error) { checkbox.checked = !checkbox.checked; throw error; }
-      finally { checkbox.disabled = false; }
-    }));
-    share.append(checkbox, document.createTextNode("Offer this model to the shared pool"));
-    row.append(share);
-    $("#hosts").append(row);
-  }
-  if (!hosts.length) $("#hosts").append(node("p", "Reserve a username, then connect your model with telos serve."));
+  endpoints = hosts;
+  renderEndpoints();
 }
 
 async function authenticate(action) {
@@ -124,7 +285,10 @@ $("#new-host").addEventListener("submit", event => {
   act(async () => {
     await api("hosts", "POST", Object.fromEntries(new FormData(event.target)));
     event.target.reset();
-    await refresh();
+    $("#search-hosts").value = "";
+    $("#filter-hosts").value = "all";
+    await refreshEndpoints();
+    location.hash = "endpoints";
   });
 });
 $("#copy-secret").addEventListener("click", () => act(async () => {

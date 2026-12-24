@@ -41,18 +41,6 @@ inline float dot4_nvfp4(uint codes, float scale, float x0, float x1, float x2, f
     return fma(float(bfloat(scale * v3)), x3, sum);
 }
 
-inline float dot8_e2m1(uint word, bfloat4 lo, bfloat4 hi) {
-    float acc = 0.0f;
-    uint c0 = word & 15u; float v0 = e2m1_magnitude[c0 & 7u]; acc = fma((c0 & 8u) ? -v0 : v0, float(lo.x), acc);
-    uint c1 = (word >> 4u) & 15u; float v1 = e2m1_magnitude[c1 & 7u]; acc = fma((c1 & 8u) ? -v1 : v1, float(lo.y), acc);
-    uint c2 = (word >> 8u) & 15u; float v2 = e2m1_magnitude[c2 & 7u]; acc = fma((c2 & 8u) ? -v2 : v2, float(lo.z), acc);
-    uint c3 = (word >> 12u) & 15u; float v3 = e2m1_magnitude[c3 & 7u]; acc = fma((c3 & 8u) ? -v3 : v3, float(lo.w), acc);
-    uint c4 = (word >> 16u) & 15u; float v4 = e2m1_magnitude[c4 & 7u]; acc = fma((c4 & 8u) ? -v4 : v4, float(hi.x), acc);
-    uint c5 = (word >> 20u) & 15u; float v5 = e2m1_magnitude[c5 & 7u]; acc = fma((c5 & 8u) ? -v5 : v5, float(hi.y), acc);
-    uint c6 = (word >> 24u) & 15u; float v6 = e2m1_magnitude[c6 & 7u]; acc = fma((c6 & 8u) ? -v6 : v6, float(hi.z), acc);
-    uint c7 = (word >> 28u) & 15u; float v7 = e2m1_magnitude[c7 & 7u]; acc = fma((c7 & 8u) ? -v7 : v7, float(hi.w), acc);
-    return acc;
-}
 """
 
 _BODY_QUAD_FAST = """
@@ -62,36 +50,38 @@ uint lane = index % LANES;
 uint row0 = quad * 4u;
 if (row0 >= ROWS) return;
 
+float outer_scale = global_scale / 2688.0f;
+const uint words = WIDTH / 8u;
 const uint groups = WIDTH / 16u;
 const device bfloat4* x4 = (const device bfloat4*)(x + input_start);
-const device uint2* p0 = (const device uint2*)(packed + row0 * (WIDTH / 8u));
-const device uint2* p1 = (const device uint2*)(packed + (row0 + 1u) * (WIDTH / 8u));
-const device uint2* p2 = (const device uint2*)(packed + (row0 + 2u) * (WIDTH / 8u));
-const device uint2* p3 = (const device uint2*)(packed + (row0 + 3u) * (WIDTH / 8u));
+const device uint* p0 = packed + row0 * words;
+const device uint* p1 = p0 + words;
+const device uint* p2 = p1 + words;
+const device uint* p3 = p2 + words;
 const device uchar* s0 = scales + row0 * groups;
-const device uchar* s1 = scales + (row0 + 1u) * groups;
-const device uchar* s2 = scales + (row0 + 2u) * groups;
-const device uchar* s3 = scales + (row0 + 3u) * groups;
+const device uchar* s1 = s0 + groups;
+const device uchar* s2 = s1 + groups;
+const device uchar* s3 = s2 + groups;
 
 float sum0 = 0.0f;
 float sum1 = 0.0f;
 float sum2 = 0.0f;
 float sum3 = 0.0f;
-for (uint g = lane; g < groups; g += LANES) {
-    const device bfloat4* xg = x4 + g * 4u;
-    bfloat4 xa = xg[0];
-    bfloat4 xb = xg[1];
-    bfloat4 xc = xg[2];
-    bfloat4 xd = xg[3];
-
-    uint2 w0 = p0[g];
-    sum0 = fma(decode_e4m3(s0[g]), dot8_e2m1(w0.x, xa, xb) + dot8_e2m1(w0.y, xc, xd), sum0);
-    uint2 w1 = p1[g];
-    sum1 = fma(decode_e4m3(s1[g]), dot8_e2m1(w1.x, xa, xb) + dot8_e2m1(w1.y, xc, xd), sum1);
-    uint2 w2 = p2[g];
-    sum2 = fma(decode_e4m3(s2[g]), dot8_e2m1(w2.x, xa, xb) + dot8_e2m1(w2.y, xc, xd), sum2);
-    uint2 w3 = p3[g];
-    sum3 = fma(decode_e4m3(s3[g]), dot8_e2m1(w3.x, xa, xb) + dot8_e2m1(w3.y, xc, xd), sum3);
+// Share the input load across four rows and retain the reference BF16
+// dequantization and lane reduction order for each row.
+for (uint k = lane * 4u; k < WIDTH; k += LANES * 4u) {
+    bfloat4 xv = x4[k / 4u];
+    float x0 = float(xv.x);
+    float x1 = float(xv.y);
+    float x2 = float(xv.z);
+    float x3 = float(xv.w);
+    uint shift = (k & 4u) * 4u;
+    uint widx = k / 8u;
+    uint sidx = k / 16u;
+    sum0 = dot4_nvfp4(p0[widx] >> shift, decode_e4m3(s0[sidx]) * outer_scale, x0, x1, x2, x3, sum0);
+    sum1 = dot4_nvfp4(p1[widx] >> shift, decode_e4m3(s1[sidx]) * outer_scale, x0, x1, x2, x3, sum1);
+    sum2 = dot4_nvfp4(p2[widx] >> shift, decode_e4m3(s2[sidx]) * outer_scale, x0, x1, x2, x3, sum2);
+    sum3 = dot4_nvfp4(p3[widx] >> shift, decode_e4m3(s3[sidx]) * outer_scale, x0, x1, x2, x3, sum3);
 }
 for (ushort delta = LANES / 2u; delta; delta >>= 1u) {
     sum0 += simd_shuffle_down(sum0, delta);
@@ -99,11 +89,6 @@ for (ushort delta = LANES / 2u; delta; delta >>= 1u) {
     sum2 += simd_shuffle_down(sum2, delta);
     sum3 += simd_shuffle_down(sum3, delta);
 }
-float outer_scale = global_scale / 2688.0f;
-sum0 *= outer_scale;
-sum1 *= outer_scale;
-sum2 *= outer_scale;
-sum3 *= outer_scale;
 """
 
 _STORE_QUAD = """
@@ -117,13 +102,13 @@ if (!lane) {
 
 _STORE_QUAD_SWIGLU = """
 if (!lane) {
-    float g0 = sum0;
-    float u0 = sum1;
+    float g0 = float(bfloat(sum0));
+    float u0 = float(bfloat(sum1));
     float act0 = (gate_cap * tanh(g0 / gate_cap) * (1.0f / (1.0f + exp(-g0)))) * (up_cap * tanh(u0 / up_cap));
     out[output_start + quad * 2u] = bfloat(act0);
 
-    float g1 = sum2;
-    float u1 = sum3;
+    float g1 = float(bfloat(sum2));
+    float u1 = float(bfloat(sum3));
     float act1 = (gate_cap * tanh(g1 / gate_cap) * (1.0f / (1.0f + exp(-g1)))) * (up_cap * tanh(u1 / up_cap));
     out[output_start + quad * 2u + 1u] = bfloat(act1);
 }
@@ -360,15 +345,15 @@ switch (expert) {
 
 
 def nvfp4_resident_fast_gemv(x, tensors, name, *, per_expert_input=False):
-    """Full-scale-group (16-element uint2, 4-row/SIMD) resident NVFP4 GEMV."""
+    """Four-row resident resident NVFP4 GEMV."""
     count = len(tensors)
     if not 2 <= count <= 8 or x.dtype != mx.bfloat16:
         return None
     width = x.shape[-1]
     rows = tensors[0][name + ".weight"].shape[0]
-    if rows < 4 or rows % 4 or width % 16:
+    lanes = _gemv_lanes(width, rows)
+    if lanes is None:
         return None
-    lanes = 4 if width <= 64 else 32
     inputs = [x]
     for expert in tensors:
         inputs.extend((expert[name + ".weight"], expert[name + ".scales"], expert[name + ".global_scale"].reshape(())))
@@ -382,15 +367,15 @@ def nvfp4_resident_fast_gemv(x, tensors, name, *, per_expert_input=False):
 
 
 def nvfp4_resident_fast_gate_up_swiglu(x, tensors, gate_softcap, up_softcap):
-    """Full-scale-group (16-element uint2, 4-row/SIMD) fused gate_up + softcapped SwiGLU."""
+    """Four-row resident fused gate_up + softcapped SwiGLU."""
     count = len(tensors)
     if not 2 <= count <= 8 or x.dtype != mx.bfloat16:
         return None
     width = x.shape[-1]
     rows = tensors[0]["gate_up_proj.weight"].shape[0]
-    if rows < 4 or rows % 4 or width % 16:
+    lanes = _gemv_lanes(width, rows)
+    if lanes is None:
         return None
-    lanes = 4 if width <= 64 else 32
     inputs = [x, mx.array(gate_softcap, dtype=mx.float32), mx.array(up_softcap, dtype=mx.float32)]
     for expert in tensors:
         inputs.extend((

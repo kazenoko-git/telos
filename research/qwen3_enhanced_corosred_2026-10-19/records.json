@@ -1,0 +1,341 @@
+[
+  {
+    "task_id": "MBPP/2",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/3",
+    "orig_passed": true,
+    "final_passed": true,
+    "status_label": "PRESERVED_PASS",
+    "decision": {
+      "status": "retained_original_passing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 4
+  },
+  {
+    "task_id": "MBPP/4",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/6",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/7",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/8",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/9",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 3
+  },
+  {
+    "task_id": "MBPP/11",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/12",
+    "orig_passed": true,
+    "final_passed": true,
+    "status_label": "PRESERVED_PASS",
+    "decision": {
+      "status": "retained_original_passing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/14",
+    "orig_passed": true,
+    "final_passed": true,
+    "status_label": "PRESERVED_PASS",
+    "decision": {
+      "status": "retained_original_passing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/16",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/17",
+    "orig_passed": true,
+    "final_passed": true,
+    "status_label": "PRESERVED_PASS",
+    "decision": {
+      "status": "retained_original_passing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/18",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/19",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 3
+  },
+  {
+    "task_id": "MBPP/20",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/56",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 3
+  },
+  {
+    "task_id": "MBPP/57",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/58",
+    "orig_passed": false,
+    "final_passed": true,
+    "status_label": "FIX (FAIL -> PASS)",
+    "decision": {
+      "status": "accepted_repair",
+      "reason": "Improved visible test with Delta logP=0.5000",
+      "accepted_candidate": {
+        "position": 3,
+        "locator_type": "relational_<",
+        "orig_token": " <",
+        "rep_token": " >",
+        "delta_logp": 0.5000000596046448,
+        "cand_prog": "def opposite_Signs(x,y): \n    \"\"\"Write a python function to check whether the given two integers have opposite sign or not.\"\"\"\n    if x > 0 and y < 0:\n        return True\n    elif x > 0 and y < 0:\n        return False\n    elif x < 0 and y > 0:\n        return True\n    else:\n        return False\n\n# Test the function\nx = 5\ny = -3",
+        "passes_visible_test": true
+      }
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/59",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/61",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/62",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 0
+  },
+  {
+    "task_id": "MBPP/63",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/64",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 3
+  },
+  {
+    "task_id": "MBPP/65",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  },
+  {
+    "task_id": "MBPP/66",
+    "orig_passed": true,
+    "final_passed": true,
+    "status_label": "PRESERVED_PASS",
+    "decision": {
+      "status": "retained_original_passing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 5
+  },
+  {
+    "task_id": "MBPP/67",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 3
+  },
+  {
+    "task_id": "MBPP/68",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/69",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/70",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 1
+  },
+  {
+    "task_id": "MBPP/71",
+    "orig_passed": false,
+    "final_passed": false,
+    "status_label": "PRESERVED_FAIL",
+    "decision": {
+      "status": "retained_original_failing",
+      "accepted_candidate": null
+    },
+    "candidates_found": 2
+  }
+]

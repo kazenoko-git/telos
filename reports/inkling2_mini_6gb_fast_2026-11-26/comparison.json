@@ -1,0 +1,39 @@
+{
+  "commit": "99db5e2e85f450dce7b5fa98b6907dea578ee0b2",
+  "power": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by Arc, Gemini, powerd, sharingd, coreaudiod, ChatGPT)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         60\n tcpkeepalive         1\n powermode            2\n womp                 1\n",
+  "budget_mib": 6144,
+  "context": 512,
+  "window": 16,
+  "decode_token_cap": 65,
+  "attention_profile_stride": 1,
+  "attention_components": false,
+  "reverse_order": false,
+  "background_memory_guard": false,
+  "validation_sha256": "f247b10dfd6243701f1dd7722f71df0413058c4bb9be632b4d79f6e933226fe9",
+  "adapter_sha256": "c0e1d8185a70d8e6b1d379b3ff09aba87c145c59b79333f3d7067a2094c9be10",
+  "variants": {},
+  "guards": {
+    "pipelined_fast_w16": {
+      "initial": {
+        "free_percent": 65,
+        "swap_used_mib": 3518.69,
+        "free_swap_mib": 1601.31,
+        "swapout_bytes": 616961327104,
+        "pressure_level": 1,
+        "loader_budget_mib": 12288.0
+      },
+      "min_free_percent": 33,
+      "peak_rss_mib": 2941.15625,
+      "samples": 48,
+      "final": {
+        "free_percent": 33,
+        "swap_used_mib": 3518.69,
+        "free_swap_mib": 1601.31,
+        "swapout_bytes": 616961327104,
+        "pressure_level": 2,
+        "loader_budget_mib": 4423.6799993515015
+      },
+      "stop_reason": "Guard stopped because macOS memory pressure left normal"
+    }
+  }
+}

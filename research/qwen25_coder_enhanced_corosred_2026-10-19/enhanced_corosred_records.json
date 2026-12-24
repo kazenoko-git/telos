@@ -1,0 +1,2482 @@
+[
+  {
+    "task_id": "MBPP/2",
+    "prompt": "def similar_elements(test_tup1, test_tup2):\n  \"\"\"Write a function to find the shared elements from the given two lists.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert set(similar_elements((3, 4, 5, 6),(5, 7, 4, 10))) == set((4, 5))",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        18,
+        "constant_1"
+      ],
+      [
+        24,
+        "constant_1"
+      ],
+      [
+        28,
+        "constant_2"
+      ],
+      [
+        34,
+        "constant_2"
+      ],
+      [
+        52,
+        "constant_1"
+      ],
+      [
+        55,
+        "constant_2"
+      ],
+      [
+        69,
+        "ar_uncertainty"
+      ],
+      [
+        48,
+        "ar_uncertainty"
+      ],
+      [
+        70,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def similar_elements(test_tup1, test_tup2):\n  \"\"\"Write a function to find the shared elements from the given two lists.\"\"\"\n  # Convert the lists to sets to remove duplicates and allow for efficient lookup\n  set1 = set(test_tup1)\n  set2 = set(test_tup2)\n  \n  # Find the intersection of the two sets\n  shared_elements = set1.intersection(set2)\n  \n  # Convert the intersection back to a tuple\n  shared_tuple = tuple(shared_elements)\n  \n  return shared_tuple\n\n# Test the function with provided data points",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/3",
+    "prompt": "import math\n\ndef is_not_prime(n):\n    \"\"\"Write a python function to identify non-prime numbers.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert is_not_prime(2) == False",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        3,
+        "relational_<="
+      ],
+      [
+        5,
+        "constant_1"
+      ],
+      [
+        9,
+        "boolean_True"
+      ],
+      [
+        14,
+        "relational_in"
+      ],
+      [
+        17,
+        "constant_2"
+      ],
+      [
+        24,
+        "operator_+"
+      ],
+      [
+        26,
+        "constant_1"
+      ],
+      [
+        31,
+        "operator_%"
+      ],
+      [
+        33,
+        "relational_=="
+      ],
+      [
+        35,
+        "constant_0"
+      ],
+      [
+        39,
+        "boolean_True"
+      ],
+      [
+        43,
+        "boolean_False"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 3,
+        "locator_type": "relational_<=",
+        "orig_token": " <=",
+        "rep_token": " ==",
+        "orig_logp": -2.0020885467529297,
+        "best_logp": -0.25208866596221924,
+        "delta_logp": 1.7499998807907104,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 43,
+        "locator_type": "boolean_False",
+        "orig_token": " False",
+        "rep_token": " True",
+        "orig_logp": -1.54346764087677,
+        "best_logp": -0.2934676706790924,
+        "delta_logp": 1.2499999701976776,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "import math\n\ndef is_not_prime(n):\n    \"\"\"Write a python function to identify non-prime numbers.\"\"\"\n    if n <= 1:\n        return True\n    for i in range(2, int(math.sqrt(n)) + 1):\n        if n % i == 0:\n            return True\n    return False\n",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/4",
+    "prompt": "import heapq as hq\n\ndef heap_queue_largest(nums,n):\n  \"\"\"Write a function to find the n largest integers from a given list of numbers, returned in descending order.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert heap_queue_largest( [25, 35, 22, 85, 14, 65, 75, 22, 58],3)==[85, 75, 65]",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        43,
+        "constant_1"
+      ],
+      [
+        49,
+        "constant_1"
+      ],
+      [
+        58,
+        "constant_2"
+      ],
+      [
+        10,
+        "ar_uncertainty"
+      ],
+      [
+        40,
+        "ar_uncertainty"
+      ],
+      [
+        75,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 43,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "3",
+        "orig_logp": -3.191844940185547,
+        "best_logp": -0.6918448805809021,
+        "delta_logp": 2.5000000596046448,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 49,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "4",
+        "orig_logp": -2.9586851596832275,
+        "best_logp": -0.5836851000785828,
+        "delta_logp": 2.3750000596046448,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 58,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "8",
+        "orig_logp": -5.071878910064697,
+        "best_logp": -0.6968789100646973,
+        "delta_logp": 4.375,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 40,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "3",
+        "rep_token": "2",
+        "orig_logp": -1.1966257095336914,
+        "best_logp": -0.5716256499290466,
+        "delta_logp": 0.6250000596046448,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 75,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "3",
+        "rep_token": "5",
+        "orig_logp": -1.8280645608901978,
+        "best_logp": -1.4530645608901978,
+        "delta_logp": 0.375,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 43,
+        "locator_type": "span_constant_1",
+        "orig_token": "1,",
+        "rep_token": "3,",
+        "orig_logp": -2.6463128327941376,
+        "best_logp": -0.7713127135848481,
+        "delta_logp": 1.8750001192092896,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 49,
+        "locator_type": "span_constant_1",
+        "orig_token": "1,",
+        "rep_token": "4,",
+        "orig_logp": -3.0993984937454115,
+        "best_logp": -0.849398374536122,
+        "delta_logp": 2.2500001192092896,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 58,
+        "locator_type": "span_constant_2",
+        "orig_token": "2,",
+        "rep_token": "8,",
+        "orig_logp": -4.8757523285312345,
+        "best_logp": -0.5007521497173002,
+        "delta_logp": 4.375000178813934,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 40,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "3,",
+        "rep_token": "2,",
+        "orig_logp": -1.475103974288686,
+        "best_logp": -0.4751040040910084,
+        "delta_logp": 0.9999999701976776,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "import heapq as hq\n\ndef heap_queue_largest(nums,n):\n  \"\"\"Write a function to find the n largest integers from a given list of numbers, returned in descending order.\"\"\"\n  # Sort the list in descending order\n  nums.sort(reverse=True)\n  # Return the first n elements from the sorted list\n  return nums[:n]\n\n# Example usage\nnums = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\nn = 3",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/6",
+    "prompt": "def is_Power_Of_Two (x): \n    return x and (not(x & (x - 1)))\n\ndef differ_At_One_Bit_Pos(a,b): \n    \"\"\"Write a python function to check whether the two numbers differ at one bit position only or not.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert differ_At_One_Bit_Pos(13,9) == True",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        4,
+        "operator_^"
+      ],
+      [
+        7,
+        "operator_&"
+      ],
+      [
+        9,
+        "constant_1"
+      ],
+      [
+        2,
+        "ar_uncertainty"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 4,
+        "locator_type": "operator_^",
+        "orig_token": " ^",
+        "rep_token": " +",
+        "orig_logp": -4.911020278930664,
+        "best_logp": -0.161020427942276,
+        "delta_logp": 4.749999850988388,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 7,
+        "locator_type": "operator_&",
+        "orig_token": " &",
+        "rep_token": " ==",
+        "orig_logp": -2.517467975616455,
+        "best_logp": -0.5174680948257446,
+        "delta_logp": 1.9999998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 4,
+        "locator_type": "span_operator_^",
+        "orig_token": " ^ b",
+        "rep_token": " | b",
+        "orig_logp": -2.9833283722400665,
+        "best_logp": -1.8583283722400665,
+        "delta_logp": 1.125,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "accepted_repair",
+      "reason": "Candidate improved visible test from FAIL to PASS with Delta logP=1.1250",
+      "accepted_candidate": {
+        "span_type": "2_token_span",
+        "position": 4,
+        "locator_type": "span_operator_^",
+        "orig_token": " ^ b",
+        "rep_token": " | b",
+        "orig_logp": -2.9833283722400665,
+        "best_logp": -1.8583283722400665,
+        "delta_logp": 1.125,
+        "cand_prog": "def is_Power_Of_Two (x): \n    return x and (not(x & (x - 1)))\n\ndef differ_At_One_Bit_Pos(a,b): \n    \"\"\"Write a python function to check whether the two numbers differ at one bit position only or not.\"\"\"\n    return (a | b) & 1\n",
+        "passes_visible_test": true
+      }
+    },
+    "final_selected_program": "def is_Power_Of_Two (x): \n    return x and (not(x & (x - 1)))\n\ndef differ_At_One_Bit_Pos(a,b): \n    \"\"\"Write a python function to check whether the two numbers differ at one bit position only or not.\"\"\"\n    return (a | b) & 1\n",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/7",
+    "prompt": "import re\n\ndef find_char_long(text):\n  \"\"\"Write a function to find all words which are at least 4 characters long in a string.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert set(find_char_long('Please move back to stream')) == set(['Please', 'move', 'back', 'stream'])",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        45,
+        "relational_is"
+      ],
+      [
+        52,
+        "operator_and"
+      ],
+      [
+        15,
+        "ar_uncertainty"
+      ],
+      [
+        50,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 50,
+        "locator_type": "ar_uncertainty",
+        "orig_token": " some",
+        "rep_token": " multiple",
+        "orig_logp": -3.041689157485962,
+        "best_logp": -1.291689157485962,
+        "delta_logp": 1.75,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 52,
+        "locator_type": "span_operator_and",
+        "orig_token": " and longer",
+        "rep_token": " and other",
+        "orig_logp": -4.859387055039406,
+        "best_logp": -2.359387293457985,
+        "delta_logp": 2.499999761581421,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 50,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": " some words",
+        "rep_token": " special characters",
+        "orig_logp": -7.658027410507202,
+        "best_logp": -2.9080275297164917,
+        "delta_logp": 4.7499998807907104,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "import re\n\ndef find_char_long(text):\n  \"\"\"Write a function to find all words which are at least 4 characters long in a string.\"\"\"\n  # Use regular expression to find words longer than 4 characters\n  return re.findall(r'\\b\\w{4,}\\b', text)\n\n# Test the function with a sample string\nsample_text = \"This is a sample text with some words and longer words.\"\nresult = find_char_long(sample_text)",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/8",
+    "prompt": "def square_nums(nums):\n \"\"\"Write a function to find squares of individual elements in a list.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert square_nums([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])==[1, 4, 9, 16, 25, 36, 49, 64, 81, 100]",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        3,
+        "operator_**"
+      ],
+      [
+        4,
+        "constant_2"
+      ],
+      [
+        7,
+        "relational_in"
+      ],
+      [
+        17,
+        "constant_1"
+      ],
+      [
+        20,
+        "constant_2"
+      ],
+      [
+        14,
+        "ar_uncertainty"
+      ],
+      [
+        2,
+        "ar_uncertainty"
+      ],
+      [
+        0,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def square_nums(nums):\n \"\"\"Write a function to find squares of individual elements in a list.\"\"\"\n return [x**2 for x in nums]\n\n# Example usage\nnumbers = [1, 2, 3, 4, 5]\nsquared_numbers = square_nums(numbers)",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/9",
+    "prompt": "def find_Rotations(str): \n    \"\"\"Write a python function to find the minimum number of rotations (greater than 0) required to get the same string.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert find_Rotations(\"aaaa\") == 1",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        9,
+        "relational_in"
+      ],
+      [
+        19,
+        "relational_=="
+      ],
+      [
+        31,
+        "operator_-"
+      ],
+      [
+        32,
+        "constant_1"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        7,
+        "ar_uncertainty"
+      ],
+      [
+        15,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 19,
+        "locator_type": "relational_==",
+        "orig_token": " ==",
+        "rep_token": " !=",
+        "orig_logp": -2.161229372024536,
+        "best_logp": -0.1612294465303421,
+        "delta_logp": 1.999999925494194,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 19,
+        "locator_type": "span_relational_==",
+        "orig_token": " == str",
+        "rep_token": " != str",
+        "orig_logp": -2.6987459510564804,
+        "best_logp": -0.1987459659576416,
+        "delta_logp": 2.499999985098839,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 31,
+        "locator_type": "span_operator_-",
+        "orig_token": " -1",
+        "rep_token": " 1",
+        "orig_logp": -2.032737076282501,
+        "best_logp": -0.9077370464801788,
+        "delta_logp": 1.1250000298023224,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 15,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": " if str",
+        "rep_token": " if s",
+        "orig_logp": -2.161262629801058,
+        "best_logp": -0.28626274901034776,
+        "delta_logp": 1.8749998807907104,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def find_Rotations(str): \n    \"\"\"Write a python function to find the minimum number of rotations (greater than 0) required to get the same string.\"\"\"\n    n = len(str)\n    for i in range(n): \n        if str[i:] == str[:i]: \n            return i \n    return -1\n\n# Test the function",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/11",
+    "prompt": "def remove_Occ(s,ch): \n    \"\"\"Write a python function to remove first and last occurrence of a given character from the string.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert remove_Occ(\"hello\",\"l\") == \"heo\"",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        3,
+        "relational_in"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        28,
+        "ar_uncertainty"
+      ],
+      [
+        14,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 14,
+        "locator_type": "ar_uncertainty",
+        "orig_token": " \"\")",
+        "rep_token": " '')",
+        "orig_logp": -3.0971055030822754,
+        "best_logp": -0.09710560739040375,
+        "delta_logp": 2.9999998956918716,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 3,
+        "locator_type": "span_relational_in",
+        "orig_token": " in s",
+        "rep_token": " in None",
+        "orig_logp": -2.9752803444862366,
+        "best_logp": -1.8502804636955261,
+        "delta_logp": 1.1249998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 28,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "hello world",
+        "rep_token": "a_string",
+        "orig_logp": -13.207536697387695,
+        "best_logp": -5.082536458969116,
+        "delta_logp": 8.125000238418579,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def remove_Occ(s,ch): \n    \"\"\"Write a python function to remove first and last occurrence of a given character from the string.\"\"\"\n    if ch in s: \n        s = s.replace(ch, \"\") \n    return s \n\n# Test the function\ns = \"hello world\"\nch = \"o\"",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/12",
+    "prompt": "def sort_matrix(M):\n    \"\"\"Write a function to sort a given matrix in ascending order according to the sum of its rows.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert sort_matrix([[1, 2, 3], [2, 4, 5], [1, 1, 1]])==[[1, 1, 1], [1, 2, 3], [2, 4, 5]]",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        37,
+        "constant_1"
+      ],
+      [
+        40,
+        "constant_2"
+      ],
+      [
+        34,
+        "ar_uncertainty"
+      ],
+      [
+        32,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def sort_matrix(M):\n    \"\"\"Write a function to sort a given matrix in ascending order according to the sum of its rows.\"\"\"\n    # Sort the matrix based on the sum of its rows\n    sorted_matrix = sorted(M, key=sum)\n    return sorted_matrix\n\n# Example usage\nmatrix = [\n    [1, 2, 3],\n    [4, 5, 6],\n    [7, 8, 9]\n]\n\nsorted_matrix = sort_matrix(matrix)",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/14",
+    "prompt": "def find_Volume(l,b,h) : \n    \"\"\"Write a python function to find the volume of a triangular prism.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert find_Volume(10,8,6) == 240",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        19,
+        "ar_uncertainty"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        11,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 19,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "3",
+        "rep_token": "6",
+        "orig_logp": -1.5912971496582031,
+        "best_logp": -0.7162972092628479,
+        "delta_logp": 0.8749999403953552,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 11,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "l =",
+        "rep_token": "a =",
+        "orig_logp": -0.974822998046875,
+        "best_logp": -0.4748229682445526,
+        "delta_logp": 0.5000000298023224,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def find_Volume(l,b,h) : \n    \"\"\"Write a python function to find the volume of a triangular prism.\"\"\"\n    return l*b*h\n\n# Test the function\nl = 5\nb = 3\nh = 4\nvolume = find_Volume(l,b,h)",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/16",
+    "prompt": "import re\n\ndef text_lowercase_underscore(text):\n        \"\"\"Write a function to that returns true if the input string contains sequences of lowercase letters joined with an underscore and false otherwise.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert text_lowercase_underscore(\"aab_cbbbc\")==(True)",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        21,
+        "relational_<"
+      ],
+      [
+        58,
+        "boolean_True"
+      ],
+      [
+        65,
+        "boolean_False"
+      ],
+      [
+        30,
+        "ar_uncertainty"
+      ],
+      [
+        19,
+        "ar_uncertainty"
+      ],
+      [
+        26,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 21,
+        "locator_type": "relational_<",
+        "orig_token": "<",
+        "rep_token": "?",
+        "orig_logp": -1.41287100315094,
+        "best_logp": -0.5378710031509399,
+        "delta_logp": 0.875,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "import re\n\ndef text_lowercase_underscore(text):\n        \"\"\"Write a function to that returns true if the input string contains sequences of lowercase letters joined with an underscore and false otherwise.\"\"\"\n        # Regular expression to match sequences of lowercase letters joined with an underscore\n        pattern = r'(?<=[a-z])(?=[a-z])(?=[a-z])'\n        # Search for the pattern in the input text\n        if re.search(pattern, text):\n            return True\n        else:\n            return False\n\n# Test the function with provided data points",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/17",
+    "prompt": "def square_perimeter(a):\n  \"\"\"Write a function that returns the perimeter of a square given its side length as input.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert square_perimeter(10)==40",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        4,
+        "operator_*"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        5,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 5,
+        "locator_type": "ar_uncertainty",
+        "orig_token": " a",
+        "rep_token": " x",
+        "orig_logp": -2.442142963409424,
+        "best_logp": -1.5671429634094238,
+        "delta_logp": 0.875,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 4,
+        "locator_type": "span_operator_*",
+        "orig_token": " * a",
+        "rep_token": ".0",
+        "orig_logp": -15.72234582901001,
+        "best_logp": -1.03484570607543,
+        "delta_logp": 14.68750012293458,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def square_perimeter(a):\n  \"\"\"Write a function that returns the perimeter of a square given its side length as input.\"\"\"\n  return 4 * a\n\n# Test the function",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/18",
+    "prompt": "NO_OF_CHARS = 256\ndef str_to_list(string): \n\ttemp = [] \n\tfor x in string: \n\t\ttemp.append(x) \n\treturn temp \ndef lst_to_string(List): \n\treturn ''.join(List) \ndef get_char_count_array(string): \n\tcount = [0] * NO_OF_CHARS \n\tfor i in string: \n\t\tcount[ord(i)] += 1\n\treturn count\n\ndef remove_dirty_chars(string, second_string): \n\t\"\"\"Write a function to remove characters from the first string which are present in the second string.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert remove_dirty_chars(\"probasscurve\", \"pros\") == 'bacuve'",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        27,
+        "relational_in"
+      ],
+      [
+        49,
+        "operator_not"
+      ],
+      [
+        50,
+        "relational_in"
+      ],
+      [
+        26,
+        "ar_uncertainty"
+      ],
+      [
+        73,
+        "ar_uncertainty"
+      ],
+      [
+        70,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "NO_OF_CHARS = 256\ndef str_to_list(string): \n\ttemp = [] \n\tfor x in string: \n\t\ttemp.append(x) \n\treturn temp \ndef lst_to_string(List): \n\treturn ''.join(List) \ndef get_char_count_array(string): \n\tcount = [0] * NO_OF_CHARS \n\tfor i in string: \n\t\tcount[ord(i)] += 1\n\treturn count\n\ndef remove_dirty_chars(string, second_string): \n\t\"\"\"Write a function to remove characters from the first string which are present in the second string.\"\"\"\n\t# Initialize an empty list to store the result\n\tresult = []\n\t# Iterate through each character in the first string\n\tfor i in string: \n\t\t# Check if the character is not present in the second string\n\t\tif i not in second_string: \n\t\t\t# Append the character to the result list\n\t\t\tresult.append(i) \n\treturn result \n",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/19",
+    "prompt": "def test_duplicate(arraynums):\n    \"\"\"Write a function to find whether a given array of integers contains any duplicate element.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert test_duplicate(([1,2,3,4,5]))==False",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        16,
+        "relational_!="
+      ],
+      [
+        24,
+        "boolean_True"
+      ],
+      [
+        31,
+        "boolean_False"
+      ],
+      [
+        11,
+        "ar_uncertainty"
+      ],
+      [
+        13,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 31,
+        "locator_type": "boolean_False",
+        "orig_token": " False",
+        "rep_token": " True",
+        "orig_logp": -1.0208966732025146,
+        "best_logp": -0.5208966732025146,
+        "delta_logp": 0.5,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 13,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "(array",
+        "rep_token": "(d",
+        "orig_logp": -4.677478313446045,
+        "best_logp": -1.552478313446045,
+        "delta_logp": 3.125,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 13,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "(arraynums",
+        "rep_token": "(1",
+        "orig_logp": -5.173468708992004,
+        "best_logp": -1.923468828201294,
+        "delta_logp": 3.2499998807907104,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def test_duplicate(arraynums):\n    \"\"\"Write a function to find whether a given array of integers contains any duplicate element.\"\"\"\n    # Check if the array has duplicate elements\n    if len(arraynums) != len(set(arraynums)):\n        return True\n    else:\n        return False\n\n# Test the function with the provided data points",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/20",
+    "prompt": "def is_woodall(x): \n\t\"\"\"Write a function to check if the given number is woodball or not.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert is_woodall(383) == True",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        2,
+        "operator_%"
+      ],
+      [
+        4,
+        "constant_2"
+      ],
+      [
+        5,
+        "relational_=="
+      ],
+      [
+        7,
+        "constant_0"
+      ],
+      [
+        12,
+        "boolean_True"
+      ],
+      [
+        19,
+        "boolean_False"
+      ],
+      [
+        0,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "2_token_span",
+        "position": 0,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "\tif x",
+        "rep_token": "\tif n",
+        "orig_logp": -2.539613589644432,
+        "best_logp": -1.664613589644432,
+        "delta_logp": 0.875,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def is_woodall(x): \n\t\"\"\"Write a function to check if the given number is woodball or not.\"\"\"\n\tif x % 2 == 0: \n\t\treturn True \n\telse: \n\t\treturn False \n\n# Test the function with the provided test cases",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/56",
+    "prompt": "def rev(num):    \n    rev_num = 0\n    while (num > 0):  \n        rev_num = (rev_num * 10 + num % 10) \n        num = num // 10  \n    return rev_num\n\ndef check(n):    \n    \"\"\"Write a python function to check if a given number is one less than twice its reverse.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert check(70) == False",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        11,
+        "relational_=="
+      ],
+      [
+        13,
+        "constant_2"
+      ],
+      [
+        14,
+        "operator_*"
+      ],
+      [
+        16,
+        "operator_-"
+      ],
+      [
+        18,
+        "constant_1"
+      ],
+      [
+        9,
+        "ar_uncertainty"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        8,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 11,
+        "locator_type": "relational_==",
+        "orig_token": " ==",
+        "rep_token": " >",
+        "orig_logp": -1.6351279020309448,
+        "best_logp": -1.5101279020309448,
+        "delta_logp": 0.125,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 16,
+        "locator_type": "operator_-",
+        "orig_token": " -",
+        "rep_token": " +",
+        "orig_logp": -1.804973840713501,
+        "best_logp": -0.17997388541698456,
+        "delta_logp": 1.6249999552965164,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 13,
+        "locator_type": "span_constant_2",
+        "orig_token": "2 *",
+        "rep_token": "0 *",
+        "orig_logp": -3.027486100792885,
+        "best_logp": -1.0274861007928848,
+        "delta_logp": 2.0,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def rev(num):    \n    rev_num = 0\n    while (num > 0):  \n        rev_num = (rev_num * 10 + num % 10) \n        num = num // 10  \n    return rev_num\n\ndef check(n):    \n    \"\"\"Write a python function to check if a given number is one less than twice its reverse.\"\"\"\n    rev_num = rev(n)\n    return rev_num == 2 * n - 1\n\n# Test the function with some examples",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/57",
+    "prompt": "def find_Max_Num(arr) : \n    \"\"\"Write a python function to find the largest number that can be formed with the given list of digits.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert find_Max_Num([1,2,3]) == 321",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        30,
+        "constant_0"
+      ],
+      [
+        48,
+        "relational_in"
+      ],
+      [
+        51,
+        "constant_1"
+      ],
+      [
+        81,
+        "constant_1"
+      ],
+      [
+        87,
+        "constant_1"
+      ],
+      [
+        96,
+        "constant_2"
+      ],
+      [
+        59,
+        "ar_uncertainty"
+      ],
+      [
+        78,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 81,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "4",
+        "orig_logp": -2.731243133544922,
+        "best_logp": -0.9812430143356323,
+        "delta_logp": 1.7500001192092896,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 87,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "4",
+        "orig_logp": -4.09052848815918,
+        "best_logp": -0.09052857011556625,
+        "delta_logp": 3.9999999180436134,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 96,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "8",
+        "orig_logp": -4.639956951141357,
+        "best_logp": -0.514957070350647,
+        "delta_logp": 4.1249998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 78,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "3",
+        "rep_token": "2",
+        "orig_logp": -1.1346913576126099,
+        "best_logp": -0.6346913576126099,
+        "delta_logp": 0.5,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 81,
+        "locator_type": "span_constant_1",
+        "orig_token": "1,",
+        "rep_token": "4,",
+        "orig_logp": -2.9419019221950293,
+        "best_logp": -0.6919018625903846,
+        "delta_logp": 2.2500000596046448,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 87,
+        "locator_type": "span_constant_1",
+        "orig_token": "1,",
+        "rep_token": "4,",
+        "orig_logp": -4.333433508862072,
+        "best_logp": -0.08343371747832862,
+        "delta_logp": 4.249999791383743,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 96,
+        "locator_type": "span_constant_2",
+        "orig_token": "2,",
+        "rep_token": "8,",
+        "orig_logp": -4.346459267042519,
+        "best_logp": -0.4714592074378743,
+        "delta_logp": 3.8750000596046448,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def find_Max_Num(arr) : \n    \"\"\"Write a python function to find the largest number that can be formed with the given list of digits.\"\"\"\n    # Sort the digits in descending order\n    arr.sort(reverse=True)\n    # Initialize the result with the first digit\n    result = arr[0]\n    # Iterate through the sorted digits and find the largest number\n    for i in range(1, len(arr)) : \n        result = max(result, arr[i])\n    return result\n\n# Example usage\narr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/58",
+    "prompt": "def opposite_Signs(x,y): \n    \"\"\"Write a python function to check whether the given two integers have opposite sign or not.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert opposite_Signs(1,-2) == True",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        4,
+        "relational_<"
+      ],
+      [
+        6,
+        "constant_0"
+      ],
+      [
+        11,
+        "boolean_True"
+      ],
+      [
+        19,
+        "boolean_False"
+      ],
+      [
+        3,
+        "ar_uncertainty"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 3,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "*y",
+        "rep_token": "2",
+        "orig_logp": -4.27036190032959,
+        "best_logp": -1.2703617811203003,
+        "delta_logp": 3.0000001192092896,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 3,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": "*y <",
+        "rep_token": "1 <",
+        "orig_logp": -4.890071988105774,
+        "best_logp": -2.5150718688964844,
+        "delta_logp": 2.3750001192092896,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 1,
+        "locator_type": "span_ar_uncertainty",
+        "orig_token": " if x",
+        "rep_token": " if a",
+        "orig_logp": -4.049848697613925,
+        "best_logp": -2.3623484591953456,
+        "delta_logp": 1.687500238418579,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def opposite_Signs(x,y): \n    \"\"\"Write a python function to check whether the given two integers have opposite sign or not.\"\"\"\n    if x*y < 0: \n        return True\n    else: \n        return False\n\n# Test the function with the provided test case",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/59",
+    "prompt": "def is_octagonal(n): \n\t\"\"\"Write a function to find the nth octagonal number.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert is_octagonal(5) == 65",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        2,
+        "relational_<="
+      ],
+      [
+        4,
+        "constant_0"
+      ],
+      [
+        19,
+        "relational_=="
+      ],
+      [
+        21,
+        "constant_1"
+      ],
+      [
+        27,
+        "constant_1"
+      ],
+      [
+        31,
+        "relational_=="
+      ],
+      [
+        33,
+        "constant_2"
+      ],
+      [
+        43,
+        "relational_=="
+      ],
+      [
+        51,
+        "constant_2"
+      ],
+      [
+        56,
+        "relational_=="
+      ],
+      [
+        69,
+        "relational_=="
+      ],
+      [
+        77,
+        "constant_1"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 2,
+        "locator_type": "relational_<=",
+        "orig_token": " <=",
+        "rep_token": " ==",
+        "orig_logp": -10.00322151184082,
+        "best_logp": -0.0032215621322393417,
+        "delta_logp": 9.999999949708581,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 4,
+        "locator_type": "constant_0",
+        "orig_token": "0",
+        "rep_token": "1",
+        "orig_logp": -2.354275703430176,
+        "best_logp": -0.7292757034301758,
+        "delta_logp": 1.625,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 27,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "5",
+        "orig_logp": -2.0353903770446777,
+        "best_logp": -1.4103902578353882,
+        "delta_logp": 0.6250001192092896,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 51,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "1",
+        "orig_logp": -1.7387415170669556,
+        "best_logp": -1.4887415170669556,
+        "delta_logp": 0.25,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 4,
+        "locator_type": "span_constant_0",
+        "orig_token": "0:",
+        "rep_token": "1:",
+        "orig_logp": -3.3911927937951987,
+        "best_logp": -1.0161927937951987,
+        "delta_logp": 2.375,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 51,
+        "locator_type": "span_constant_2",
+        "orig_token": "27",
+        "rep_token": "10",
+        "orig_logp": -5.896605014801025,
+        "best_logp": -1.146604835987091,
+        "delta_logp": 4.750000178813934,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def is_octagonal(n): \n\t\"\"\"Write a function to find the nth octagonal number.\"\"\"\n\tif n <= 0: \n\t\treturn \"Input must be a positive integer.\"\n\tif n == 1: \n\t\treturn 1\n\tif n == 2: \n\t\treturn 8\n\tif n == 3: \n\t\treturn 27\n\tif n == 4: \n\t\treturn 64\n\tif n == 5: \n\t\treturn 125\n\tif n == 6: \n\t\treturn 216\n\tif n == 7: \n\t\treturn 343\n\tif n == 8: \n\t\treturn 512\n\tif n == 9: \n\t\treturn 729\n\tif n == 10: \n\t\treturn 1000\n",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/61",
+    "prompt": "from collections import defaultdict\n\ndef count_Substrings(s):\n    \"\"\"Write a python function to count the number of substrings with the sum of digits equal to their length.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert count_Substrings('112112') == 6",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        32,
+        "relational_in"
+      ],
+      [
+        59,
+        "relational_in"
+      ],
+      [
+        83,
+        "constant_1"
+      ],
+      [
+        125,
+        "constant_1"
+      ],
+      [
+        126,
+        "constant_2"
+      ],
+      [
+        135,
+        "relational_=="
+      ],
+      [
+        137,
+        "constant_1"
+      ],
+      [
+        138,
+        "constant_0"
+      ],
+      [
+        145,
+        "constant_1"
+      ],
+      [
+        146,
+        "constant_1"
+      ],
+      [
+        147,
+        "constant_1"
+      ],
+      [
+        148,
+        "constant_1"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 126,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "1",
+        "orig_logp": -1.2237406969070435,
+        "best_logp": -0.34874066710472107,
+        "delta_logp": 0.8750000298023224,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 126,
+        "locator_type": "span_constant_2",
+        "orig_token": "23",
+        "rep_token": "13",
+        "orig_logp": -1.2730465084314346,
+        "best_logp": -0.523046538233757,
+        "delta_logp": 0.7499999701976776,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "from collections import defaultdict\n\ndef count_Substrings(s):\n    \"\"\"Write a python function to count the number of substrings with the sum of digits equal to their length.\"\"\"\n    # Initialize a dictionary to store the count of substrings\n    count = defaultdict(int)\n    # Iterate through each character in the string\n    for i in range(len(s)):\n        # Calculate the sum of digits for the current substring\n        current_sum = sum(int(c) for c in s[i:])\n        # Update the count of substrings with the current sum\n        count[current_sum] += 1\n    # Return the total count of substrings with the sum of digits equal to their length\n    return sum(count.values())\n\n# Test the function with the provided data points\nassert count_Substrings(\"123456789\") == 10\nassert count_Substrings(\"111111111\") == 10",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/62",
+    "prompt": "def smallest_num(xs):\n  \"\"\"Write a python function to find smallest number in a list.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert smallest_num([10, 20, 1, 45, 99]) == 1",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        2,
+        "operator_not"
+      ],
+      [
+        10,
+        "relational_is"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        14,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def smallest_num(xs):\n  \"\"\"Write a python function to find smallest number in a list.\"\"\"\n  if not xs:\n    raise ValueError(\"List is empty\")\n  return min(xs)\n\n# Test the function",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/63",
+    "prompt": "def max_difference(test_list):\n  \"\"\"Write a function to find the maximum difference between available pairs in the given tuple list.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert max_difference([(3, 5), (1, 7), (10, 3), (1, 2)]) == 7",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        30,
+        "constant_1"
+      ],
+      [
+        68,
+        "relational_in"
+      ],
+      [
+        74,
+        "operator_-"
+      ],
+      [
+        76,
+        "constant_1"
+      ],
+      [
+        93,
+        "operator_+"
+      ],
+      [
+        95,
+        "constant_1"
+      ],
+      [
+        97,
+        "constant_0"
+      ],
+      [
+        99,
+        "operator_-"
+      ],
+      [
+        104,
+        "constant_1"
+      ],
+      [
+        122,
+        "relational_>"
+      ],
+      [
+        133,
+        "ar_uncertainty"
+      ],
+      [
+        88,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 74,
+        "locator_type": "operator_-",
+        "orig_token": " -",
+        "rep_token": " +",
+        "orig_logp": -0.8259966373443604,
+        "best_logp": -0.5759966373443604,
+        "delta_logp": 0.25,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 104,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "0",
+        "orig_logp": -0.7616025805473328,
+        "best_logp": -0.6366025805473328,
+        "delta_logp": 0.125,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def max_difference(test_list):\n  \"\"\"Write a function to find the maximum difference between available pairs in the given tuple list.\"\"\"\n  # Sort the list of tuples based on the second element of each tuple\n  sorted_list = sorted(test_list, key=lambda x: x[1])\n  # Initialize the maximum difference to a very small number\n  max_diff = float('-inf')\n  # Iterate through the sorted list to find the maximum difference\n  for i in range(len(sorted_list) - 1):\n    # Calculate the difference between consecutive tuples\n    diff = sorted_list[i + 1][0] - sorted_list[i][1]\n    # Update the maximum difference if the current difference is greater\n    if diff > max_diff:\n      max_diff = diff\n  return max_diff\n\n# Example usage\n",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/64",
+    "prompt": "def subject_marks(subjectmarks):\n \"\"\"Write a function to sort a list of tuples using the second value of each tuple.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert subject_marks([('English', 88), ('Science', 90), ('Maths', 97), ('Social sciences', 82)])==[('Social sciences', 82), ('English', 88), ('Science', 90), ('Maths', 97)]",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        11,
+        "constant_1"
+      ],
+      [
+        32,
+        "constant_0"
+      ],
+      [
+        46,
+        "constant_2"
+      ],
+      [
+        20,
+        "ar_uncertainty"
+      ],
+      [
+        0,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 32,
+        "locator_type": "constant_0",
+        "orig_token": "0",
+        "rep_token": "9",
+        "orig_logp": -1.3983409404754639,
+        "best_logp": -0.6483409404754639,
+        "delta_logp": 0.75,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 46,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "5",
+        "orig_logp": -5.7758660316467285,
+        "best_logp": -0.5258662104606628,
+        "delta_logp": 5.249999821186066,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 32,
+        "locator_type": "span_constant_0",
+        "orig_token": "0),",
+        "rep_token": "9),",
+        "orig_logp": -1.8726925832561392,
+        "best_logp": -0.6226925236514944,
+        "delta_logp": 1.2500000596046448,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 46,
+        "locator_type": "span_constant_2",
+        "orig_token": "2)]\n",
+        "rep_token": "8)\n",
+        "orig_logp": -7.572103977203369,
+        "best_logp": -1.4471037983894348,
+        "delta_logp": 6.125000178813934,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "accepted_repair",
+      "reason": "Candidate improved visible test from FAIL to PASS with Delta logP=6.1250",
+      "accepted_candidate": {
+        "span_type": "2_token_span",
+        "position": 46,
+        "locator_type": "span_constant_2",
+        "orig_token": "2)]\n",
+        "rep_token": "8)\n",
+        "orig_logp": -7.572103977203369,
+        "best_logp": -1.4471037983894348,
+        "delta_logp": 6.125000178813934,
+        "cand_prog": "def subject_marks(subjectmarks):\n \"\"\"Write a function to sort a list of tuples using the second value of each tuple.\"\"\"\n return sorted(subjectmarks, key=lambda x: x[1])\n\n# Example usage\n",
+        "passes_visible_test": true
+      }
+    },
+    "final_selected_program": "def subject_marks(subjectmarks):\n \"\"\"Write a function to sort a list of tuples using the second value of each tuple.\"\"\"\n return sorted(subjectmarks, key=lambda x: x[1])\n\n# Example usage\n",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "FIX (FAIL -> PASS)"
+  },
+  {
+    "task_id": "MBPP/65",
+    "prompt": "def recursive_list_sum(data_list):\n\t\"\"\"Write a function to flatten a list and sum all of its elements.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert recursive_list_sum(([1, 2, [3,4],[5,6]]))==21",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        1,
+        "operator_not"
+      ],
+      [
+        8,
+        "constant_0"
+      ],
+      [
+        17,
+        "constant_0"
+      ],
+      [
+        19,
+        "operator_+"
+      ],
+      [
+        26,
+        "constant_1"
+      ],
+      [
+        36,
+        "constant_1"
+      ],
+      [
+        39,
+        "constant_2"
+      ],
+      [
+        33,
+        "ar_uncertainty"
+      ],
+      [
+        0,
+        "ar_uncertainty"
+      ],
+      [
+        34,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 33,
+        "locator_type": "ar_uncertainty",
+        "orig_token": "data",
+        "rep_token": "nums",
+        "orig_logp": -3.0824389457702637,
+        "best_logp": -2.4574389457702637,
+        "delta_logp": 0.625,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 39,
+        "locator_type": "span_constant_2",
+        "orig_token": "2,",
+        "rep_token": "2],",
+        "orig_logp": -1.2880186513066292,
+        "best_logp": -0.4130186513066292,
+        "delta_logp": 0.875,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_failing",
+      "reason": "No candidate passed the visible test; retaining original draft",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def recursive_list_sum(data_list):\n\t\"\"\"Write a function to flatten a list and sum all of its elements.\"\"\"\n\tif not data_list:\n\t\treturn 0\n\telse:\n\t\treturn data_list[0] + recursive_list_sum(data_list[1:])\n\n# Example usage\ndata = [1, 2, [3, 4], 5]",
+    "final_passed": false,
+    "final_outcome": "RUNTIME_EXCEPTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/66",
+    "prompt": "def pos_count(list):\n  \"\"\"Write a python function to count the number of positive numbers in a list.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert pos_count([1,-2,3,-4]) == 2",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        4,
+        "constant_0"
+      ],
+      [
+        9,
+        "relational_in"
+      ],
+      [
+        15,
+        "relational_>"
+      ],
+      [
+        17,
+        "constant_0"
+      ],
+      [
+        23,
+        "constant_1"
+      ],
+      [
+        8,
+        "ar_uncertainty"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        2,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 15,
+        "locator_type": "relational_>",
+        "orig_token": " >",
+        "rep_token": " !=",
+        "orig_logp": -1.7571682929992676,
+        "best_logp": -0.3821682333946228,
+        "delta_logp": 1.3750000596046448,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 9,
+        "locator_type": "span_relational_in",
+        "orig_token": " in list",
+        "rep_token": " in nums",
+        "orig_logp": -3.0572872161860687,
+        "best_logp": -0.8072872161860687,
+        "delta_logp": 2.25,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def pos_count(list):\n  \"\"\"Write a python function to count the number of positive numbers in a list.\"\"\"\n  count = 0\n  for num in list:\n    if num > 0:\n      count += 1\n  return count\n\n# Test the function",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/67",
+    "prompt": "def bell_number(n):   \n    \"\"\"Write a function to find the number of ways to partition a set of Bell numbers.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert bell_number(2)==2",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        3,
+        "relational_=="
+      ],
+      [
+        5,
+        "constant_0"
+      ],
+      [
+        10,
+        "constant_1"
+      ],
+      [
+        15,
+        "relational_=="
+      ],
+      [
+        17,
+        "constant_1"
+      ],
+      [
+        22,
+        "constant_1"
+      ],
+      [
+        32,
+        "operator_-"
+      ],
+      [
+        33,
+        "constant_1"
+      ],
+      [
+        35,
+        "operator_+"
+      ],
+      [
+        39,
+        "operator_-"
+      ],
+      [
+        40,
+        "constant_2"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 10,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "0",
+        "orig_logp": -3.2947194576263428,
+        "best_logp": -0.04471953213214874,
+        "delta_logp": 3.249999925494194,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 22,
+        "locator_type": "constant_1",
+        "orig_token": "1",
+        "rep_token": "2",
+        "orig_logp": -2.134005308151245,
+        "best_logp": -0.3840053677558899,
+        "delta_logp": 1.7499999403953552,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def bell_number(n):   \n    \"\"\"Write a function to find the number of ways to partition a set of Bell numbers.\"\"\"\n    if n == 0:\n        return 1\n    elif n == 1:\n        return 1\n    else:\n        return bell_number(n-1) + bell_number(n-2)\n\n# Test the function",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/68",
+    "prompt": "def is_Monotonic(A): \n    \"\"\"Write a python function to check whether the given array is monotonic or not.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert is_Monotonic([6, 5, 4, 4]) == True",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        5,
+        "relational_<="
+      ],
+      [
+        7,
+        "constant_1"
+      ],
+      [
+        12,
+        "boolean_True"
+      ],
+      [
+        19,
+        "boolean_True"
+      ],
+      [
+        24,
+        "relational_in"
+      ],
+      [
+        27,
+        "constant_1"
+      ],
+      [
+        38,
+        "relational_>"
+      ],
+      [
+        41,
+        "operator_-"
+      ],
+      [
+        42,
+        "constant_1"
+      ],
+      [
+        48,
+        "boolean_False"
+      ],
+      [
+        55,
+        "relational_<"
+      ],
+      [
+        58,
+        "operator_-"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 5,
+        "locator_type": "relational_<=",
+        "orig_token": " <=",
+        "rep_token": " ==",
+        "orig_logp": -5.026882648468018,
+        "best_logp": -0.026882825419306755,
+        "delta_logp": 4.999999823048711,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 12,
+        "locator_type": "boolean_True",
+        "orig_token": " True",
+        "rep_token": " False",
+        "orig_logp": -1.1545937061309814,
+        "best_logp": -0.40459367632865906,
+        "delta_logp": 0.7500000298023224,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 19,
+        "locator_type": "boolean_True",
+        "orig_token": " True",
+        "rep_token": " False",
+        "orig_logp": -2.0840260982513428,
+        "best_logp": -0.709026038646698,
+        "delta_logp": 1.3750000596046448,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def is_Monotonic(A): \n    \"\"\"Write a python function to check whether the given array is monotonic or not.\"\"\"\n    if len(A) <= 1: \n        return True\n    increasing = decreasing = True\n    for i in range(1, len(A)): \n        if A[i] > A[i-1]: \n            decreasing = False\n        if A[i] < A[i-1]: \n            increasing = False\n    return increasing or decreasing\n\n# Test the function\nA = [1, 2, 3, 4, 5]",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/69",
+    "prompt": "def is_sublist(l, s):\n\t\"\"\"Write a function to check whether a list contains the given sublist or not.\"\"\"\n",
+    "ar_baseline_passed": false,
+    "visible_test": "assert is_sublist([2,4,3,5,7],[3,7])==False",
+    "orig_passes_visible": false,
+    "candidate_locators": [
+      [
+        1,
+        "operator_not"
+      ],
+      [
+        3,
+        "operator_or"
+      ],
+      [
+        4,
+        "operator_not"
+      ],
+      [
+        9,
+        "boolean_False"
+      ],
+      [
+        15,
+        "relational_<"
+      ],
+      [
+        21,
+        "boolean_False"
+      ],
+      [
+        25,
+        "relational_in"
+      ],
+      [
+        35,
+        "relational_=="
+      ],
+      [
+        38,
+        "constant_0"
+      ],
+      [
+        43,
+        "operator_+"
+      ],
+      [
+        45,
+        "constant_1"
+      ],
+      [
+        46,
+        "relational_=="
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 9,
+        "locator_type": "boolean_False",
+        "orig_token": " False",
+        "rep_token": " True",
+        "orig_logp": -1.1472446918487549,
+        "best_logp": -0.39724475145339966,
+        "delta_logp": 0.7499999403953552,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 15,
+        "locator_type": "relational_<",
+        "orig_token": " <",
+        "rep_token": " !=",
+        "orig_logp": -2.6265923976898193,
+        "best_logp": -0.1265925019979477,
+        "delta_logp": 2.4999998956918716,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "single_token",
+        "position": 46,
+        "locator_type": "relational_==",
+        "orig_token": " ==",
+        "rep_token": " <",
+        "orig_logp": -3.321786880493164,
+        "best_logp": -0.1967869997024536,
+        "delta_logp": 3.1249998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 1,
+        "locator_type": "span_operator_not",
+        "orig_token": " not l",
+        "rep_token": " not1",
+        "orig_logp": -3.3102874159812927,
+        "best_logp": -1.0602875351905823,
+        "delta_logp": 2.2499998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 4,
+        "locator_type": "span_operator_not",
+        "orig_token": " not s",
+        "rep_token": " not b",
+        "orig_logp": -3.1036134683527052,
+        "best_logp": -1.8536135875619948,
+        "delta_logp": 1.2499998807907104,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 15,
+        "locator_type": "span_relational_<",
+        "orig_token": " < len",
+        "rep_token": " != len",
+        "orig_logp": -2.8607978565851226,
+        "best_logp": -0.11079789383802563,
+        "delta_logp": 2.749999962747097,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 45,
+        "locator_type": "span_constant_1",
+        "orig_token": "1 ==",
+        "rep_token": "1 <",
+        "orig_logp": -2.9788413234055042,
+        "best_logp": -0.353841383010149,
+        "delta_logp": 2.6249999403953552,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 46,
+        "locator_type": "span_relational_==",
+        "orig_token": " == len",
+        "rep_token": " < len",
+        "orig_logp": -2.003486273533781,
+        "best_logp": -0.6284861543244915,
+        "delta_logp": 1.3750001192092896,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "accepted_repair",
+      "reason": "Candidate improved visible test from FAIL to PASS with Delta logP=2.7500",
+      "accepted_candidate": {
+        "span_type": "2_token_span",
+        "position": 15,
+        "locator_type": "span_relational_<",
+        "orig_token": " < len",
+        "rep_token": " != len",
+        "orig_logp": -2.8607978565851226,
+        "best_logp": -0.11079789383802563,
+        "delta_logp": 2.749999962747097,
+        "cand_prog": "def is_sublist(l, s):\n\t\"\"\"Write a function to check whether a list contains the given sublist or not.\"\"\"\n\tif not l or not s:\n\t\treturn False\n\tif len(l) != len(s):\n\t\treturn False\n\tfor i in range(len(l)):\n\t\tif l[i] == s[0]:\n\t\t\tif i + 1 == len(l) or l[i + 1] != s[1]:\n\t\t\t\treturn True\n\treturn False\n\n# Test the function",
+        "passes_visible_test": true
+      }
+    },
+    "final_selected_program": "def is_sublist(l, s):\n\t\"\"\"Write a function to check whether a list contains the given sublist or not.\"\"\"\n\tif not l or not s:\n\t\treturn False\n\tif len(l) != len(s):\n\t\treturn False\n\tfor i in range(len(l)):\n\t\tif l[i] == s[0]:\n\t\t\tif i + 1 == len(l) or l[i + 1] != s[1]:\n\t\t\t\treturn True\n\treturn False\n\n# Test the function",
+    "final_passed": false,
+    "final_outcome": "FAILED_ASSERTION",
+    "status_label": "PRESERVED_FAIL"
+  },
+  {
+    "task_id": "MBPP/70",
+    "prompt": "def find_equal_tuple(Input):\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n\ndef get_equal(Input):\n  \"\"\"Write a function to find whether all the given tuples have equal length or not.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert get_equal([(11, 22, 33), (44, 55, 66)]) == True",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        4,
+        "constant_0"
+      ],
+      [
+        6,
+        "operator_not"
+      ],
+      [
+        12,
+        "constant_0"
+      ],
+      [
+        18,
+        "constant_1"
+      ],
+      [
+        23,
+        "relational_in"
+      ],
+      [
+        31,
+        "relational_!="
+      ],
+      [
+        38,
+        "constant_0"
+      ],
+      [
+        1,
+        "ar_uncertainty"
+      ],
+      [
+        15,
+        "ar_uncertainty"
+      ],
+      [
+        44,
+        "ar_uncertainty"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "2_token_span",
+        "position": 6,
+        "locator_type": "span_operator_not",
+        "orig_token": " not Input",
+        "rep_token": " not_input",
+        "orig_logp": -8.181026436388493,
+        "best_logp": -1.056026615202427,
+        "delta_logp": 7.124999821186066,
+        "passes_visible_test": false
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def find_equal_tuple(Input):\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n\ndef get_equal(Input):\n  \"\"\"Write a function to find whether all the given tuples have equal length or not.\"\"\"\n  k = 0 if not Input else len(Input[0])\n  flag = 1\n  for tuple in Input:\n    if len(tuple) != k:\n      flag = 0\n      break\n  return flag\n",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  },
+  {
+    "task_id": "MBPP/71",
+    "prompt": "def comb_sort(nums):\n    \"\"\"Write a function to sort a list of elements.\"\"\"\n",
+    "ar_baseline_passed": true,
+    "visible_test": "assert comb_sort([5, 15, 37, 25, 79]) == [5, 15, 25, 37, 79]",
+    "orig_passes_visible": true,
+    "candidate_locators": [
+      [
+        10,
+        "operator_//"
+      ],
+      [
+        12,
+        "constant_2"
+      ],
+      [
+        17,
+        "relational_>"
+      ],
+      [
+        19,
+        "constant_0"
+      ],
+      [
+        24,
+        "relational_in"
+      ],
+      [
+        27,
+        "operator_-"
+      ],
+      [
+        35,
+        "relational_>"
+      ],
+      [
+        38,
+        "operator_+"
+      ],
+      [
+        47,
+        "operator_+"
+      ],
+      [
+        53,
+        "operator_+"
+      ],
+      [
+        63,
+        "constant_2"
+      ],
+      [
+        84,
+        "constant_2"
+      ]
+    ],
+    "generated_candidates": [
+      {
+        "span_type": "single_token",
+        "position": 19,
+        "locator_type": "constant_0",
+        "orig_token": "0",
+        "rep_token": "1",
+        "orig_logp": -0.8888676166534424,
+        "best_logp": -0.6388676166534424,
+        "delta_logp": 0.25,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "single_token",
+        "position": 84,
+        "locator_type": "constant_2",
+        "orig_token": "2",
+        "rep_token": "3",
+        "orig_logp": -5.573741436004639,
+        "best_logp": -0.07374133169651031,
+        "delta_logp": 5.500000104308128,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 27,
+        "locator_type": "span_operator_-",
+        "orig_token": " - gap",
+        "rep_token": "-2",
+        "orig_logp": -3.4001675844192505,
+        "best_logp": -1.7751675844192505,
+        "delta_logp": 1.625,
+        "passes_visible_test": false
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 38,
+        "locator_type": "span_operator_+",
+        "orig_token": " + gap",
+        "rep_token": " +1",
+        "orig_logp": -4.314443111419678,
+        "best_logp": -0.3144429251551628,
+        "delta_logp": 4.000000186264515,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 53,
+        "locator_type": "span_operator_+",
+        "orig_token": " + gap",
+        "rep_token": "+ gap",
+        "orig_logp": -1.5388758182525635,
+        "best_logp": -0.7888758182525635,
+        "delta_logp": 0.75,
+        "passes_visible_test": true
+      },
+      {
+        "span_type": "2_token_span",
+        "position": 84,
+        "locator_type": "span_constant_2",
+        "orig_token": "25",
+        "rep_token": "35",
+        "orig_logp": -6.599464774131775,
+        "best_logp": -0.47446487098932266,
+        "delta_logp": 6.124999903142452,
+        "passes_visible_test": true
+      }
+    ],
+    "decision": {
+      "status": "retained_original_passing",
+      "reason": "Original draft already passes visible test specification",
+      "accepted_candidate": null
+    },
+    "final_selected_program": "def comb_sort(nums):\n    \"\"\"Write a function to sort a list of elements.\"\"\"\n    n = len(nums)\n    gap = n // 2\n    while gap > 0:\n        for i in range(n - gap):\n            if nums[i] > nums[i + gap]:\n                nums[i], nums[i + gap] = nums[i + gap], nums[i]\n        gap //= 2\n    return nums\n\n# Example usage\nnums = [64, 34, 25, 12, 22, 11, 90]\nsorted_nums = comb_sort(nums)",
+    "final_passed": true,
+    "final_outcome": "PASSED",
+    "status_label": "PRESERVED_PASS"
+  }
+]

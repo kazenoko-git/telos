@@ -1,0 +1,40 @@
+{
+  "model_family": "Qwen2.5-Coder-0.5B-Instruct",
+  "ar_checkpoint": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "mdlm_checkpoint": "dllm-hub/Qwen2.5-Coder-0.5B-Instruct-diffusion-mdlm-v0.1",
+  "mask_token_id": 151665,
+  "benchmark": "MBPP (30 Tasks)",
+  "timestamp": 1792348536,
+  "ar_baseline": {
+    "pass_at_1_pct": 50.0,
+    "pass_at_1_count": 15,
+    "ast_validity_pct": 100.0,
+    "mean_latency_seconds": 3.11
+  },
+  "mdlm_baseline": {
+    "pass_at_1_pct": 0.0,
+    "pass_at_1_count": 0,
+    "ast_validity_pct": 66.7,
+    "mean_latency_seconds": 7.85
+  },
+  "corosred_policies": {
+    "Rank 1 (Lowest p_AR)": {
+      "pass_at_1_pct": 50.0,
+      "pass_at_1_count": 15,
+      "ast_validity_pct": 100.0,
+      "fixes": [],
+      "regressions": [],
+      "accepted_edits": 0,
+      "evaluated_positions": 30
+    },
+    "Budget k=3 (Lowest p_AR)": {
+      "pass_at_1_pct": 50.0,
+      "pass_at_1_count": 15,
+      "ast_validity_pct": 100.0,
+      "fixes": [],
+      "regressions": [],
+      "accepted_edits": 8,
+      "evaluated_positions": 90
+    }
+  }
+}

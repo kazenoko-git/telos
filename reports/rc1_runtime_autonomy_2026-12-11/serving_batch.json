@@ -1,0 +1,115 @@
+{
+  "commit": "2eeb2b043bdb379688eccdf937d3bea444f36825",
+  "torch": "2.13.0",
+  "device": "cpu",
+  "pairs": 5,
+  "cost_method": "Runtime multiplied by an illustrative USD 1/hour; no billed or energy measurement",
+  "workloads": {
+    "serve": {
+      "summary": {
+        "baseline": {
+          "median_seconds": 0.021272166050039232,
+          "modeled_usd_at_1_per_hour": 5.908935013899786e-06,
+          "median_p95_ttft_ms": 17.52
+        },
+        "candidate": {
+          "median_seconds": 0.0079725420800969,
+          "modeled_usd_at_1_per_hour": 2.214595022249139e-06,
+          "median_p95_ttft_ms": 4.03
+        }
+      },
+      "trials": [
+        {
+          "pair": 0,
+          "mode": "baseline",
+          "elapsed_seconds": 0.02302841702476144,
+          "p95_ttft_ms": 19.53,
+          "batched_cohorts": [],
+          "parity": true
+        },
+        {
+          "pair": 0,
+          "mode": "candidate",
+          "elapsed_seconds": 0.00830408395268023,
+          "p95_ttft_ms": 4.41,
+          "batched_cohorts": [
+            7
+          ],
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "candidate",
+          "elapsed_seconds": 0.0079725420800969,
+          "p95_ttft_ms": 4.03,
+          "batched_cohorts": [
+            7
+          ],
+          "parity": true
+        },
+        {
+          "pair": 1,
+          "mode": "baseline",
+          "elapsed_seconds": 0.021272166050039232,
+          "p95_ttft_ms": 17.26,
+          "batched_cohorts": [],
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "baseline",
+          "elapsed_seconds": 0.02118724992033094,
+          "p95_ttft_ms": 17.52,
+          "batched_cohorts": [],
+          "parity": true
+        },
+        {
+          "pair": 2,
+          "mode": "candidate",
+          "elapsed_seconds": 0.0072399580385535955,
+          "p95_ttft_ms": 3.99,
+          "batched_cohorts": [
+            7
+          ],
+          "parity": true
+        },
+        {
+          "pair": 3,
+          "mode": "candidate",
+          "elapsed_seconds": 0.006798291928134859,
+          "p95_ttft_ms": 3.71,
+          "batched_cohorts": [
+            7
+          ],
+          "parity": true
+        },
+        {
+          "pair": 3,
+          "mode": "baseline",
+          "elapsed_seconds": 0.020816082949750125,
+          "p95_ttft_ms": 17.22,
+          "batched_cohorts": [],
+          "parity": true
+        },
+        {
+          "pair": 4,
+          "mode": "baseline",
+          "elapsed_seconds": 0.028839792008511722,
+          "p95_ttft_ms": 24.22,
+          "batched_cohorts": [],
+          "parity": true
+        },
+        {
+          "pair": 4,
+          "mode": "candidate",
+          "elapsed_seconds": 0.011946292011998594,
+          "p95_ttft_ms": 5.5,
+          "batched_cohorts": [
+            7
+          ],
+          "parity": true
+        }
+      ]
+    }
+  }
+}

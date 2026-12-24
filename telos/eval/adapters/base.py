@@ -5,7 +5,7 @@ Defines the abstract interface that all model backends must satisfy:
 - Télos Native (COROSred, AR, MDLM, UNDLM)
 - Hugging Face Transformers (Gemma 4 12B, Ternary Bonsai 27B, etc.)
 - Apple Silicon MLX (mlx_lm)
-- OpenAI-compatible REST API (vLLM, SGLang, Ollama, AFM 3 Core)
+- OpenAI-compatible REST API (vLLM, SGLang, Ollama)
 - Google Gemini API (Gemini 4 26B A4B, etc.)
 """
 

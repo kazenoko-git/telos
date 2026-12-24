@@ -1,0 +1,144 @@
+{
+  "scope": "Small mathematical counterexamples and illustrative core operation counts; no training, no accuracy or latency benchmark.",
+  "ccstn_homogeneous_zero_section": {
+    "equations": [
+      "s1=s2",
+      "s2=s3",
+      "s3=-s1"
+    ],
+    "only_unconstrained_global_section": "zero",
+    "initial_energy": 2.0,
+    "after_300_plain_heat_ticks": {
+      "state": [
+        1.249285135923195e-14,
+        2.49857027184639e-14,
+        1.249285135923195e-14
+      ],
+      "norm": 3.0601111262553545e-14,
+      "energy": 4.682140052515907e-28
+    },
+    "minimum_energy_with_each_scalar_restricted_to_plus_or_minus_one": 2.0,
+    "interpretation": "Vanishing homogeneous energy alone is not a contradiction certificate. A specified nonzero manifold or boundary conditions would change the problem."
+  },
+  "ccstn_euler_instability": {
+    "lambda_max": 4,
+    "eta": 0.6,
+    "initial_energy": 6.0,
+    "energy_after_20_ticks": 4200226.179546414
+  },
+  "ccstn_anchored_equilibrium": {
+    "settings": "single identity edge, eta=beta=0.1, S0=(1,-1), identity projection, Gamma=0",
+    "state": [
+      0.33333333333333337,
+      -0.33333333333333337
+    ],
+    "edge_residual": 0.6666666666666667
+  },
+  "pc_nsds_linear_transient": {
+    "T": [
+      [
+        0.9,
+        100.0
+      ],
+      [
+        0.0,
+        0.9
+      ]
+    ],
+    "spectral_radius": 0.9,
+    "B": 2,
+    "U_power_B": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "T_power_B": [
+      [
+        0.81,
+        180.0
+      ],
+      [
+        0.0,
+        0.81
+      ]
+    ],
+    "maximum_offdiagonal_tick_within_first_100": 10,
+    "offdiagonal_gain_at_that_tick": 387.4204890000002,
+    "interpretation": "Asymptotic spectral stability does not bound finite-time state or gradient amplification, and U^B=0 does not imply a B-tick settling time for D+U."
+  },
+  "pc_nsds_layernorm_counterexample": {
+    "B": 1,
+    "d_b": 2,
+    "R": "0.5 I",
+    "U": 0,
+    "h": 0,
+    "alpha": 0.5,
+    "layernorm_epsilon": 1e-05,
+    "local_jacobian_on_centered_direction": 79.55694150420948,
+    "measured_single_tick_perturbation_ratio": 79.55694150420848,
+    "perturbed_state_after_100_ticks": [
+      0.9999799997999959,
+      -0.9999799997999959
+    ],
+    "interpretation": "The zero fixed point of the implemented normalized recurrence is locally unstable despite a stable linear R. Bounded activations do not imply contraction or robustness."
+  },
+  "symmetric_contracting_multistep_propagation": {
+    "matrix": [
+      [
+        0.2,
+        0.2,
+        0.0
+      ],
+      [
+        0.2,
+        0.2,
+        0.2
+      ],
+      [
+        0.0,
+        0.2,
+        0.2
+      ]
+    ],
+    "max_row_sum_bound_on_spectral_norm": 0.6,
+    "initial": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "after_one_tick": [
+      0.0,
+      0.2,
+      0.2
+    ],
+    "after_two_ticks": [
+      0.04000000000000001,
+      0.08000000000000002,
+      0.08000000000000002
+    ]
+  },
+  "illustrative_core_costs": {
+    "ccstn_assumptions": {
+      "nodes": 64,
+      "undirected_edges": 256,
+      "d_s": 32,
+      "d_e": 32,
+      "p": 4
+    },
+    "ccstn_dense_restriction_delta_and_adjoint_flops_per_tick": 8388608,
+    "ccstn_restriction_map_scalars_to_generate": 524288,
+    "ccstn_direct_1024_to_each_map_scalar_projection_flops": 1073741824,
+    "pc_nsds_assumptions": {
+      "B": 32,
+      "d_b": 16,
+      "offdiagonal_edges": 118
+    },
+    "pc_nsds_linear_block_matvec_and_rank_one_edges_flops_per_tick": 23936,
+    "caveat": "Partial arithmetic counts under stated implementation choices; not total FLOPs, equivalent reasoning work, speedups, or measured hardware performance."
+  }
+}

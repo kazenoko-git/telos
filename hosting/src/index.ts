@@ -4,6 +4,7 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { account, body, hash, inferenceAccount, limitAuth, now, passwordHash, sameOrigin, secret, text, requireVerified, issueSession, type AppEnv } from "./auth";
 import { connect, originHost, ownedHost, type Host } from "./tunnels";
 
+import { desktopGoogle } from "./desktop-google";
 import { oauth } from "./oauth";
 import { recovery, sendAction } from "./recovery";
 
@@ -64,6 +65,7 @@ for (const action of ["signup", "login"]) {
 
 app.route("/api", recovery);
 app.route("/api/auth", oauth);
+app.route("/api/desktop/google", desktopGoogle);
 
 app.use("/api/*", async (c, next) => {
   c.set("account", await account(c));
@@ -120,9 +122,63 @@ app.delete("/api/keys/:id", async c => {
   return c.json({ ok: true });
 });
 
-app.get("/api/hosts", async c => c.json((await c.env.DB.prepare(
-  "SELECT slug,model,shared,last_seen,created_at FROM hosts WHERE account_id=? ORDER BY slug",
-).bind(c.get("account").id).all()).results));
+type EndpointStatus = "online" | "connecting" | "offline";
+
+function endpointStatus(host: Pick<Host, "last_seen" | "connection_expires">): EndpointStatus {
+  const time = now();
+  if (host.last_seen > time - 90) return "online";
+  return host.connection_expires > time ? "connecting" : "offline";
+}
+
+app.get("/api/hosts", async c => {
+  const hosts = await c.env.DB.prepare(
+    "SELECT slug,model,shared,last_seen,created_at,connection_expires FROM hosts WHERE account_id=? ORDER BY slug",
+  ).bind(c.get("account").id).all<Pick<Host, "slug" | "model" | "shared" | "last_seen" | "connection_expires"> & { created_at: number }>();
+  return c.json(hosts.results.map(({ connection_expires, ...host }) => ({
+    ...host, status: endpointStatus({ last_seen: host.last_seen, connection_expires }),
+    public_url: `https://${c.env.MODEL_DOMAIN}/${host.slug}/v1`,
+  })));
+});
+
+app.get("/api/hosts/:slug/connection", async c => {
+  const host = await ownedHost(c, c.req.param("slug"));
+  const status = endpointStatus(host);
+  if (!host.tunnel_id || status === "offline") {
+    return c.json({ status, reachable: false });
+  }
+  try {
+    const health = await fetch(`https://${originHost(c.env, host)}/health`, {
+      headers: { Authorization: "Bearer " + host.origin_key },
+      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(5000)]),
+      redirect: "manual",
+    });
+    await health.body?.cancel();
+    return c.json({ status, reachable: health.ok });
+  } catch {
+    return c.json({ status, reachable: false });
+  }
+});
+
+app.post("/api/hosts/:slug/try", async c => {
+  sameOrigin(c);
+  const host = await ownedHost(c, c.req.param("slug"));
+  if (!host.tunnel_id || endpointStatus(host) !== "online") {
+    throw new HTTPException(409, { message: "Connect the model server before sending a prompt." });
+  }
+  const prompt = text((await body(c)).prompt, "prompt", 2000);
+  const response = await fetch(`https://${originHost(c.env, host)}/v1/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + host.origin_key },
+    body: JSON.stringify({ model: host.model, prompt, max_tokens: 64, temperature: 0 }),
+    signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(30000)]),
+    redirect: "manual",
+  }).catch(() => null);
+  if (!response?.ok || !response.headers.get("Content-Type")?.startsWith("application/json")) {
+    await response?.body?.cancel();
+    throw new HTTPException(502, { message: "The model server could not complete this prompt." });
+  }
+  return new Response(response.body, { headers: { "Content-Type": "application/json" } });
+});
 
 app.post("/api/hosts", async c => {
   requireVerified(c);
@@ -235,9 +291,11 @@ app.get("*", c => {
   }
   const asset = new URL(c.req.url);
   if (asset.origin !== c.env.ACCOUNT_ORIGIN) throw new HTTPException(404, { message: "Unknown page." });
-  if (asset.pathname === "/account" || asset.pathname === "/account/") asset.pathname = "/";
-  else if (["/hosting-assets/app.js", "/hosting-assets/style.css"].includes(asset.pathname)) asset.pathname = asset.pathname.slice("/hosting-assets".length);
-  else throw new HTTPException(404, { message: "Account page not found." });
+  if (asset.pathname === "/") asset.pathname = "/home";
+  else if (asset.pathname === "/account" || asset.pathname === "/account/") asset.pathname = "/";
+  else if (asset.pathname === "/account/privacy") asset.pathname = "/privacy";
+  else if (["/hosting-assets/telos-logo.png", "/hosting-assets/app.js", "/hosting-assets/style.css", "/hosting-assets/site.css", "/hosting-assets/site.js"].includes(asset.pathname)) asset.pathname = asset.pathname.slice("/hosting-assets".length);
+  else throw new HTTPException(404, { message: "Page not found." });
   return c.env.ASSETS.fetch(new Request(asset, c.req.raw));
 });
 

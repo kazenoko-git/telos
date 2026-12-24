@@ -235,17 +235,26 @@ def _write_inkling2_fixture(path, mx):
 
 
 @pytest.mark.parametrize("quantized", [False, True])
-@pytest.mark.parametrize("method", ["sft", "distill"])
-def test_qwen3_external_mlx_posttrain_resume_and_reload(tmp_path, quantized, method):
+@pytest.mark.parametrize("method", ["sft", "distill", "grpo"])
+def test_qwen3_external_mlx_posttrain_resume_and_reload(tmp_path, monkeypatch, quantized, method):
     import mlx.core as mx
 
     ckpt = _write_qwen3_fixture(tmp_path / "base", mx, quantized=quantized)
     data = tmp_path / "data.jsonl"
-    data.write_text("\n".join(json.dumps({"prompt": p, "response": "t4 t5"}) for p in ("t2 t3", "t6 t7")))
+    data.write_text("\n".join(
+        json.dumps({"prompt": p, "response": "t4 t5", "answer": "t4 t5"})
+        for p in ("t2 t3", "t6 t7")
+    ))
     opts = dict(
         method=method, hardware="mlx", finetune="qlora" if not quantized else "lora",
         lora_rank=4, max_steps=3, batch_size=1, max_length=12, save_every=1, learning_rate=0.002,
     )
+    if method == "grpo":
+        (tmp_path / "external_mlx_reward.py").write_text(
+            "def score(record, completion):\n    return sum(map(ord, completion))\n"
+        )
+        monkeypatch.syspath_prepend(str(tmp_path))
+        opts.update(reward="external_mlx_reward:score", group_size=3, max_new_tokens=3, policy_updates=2)
     final = posttrain(ckpt, data, tmp_path / "out", **opts)
     assert final.name == "model.adapter.safetensors"
     expected = mx.load(str(final))
@@ -413,3 +422,19 @@ def test_posttrain_memory_guard_checks_rss_and_swap(monkeypatch):
         rss, swap = 128 * mib, 16384
         with pytest.raises(RuntimeError, match="new swap writes"):
             guard.check(force=True)
+
+
+@pytest.mark.parametrize("method", ["sft", "dpo", "grpo"])
+def test_downloaded_model_pads_to_its_examples_not_its_whole_context(tmp_path, method):
+    """A Hub model's context (131K tokens here) must not become the padded batch width."""
+    import mlx.core as mx
+
+    ckpt = _write_qwen3_fixture(tmp_path / "base", mx, quantized=False)
+    config = json.loads((ckpt / "config.json").read_text())
+    (ckpt / "config.json").write_text(json.dumps({**config, "max_position_embeddings": 131072}))
+    data = tmp_path / "data.jsonl"
+    data.write_text(json.dumps({"prompt": "t2 t3", "response": "t4 t5", "chosen": "t4", "rejected": "t6", "answer": "t4"}))
+    extra = {"group_size": 2, "max_new_tokens": 2} if method == "grpo" else {}
+    final = posttrain(ckpt, data, tmp_path / "out", method=method, hardware="mlx", finetune="lora",
+                      lora_rank=4, max_steps=1, batch_size=1, **extra)
+    assert final.name == "model.adapter.safetensors"

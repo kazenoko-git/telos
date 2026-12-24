@@ -31,6 +31,41 @@ def _shards(repo_id, revision, files):
     return set(weights.values())
 
 
+def plan(repo_id, revision=None, *, metadata_only=False):
+    """Pin a repository to one commit and choose its files: (repo, revision, {file: size})."""
+    info = HfApi().model_info(repo_id, revision=revision, files_metadata=True)
+    repo_id, revision = info.id, info.sha
+    if (not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)?", repo_id or "")
+            or {"..", "."}.intersection(repo_id.split("/"))
+            or not re.fullmatch(r"[0-9a-f]{40}", revision or "")):
+        raise ValueError("Hugging Face returned invalid repository or revision metadata")
+    files = {entry.rfilename: entry.size for entry in info.siblings or ()}
+    if "config.json" not in files:
+        raise ValueError("Repository has no root config.json")
+    shards = _shards(repo_id, revision, files)
+    selected = {
+        name for name in files
+        if re.fullmatch(r"[\w.-]+", name)
+        and (name in _ROOT_FILES or name.endswith((".json", ".jinja", ".model", ".tiktoken")))
+    }
+    if _WEIGHTS in shards:
+        selected.discard(_INDEX)
+    if not metadata_only:
+        selected.update(shards)
+    return repo_id, revision, {name: files[name] for name in selected}
+
+
+def fetch(repo_id, revision, selected, destination):
+    """Download the chosen files and check every size against the Hub's."""
+    path = Path(snapshot_download(repo_id, revision=revision, local_dir=destination,
+                                  allow_patterns=sorted(selected)))
+    for name, size in selected.items():
+        file = path / name
+        if not file.is_file() or (size is not None and file.stat().st_size != size):
+            raise OSError(f"Incomplete checkpoint file: {file}")
+    return path
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="telos download", description="Download a Hugging Face Safetensors checkpoint without loading it.",
@@ -44,38 +79,14 @@ def main():
     args = parser.parse_args()
 
     try:
-        info = HfApi().model_info(args.repo_id, revision=args.revision, files_metadata=True)
-        repo_id, revision = info.id, info.sha
-        if (not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)?", repo_id or "")
-                or {"..", "."}.intersection(repo_id.split("/"))
-                or not re.fullmatch(r"[0-9a-f]{40}", revision or "")):
-            raise ValueError("Hugging Face returned invalid repository or revision metadata")
-        files = {entry.rfilename: entry.size for entry in info.siblings or ()}
-        if "config.json" not in files:
-            raise ValueError("Repository has no root config.json")
-        shards = _shards(repo_id, revision, files)
-        selected = {
-            name for name in files
-            if re.fullmatch(r"[\w.-]+", name)
-            and (name in _ROOT_FILES or name.endswith((".json", ".jinja", ".model", ".tiktoken")))
-        }
-        if _WEIGHTS in shards:
-            selected.discard(_INDEX)
-        if not args.metadata_only:
-            selected.update(shards)
+        repo_id, revision, selected = plan(args.repo_id, args.revision, metadata_only=args.metadata_only)
         destination = args.cache_dir.expanduser().resolve() / repo_id / revision
-        sizes = [files[name] for name in selected]
+        sizes = list(selected.values())
         size = f"{sum(sizes) / 10**9:.3f} GB" if all(size is not None for size in sizes) else "size unknown"
         print(f"{repo_id}@{revision} · {len(selected)} files · {size}", file=sys.stderr)
         if args.dry_run:
             print(destination)
             return
-        path = Path(snapshot_download(repo_id, revision=revision, local_dir=destination,
-                                      allow_patterns=sorted(selected)))
-        for name in selected:
-            file = path / name
-            if not file.is_file() or (files[name] is not None and file.stat().st_size != files[name]):
-                raise OSError(f"Incomplete checkpoint file: {file}")
-        print(path)
+        print(fetch(repo_id, revision, selected, destination))
     except (HfHubHTTPError, OSError, ValueError) as exc:
         parser.exit(2, f"telos download: {exc}\n")

@@ -12,9 +12,9 @@ def main():
     parser.add_argument("--data", required=True, help="JSONL: prompt/response for SFT/distill; prompt/chosen/rejected for DPO; prompt/answer for GRPO")
     parser.add_argument("--output", required=True, help="Output directory for post-trained checkpoints")
     parser.add_argument("--tokenizer", default=None, help="Tokenizer JSON path (defaults to checkpoint setting or bundled tokenizer)")
-    parser.add_argument("--hardware", "--device", dest="hardware", choices=["auto", "mlx", "cuda", "xla", "cpu"], default="auto",
+    parser.add_argument("--hardware", "--device", dest="hardware", choices=["auto", "mlx", "cuda", "tpu", "xla", "cpu"], default="auto",
                         help="Training backend; Apple Silicon uses MLX (not PyTorch MPS)")
-    parser.add_argument("--devices", default="auto", help="XLA device count to require, or auto for the full runtime")
+    parser.add_argument("--devices", default="auto", help="Device count to require, or auto. For native TPU use one torchrun process per device")
     parser.add_argument("--max-steps", type=int, default=1000, help="Training steps (rollout batches for GRPO)")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--grad-accum", type=int, default=1, help="Gradient accumulation micro-steps per optimizer update")
@@ -39,6 +39,13 @@ def main():
     parser.add_argument("--policy-updates", type=int, default=2, help="GRPO optimizer updates per rollout batch")
     parser.add_argument("--clip-epsilon", type=float, default=0.2, help="GRPO policy ratio clipping radius")
     parser.add_argument("--reward", default="exact", help="GRPO verifier: exact or module:function")
+    parser.add_argument("--external-rollout-cache", action=argparse.BooleanOptionalAction, default=True,
+                        help="Use compatible Transformers KV caches for external GRPO rollouts")
+    parser.add_argument("--autotune-external", action="store_true", help="Verify and time eager and compiled external Torch SFT or GRPO policy loss")
+    parser.add_argument("--model-factory", help="Local Torch module:function accepting directory, configuration and dtype")
+    parser.add_argument("--response-only-sft", action="store_true",
+                        help="Project only supervised token positions during compatible MLX SFT")
+    parser.add_argument("--objective", help="Local SFT module:function taking next-token logits and labels (-100 for ignored tokens)")
     parser.add_argument("--teacher", default=None, help="Teacher checkpoint for --method distill (defaults to starting weights)")
     parser.add_argument("--distill-alpha", type=float, default=0.5, help="Distillation KL weight in [0, 1]; remainder is response cross-entropy")
     parser.add_argument("--distill-temperature", type=float, default=1.0, help="Softmax temperature for distillation KL")
@@ -60,7 +67,9 @@ def main():
         reference_cache_size=args.reference_cache_size,
         group_size=args.group_size, max_new_tokens=args.max_new_tokens,
         policy_updates=args.policy_updates, clip_epsilon=args.clip_epsilon, reward=args.reward,
-        teacher=args.teacher, distill_alpha=args.distill_alpha, distill_temperature=args.distill_temperature,
+        objective=args.objective, response_only_sft=args.response_only_sft,
+        model_factory=args.model_factory, autotune_external=args.autotune_external,
+        teacher=args.teacher, external_rollout_cache=args.external_rollout_cache, distill_alpha=args.distill_alpha, distill_temperature=args.distill_temperature,
         window_size=args.window_size, selector_rank=args.selector_rank,
         window_cov_weight=args.window_cov_weight, router_training=args.router_training,
         memory_budget_mib=args.memory_budget_mib,

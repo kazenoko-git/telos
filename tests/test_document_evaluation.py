@@ -155,6 +155,17 @@ def test_master_entrypoint_routes_multiple_document_models(monkeypatch, tmp_path
     assert all(len(r['tracks']) == 3 for r in report['runs'])
 
 
+def test_native_checkpoint_ignores_hugging_face_revision(monkeypatch, tmp_path):
+    from telos.eval.adapters import registry
+    (tmp_path / 'model.safetensors').write_bytes(b'')
+
+    def native(checkpoint_path, config=None, tokenizer=None):
+        return checkpoint_path
+
+    monkeypatch.setattr(registry, 'TelosNativeAdapter', native)
+    assert registry.load_adapter(str(tmp_path), backend='auto', revision=None) == tmp_path
+
+
 def test_explicit_api_backend_does_not_route_gemma_to_gemini(monkeypatch):
     from telos.eval.adapters import registry
     monkeypatch.setattr(registry, 'OpenAIAPIAdapter', lambda **kw: kw)
