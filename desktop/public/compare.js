@@ -260,9 +260,13 @@ function renderEvalFields(tool, state) {
     const reads = `the first ${TEXT_TOKENS[questions] || "few thousand"} tokens of each text`;
     const said = !texts ? each : tests ? `${each}, and ${reads}` : reads[0].toUpperCase() + reads.slice(1);
     countHint.textContent = `${said}. More takes longer but says more.`;
-    const answers = list.length * tests * Number(questions);
+    // A test with fewer questions than asked for gives all it has.
+    const asked = [...picked].filter(id => !isText(id)).map(id => Math.min(Number(questions), allSuites().find(suite => suite.id === id)?.count ?? Number(questions)));
+    const perModel = asked.reduce((sum, count) => sum + count, 0), answers = list.length * perModel;
+    const models = `${list.length} model${list.length === 1 ? "" : "s"}`, testWords = `${tests} test${tests === 1 ? "" : "s"}`;
+    const asking = asked.every(count => count === Number(questions)) ? `${testWords} × ${questions} questions` : `${perModel.toLocaleString()} questions from ${testWords}`;
     total.textContent = !list.length || !picked.size ? ""
-      : [answers ? `${list.length} model${list.length === 1 ? "" : "s"} × ${tests} test${tests === 1 ? "" : "s"} × ${questions} questions = ${answers.toLocaleString()} answers` : "",
+      : [answers ? `${models} × ${asking} = ${answers.toLocaleString()} answers` : "",
          texts ? `${list.length} model${list.length === 1 ? "" : "s"} × ${texts} text${texts === 1 ? "" : "s"} to read` : ""].filter(Boolean).join(" · ");
   }
   function paintSuites() {
