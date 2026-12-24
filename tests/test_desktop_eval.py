@@ -162,3 +162,20 @@ def test_forecasters_are_compared_by_how_far_off_they_were(tmp_path, monkeypatch
     result = _json.loads(out.read_text())
     assert result["scores"]["Weather"]["unseen"] == {"mean_error": 0.04, "naive_error": 0.08, "skill": 0.5, "better": 18, "total": 20, "seen": "held out"}
     assert result["forecasts"]["unseen"]["Weather"]["columns"] == ["temp"]
+
+
+def test_cleaners_and_makers_are_kept_with_their_examples(tmp_path, monkeypatch):
+    import json as _json
+    from telos import desktop_eval, desktop_blueprint_eval
+    answers = {"checkpoints/blueprint-c": {"kind": "cleaner", "seen": "fresh", "total": 32, "mean_error": 0.002, "naive_error": 0.01,
+                                           "baseline": "doing nothing", "skill": 0.8, "better": 32, "examples": [{"rank": "best"}]},
+               "checkpoints/blueprint-m": {"kind": "maker", "seen": "held out", "total": 48, "real": 4, "looks_real": 0.5,
+                                           "variety": 0.25, "copies": 2, "reference": None, "made_samples": []}}
+    monkeypatch.setattr(desktop_blueprint_eval, "evaluate", lambda path, max_tasks, dataset=None: answers[path])
+    out = tmp_path / "c.json"
+    desktop_eval.run([{"kind": "blueprint", "path": path, "name": path[-1]} for path in answers], ["unseen"], 8, str(out))
+    result = _json.loads(out.read_text())
+    assert result["scores"]["c"]["unseen"]["baseline"] == "doing nothing" and result["cleaned"]["unseen"]["c"]["examples"]
+    assert result["scores"]["m"]["unseen"] == {"looks_real": 0.5, "variety": 0.25, "copies": 2, "total": 48, "real": 4,
+                                               "seen": "held out", "reference": None}
+    assert "made" in result and "m" in result["made"]["unseen"]

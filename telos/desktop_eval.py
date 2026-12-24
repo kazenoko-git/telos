@@ -219,10 +219,17 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time
                 result.setdefault("classified", {}).setdefault(suite, {})[name] = cases
                 say(f"Score: {name} · {suite} · {cases['correct']}/{cases['total']}", flush=True)
                 continue
-            if isinstance(cases, dict) and cases.get("kind") == "forecaster":  # steps of a series it never saw
-                keep = ("mean_error", "naive_error", "skill", "better", "total", "seen")
+            if isinstance(cases, dict) and cases.get("kind") == "maker":  # no right answer: beside real examples
+                keep = ("looks_real", "variety", "copies", "total", "real", "seen", "reference")
                 result["scores"].setdefault(name, {})[suite] = {key: cases[key] for key in keep}
-                result.setdefault("forecasts", {}).setdefault(suite, {})[name] = cases
+                result.setdefault("made", {}).setdefault(suite, {})[name] = cases
+                say(f"Score: {name} · {suite} · {round(100 * (cases['looks_real'] or 0))}% look real", flush=True)
+                continue
+            if isinstance(cases, dict) and cases.get("kind") in ("forecaster", "cleaner"):  # a right answer it never saw
+                keep = ("mean_error", "naive_error", "skill", "better", "total", "seen", "baseline")
+                result["scores"].setdefault(name, {})[suite] = {key: cases[key] for key in keep if key in cases}
+                where = "forecasts" if cases["kind"] == "forecaster" else "cleaned"
+                result.setdefault(where, {}).setdefault(suite, {})[name] = cases
                 say(f"Score: {name} · {suite} · {cases['mean_error']:g} off on average", flush=True)
                 continue
             if isinstance(cases, dict):  # a text measured: how surprised the model was, and where
