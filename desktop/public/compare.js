@@ -211,15 +211,23 @@ function renderEvalFields(tool, state) {
     const usable = classifying ? [] : libraryItems.filter(item => item.kind === "checkpoint" && promptable(item) && !keys.has("local:" + item.path));
     const testable = (blueprintModels || []).filter(item => item.family);
     const classifiers = talking ? [] : testable.filter(item => (!family || item.family === family) && !keys.has("blueprint:" + item.path));
-    library.replaceChildren(...usable.slice(0, 6).map(item => {
+    const picks = [...usable.map(item => {
       const pick = button("", () => add({ kind: "local", path: item.path }), "contender-choice");
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
       return pick;
-    }), ...classifiers.slice(0, 6).map(item => {
+    }), ...classifiers.map(item => {
       const pick = button("", () => add({ kind: "blueprint", path: item.path, name: item.name, family: item.family }), "contender-choice");
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", `${item.kind} · ${item.steps} updates`, "picker-meta"));
       return pick;
-    }));
+    })];
+    // Ten at first; the rest one click away, so none is out of reach.
+    const shown = state.allChoices || picks.length <= 12 ? picks : picks.slice(0, 10);
+    library.replaceChildren(...shown);
+    if (shown.length < picks.length) {
+      const more = button(`Show ${picks.length - shown.length} more`, () => { state.allChoices = true; paint(); }, "contender-more");
+      more.type = "button";
+      library.append(more);
+    }
     const other = classifying ? libraryItems.some(item => item.kind === "checkpoint" && promptable(item)) || testable.some(item => item.family !== family)
       : talking && testable.length;
     if (other) library.append(element("p", classifying ? `${FAMILY[family].plural} are compared with ${FAMILY[family].plural.toLowerCase()}. Remove them to compare other models.`

@@ -2098,6 +2098,7 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .contender-remove { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; }
 .contender-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
 .contender-choices:empty { display: none; }
+.contender-more { grid-column: 1 / -1; justify-self: start; }
 .contender-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; }
 .contender-choice .picker-meta { grid-column: 2; overflow-wrap: anywhere; }
 .contender-add { display: flex; gap: 6px; margin-top: 6px; }
