@@ -271,3 +271,10 @@ def test_external_greedy_batch_matches_serial_tokens(external_model):
         item.stats.completion_tokens for item in expected
     ]
     assert all(stream.stats.ttft_seconds is not None for stream in streams)
+
+
+def test_automatic_warmup_is_never_more_than_a_tenth_of_the_run():
+    from telos.configs.builder import build_config
+    warmup = lambda steps: build_config("ar", max_steps=steps, hardware="cpu")["training"]["warmup_steps"]
+    # Short runs reach their full learning rate; from 500 steps on, the rule is as before.
+    assert [warmup(5), warmup(100), warmup(500), warmup(10_000), warmup(200_000)] == [1, 10, 50, 200, 2000]

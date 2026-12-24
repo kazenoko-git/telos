@@ -359,7 +359,9 @@ def build_config(
     # Width-adjusted scaling law: base lr = 6e-4 * sqrt(256 / d_model)
     auto_max_lr = 6.0e-4 * math.sqrt(256.0 / max(64, d_model))
     auto_min_lr = 0.1 * auto_max_lr
-    auto_warmup = max(50, min(2000, int(0.02 * t_cfg["max_steps"])))
+    # Warmup is 2% of the steps, 50 to 2,000, but never more than a tenth of the run, so a short run
+    # still reaches its full learning rate.
+    auto_warmup = min(max(50, min(2000, int(0.02 * t_cfg["max_steps"]))), max(1, t_cfg["max_steps"] // 10))
 
     t_cfg["max_lr"] = float(max_lr if max_lr is not None else t_cfg.get("max_lr", auto_max_lr))
     t_cfg["min_lr"] = float(min_lr if min_lr is not None else t_cfg.get("min_lr", auto_min_lr))
