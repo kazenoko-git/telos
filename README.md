@@ -176,6 +176,7 @@ Browse the [research index](research/README.md) for papers, reports and experime
 | [Hosting](docs/hosting.md) | `telos serve`, API keys and hosted endpoints |
 | [Architecture Studio](docs/blueprints.md) | Blueprints in the app and the CLI |
 | [Data preparation](docs/dataprep.md) | Chunking and memory controls |
+| [TPU training](docs/torchtpu.md) | Setting up and training on a Google Cloud TPU VM |
 
 ## Citation
 
