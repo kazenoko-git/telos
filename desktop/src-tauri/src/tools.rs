@@ -61,7 +61,11 @@ fn refresh(task: &mut Task) -> Result<(), String> {
     Ok(())
 }
 
-fn force_stop(task: &mut Task) -> Result<(), String> {
+// How long a stopped tool gets to finish cleanly before it is ended for good.
+const GRACE: Duration = Duration::from_secs(5);
+
+// End the tool and everything it started (trials, tunnels): they share its process group.
+fn kill_group(task: &mut Task) -> Result<(), String> {
     #[cfg(unix)]
     if unsafe { libc::kill(-(task.child.id() as i32), libc::SIGKILL) } != 0 {
         task.child.kill().map_err(failure)?;
@@ -69,8 +73,34 @@ fn force_stop(task: &mut Task) -> Result<(), String> {
     #[cfg(not(unix))]
     task.child.kill().map_err(failure)?;
     task.stopping = true;
+    Ok(())
+}
+
+fn force_stop(task: &mut Task) -> Result<(), String> {
+    kill_group(task)?;
     task.exhausted = true;
     Ok(())
+}
+
+// An interrupt can go unanswered (a batch-size trial, a server closing connections),
+// so a tool still running after the grace period is ended without asking again.
+fn escalate(active: Arc<Mutex<Option<Task>>>, log: PathBuf) {
+    let _ = std::thread::Builder::new().spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(100));
+        let mut guard = active.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(task) = guard.as_mut().filter(|t| t.log == log) else {
+            return;
+        };
+        if task.exit.is_none() {
+            task.exit = task.child.try_wait().ok().flatten();
+        }
+        if task.exit.is_some() {
+            return;
+        }
+        if task.stop_asked.is_some_and(|at| at.elapsed() >= GRACE) {
+            let _ = kill_group(task);
+        }
+    });
 }
 
 #[tauri::command]
@@ -111,6 +141,7 @@ struct Task {
     name: String,
     exit: Option<ExitStatus>,
     stopping: bool,
+    stop_asked: Option<Instant>,
     exhausted: bool,
     charged: Instant,
     budget: Arc<Mutex<Option<Budget>>>,
@@ -169,6 +200,7 @@ fn terminate(task: &mut Task) -> Result<(), String> {
     #[cfg(not(unix))]
     task.child.kill().map_err(failure)?;
     task.stopping = true;
+    task.stop_asked = Some(Instant::now());
     Ok(())
 }
 
@@ -238,6 +270,7 @@ pub fn start_tool(name: String, fields: Value, session: State<ToolSession>) -> R
         name,
         exit: None,
         stopping: false,
+        stop_asked: None,
         exhausted: false,
         charged,
         budget: session.1.clone(),
@@ -275,18 +308,44 @@ pub fn tool_status(
         Some(exit) if exit.success() => "Complete",
         Some(_) => "Failed",
     };
+    // Seconds left before a stopping tool is ended for good.
+    let ends_in = match (task.exit, task.stop_asked) {
+        (None, Some(at)) => Some(GRACE.saturating_sub(at.elapsed()).as_secs_f64().ceil()),
+        _ => None,
+    };
     Ok(
         json!({"name":task.name,"status":status,"output":String::from_utf8_lossy(&bytes),
-        "log":task.log, "length":length, "truncated": offset > 0}),
+        "log":task.log, "length":length, "truncated": offset > 0, "endsIn": ends_in}),
     )
 }
 
 #[tauri::command]
-pub fn stop_tool(session: State<ToolSession>) -> Result<(), String> {
-    if let Some(task) = session.0.lock().map_err(failure)?.as_mut() {
+pub fn stop_tool(session: State<ToolSession>, now: Option<bool>) -> Result<(), String> {
+    let mut active = session.0.lock().map_err(failure)?;
+    let Some(task) = active.as_mut() else {
+        return Ok(());
+    };
+    refresh(task)?;
+    if task.exit.is_some() {
+        return Ok(());
+    }
+    if now == Some(true) {
+        return kill_group(task);
+    }
+    if task.stop_asked.is_none() {
         terminate(task)?;
+        escalate(session.0.clone(), task.log.clone());
     }
     Ok(())
+}
+
+/// Whether a tool is running, so quitting can ask first. Names it for the question.
+pub fn running(app: &AppHandle) -> Option<String> {
+    let session = app.state::<ToolSession>();
+    let mut active = session.0.lock().ok()?;
+    let task = active.as_mut()?;
+    let _ = refresh(task);
+    task.exit.is_none().then(|| task.name.clone())
 }
 
 #[tauri::command]
@@ -312,15 +371,26 @@ pub async fn pick_tool_path(app: AppHandle, folder: bool) -> Result<Option<Strin
 
 pub fn on_exit(app: &AppHandle) {
     let session = app.state::<ToolSession>();
-    if let Ok(mut active) = session.0.lock() {
-        if let Some(task) = active.as_mut() {
-            if task.exit.is_none() && task.budget.lock().is_ok_and(|b| b.is_some()) {
-                let _ = force_stop(task);
-            } else {
-                let _ = terminate(task);
-            }
-        }
+    let Ok(mut active) = session.0.lock() else {
+        return;
     };
+    let Some(task) = active.as_mut() else {
+        return;
+    };
+    if task.exit.is_some() {
+        return;
+    }
+    // Ask it to finish, wait out the grace period, then end it, so nothing outlives the app.
+    let _ = terminate(task);
+    let asked = Instant::now();
+    while asked.elapsed() < GRACE {
+        if task.child.try_wait().ok().flatten().is_some() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = kill_group(task);
+    let _ = task.child.wait();
 }
 
 #[cfg(all(test, unix))]
@@ -344,6 +414,7 @@ mod tests {
             name: "test".into(),
             exit: None,
             stopping: false,
+            stop_asked: None,
             charged: Instant::now(),
             budget: budget.clone(),
             exhausted: false,
@@ -355,6 +426,40 @@ mod tests {
         let task = guard.as_mut().unwrap();
         assert!(task.exhausted && !task.exit.unwrap().success());
         assert!(budget.lock().unwrap().as_ref().unwrap().check().is_err());
+    }
+
+    // Skydive's run ignored Stop during startup: a process (and its child) that
+    // ignores the interrupt is still ended after the grace period.
+    #[test]
+    fn stop_ends_a_tool_that_ignores_the_interrupt() {
+        let child = Command::new("sh")
+            .args(["-c", "trap '' INT; sleep 60 & echo $! > \"$0\"; wait", "/tmp/telos-stop-test-pid"])
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let log = PathBuf::from("stop-test");
+        let task = Task {
+            child,
+            log: log.clone(),
+            name: "test".into(),
+            exit: None,
+            stopping: false,
+            stop_asked: None,
+            charged: Instant::now(),
+            budget: Arc::new(Mutex::new(None)),
+            exhausted: false,
+        };
+        let active = Arc::new(Mutex::new(Some(task)));
+        std::thread::sleep(Duration::from_millis(300));
+        terminate(active.lock().unwrap().as_mut().unwrap()).unwrap();
+        escalate(active.clone(), log);
+        std::thread::sleep(Duration::from_secs(2));
+        assert!(active.lock().unwrap().as_ref().unwrap().exit.is_none(), "ended before the grace period");
+        std::thread::sleep(GRACE);
+        assert!(active.lock().unwrap().as_ref().unwrap().exit.is_some(), "still running after Stop");
+        let grandchild: i32 = fs::read_to_string("/tmp/telos-stop-test-pid").unwrap().trim().parse().unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        assert_ne!(unsafe { libc::kill(grandchild, 0) }, 0, "its child outlived it");
     }
 }
 

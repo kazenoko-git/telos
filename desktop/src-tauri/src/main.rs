@@ -362,6 +362,8 @@ fn main() {
         .manage(playground::Playground::default())
         .manage(downloads::Downloads::default())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            ask_before_quitting(app.handle())?;
             if let Some(window) = app.get_webview_window("main") {
                 window.show()?;
             }
@@ -407,10 +409,69 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("could not launch Télos Desktop")
-        .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
+        .run(|app, event| match event {
+            // Cmd-Q, Quit or closing the window, not the app's own exit below.
+            tauri::RunEvent::ExitRequested { code: None, api, .. } => {
+                if let Some(name) = tools::running(app) {
+                    api.prevent_exit();
+                    confirm_quit(app.clone(), name);
+                }
+            }
+            tauri::RunEvent::Exit => {
                 tools::on_exit(app);
                 downloads::on_exit(&app.state::<downloads::Downloads>());
+                playground::on_exit(&app.state::<playground::Playground>());
+            }
+            _ => {}
+        });
+}
+
+// macOS's own Quit ends the app without asking it first, so a running tool could not be
+// kept. The app menu's Quit (and Cmd-Q) is replaced by one that asks while something runs.
+#[cfg(target_os = "macos")]
+fn ask_before_quitting(app: &tauri::AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, MenuItemKind};
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(first)) = menu.items()?.into_iter().next() {
+        if let Some(quit) = first.items()?.into_iter().last() {
+            first.remove(&quit)?;
+        }
+        let name = app.package_info().name.clone();
+        first.append(&MenuItem::with_id(app, "quit", format!("Quit {name}"), true, Some("CmdOrCtrl+Q"))?)?;
+    }
+    app.set_menu(menu)?;
+    app.on_menu_event(|app, event| {
+        if event.id() == "quit" {
+            match tools::running(app) {
+                Some(name) => confirm_quit(app.clone(), name),
+                None => app.exit(0),
+            }
+        }
+    });
+    Ok(())
+}
+
+// Quitting would end a running tool, so say which and let the person keep it.
+fn confirm_quit(app: tauri::AppHandle, name: String) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let what = match name.as_str() {
+        "pretrain" | "posttrain" | "project" | "finetune" => "Training is running.",
+        "serve" => "A model is being served.",
+        _ => "A task is running.",
+    };
+    app.clone()
+        .dialog()
+        .message(format!("{what} Quitting stops it."))
+        .title("Stop it and quit?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Stop and quit".into(),
+            "Keep running".into(),
+        ))
+        .show(move |quit| {
+            if quit {
+                // Exit runs tools::on_exit, which waits for the tool to end.
+                app.exit(0);
             }
         });
 }

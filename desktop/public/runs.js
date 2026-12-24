@@ -385,9 +385,9 @@ function renderRunPage(record) {
   const badge = element("span", status, "run-badge run-" + status.toLowerCase().replace(/\s+/g, "-"));
   header.append(title, badge);
   const parts = [header];
-  if (runningTask?.record === record && runningTask.state.run?.status === "Running") {
-    parts.push(button("Stop run", () => stopRunningTask(), "run-stop"));
-  }
+  const live = runningTask?.record === record ? runningTask.state.run?.status : null;
+  if (live === "Running") parts.push(button("Stop run", () => stopRunningTask(), "run-stop"));
+  if (live === "Stopping" && !runningTask.endingNow) parts.push(button("End it now", () => stopRunningTask(), "run-stop"));
   const metrics = liveMetrics(record);
   if (metrics.some(row => Number.isFinite(row.loss))) parts.push(metricChart(metrics, "loss", "Loss"));
   if (metrics.some(row => Number.isFinite(row.tokens_per_second))) parts.push(metricChart(metrics, "tokens_per_second", "Tokens per second"));

@@ -254,7 +254,8 @@ function visualization(run, state) {
   }
   if (view === "Serve") {
     const listening = output.match(/Uvicorn running on (https?:\/\/[^\s]+)/);
-    if (listening && run.status === "Running") {
+    // Keep the address until the server has exited: while it stops, it still answers.
+    if (listening && ["Running", "Stopping"].includes(run.status)) {
       const base = listening[1] + "/v1";
       const card = element("div", undefined, "endpoint-result");
       card.append(heading("Listening · OpenAI-compatible API"), element("code", base), button("Copy API base URL", async () => {
@@ -302,7 +303,10 @@ function refreshTaskControls(state) {
   $("task-run").title = runningTask && !current
     ? `A task is running in ${runningTask.tab.title || runningTask.tab.view}.` : "";
   $("task-stop").hidden = !current || state.run.status === "Starting";
-  $("task-stop").disabled = current && state.run.status === "Stopping";
+  // While it stops, the same button ends it at once instead of waiting.
+  const stopping = current && state.run.status === "Stopping";
+  $("task-stop").textContent = stopping ? "End it now" : "Stop";
+  $("task-stop").disabled = stopping && runningTask?.endingNow === true;
 }
 
 function showElapsed(state) {
@@ -379,6 +383,7 @@ function taskResult(state) {
     run.status === "Complete" ? (details.hidden ? "Run complete." : "Finished. Open Details to inspect the output.") :
     run.status === "Budget exhausted" ? "The local job limit stopped this job. Check the last saved checkpoint." :
     run.status === "Stopped" ? "This run was stopped." :
+    run.status === "Stopping" ? stoppingWords(run) :
     run.status === "Starting" ? "Starting the task…" : waiting[activeTool] || "Waiting for the first result…";
   if (!blocks.length && message) blocks.push(element("p", message, "empty-result"));
   const notices = [state.notice, state.pollError].filter(Boolean).map(message => {
@@ -922,6 +927,7 @@ function updateRunningTask(task, run) {
     && trainingStage(task.name, run.output) === null) state.firstStepAt = performance.now();
   const previous = state.run;
   const changed = previous?.status !== run.status || previous?.output !== run.output ||
+    previous?.endsIn !== run.endsIn ||
     previous?.log !== run.log || Boolean(state.pollError);
   state.pollError = undefined;
   state.run = run;
@@ -1056,9 +1062,23 @@ function installDesktopTools(tools) {
   installBrowserTabs();
 }
 
+// What a stopping task is waiting for. Stopped shows only once the process has exited.
+function stoppingWords(run) {
+  if (runningTask?.endingNow || run.endsIn === 0) return "Ending it…";
+  if (run.endsIn == null) return "Stopping…";
+  return `Stopping… If it has not finished in ${run.endsIn} s, it is ended.`;
+}
+
 // Shared by the task form and the Runs tab.
 async function stopRunningTask() {
   const task = runningTask;
+  if (task?.state.run.status === "Stopping" && !task.endingNow) {
+    task.endingNow = true;
+    updateRunningTask(task, { ...task.state.run, endsIn: 0 });
+    try { await invoke("stop_tool", { now: true }); }
+    catch (error) { task.endingNow = false; task.state.notice = String(error); }
+    return;
+  }
   if (!task || task.state.run.status !== "Running") return;
   task.stopRequested = true;
   updateRunningTask(task, { ...task.state.run, status: "Stopping" });

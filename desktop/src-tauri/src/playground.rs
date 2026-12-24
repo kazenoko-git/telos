@@ -25,6 +25,16 @@ impl Drop for Playground {
     }
 }
 
+/// The app is closing: end the worker now, since state is not dropped on exit.
+pub fn on_exit(playground: &Playground) {
+    if let Ok(mut worker) = playground.worker.lock() {
+        if let Some((mut child, _)) = worker.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
 fn start(listener: Arc<Mutex<Option<Channel<Value>>>>) -> Result<(Child, ChildStdin), String> {
     let python = env::var_os("TELOS_PYTHON").unwrap_or_else(|| "python3".into());
     let mut command = Command::new(python);
