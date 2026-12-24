@@ -300,6 +300,8 @@ The engine did everything it was asked. What failed was trust: the app said some
 - A finished training result has "Try in Playground", opening the new model.
 - The loss chart has axes and values on hover, and says "training loss", so a falling line is not read as a test score. It links to Evaluation for a score on held-out data.
 
+**Done (2026-12-24).** A model that joins a conversation late shows "Ask it this message" under the newest message it missed, and answers it alone, with the turns before. A finished training run offers **Try in Playground** (which adds the model to the open conversation) and **Evaluate**. Its chart is now "Training loss", drawn with its highest, middle and lowest values, its first and last step, and the step and loss under the pointer, with a line saying that a score on text it never saw comes from Evaluation. Checked in the app with a 30-step run: the startup stages showed live, then the chart and both buttons.
+
 **5. Legible at a normal size**
 - The smallest labels and figures are raised to a size that reads in an ordinary window, checked screen by screen.
 
