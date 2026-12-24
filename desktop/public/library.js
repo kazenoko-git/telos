@@ -396,19 +396,55 @@ function libraryPicks(tool, spec, input, state) {
   return wrap;
 }
 
-// What Evaluation shows before a run: earlier scores, each opening its run page.
+// What Evaluation shows before a run: earlier results with their score, each opening here.
+const pastHeadlines = new Map(); // results path -> its one-line score
+function pastHeadline(path, into) {
+  const said = pastHeadlines.get(path);
+  if (said !== undefined) { into.textContent = said; return; }
+  invoke("read_results", { path }).then(found => {
+    const summary = found.schema === "telos.desktop.comparison.v1" ? comparisonHeadline(found)
+      : Object.values(found.tracks || {}).map(track => track.summary).filter(Boolean)
+        .map(({ correct = 0, attempted = 0 }) => attempted ? `${Math.round(100 * correct / attempted)}% right` : "").filter(Boolean).join(" · ");
+    pastHeadlines.set(path, summary);
+    into.textContent = summary;
+  }).catch(() => { pastHeadlines.set(path, ""); });
+}
+
 function emptyTaskBlocks(tool) {
   if (tool !== "eval" && tool !== "document_replay") return [];
+  const state = currentTaskState();
+  if (state?.past) return pastResultBlocks(state);
   const past = savedRuns.filter(run => (run.kind === "eval" || run.kind === "document_replay") && run.status === "Complete").slice(0, 5);
   if (!past.length) return [];
   const list = element("div", "", "past-results");
   list.append(element("strong", "Past results"));
   for (const run of past) {
-    const item = button("", () => { openBrowserTab("Runs"); void showRunsView(run.id); }, "past-result");
-    item.append(element("span", run.title), element("span", runWhen(run), "library-meta"));
+    const path = run.outputs?.results;
+    const item = button("", () => {
+      if (!path) { openBrowserTab("Runs"); void showRunsView(run.id); return; }
+      state.past = run;
+      taskResult(state);
+    }, "past-result");
+    const text = element("span", "", "past-result-text");
+    const score = element("span", "", "past-result-score");
+    text.append(element("span", run.title), score);
+    item.append(text, element("span", runWhen(run), "library-meta"));
+    if (path) pastHeadline(path, score);
     list.append(item);
   }
   return [list];
+}
+
+// A past result opened in place: its scores as they were, and the way back to the list.
+function pastResultBlocks(state) {
+  const run = state.past;
+  const head = element("div", "", "past-open");
+  const back = button("All past results", () => { state.past = null; taskResult(state); });
+  const page = button("Run page", () => { openBrowserTab("Runs"); void showRunsView(run.id); });
+  const title = element("div", "", "past-open-title");
+  title.append(element("strong", run.title), element("span", runWhen(run), "library-meta"));
+  head.append(back, page);
+  return [head, title, ...scoreBlocks(state, run.outputs.results)];
 }
 
 $("library-refresh").onclick = () => void showLibraryView(true);
