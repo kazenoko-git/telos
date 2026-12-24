@@ -765,6 +765,7 @@ function changed() {
   $("graph-view").classList.add("shapes-stale");
   reportStale = true;
   scheduleLiveCheck();
+  persistSoon();
   syncPredictions();
   syncGraphDraft();
   const count = (length, noun) => `${length} ${noun}${length === 1 ? "" : "s"}`;

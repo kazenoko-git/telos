@@ -993,6 +993,8 @@ function installDesktopTools(tools) {
   const ready = () => { clearTimeout(readyTimer); readyTimer = setTimeout(refreshReady, 200); };
   $("task-fields").addEventListener("input", ready);
   $("task-fields").addEventListener("change", ready);
+  $("task-fields").addEventListener("input", persistSoon);
+  $("task-fields").addEventListener("change", persistSoon);
   // Progress shows where the person is looking: if starting a job moved the Results card out of view
   // (the layout can narrow and stack it above the form), it scrolls back in.
   function showTaskProgress() {

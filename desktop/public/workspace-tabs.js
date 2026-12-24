@@ -24,8 +24,32 @@ function tabIcon(view) {
   return viewIcon(view === LAUNCHER ? "New" : view);
 }
 
+// What a tab holds comes back after a restart: a Blueprints tab's model and run settings, and
+// what each form was filled with. Undo history, results and scroll positions do not.
+function savedBlueprint(tab) {
+  const live = tab.id === currentTab && activeView === "Blueprints" && typeof graph !== "undefined" && graph;
+  const from = live ? { graph, templateKey, blocksMode, runSettings: captureRunSettings() } : tab.blueprint;
+  if (!from?.graph) return undefined;
+  return { graph: from.graph, templateKey: from.templateKey, blocksMode: from.blocksMode, runSettings: from.runSettings };
+}
+
+function savedFields(tab) {
+  if (!tab.tasks?.size) return undefined;
+  const forms = {};
+  for (const [name, state] of tab.tasks) if (Object.keys(state.fields || {}).length) forms[name] = state.fields;
+  return Object.keys(forms).length ? forms : undefined;
+}
+
+// Edits save shortly after they stop, since quitting may not give the page a last moment.
+let persistTimer;
+function persistSoon() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(persistTabs, 400);
+}
+
 function persistTabs() {
-  const layout = browserTabs.map(({ id, view, title, tool }) => ({ id, view, title, tool }));
+  const layout = browserTabs.map(tab => ({ id: tab.id, view: tab.view, title: tab.title, tool: tab.tool,
+    blueprint: tab.view === "Blueprints" ? savedBlueprint(tab) : undefined, forms: savedFields(tab) }));
   try { localStorage.setItem(TAB_STORAGE, JSON.stringify({ browserTabs: layout, currentTab })); }
   catch { /* The current window still works if storage is unavailable. */ }
 }
@@ -308,7 +332,17 @@ function installBrowserTabs() {
       if (typeof tab?.id !== "string" || !tab.id || ids.has(tab.id)) continue;
       if (!taskViews.includes(tab.view) && tab.view !== LAUNCHER) continue;
       const title = typeof tab.title === "string" ? tab.title.trim().slice(0, 32) : undefined;
-      browserTabs.push({ id: tab.id, view: tab.view, title, tool: tab.tool });
+      const restored = { id: tab.id, view: tab.view, title, tool: tab.tool };
+      if (tab.blueprint?.graph && typeof tab.blueprint.graph === "object") {
+        const saved = tab.blueprint;
+        restored.blueprint = { graph: saved.graph, templateKey: saved.templateKey ?? "", blocksMode: saved.blocksMode ?? true,
+          runSettings: saved.runSettings, selected: saved.graph.nodes?.[0]?.id, drafts: { json: JSON.stringify(saved.graph, null, 2) } };
+      }
+      if (tab.forms && typeof tab.forms === "object") {
+        restored.tasks = new Map(Object.entries(tab.forms).filter(([, fields]) => fields && typeof fields === "object")
+          .map(([name, fields]) => [name, { fields: { ...fields } }]));
+      }
+      browserTabs.push(restored);
       ids.add(tab.id);
     }
   } else browserTabs = ["Playground", "Blueprints"].map(view => ({ id: tabId(), view }));
