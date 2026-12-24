@@ -29,6 +29,20 @@ const loadBlueprintModels = () => invoke("blueprint_models").then(found => { blu
 const UNSEEN = "unseen";
 const isUnseen = id => id === UNSEEN || id.startsWith(UNSEEN + ":");
 const EXAMPLE_COUNTS = { 8: 100, 25: 400, 100: 1000 };
+// Blueprint models come in families that are compared only with their own kind.
+const familyOf = item => item.family || "classifier";
+const FAMILY = {
+  classifier: { plural: "Classifiers", one: "classifier", file: "table", unit: "examples",
+    card: "New examples Télos makes of the same classes, or the rows kept back from its own table.",
+    yours: "Your table: numbers in each row, the class last.", each: "Every row is a test",
+    shown: "Every classifier is shown the same kind of examples, ones it never trained on.",
+    hint: "A table only has the rows that were kept back." },
+  forecaster: { plural: "Forecasters", one: "forecaster", file: "series", unit: "steps",
+    card: "The last fifth of its own series, which training never saw, or new waves like the ones it learned.",
+    yours: "Your series: one row per step, a number in each column.", each: "Every step is a test",
+    shown: "Every forecaster predicts the same steps, ones it never trained on, each from the real steps before it.",
+    hint: "A series only has its last fifth." },
+};
 const QUESTION_COUNTS = [["8", "Quick", "8 questions each"], ["25", "Careful", "25 questions each"], ["100", "Thorough", "100 questions each"]];
 
 function readContenders(state) {
@@ -183,21 +197,23 @@ function renderEvalFields(tool, state) {
     if (!list.length) chosen.append(element("p", "Choose one or more models. Each one gets the same questions.", "training-hint"));
     const keys = new Set(list.map(contenderKey));
     const classifying = list.some(item => item.kind === "blueprint"), talking = list.some(item => item.kind !== "blueprint");
+    const family = classifying ? familyOf(list.find(item => item.kind === "blueprint")) : null;
     const usable = classifying ? [] : libraryItems.filter(item => item.kind === "checkpoint" && promptable(item) && !keys.has("local:" + item.path));
-    const classifiers = talking ? [] : (blueprintModels || []).filter(item => item.classifier && !keys.has("blueprint:" + item.path));
+    const testable = (blueprintModels || []).filter(item => item.family);
+    const classifiers = talking ? [] : testable.filter(item => (!family || item.family === family) && !keys.has("blueprint:" + item.path));
     library.replaceChildren(...usable.slice(0, 6).map(item => {
       const pick = button("", () => add({ kind: "local", path: item.path }), "contender-choice");
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
       return pick;
     }), ...classifiers.slice(0, 6).map(item => {
-      const pick = button("", () => add({ kind: "blueprint", path: item.path, name: item.name }), "contender-choice");
+      const pick = button("", () => add({ kind: "blueprint", path: item.path, name: item.name, family: item.family }), "contender-choice");
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", `${item.kind} · ${item.steps} updates`, "picker-meta"));
       return pick;
     }));
-    const other = classifying ? libraryItems.some(item => item.kind === "checkpoint" && promptable(item))
-      : talking && (blueprintModels || []).some(item => item.classifier);
-    if (other) library.append(element("p", classifying ? "Classifiers are compared with classifiers. Remove them to compare language models."
-      : "Language models are compared with language models. Remove them to compare Blueprint classifiers.", "training-hint contender-family"));
+    const other = classifying ? libraryItems.some(item => item.kind === "checkpoint" && promptable(item)) || testable.some(item => item.family !== family)
+      : talking && testable.length;
+    if (other) library.append(element("p", classifying ? `${FAMILY[family].plural} are compared with ${FAMILY[family].plural.toLowerCase()}. Remove them to compare other models.`
+      : "Language models are compared with language models. Remove them to compare Blueprint models.", "training-hint contender-family"));
     elsewhere.hidden = classifying;
     paintSuites();
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
@@ -210,8 +226,10 @@ function renderEvalFields(tool, state) {
         option.title = `${EXAMPLE_COUNTS[value]} examples each`;
         return option;
       }));
-      countHint.textContent = `Up to ${examples.toLocaleString()} examples each. A table only has the rows that were kept back.`;
-      total.textContent = list.length && picked.size ? `${list.length} classifier${list.length === 1 ? "" : "s"} × ${picked.size} test${picked.size === 1 ? "" : "s"}` : "";
+      const words = FAMILY[family];
+      count.querySelectorAll("button").forEach((option, index) => { option.title = `${EXAMPLE_COUNTS[QUESTION_COUNTS[index][0]]} ${words.unit} each`; });
+      countHint.textContent = `Up to ${examples.toLocaleString()} ${words.unit} each. ${words.hint}`;
+      total.textContent = list.length && picked.size ? `${list.length} ${words.one}${list.length === 1 ? "" : "s"} × ${picked.size} test${picked.size === 1 ? "" : "s"}` : "";
       return;
     }
     count.replaceChildren(...QUESTION_COUNTS.map(([value, label, hint]) => {
@@ -293,20 +311,21 @@ function renderEvalFields(tool, state) {
       pick.append(element("strong", title), element("span", text), element("span", meta, "picker-meta"));
       return pick;
     };
+    const words = FAMILY[familyOf(readContenders(state).find(item => item.kind === "blueprint") || {})];
     const cards = element("div", "", "suite-cards");
-    cards.append(card(UNSEEN, "Examples it never saw", "New examples Télos makes of the same classes, or the rows kept back from its own table.", "Made for each model"));
+    cards.append(card(UNSEEN, "Examples it never saw", words.card, "Made for each model"));
     for (const id of picked) if (id.startsWith(UNSEEN + ":")) {
       const path = id.slice(UNSEEN.length + 1);
-      cards.append(card(id, path.split(/[\\/]/).pop(), "Your table: numbers in each row, the class last.", "Every row is a test"));
+      cards.append(card(id, path.split(/[\\/]/).pop(), words.yours, words.each));
     }
-    const browse = button("Test on a table of yours…", async () => {
+    const browse = button(`Test on a ${words.file} of yours…`, async () => {
       const path = await invoke("pick_tool_path", { folder: false }).catch(() => null);
       if (path) { picked.add(UNSEEN + ":" + path); set("suites", [...picked].join(",")); paint(); refreshReady(); }
     }, "flow-link");
     browse.prepend(uiIcon("plus"));
     const section = element("section", "", "suite-group");
     const head = element("div", "", "suite-group-head");
-    head.append(element("strong", "For classifiers"));
+    head.append(element("strong", "For " + words.plural.toLowerCase()));
     section.append(head, cards, browse);
     suiteCards.replaceChildren(section);
   }
@@ -322,9 +341,9 @@ function renderEvalFields(tool, state) {
   const wording = () => {
     const classifying = readContenders(state).some(item => item.kind === "blueprint");
     asked.querySelector(".flow-head strong").textContent = classifying ? "What they are shown" : "What they are asked";
-    asked.querySelector(":scope > .training-hint").textContent = classifying
-      ? "Every classifier is shown the same kind of examples, ones it never trained on." : "Pick bundled tests or your own. Every model gets the same questions.";
-    howMany.querySelector(".flow-head strong").textContent = classifying ? "How many examples" : "How many questions";
+    const words = classifying && FAMILY[familyOf(readContenders(state).find(item => item.kind === "blueprint"))];
+    asked.querySelector(":scope > .training-hint").textContent = classifying ? words.shown : "Pick bundled tests or your own. Every model gets the same questions.";
+    howMany.querySelector(".flow-head strong").textContent = classifying ? `How many ${words.unit}` : "How many questions";
   };
   wording();
   chosen.addEventListener("click", () => queueMicrotask(wording));
@@ -337,7 +356,7 @@ function comparisonProgress(lines) {
   const testing = lines.findLast(line => /^Testing .+ \((\d+) of (\d+)\)$/.test(line));
   const timing = lines.findLast(line => /^Timing /.test(line));
   const timingNow = timing && lines.lastIndexOf(timing) > lines.lastIndexOf(testing);
-  const scores = lines.map(line => line.match(/^Score: (.+) · (\S+) · (?:(\d+)\/(\d+)|([\d.]+) bits per byte)$/)).filter(Boolean);
+  const scores = lines.map(line => line.match(/^Score: (.+) · (\S+) · (?:(\d+)\/(\d+)|([\d.]+) bits per byte|([\d.e+-]+) off on average)$/)).filter(Boolean);
   const errors = lines.map(line => line.match(/^Error: (.+) on (\S+): (.+)$/)).filter(Boolean);
   if (!testing && !scores.length) return [];
   const blocks = [];
@@ -352,9 +371,11 @@ function comparisonProgress(lines) {
   }
   if (scores.length || errors.length) {
     const list = element("ul", "", "result-list");
-    for (const [, model, suite, right, of, perByte] of scores) {
+    for (const [, model, suite, right, of, perByte, off] of scores) {
       const row = element("li");
-      row.append(element("span", `${model} · ${suiteTitle(suite)}`), perByte
+      row.append(element("span", `${model} · ${suiteTitle(suite)}`), off
+        ? element("strong", `${amount(Number(off))} off`, "badge")
+        : perByte
         ? element("strong", `${bits(Number(perByte))} bits per byte`, "badge")
         : element("strong", `${right}/${of}`, Number(right) === Number(of) ? "badge pass" : "badge"));
       list.append(row);
@@ -381,7 +402,9 @@ function comparisonBlocks(found, state) {
   const suites = found.suites;
   const table = element("table", "", "compare-table");
   const head = table.createTHead().insertRow();
-  const measured = suite => found.texts?.[suite.id] || models.some(name => found.scores[name]?.[suite.id]?.bits_per_byte != null);
+  // Measured, not asked: a text's surprise, or a series' error. Lower is better for both.
+  const lower = score => score?.bits_per_byte ?? score?.mean_error;
+  const measured = suite => found.texts?.[suite.id] || found.forecasts?.[suite.id] || models.some(name => lower(found.scores[name]?.[suite.id]) != null);
   const asked = suites.filter(suite => !measured(suite));
   const timed = found.speed && Object.values(found.speed).some(speed => !speed.error);
   head.append(element("th", "Model"), ...suites.map(suite => element("th", suite.title)), ...(asked.length ? [element("th", "Overall")] : []),
@@ -390,7 +413,7 @@ function comparisonBlocks(found, state) {
   const body = table.createTBody();
   // The model least surprised by each text.
   const leastSurprised = Object.fromEntries(suites.filter(measured).map(suite => [suite.id,
-    Math.min(...models.map(name => found.scores[name]?.[suite.id]?.bits_per_byte ?? Infinity))]));
+    Math.min(...models.map(name => lower(found.scores[name]?.[suite.id]) ?? Infinity))]));
   const overall = name => {
     const cells = Object.values(found.scores[name] || {}).filter(cell => !cell.error && cell.total != null);
     const right = cells.reduce((sum, cell) => sum + cell.correct, 0), of = cells.reduce((sum, cell) => sum + cell.total, 0);
@@ -399,7 +422,7 @@ function comparisonBlocks(found, state) {
   const best = Math.max(...models.map(overall));
   const firstText = suites.find(measured);
   const order = asked.length ? (a, b) => overall(b) - overall(a)
-    : (a, b) => (found.scores[a]?.[firstText.id]?.bits_per_byte ?? Infinity) - (found.scores[b]?.[firstText.id]?.bits_per_byte ?? Infinity);
+    : (a, b) => (lower(found.scores[a]?.[firstText.id]) ?? Infinity) - (lower(found.scores[b]?.[firstText.id]) ?? Infinity);
   const ranked = [...models].sort(order);
   for (const name of ranked) {
     const row = body.insertRow();
@@ -413,6 +436,18 @@ function comparisonBlocks(found, state) {
       if (score.error) {
         cell.append(element("span", "Could not run", "badge fail"));
         cell.title = explainFailure(score.error);
+        continue;
+      }
+      if (score.mean_error != null) {
+        // The bar is how much closer than "no change" the model came: empty when it did no better.
+        const bar = element("span", "", "compare-bar");
+        const fill = element("span", "", "score-fill");
+        fill.style.width = (100 * Math.max(0, score.skill ?? 0)) + "%";
+        bar.append(fill);
+        const best = models.length > 1 && score.mean_error === leastSurprised[suite.id];
+        cell.append(element("strong", `${amount(score.mean_error)} off`, best ? "badge pass" : ""),
+          element("span", ` · no change: ${amount(score.naive_error)}`, "picker-meta"), bar);
+        cell.title = `${skillWords(score.skill)} Closer than “no change” on ${score.better} of ${score.total} steps.`;
         continue;
       }
       if (score.bits_per_byte != null) {
@@ -447,7 +482,9 @@ function comparisonBlocks(found, state) {
   const blocks = [table];
   const weighed = timed && weighSpeed(found, ranked, asked.length ? overall : null);
   if (weighed) blocks.push(element("p", weighed, "compare-verdict"));
-  if (firstText) blocks.push(element("p", "Bits per byte: how many yes-or-no guesses each letter of a text cost the model. "
+  if (suites.some(suite => found.forecasts?.[suite.id])) blocks.push(element("p", "Off: how far each prediction was from the real next step, on average, "
+    + "in the series' own units. “No change” guesses each step is the same as the one before; the bar shows how much closer the model came.", "score-note"));
+  if (suites.some(suite => found.texts?.[suite.id])) blocks.push(element("p", "Bits per byte: how many yes-or-no guesses each letter of a text cost the model. "
     + "Lower is better, and the bar shows how far below a blind guess it came.", "score-note"));
   const failures = models.flatMap(name => suites.map(suite => [name, suite, found.scores[name]?.[suite.id]?.error]).filter(([, , error]) => error));
   for (const [name, suite, error] of failures) blocks.push(element("p", `${name} could not run ${suite.title.toLowerCase()}: ${explainFailure(error)}`, "score-note"));
@@ -462,8 +499,12 @@ function comparisonBlocks(found, state) {
     tab.setAttribute("aria-pressed", String(state.compareSuite === suite.id));
     tabs.append(tab);
   }
+  if (found.forecasts?.[state.compareSuite]) {
+    blocks.push(element("strong", "What it predicted", "compare-heading"), tabs, ...forecastBlocks(found, state, ranked));
+    return blocks;
+  }
   if (found.classified?.[state.compareSuite]) {
-    blocks.push(element("strong", "What it got right", "compare-heading"), tabs, ...classifierBlocks(found, state, models));
+    blocks.push(element("strong", "What it got right", "compare-heading"), tabs, ...classifierBlocks(found, state, ranked));
     return blocks;
   }
   if (found.texts?.[state.compareSuite]) {
@@ -714,4 +755,104 @@ function valuesCard(item) {
   caption.title = `Guessed ${item.guess}, ${Math.round(item.confidence * 100)}% sure`;
   card.append(caption);
   return card;
+}
+
+// A number in the series' own units, without more digits than it is worth.
+const amount = value => value.toLocaleString(undefined, { maximumSignificantDigits: 3, minimumSignificantDigits: Math.abs(value) < 1 ? 2 : 1 });
+const skillWords = skill => skill == null ? "Guessing no change was exact here."
+  : skill >= 0 ? `${Math.round(100 * skill)}% closer than guessing no change.`
+  : `Further off than guessing no change, by ${Math.round(-100 * skill)}%.`;
+
+const FORECAST_SEEN = {
+  fresh: "Tested on new waves Télos made, at the speeds it learned.",
+  "held out": "Tested on the last fifth of its series, which training never saw.",
+  "new file": "Tested on every step of this series.",
+  "trained on": "Tested on the series it trained on: it trained before Télos kept the end back, so this score can be too good. Train it again to test it fairly.",
+};
+
+// A forecaster on steps it never saw: the real line, what it predicted over it, and where it was furthest off.
+function forecastBlocks(found, state, models) {
+  const entries = found.forecasts[state.compareSuite];
+  const read = models.filter(name => entries[name]);
+  if (!read.length) return [element("p", "No forecaster could be tested on this.", "empty-result")];
+  state.compareReader = read.includes(state.compareReader) ? state.compareReader : read[0];
+  const result = entries[state.compareReader];
+  const switcher = (label, options, current, choose) => {
+    const pick = element("div", "", "device-options compare-filter");
+    pick.setAttribute("role", "group");
+    pick.setAttribute("aria-label", label);
+    for (const [value, title] of options) {
+      const option = button(title, () => { choose(value); taskResult(state); });
+      option.setAttribute("aria-pressed", String(current === value));
+      pick.append(option);
+    }
+    return pick;
+  };
+  const blocks = [];
+  if (read.length > 1) blocks.push(switcher("Which forecaster to read", read.map(name => [name, name]), state.compareReader, name => { state.compareReader = name; }));
+  blocks.push(element("p", `${FORECAST_SEEN[result.seen] || ""} Each step is predicted from the real steps just before it. `
+    + `It was off by ${amount(result.mean_error)} on average; guessing no change was off by ${amount(result.naive_error)}. ${skillWords(result.skill)}`,
+    result.seen === "trained on" ? "score-note compare-warning" : "score-note"));
+
+  const lineAt = Math.min(state.compareLine || 0, result.lines.length - 1);
+  const columnAt = Math.min(state.compareColumn || 0, result.columns.length - 1);
+  const choosers = element("div", "", "forecast-choosers");
+  if (result.lines.length > 1) choosers.append(switcher("Which series", result.lines.map((line, index) => [index, line.title]), lineAt, index => { state.compareLine = index; }));
+  if (result.columns.length > 1) choosers.append(switcher("Which column", result.columns.map((name, index) => [index, name]), columnAt, index => { state.compareColumn = index; }));
+  if (choosers.children.length) blocks.push(choosers);
+  const line = result.lines[lineAt];
+  const worst = result.worst.filter(item => item.line === lineAt && item.column === result.columns[columnAt]);
+  blocks.push(forecastChart(line, columnAt, worst));
+
+  if (result.worst.length) {
+    const list = element("ul", "", "result-list forecast-worst");
+    for (const item of result.worst) {
+      const row = element("li");
+      const where = result.lines.length > 1 ? `${result.lines[item.line]?.title || "Series"}, step ${item.row + 1}` : `Step ${item.row + 1}`;
+      row.append(element("span", `${where} · ${item.column}`), element("span", `it said ${amount(item.guess)}, it was ${amount(item.real)}`, "picker-meta"));
+      list.append(row);
+    }
+    blocks.push(element("strong", "Furthest off", "compare-heading"), list);
+  }
+  return blocks;
+}
+
+function forecastChart(line, column, worst) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const make = (tag, attributes) => {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return node;
+  };
+  const real = line.real[column] || [], guess = line.guess[column] || [];
+  const offset = line.start - line.first;  // where its predictions begin, along the drawn steps
+  const values = [...real, ...guess].filter(Number.isFinite);
+  const low = Math.min(...values), high = Math.max(...values), span = high - low || 1;
+  const width = 640, height = 200, left = 44, top = 10, bottom = 24;
+  const x = index => left + (width - left - 8) * index / Math.max(1, real.length - 1);
+  const y = value => top + (height - top - bottom) * (1 - (value - low) / span);
+  const path = (points, from) => points.map((value, index) => `${x(from + index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
+  const svg = make("svg", { viewBox: `0 0 ${width} ${height}`, class: "forecast-chart", role: "img",
+    "aria-label": `The real series and what the model predicted, from step ${line.start + 1}` });
+  svg.append(make("rect", { x: x(offset), y: top, width: x(real.length - 1) - x(offset), height: height - top - bottom, class: "forecast-unseen" }));
+  for (const [value, label] of [[high, amount(high)], [low, amount(low)]]) {
+    const text = make("text", { x: left - 6, y: y(value) + 4, "text-anchor": "end", class: "forecast-axis" });
+    text.textContent = label;
+    svg.append(text);
+  }
+  const never = make("text", { x: x(offset) + 6, y: height - 8, class: "forecast-axis" });
+  never.textContent = `Never trained on, from step ${line.start + 1} →`;
+  svg.append(never,
+    make("polyline", { points: path(real, 0), class: "forecast-real" }),
+    make("polyline", { points: path(guess, offset), class: "forecast-guess" }));
+  for (const item of worst) {
+    const at = item.row - line.first;
+    if (at >= 0 && at < real.length) svg.append(make("circle", { cx: x(at), cy: y(item.guess), r: 4, class: "forecast-worst" }));
+  }
+  const figure = element("figure", "", "forecast-figure");
+  const legend = element("figcaption", "", "forecast-legend");
+  legend.append(element("span", "Real", "forecast-key is-real"), element("span", "Predicted", "forecast-key is-guess"));
+  if (worst.length) legend.append(element("span", "Furthest off", "forecast-key is-worst"));
+  figure.append(svg, legend);
+  return figure;
 }

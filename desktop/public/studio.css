@@ -2243,3 +2243,17 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .compare-wrong { margin-top: 4px; }
 .prediction-line { width: 100%; height: 48px; }
 .prediction-line polyline { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.forecast-choosers { display: flex; flex-wrap: wrap; gap: 8px; }
+.forecast-figure { margin: 0; }
+.forecast-chart { width: 100%; height: auto; display: block; }
+.forecast-unseen { fill: color-mix(in srgb, var(--accent) 6%, transparent); }
+.forecast-axis { font-size: 11px; fill: var(--muted); }
+.forecast-real { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: .55; }
+.forecast-guess { fill: none; stroke: var(--accent); stroke-width: 2; }
+.forecast-worst { fill: var(--danger); stroke: var(--surface); stroke-width: 1.5; }
+.forecast-legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.forecast-key::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.forecast-key.is-real::before { background: var(--ink); opacity: .55; }
+.forecast-key.is-guess::before { background: var(--accent); }
+.forecast-key.is-worst::before { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.forecast-worst li { display: flex; justify-content: space-between; gap: 12px; }
