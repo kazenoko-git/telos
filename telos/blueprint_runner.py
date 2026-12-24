@@ -440,6 +440,13 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
 
     if adapter in {"points", "volume", "audio", "video", "paired"}:
         xs, targets, _ = _paired_data(adapter, request, inputs, graph)
+        if request.get("dataset") and adapter != "paired":
+            # Your own file: one clip or cloud in five is kept back, so Evaluation can test on ones it never saw.
+            trained, kept = held_out_split(len(next(iter(xs.values()))))
+            if kept:
+                xs = {k: x[trained] for k, x in xs.items()}
+                targets = {k: y[trained] for k, y in targets.items()}
+                held_out = HELD_OUT
         sample_count = len(next(iter(xs.values())))
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps * accum):
@@ -457,6 +464,12 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             raise ValueError("The image trainer expects an images input shaped [batch, 3, size, size].")
         folder = request.get("dataset")
         paths = _image_paths(folder) if folder else None
+        if paths:
+            # Your own pictures: one in five is kept back, so Evaluation can compare with ones it never saw.
+            trained, kept = held_out_split(len(paths))
+            if kept:
+                paths = [paths[i] for i in trained]
+                held_out = HELD_OUT
         images = None if paths else torch.stack([image_tensor(img) for img in load_images(None, shape[2])])
         sample_count = len(paths) if paths else len(images)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
