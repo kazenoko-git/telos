@@ -149,3 +149,19 @@ def test_the_workspace_tests_are_listed_newest_first(tmp_path, monkeypatch):
     found = ot.listing()
     assert [item["title"] for item in found] == ["New", "Old"]
     assert found[0]["id"] == "test:tests/new.json" and found[0]["count"] == 2 and found[0]["grade"] == "contains"
+
+
+def test_a_question_too_long_for_a_model_counts_against_it_alone(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    made = ot.make("Mixed", {"how": "exact"}, cases=[{"prompt": "long " * 50, "answer": "x"}, {"prompt": "short", "answer": "y"}])
+
+    class Small:
+        def ask(self, prompt, tokens):
+            if len(prompt) > 100:
+                raise ValueError("Prompt has 960 tokens. Checkpoint limit is 512.")
+            return "y", 0.1, None
+    cases = ot.run({"kind": "local", "path": "x"}, made["path"], 0, asker=Small())
+    assert cases[0]["why"] == "Too long for this model: 960 tokens, and it reads 512" and not cases[0]["correct"]
+    assert cases[1]["correct"]
+    with pytest.raises(ValueError, match="other"):
+        ot._too_long(ValueError("other trouble"), "x")

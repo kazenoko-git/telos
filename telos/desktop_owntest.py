@@ -32,6 +32,7 @@ SCHEMA = "telos.test.v1"
 HOWS = ("exact", "contains", "number", "choice", "pattern", "code", "judge")
 LETTERS = "ABCDEFGHIJ"
 TEXT_LIMIT = 4000
+JUDGED_LIMIT = 1500  # characters of a reply the judge reads; a rambling reply would not fit a small judge
 # How long a reply each way of grading needs; longer replies only take longer.
 REPLY_TOKENS = {"exact": 64, "contains": 192, "number": 384, "choice": 64, "pattern": 192, "code": 512, "judge": 256}
 COLUMN_NAMES = {
@@ -395,6 +396,14 @@ def _code_of(reply):
     return max(blocks, key=len) if blocks else str(reply)
 
 
+def _too_long(error, who):
+    """A prompt past a model's context, in words; other errors are not this one's to explain."""
+    found = re.search(r"Prompt has (\d+) tokens\. Checkpoint limit is (\d+)", str(error))
+    if not found:
+        raise error
+    return f"Too long for {who}: {found.group(1)} tokens, and it reads {found.group(2)}"
+
+
 def grade(case, reply, how, rule=None, judge=None):
     """Whether the reply is right, and in a few words why not."""
     expected = str(case.get("answer", ""))
@@ -433,9 +442,12 @@ def grade(case, reply, how, rule=None, judge=None):
     if how == "judge":
         rubric = (rule or {}).get("rubric") or "The reply is right if it gives the same answer as the reference, in any words."
         question = (f"You are grading an answer.\n\nQuestion:\n{case['prompt']}\n\nReference answer:\n{expected}\n\n"
-                    f"Answer to grade:\n{str(reply).strip()[:TEXT_LIMIT]}\n\n{rubric}\n\n"
+                    f"Answer to grade:\n{str(reply).strip()[:JUDGED_LIMIT]}\n\n{rubric}\n\n"
                     "Reply with one word: RIGHT or WRONG.")
-        verdict, _, _ = judge.ask(question, 16)
+        try:
+            verdict, _, _ = judge.ask(question, 16)
+        except ValueError as error:
+            return False, _too_long(error, "the judge")
         words = re.findall(r"right|wrong|correct|incorrect|yes|no", _plain(verdict))
         ok = bool(words) and words[0] in ("right", "correct", "yes")
         return ok, "" if ok else ("The judge said it is wrong" if words else "The judge gave no verdict")
@@ -452,8 +464,12 @@ def run(contender, path, max_tasks, asker=None, judge=None):
         judge = asker if rule["judge"] == contender else Asker(rule["judge"])
     cases = []
     for number, case in enumerate(test["cases"][:max_tasks] if max_tasks else test["cases"], 1):
-        reply, seconds, speed = asker.ask(question_for(case, how), REPLY_TOKENS[how])
-        ok, why = grade(case, reply, how, rule, judge)
+        try:
+            reply, seconds, speed = asker.ask(question_for(case, how), REPLY_TOKENS[how])
+            ok, why = grade(case, reply, how, rule, judge)
+        except ValueError as error:
+            # One question too long for this model counts against it; the rest are still asked.
+            reply, seconds, speed, ok, why = "", 0.0, None, False, _too_long(error, "this model")
         expected = case.get("answer") or (f"Matches {rule['pattern']}" if how == "pattern" else "Passes its tests")
         # What a person reads: the question and its choices, without the instruction added for the model.
         shown = case["prompt"] + ("\n" + "\n".join(f"{LETTERS[i]}. {c}" for i, c in enumerate(case["choices"])) if case.get("choices") else "")
