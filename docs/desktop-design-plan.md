@@ -286,6 +286,8 @@ The engine did everything it was asked. What failed was trust: the app said some
 - In Datasets, Ready and Prepare stay off while the preview is still reading from Hugging Face.
 - Wherever a job starts, its progress card scrolls into view, so the right side is never blank.
 
+**Done (2026-12-24).** Build my first model opened a new Blueprints tab on the default template, then swapped the lesson in. Its line under Train refreshed only every 800 ms, so the template's "80 updates · Sample table" showed first, and its weight count stayed until the lesson was measured. The tab now opens on the lesson itself, a weight count belongs to the model it measured and is cleared when the model is replaced, and the line under Train follows the run settings at once. The count going 48 → 87 is not stale: it is the first Linear block, then the second. In Datasets a Hugging Face choice says "Needs the dataset to finish reading" and keeps Prepare off until the preview arrives, and says "a dataset with text to read" when it cannot be read. When a job starts, the Results card scrolls into view if it is out of sight. Checked in the app with Color detective and tiny-shakespeare.
+
 **3. Say what training will cost**
 - Training shows how long a run should take and whether it fits in memory, the way fine-tuning already does (Phase 9).
 - Startup has names: "Loading the data", "Compiling the model", "First step", instead of about 10 s of "Waiting for the first training step". The first step alone took about 10 s in both of Skydive's runs.
