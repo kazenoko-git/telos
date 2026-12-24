@@ -126,6 +126,23 @@ function sendPlaygroundMessage(text) {
   showPlayground();
 }
 
+// Sends a message the column joined too late for, to that column alone, with the turns before it.
+function askPlaygroundAgain(column, turn) {
+  const state = playgroundState();
+  if (playgroundBusy() || !playgroundKnown(column)) return;
+  const text = turn.user;
+  const index = column.turns.indexOf(turn);
+  const earlier = column.turns.slice(0, index);
+  const reply = { user: text, text: "", status: "Sending…", done: false, id: crypto.randomUUID() };
+  column.turns[index] = reply;
+  playgroundReplies.set(reply.id, { column, turn: reply });
+  const history = earlier.filter(item => item.done && !item.error && !item.skipped)
+    .flatMap(item => [{ role: "user", content: item.user }, { role: "assistant", content: item.text }]);
+  void sendToPlayground({ action: "send", id: reply.id, model: column.path, messages: [...history, { role: "user", content: text }],
+    mode: columnMode(column), temperature: state.temperature, max_new_tokens: state.length });
+  showPlayground();
+}
+
 function playgroundBusy() {
   return playgroundState().columns.some(column => column.turns.some(turn => !turn.done));
 }
@@ -163,7 +180,17 @@ function paintPlaygroundColumn(column) {
   const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
   node.replaceChildren(...(column.turns.length ? column.turns.flatMap(turn => {
     const asked = element("div", turn.user, "playground-message user");
-    if (turn.skipped) return [asked, element("p", "Added after this message", "playground-note")];
+    if (turn.skipped) {
+      // The newest message it missed can be asked again, so its answer sits beside the others'.
+      if (turn !== column.turns.findLast(item => item.skipped) || column.turns.at(-1) !== turn)
+        return [asked, element("p", "Added after this message", "playground-note")];
+      const again = button("Ask it this message", () => askPlaygroundAgain(column, turn), "playground-starter");
+      again.type = "button";
+      again.disabled = playgroundBusy() || !playgroundKnown(column);
+      const note = element("div", "", "playground-note playground-again");
+      note.append(element("span", "Added after this message. "), again);
+      return [asked, note];
+    }
     const answer = element("div", "", "playground-message model");
     const continuing = columnMode(column) === "continue";
     if (turn.error) answer.append(element("p", explainFailure(turn.error), "playground-error"));
