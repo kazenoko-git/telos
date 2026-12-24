@@ -110,10 +110,21 @@ function toolRunTitle(name, fields) {
 
 function toolRunDetails(name, fields) {
   const specs = desktopTools[name]?.fields || [];
+  // A comparison names its tests, and a Blueprint one says how many examples each model got.
+  const contenders = name === "eval" && fields.contenders ? readContenders({ fields }) : [];
+  const blueprint = contenders.find(item => item.kind === "blueprint");
+  const words = blueprint && FAMILY[familyOf(blueprint)];
+  const said = spec => {
+    const value = String(fields[spec.key]);
+    if (spec.key === "contenders") return contenders.map(contenderName).join(", ");
+    if (contenders.length && spec.key === "suites") return value.split(",").filter(Boolean).map(suiteTitle).join(", ");
+    if (words && spec.key === "max-tasks") return String(((words.counts || EXAMPLE_COUNTS)[value] ?? value).toLocaleString());
+    return value.slice(0, 240);
+  };
+  const label = spec => words && spec.key === "max-tasks" ? (words.made ? "Made by each" : `${words.unit[0].toUpperCase()}${words.unit.slice(1)} each`)
+    : spec.key === "suites" && words ? "Shown" : spec.label;
   const rows = specs.filter(spec => spec.key !== "source" && String(fields[spec.key] ?? "").trim())
-    .map(spec => [spec.label, spec.key === "contenders"
-      ? readContenders({ fields }).map(contenderName).join(", ")
-      : String(fields[spec.key]).slice(0, 240)]);
+    .map(spec => [label(spec), said(spec)]);
   // Options changed under All options are settings too, named as the panel names them.
   let more = {};
   try { more = JSON.parse(fields.more || "{}"); } catch {}
