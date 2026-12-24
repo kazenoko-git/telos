@@ -329,7 +329,8 @@ def _generate_greedy_completion(
     backend: str,
     prompt: str,
     max_new_tokens: int = 128,
-    stop_tokens: Optional[List[int]] = None
+    stop_tokens: Optional[List[int]] = None,
+    stop_words: Optional[List[str]] = None,
 ) -> str:
     """Generates code completion using deterministic greedy decoding (Temperature = 0.0)."""
     p_ids = tokenizer.encode(prompt).ids
@@ -342,7 +343,7 @@ def _generate_greedy_completion(
 
     curr_ids = list(p_ids)
     stop_set = set(stop_tokens or [0, 3])  # EOS / PAD
-    stop_words = ["\ndef ", "\nclass ", "\nif __name__"]
+    stop_words = stop_words or ["\ndef ", "\nclass ", "\nif __name__"]
 
     # Bound max generation so sequence length never exceeds max_seq_len
     actual_max_new = min(max_new_tokens, max_seq_len - len(curr_ids))
