@@ -307,6 +307,45 @@ The engine did everything it was asked. What failed was trust: the app said some
 
 **Done (2026-12-24).** Body text is 13px. Nothing in `studio.css` is now set below 12px, except short labels in capitals with letter spacing (section headings, block kinds), which are 11px. That raised 37 sizes, the smallest from 9.5px: chart axes, notes, metrics, run logs, paths, Playground notes and option help. Checked in Playground and Blueprints.
 
+### Phase 15 — Stop means stopped (Skydive's second review, 2026-12-24)
+
+Most of Phase 14 held up in Skydive's retest: the toy-model warning, "Ask it this message", Color detective, Prepare's results, the training stages, the loss chart and the links to Playground and Evaluation. What failed was ending things. A run kept training to step 50 under "Stopping", Cmd-Q left its Python process running, and a stopped server answered for 20 more seconds. One more rule: **a label says what a process did, not what it was asked to do.** "Stopped" is shown once the process has exited.
+
+**1. Stop and Quit end every process**
+- Today Stop sends one interrupt (SIGINT) to the run's process group (`terminate` in `tools.rs`) and never follows up. During startup, or in a server finishing its open connections, that interrupt can be ignored for a long time.
+- Stop sends the interrupt, waits a few seconds for a clean exit, then ends the whole group for good (SIGKILL). While it waits, Results says "Stopping… (ending it in 5 s)", and offers "End it now".
+- "Stopped" shows only once the process has exited. A server's address goes only once its port is closed.
+- Quit, the window's close button and Cmd-Q, while something runs, ask first: "Training is running. Stop it and quit?" Then they stop it as above and wait for it before the app exits. `on_exit` interrupts today and exits at once, which leaves the process behind.
+- The same for Playground replies and downloads, which have their own processes.
+- Check: a 500-step run stopped at 1 s, at the first step and mid-run; a server with a request open; Cmd-Q in each; then no Télos Python left in `ps`.
+
+**2. Values that are still updating say so**
+- A value worked out from others (a weight count, a block's `in features`, a fine-tune's step time) is marked as updating until it is recomputed, and nothing uses it before then.
+- A Linear block added after a width was changed takes the new width, not the old one (Skydive got 64 instead of 8).
+- Redrawing a block's fields keeps the field being typed in focused.
+- Fine-tune's step time follows the new step count at once.
+
+**3. Catch it before Start**
+- A port outside 1–65535, or one already in use, is caught as it is typed, and Start stays off with the reason.
+- Wherever a button is off, it says why ("Waits for Verification to finish").
+- Picking or clearing a test in Evaluation keeps the page where it is.
+- Evaluation warns when a test file's text also appears in the model's training data, since its score then measures recall, not held-out text.
+
+**4. Reopen where you left off**
+- A Blueprints tab comes back with the Blueprint it had, not the default. Training comes back with its tokens and step limit.
+- Opened from Finder or the Dock, the app finds its Python without `TELOS_PYTHON`, or says plainly that it cannot and where to set it, instead of "Unknown Blueprint action".
+- Check: quit and reopen the app the way a user does, with a saved Blueprint, Training and Playground open.
+
+### Order and why (Phase 15)
+
+1 first: nobody should start a long run they cannot stop, and leftover processes hold memory and files. 2 is one rule applied in the Blueprint editor and fine-tuning. 3 and 4 are small fixes on screens that otherwise work.
+
+### To check before Phase 15
+
+- Why SIGINT goes unanswered during startup: whether the trainer catches it, or MLX or the batch-size search holds it off.
+- How the server process handles SIGINT, and whether it waits for open connections.
+- Which Python a Finder-launched app finds, and what "Unknown Blueprint action" comes from.
+
 ### Order and why
 
 1 first, because it is the first thing anyone sees and the review's first priority. 2 next: it is one rule applied everywhere. 3 needs Phase 9's estimate brought to Training. 4 and 5 are polish on screens that already work.
