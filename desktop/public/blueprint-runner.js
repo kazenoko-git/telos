@@ -204,6 +204,7 @@ function syncBlueprintRun(saved) {
   clearBlueprintPreview();
   blueprintRunStatus.textContent = "";
   toggleSettings(false);
+  refreshRunPreview();
 }
 
 for (const [id, folder] of [["blueprint-dataset", true], ["blueprint-checkpoint", false]]) {
@@ -245,11 +246,13 @@ function blueprintRunPreview() {
   ].filter(Boolean).join(" · ");
 }
 
-setInterval(() => {
+function refreshRunPreview() {
   if (activeView !== "Blueprints") return;
   const text = blueprintRunPreview();
   if ($("blueprint-run-preview").textContent !== text) $("blueprint-run-preview").textContent = text;
-}, 800);
+}
+// Settings change it at once; the timer catches edits typed into the fields.
+setInterval(refreshRunPreview, 800);
 
 // The full chart and details live on the run page; the dock keeps one line so the canvas never jumps.
 // What the trained model says about examples it never saw. It stays after an edit, dimmed,
