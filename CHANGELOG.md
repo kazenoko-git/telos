@@ -17,6 +17,9 @@ Work toward 2.0.0rc1, mostly in Télos Desktop. The plan and what each phase cov
 - Training on a series scales each column and gives predictions back in the series' own units. Paired data and image folders keep one in five examples back, and the checkpoint records what was held out.
 - How long in fine-tuning shows the time from the model's last run and whether it fits in memory (`python -m telos.desktop_finetune fits`).
 
+### Changed
+- Automatic warmup is never more than a tenth of the run, so short runs reach their full learning rate (5 steps: 1 warmup step, 100: 10). Runs of 500 steps or more are unchanged.
+
 ### Fixed
 - The sandboxed Rust compile links with the real compiler on Linux, where `cc` is a link through `/etc/alternatives` that the sandbox does not share.
 - Playground gives one conversation the whole width, and Evaluation's past results open in place with their winner and score.
