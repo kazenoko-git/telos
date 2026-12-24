@@ -305,6 +305,8 @@ The engine did everything it was asked. What failed was trust: the app said some
 **5. Legible at a normal size**
 - The smallest labels and figures are raised to a size that reads in an ordinary window, checked screen by screen.
 
+**Done (2026-12-24).** Body text is 13px. Nothing in `studio.css` is now set below 12px, except short labels in capitals with letter spacing (section headings, block kinds), which are 11px. That raised 37 sizes, the smallest from 9.5px: chart axes, notes, metrics, run logs, paths, Playground notes and option help. Checked in Playground and Blueprints.
+
 ### Order and why
 
 1 first, because it is the first thing anyone sees and the review's first priority. 2 next: it is one rule applied everywhere. 3 needs Phase 9's estimate brought to Training. 4 and 5 are polish on screens that already work.
