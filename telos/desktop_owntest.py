@@ -36,7 +36,8 @@ TEXT_LIMIT = 4000
 REPLY_TOKENS = {"exact": 64, "contains": 192, "number": 384, "choice": 64, "pattern": 192, "code": 512, "judge": 256}
 COLUMN_NAMES = {
     "prompt": ("prompt", "question", "input", "query", "problem", "instruction", "text"),
-    "answer": ("answer", "expected", "output", "target", "label", "solution", "response"),
+    "answer": ("answer", "answerkey", "answer_key", "best_answer", "correct_answer", "expected", "gold", "output",
+               "target", "label", "solution", "response"),
     "choices": ("choices", "options"),
     "tests": ("tests", "test", "test_list", "asserts"),
 }
@@ -98,7 +99,9 @@ def propose(rows):
         taken = set(found.values())
         found[part] = next((lower[w] for w in wanted if w in lower and lower[w] not in taken), None)
     if not found["choices"]:
+        # Any other list of short texts, unless its name says it is tests or more answers.
         found["choices"] = next((name for name in names if name not in found.values()
+                                 and not re.search(r"test|answer|label|id$", name, re.I)
                                  and any(isinstance(row.get(name), (list, dict)) and _choices_of(row.get(name)) for row in rows)), None)
     return {part: column for part, column in found.items() if column}
 
@@ -151,6 +154,63 @@ def preview(path):
     cases = [case for case in (case_of(row, mapping) for row in rows[:200]) if case]
     return {"path": os.path.abspath(path), "rows": len(rows), "columns": list(dict.fromkeys(n for r in rows[:200] for n in r)),
             "mapping": mapping, "grade": guess_grade(cases), "cases": cases[:3]}
+
+
+# --- tests from Hugging Face ------------------------------------------------------------------
+
+# Each was checked to preview on the Hub; shown before anything is searched.
+SUGGESTED = [
+    ("cais/mmlu", "all", "test", "Multiple choice across 57 subjects, from law to physics."),
+    ("openai/gsm8k", "main", "test", "Grade-school maths with a number for an answer."),
+    ("allenai/ai2_arc", "ARC-Easy", "test", "School science, multiple choice."),
+    ("google-research-datasets/mbpp", "full", "test", "Short Python tasks, checked by running them."),
+    ("truthfulqa/truthful_qa", "generation", "validation", "Questions people often answer wrongly; judged by a model."),
+]
+
+
+def _hub_rows(dataset, config=None, split=None, count=200):
+    from telos.desktop_hub import API, HubError, _get
+    from telos.desktop_hub_examples import _location, _page, _quoted
+    import urllib.parse
+    dataset = _quoted(dataset)
+    try:
+        info = _get(f"{API}/datasets/{urllib.parse.quote(dataset, safe='/')}")
+        # A test is better read from the part a model did not train on.
+        if split is None:
+            _, _, _, names = _location(dataset, config, None)
+            split = next((name for name in ("test", "validation", "dev") if name in names), None)
+        config, split, configs, splits = _location(dataset, config, split)
+        rows, total = [], None
+        while len(rows) < count and (total is None or len(rows) < total):
+            page, total = _page(dataset, config, split, len(rows), min(100, count - len(rows)))
+            if not page:
+                break
+            rows.extend(page)
+    except HubError as error:
+        if error.status in (401, 403):
+            raise ValueError(f"{dataset} needs you to accept its terms on Hugging Face first.") from None
+        if error.status == 404:
+            raise ValueError(f"There is no public dataset called {dataset}.") from None
+        raise ValueError(str(error) or "Télos could not read this dataset from Hugging Face.") from None
+    return dataset, config, split, configs, splits, total, rows, (info.get("cardData") or {}).get("license")
+
+
+def hub_preview(dataset, config=None, split=None, mapping=None):
+    dataset, config, split, configs, splits, total, rows, licence = _hub_rows(dataset, config, split, 20)
+    if not rows:
+        raise ValueError("This part of the dataset has no rows.")
+    mapping = {**propose(rows), **{k: v for k, v in (mapping or {}).items() if v}}
+    cases = [case for case in (case_of(row, mapping) for row in rows) if case]
+    return {"dataset": dataset, "config": config, "split": split, "configs": configs, "splits": splits, "rows": total,
+            "columns": list(dict.fromkeys(n for r in rows for n in r)), "mapping": mapping, "grade": guess_grade(cases),
+            "cases": cases[:3], "license": licence, "url": f"https://huggingface.co/datasets/{dataset}"}
+
+
+def hub_make(dataset, config, split, mapping, title, grade, limit=100):
+    limit = max(1, min(int(limit or 100), 1000))
+    dataset, config, split, _, _, _, rows, _ = _hub_rows(dataset, config, split, limit)
+    cases = [case for case in (case_of(row, mapping or propose(rows)) for row in rows) if case]
+    return make(title or dataset.split("/")[1], grade, cases=cases, source=f"{dataset} · {config} · {split}")
 
 
 # --- writing tests ---------------------------------------------------------------------------
@@ -212,6 +272,22 @@ def make(title, grade, cases=None, path=None, mapping=None, source=None, limit=N
     return {"path": os.path.abspath(target), "title": title, "count": len(cases), "grade": grade["how"]}
 
 
+def listing():
+    """The tests in the workspace, newest first, with what the Evaluation screen shows of each."""
+    found = []
+    for name in os.listdir("tests") if os.path.isdir("tests") else []:
+        path = os.path.join("tests", name)
+        if not name.endswith(".json"):
+            continue
+        try:
+            test = load(path)
+        except (OSError, ValueError):
+            continue
+        found.append({"id": "test:" + path, "path": os.path.abspath(path), "title": test["title"], "source": test.get("source", ""),
+                      "grade": test["grade"]["how"], "count": len(test["cases"]), "created_at": test.get("created_at", 0)})
+    return sorted(found, key=lambda item: -item["created_at"])
+
+
 def load(path):
     with open(path, encoding="utf-8") as stream:
         test = json.load(stream)
@@ -230,7 +306,10 @@ def question_for(case, how):
         lines = "\n".join(f"{LETTERS[i]}. {choice}" for i, choice in enumerate(case["choices"]))
         prompt = f"{prompt}\n\n{lines}\n\nAnswer with the letter of the right choice."
     elif how == "code" and "```" not in prompt:
-        prompt = f"{prompt}\n\nWrite the Python code."
+        # A task that does not name its function (MBPP) shows the first test, as MBPP itself does.
+        first = next((line for line in str(case.get("tests", "")).splitlines() if line.strip()), "")
+        named = re.match(r"\s*(def |class )", prompt)
+        prompt = f"{prompt}\n\n" + (f"Your code should pass this test:\n{first}\n\n" if first and not named else "") + "Write the Python code."
     return prompt
 
 
@@ -385,6 +464,15 @@ def main():
         request = json.loads(sys.stdin.read() or "{}")
         if action == "read":
             print(json.dumps(preview(str(request.get("path") or ""))))
+        elif action == "hub_read":
+            print(json.dumps(hub_preview(request.get("dataset"), request.get("config"), request.get("split"), request.get("mapping"))))
+        elif action == "hub_make":
+            print(json.dumps(hub_make(request.get("dataset"), request.get("config"), request.get("split"), request.get("mapping"),
+                                      request.get("title"), request.get("grade"), request.get("limit"))))
+        elif action == "suggested":
+            print(json.dumps([{"id": repo, "config": config, "split": split, "blurb": blurb} for repo, config, split, blurb in SUGGESTED]))
+        elif action == "list":
+            print(json.dumps(listing()))
         elif action == "make":
             print(json.dumps(make(request.get("title"), request.get("grade"), cases=request.get("cases"),
                                   path=request.get("path"), mapping=request.get("mapping"), limit=request.get("limit"))))

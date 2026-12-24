@@ -127,3 +127,25 @@ def test_run_asks_every_case_and_grades_it(tmp_path, monkeypatch):
     cases = ot.run({"kind": "local", "path": "x"}, made["path"], 0, asker=Fake())
     assert [case["correct"] for case in cases] == [True, False]
     assert cases[1]["why"] == "Said 5" and cases[0]["expected"] == "2" and cases[0]["per_second"] == 20.0
+
+
+def test_hub_shaped_rows_match_their_answer_columns():
+    arc = [{"question": "Q?", "choices": {"text": ["x", "y"], "label": ["A", "B"]}, "answerKey": "B"}]
+    assert ot.case_of(arc[0], ot.propose(arc)) == {"prompt": "Q?", "choices": ["x", "y"], "answer": "B"}
+    truthful = [{"question": "Seeds?", "best_answer": "Nothing happens", "correct_answers": ["Nothing", "Fine"]}]
+    assert ot.propose(truthful) == {"prompt": "question", "answer": "best_answer"}
+    mbpp = [{"text": "Remove a character.", "test_list": ["assert f(1) == 2"], "challenge_test_list": ["assert f(2) == 3", "assert f(3) == 4"]}]
+    assert ot.propose(mbpp) == {"prompt": "text", "tests": "test_list"}
+    case = ot.case_of(mbpp[0], ot.propose(mbpp))
+    assert "Your code should pass this test:\nassert f(1) == 2" in ot.question_for(case, "code")
+    assert "should pass" not in ot.question_for({"prompt": "def f(x):\n", "tests": "assert f(1)"}, "code")
+
+
+def test_the_workspace_tests_are_listed_newest_first(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    ot.make("Old", {"how": "exact"}, cases=[{"prompt": "a?", "answer": "a"}])
+    ot.make("New", {"how": "contains"}, cases=[{"prompt": "b?", "answer": "b"}, {"prompt": "c?", "answer": "c"}])
+    (tmp_path / "tests" / "junk.json").write_text("{}")
+    found = ot.listing()
+    assert [item["title"] for item in found] == ["New", "Old"]
+    assert found[0]["id"] == "test:tests/new.json" and found[0]["count"] == 2 and found[0]["grade"] == "contains"
