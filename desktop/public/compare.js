@@ -62,6 +62,27 @@ function readContenders(state) {
   } catch { return []; }
 }
 
+// Picking a test redraws the cards, and the page jumped back to the top. Every scrolled box
+// above the cards keeps its position, and the clicked card keeps focus.
+function keepPlace(anchor, redraw) {
+  const boxes = [];
+  for (let box = anchor; box; box = box.parentElement) if (box.scrollTop) boxes.push([box, box.scrollTop]);
+  const root = document.scrollingElement, top = root?.scrollTop ?? 0;
+  const key = document.activeElement?.dataset?.suite;
+  redraw();
+  const restore = () => {
+    for (const [box, at] of boxes) box.scrollTop = at;
+    if (root) root.scrollTop = top;
+  };
+  restore();
+  if (key) [...anchor.querySelectorAll("[data-suite]")].find(el => el.dataset.suite === key)?.focus({ preventScroll: true });
+  requestAnimationFrame(restore);
+}
+
+// The share of a text's sampled runs found word for word in a model's training data that
+// counts as it having been trained on that text.
+const SEEN_SHARE = 0.25;
+
 function renderEvalFields(tool, state) {
   const rows = Object.fromEntries(tool.fields.map(spec => [spec.key, taskField(spec, state)]));
   const input = key => rows[key].querySelector("#task-input-" + key);
@@ -275,11 +296,11 @@ function renderEvalFields(tool, state) {
     suiteSearch.hidden = classifying;
     makeTest.hidden = classifying || Boolean(testSlot.firstChild);
     if (classifying) { paintUnseen(picked); return; }
-    const choose = ids => {
+    const choose = ids => keepPlace(suiteCards, () => {
       set("suites", allSuites().map(entry => entry.id).filter(id => ids.has(id)).join(","));
       paint();
       refreshReady();
-    };
+    });
     const chosen = allSuites().filter(suite => picked.has(suite.id));
     suitePicked.replaceChildren();
     if (chosen.length) {
@@ -306,6 +327,7 @@ function renderEvalFields(tool, state) {
           choose(picked);
         }, "method-card suite-card");
         card.setAttribute("aria-pressed", String(picked.has(suite.id)));
+        card.dataset.suite = suite.id;
         card.disabled = Boolean(suite.unavailable) && !picked.has(suite.id);
         const meta = suite.unavailable || suite.meta || `${suite.count.toLocaleString()} questions · ${suite.source}`;
         card.append(element("strong", suite.title), element("span", suite.text), element("span", meta, suite.unavailable ? "picker-meta suite-unavailable" : "picker-meta"));
@@ -320,12 +342,12 @@ function renderEvalFields(tool, state) {
   // A classifier's tests: examples it never saw, and any table of yours.
   function paintUnseen(picked) {
     suitePicked.replaceChildren();
-    const toggle = id => {
+    const toggle = id => keepPlace(suiteCards, () => {
       picked.has(id) ? picked.delete(id) : picked.add(id);
       set("suites", [...picked].join(","));
       paint();
       refreshReady();
-    };
+    });
     const card = (id, title, text, meta) => {
       const pick = button("", () => toggle(id), "method-card suite-card");
       pick.setAttribute("aria-pressed", String(picked.has(id)));
@@ -523,6 +545,7 @@ function comparisonBlocks(found, state) {
         bar.append(fill);
         const best = leads(suite, score);
         cell.append(element("strong", bits(score.bits_per_byte), best ? "badge pass" : ""), element("span", " bits per byte", "picker-meta"), bar);
+        if (score.seen_in_training >= SEEN_SHARE) cell.append(element("span", "Trained on this text", "picker-meta seen-in-training"));
         cell.title = `Perplexity ${score.perplexity.toLocaleString()} over ${score.tokens.toLocaleString()} tokens`
           + (score.blind_bits_per_byte ? `. Guessing blindly: ${bits(score.blind_bits_per_byte)} bits per byte.` : "");
         continue;
@@ -554,6 +577,14 @@ function comparisonBlocks(found, state) {
     + "in the series' own units. “No change” guesses each step is the same as the one before; the bar shows how much closer the model came.", "score-note"));
   if (suites.some(suite => found.texts?.[suite.id])) blocks.push(element("p", "Bits per byte: how many yes-or-no guesses each letter of a text cost the model. "
     + "Lower is better, and the bar shows how far below a blind guess it came.", "score-note"));
+  // A text the model learned from measures what it remembers, not how it reads new text.
+  for (const suite of suites.filter(suite => found.texts?.[suite.id])) {
+    const seen = models.filter(name => found.scores[name]?.[suite.id]?.seen_in_training >= SEEN_SHARE);
+    if (!seen.length) continue;
+    const who = seen.length === 1 ? `${seen[0]} was` : `${seen.slice(0, -1).join(", ")} and ${seen.at(-1)} were`;
+    blocks.push(element("p", `${who} trained on much of ${suite.title}: word-for-word runs of it are in the training data. `
+      + "Its score there shows what it remembers, not how it reads text it never saw. Measure it on a text kept out of training, such as a dataset's held-out part.", "score-note score-warning"));
+  }
   const failures = models.flatMap(name => suites.map(suite => [name, suite, found.scores[name]?.[suite.id]?.error]).filter(([, , error]) => error));
   for (const [name, suite, error] of failures) blocks.push(element("p", `${name} could not run ${suite.title.toLowerCase()}: ${explainFailure(error)}`, "score-note"));
 
