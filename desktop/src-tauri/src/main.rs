@@ -191,6 +191,19 @@ async fn own_tests(action: String, request: Value) -> Result<Value, String> {
     .map_err(|error| error.to_string())?
 }
 
+// Your own texts to measure: read a file, or save a text as a test in the workspace.
+#[tauri::command]
+async fn own_texts(action: String, request: Value) -> Result<Value, String> {
+    if !["read", "make"].contains(&action.as_str()) {
+        return Err("Unknown text action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        run_python(&["telos.desktop_perplexity", &action], Some(&request.to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 // A dataset's or model's page on Hugging Face, where its terms are accepted. Nothing else opens.
 fn hub_page(url: &str) -> bool {
     let rest = url.strip_prefix("https://huggingface.co/");
@@ -361,6 +374,7 @@ fn main() {
             downloads::model_download,
             examples,
             own_tests,
+            own_texts,
             eval_suites,
             tool_options,
             playground::playground_listen,
