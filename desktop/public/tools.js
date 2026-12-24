@@ -886,6 +886,21 @@ function installDesktopTools(tools) {
   const ready = () => { clearTimeout(readyTimer); readyTimer = setTimeout(refreshReady, 200); };
   $("task-fields").addEventListener("input", ready);
   $("task-fields").addEventListener("change", ready);
+  // Progress shows where the person is looking: if starting a job moved the Results card out of view
+  // (the layout can narrow and stack it above the form), it scrolls back in.
+  function showTaskProgress() {
+    requestAnimationFrame(() => {
+      const card = document.querySelector(".task-result");
+      const panel = card?.closest("[id$='-view'], .workspace-panel") || document.documentElement;
+      if (!card || card.closest("[hidden]")) return;
+      const box = card.getBoundingClientRect(), frame = panel.getBoundingClientRect();
+      const top = Math.max(frame.top, 0), bottom = Math.min(frame.bottom, innerHeight);
+      if (box.top < top || box.top > bottom - 120) {
+        const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      }
+    });
+  }
   $("task-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (runningTask) return;
@@ -927,6 +942,7 @@ function installDesktopTools(tools) {
     state.notice = undefined;
     $("task-log-section").open = false;
     updateRunningTask(task, { name, status: "Starting", output: "" });
+    showTaskProgress();
     try {
       await invoke("start_tool", { name, fields: submitted });
       updateRunningTask(task, { name, status: "Running", output: "" });
