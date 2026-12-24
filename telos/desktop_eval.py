@@ -17,28 +17,53 @@ import time
 from pathlib import Path
 
 TEXT = 600
-# Each suite: its words, the engine's benchmark type, and where its questions are bundled.
+# Each suite: its group, words, where it comes from, the engine's benchmark type and its bundled file.
+# The ids are the engine's own suite names, so older results files keep reading.
 SUITES = {
-    "gsm8k": ("Grade-school maths", "Word problems with a number for an answer.", "math", "gsm8k_suite.json"),
-    "arc": ("Science questions", "Multiple-choice science questions from school exams.", "science", "arc_challenge_suite.json"),
-    "mmlu": ("Science knowledge", "Multiple-choice questions across the sciences.", "science", "mmlu_science_suite.json"),
-    "humaneval": ("Python functions", "Write a function that passes hidden tests.", "code", "humaneval_suite.json"),
-    "mbpp": ("Short Python tasks", "Small programming problems, checked by running them.", "code", "mbpp_suite.json"),
-    "document512": ("Reading documents", "Answer questions about a short document.", None, None),
+    "gsm8k": ("Maths", "Grade-school maths", "Word problems with a number for an answer.", "GSM8K · OpenAI, 2021", "math", "gsm8k_suite.json"),
+    "competition_math": ("Maths", "Competition maths", "Algebra, geometry and number theory from maths competitions, in five levels.", "MATH · Hendrycks et al., 2021", "math", "competition_math_suite.json"),
+    "arc": ("Science", "School science", "Multiple-choice science questions from school exams.", "ARC-Challenge · Allen Institute for AI, 2018", "science", "arc_challenge_suite.json"),
+    "mmlu": ("Science", "Science knowledge", "Multiple-choice questions across the sciences, up to university level.", "MMLU science · Hendrycks et al., 2020", "science", "mmlu_science_suite.json"),
+    "gpqa_diamond": ("Science", "Expert science", "Graduate questions in biology, chemistry and physics that experts get right and searching does not.", "GPQA Diamond · Rein et al., 2023", "science", "gpqa_diamond_suite.json"),
+    "humaneval": ("Code", "Python functions", "Write a function from its description; hidden tests check it.", "HumanEval · OpenAI, 2021", "code", "humaneval_suite.json"),
+    "mbpp": ("Code", "Short Python tasks", "Small programming problems, checked by running them.", "MBPP · Google, 2021", "code", "mbpp_suite.json"),
+    "private_unseen": ("Code", "Unseen Python problems", "Problems written for Télos and never published, so no model has trained on them.", "Made for Télos", "code", "private_unseen_suite.json"),
+    "humaneval_js": ("Code", "JavaScript functions", "HumanEval's problems in JavaScript, run with Node.", "HumanEval translated · MultiPL-E, 2022", "code", "humaneval_js_suite.json"),
+    "humaneval_ts": ("Code", "TypeScript functions", "HumanEval's problems in TypeScript.", "HumanEval translated · MultiPL-E, 2022", "code", "humaneval_ts_suite.json"),
+    "humaneval_java": ("Code", "Java functions", "HumanEval's problems in Java.", "HumanEval translated · MultiPL-E, 2022", "code", "humaneval_java_suite.json"),
+    "humaneval_cs": ("Code", "C# functions", "HumanEval's problems in C#.", "HumanEval translated · MultiPL-E, 2022", "code", "humaneval_csharp_suite.json"),
+    "humaneval_rust": ("Code", "Rust functions", "HumanEval's problems in Rust.", "HumanEval translated · MultiPL-E, 2022", "code", "humaneval_rust_suite.json"),
+    "react": ("Code", "React components", "Build small React components that tests render and click.", "Made for Télos", "code", "react_javascript_suite.json"),
+    "tooluse": ("Tools", "Calling tools", "Pick the right tool for a request and fill in its arguments.", "Made for Télos", "tooluse", "tooluse_suite.json"),
+    "cyber": ("Security", "Fixing security flaws", "Find and repair vulnerable code, each case named by its CWE weakness.", "Made for Télos", "cyber", "cybersecurity_suite.json"),
+    "document512": ("Documents", "Reading documents", "Answer questions about a short document.", "Made for Télos", None, None),
 }
+GROUPS = ["Maths", "Science", "Code", "Tools", "Security", "Documents"]
+# What a code suite runs its answers with. Without it every answer would fail, so the suite
+# says what is missing instead of being offered.
+NEEDS = {"humaneval_js": ("node", "Node.js"), "humaneval_ts": ("node", "Node.js 22.18 or later"),
+         "humaneval_java": ("javac", "a Java JDK"), "humaneval_rust": ("rustc", "Rust")}
+NOT_YET = {"humaneval_cs": "Télos cannot run C# answers yet.",
+           "react": "Télos cannot render React components yet."}
 BENCHMARKS = Path(__file__).resolve().parent.parent / "evals" / "benchmarks"
 
 
 def suites():
+    import shutil
     found = []
-    for key, (title, text, _, file) in SUITES.items():
+    for key, (group, title, text, source, _, file) in SUITES.items():
         count = 512
         if file:
             try:
                 count = len(json.loads((BENCHMARKS / file).read_text(encoding="utf-8")))
             except (OSError, ValueError):
                 continue
-        found.append({"id": key, "title": title, "text": text, "count": count})
+        entry = {"id": key, "group": group, "title": title, "text": text, "source": source, "count": count}
+        if key in NOT_YET:
+            entry["unavailable"] = NOT_YET[key]
+        elif key in NEEDS and not shutil.which(NEEDS[key][0]):
+            entry["unavailable"] = f"Needs {NEEDS[key][1]}, which is not installed."
+        found.append(entry)
     return found
 
 
@@ -76,7 +101,7 @@ def _cases(report, suite):
         records = [record for run in runs for track in (run.get("tracks") or {}).values() for record in track.get("records", [])]
         return [{"id": str(r.get("case_id")), "prompt": r.get("prompt", ""), "expected": r.get("reference_answer") or r.get("expected", ""),
                  "answer": r.get("raw_completion", ""), "correct": bool((r.get("grade") or {}).get("answer_correct"))} for r in records]
-    section = report.get(SUITES[suite][2]) or {}
+    section = report.get(SUITES[suite][4]) or {}
     if "tasks" not in section:
         section = section.get("functional") or section
     return [{"id": str(t.get("id")), "prompt": t.get("prompt", ""), "expected": t.get("expected", ""),
@@ -94,7 +119,7 @@ def evaluate_pair(contender, suite, max_tasks, evaluate=None):
         if suite == "document512":
             report = evaluate(checkpoint=model, suite=suite, max_tasks=max_tasks, track="direct_qa", output_path=report_path, **options)
         else:
-            report = evaluate(checkpoint=model, suite=suite, mode="functional", benchmark_type=SUITES[suite][2],
+            report = evaluate(checkpoint=model, suite=suite, mode="functional", benchmark_type=SUITES[suite][4],
                               max_tasks=max_tasks, prompt_mode="base", output_path=report_path, **options)
     return _cases(report, suite)
 
@@ -102,7 +127,7 @@ def evaluate_pair(contender, suite, max_tasks, evaluate=None):
 def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
     if not contenders:
         raise ValueError("Choose at least one model.")
-    unknown = [suite for suite in suite_ids if suite not in SUITES]
+    unknown = [suite for suite in suite_ids if suite not in SUITES or suite in NOT_YET]
     if unknown or not suite_ids:
         raise ValueError("Choose at least one test from the list.")
     names = []
@@ -113,13 +138,13 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
         names.append(name)
     result = {"schema": "telos.desktop.comparison.v1", "started_at": time.time(), "max_tasks": max_tasks,
               "models": [{"name": name, **contender} for name, contender in zip(names, contenders)],
-              "suites": [{"id": suite, "title": SUITES[suite][0]} for suite in suite_ids], "scores": {}, "cases": {}}
+              "suites": [{"id": suite, "title": SUITES[suite][1]} for suite in suite_ids], "scores": {}, "cases": {}}
     total, done = len(contenders) * len(suite_ids), 0
     for suite in suite_ids:
         table = result["cases"].setdefault(suite, {})
         for name, contender in zip(names, contenders):
             done += 1
-            say(f"Testing {name} on {SUITES[suite][0].lower()} ({done} of {total})", flush=True)
+            say(f"Testing {name} on {SUITES[suite][1].lower()} ({done} of {total})", flush=True)
             try:
                 cases = evaluate_pair(contender, suite, max_tasks, evaluate)
             except Exception as error:  # one model failing leaves the others' scores standing

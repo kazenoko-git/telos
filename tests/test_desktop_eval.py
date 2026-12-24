@@ -46,3 +46,16 @@ def test_contenders_turn_into_engine_options():
 def test_bundled_suites_are_listed_with_their_sizes():
     found = {suite["id"]: suite for suite in de.suites()}
     assert found["gsm8k"]["count"] > 100 and found["gsm8k"]["title"] == "Grade-school maths"
+
+
+def test_every_bundled_suite_is_grouped_sourced_and_honest_about_what_it_needs(monkeypatch):
+    found = {suite["id"]: suite for suite in de.suites()}
+    assert set(found) == set(de.SUITES)
+    for suite in found.values():
+        assert suite["group"] in de.GROUPS and suite["source"] and suite["count"] > 0
+    assert found["gpqa_diamond"]["source"].startswith("GPQA Diamond")
+    assert "C#" in found["humaneval_cs"]["unavailable"] and "React" in found["react"]["unavailable"]
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    assert de.suites()[[s["id"] for s in de.suites()].index("humaneval_java")]["unavailable"] == "Needs a Java JDK, which is not installed."
+    with pytest.raises(ValueError, match="test"):
+        de.run([{"kind": "local", "path": "/p"}], ["react"], 1, "x.json")
