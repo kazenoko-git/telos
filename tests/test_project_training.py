@@ -42,7 +42,8 @@ def test_image_folder_is_not_truncated(tmp_path, monkeypatch):
     from telos import blueprint_runner
 
     monkeypatch.chdir(tmp_path)
-    for i in range(513):
+    # 641 images: one in five (128) is kept back, which leaves 513 to train on, one past 512.
+    for i in range(641):
         (tmp_path / f"{i}.png").touch()
     reads = []
 
@@ -53,6 +54,5 @@ def test_image_folder_is_not_truncated(tmp_path, monkeypatch):
     monkeypatch.setattr(blueprint_runner, "_read_image", read)
     result = run(dict(source=json.dumps(examples()["ddpm"]), action="train",
                       steps=1, batch_size=2, dataset=str(tmp_path), device="cpu"), managed=True)
-    # Every image is used: four in five to train on, and one in five kept back to test with.
-    assert result["samples"] == 513 - 513 // 5
+    assert result["samples"] == 513
     assert len(reads) == 2
