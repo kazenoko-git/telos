@@ -97,8 +97,10 @@ function toolRunTitle(name, fields) {
   if (name === "eval" && fields.contenders) {
     // "ar vs sft-ar · 2 tests"
     const names = readContenders({ fields }).map(contenderName);
-    const tests = (fields.suites || "").split(",").filter(Boolean).length;
-    return (names.join(" vs ") || "Comparison") + ` · ${tests} test${tests === 1 ? "" : "s"}`;
+    const ids = (fields.suites || "").split(",").filter(Boolean);
+    const texts = ids.filter(isText).length, tests = ids.length - texts;
+    const what = [tests ? `${tests} test${tests === 1 ? "" : "s"}` : "", texts ? `${texts} text${texts === 1 ? "" : "s"}` : ""].filter(Boolean);
+    return (names.join(" vs ") || "Comparison") + " · " + (what.join(", ") || "0 tests");
   }
   const size = fields.params ? " · " + fields.params : "";
   // A practice run tests the pipeline on random tokens; its name says so wherever it is listed.
@@ -126,6 +128,8 @@ function toolRunDetails(name, fields) {
 // Comparisons saved before model names were recorded kept the list of models as JSON.
 function readableDetails(record) {
   return (record.details || []).map(([label, value]) => {
+    // A comparison's tests by name, not by id: "Team email, Grade-school maths".
+    if (record.kind === "eval" && label === "Tests") return [label, String(value).split(",").filter(Boolean).map(suiteTitle).join(", ")];
     if (!String(value).startsWith("[{")) return [label, value];
     try { return [label, JSON.parse(value).map(contenderName).join(", ")]; } catch { return [label, value]; }
   });
@@ -253,6 +257,8 @@ async function showRunsView(id) {
     return;
   }
   renderRuns();
+  // Comparisons name their tests once the list of tests is read.
+  if (!suiteNamesKnown() && savedRuns.some(run => run.kind === "eval")) void loadSuiteNames().then(renderRuns);
 }
 
 void loadRuns().catch(() => {});

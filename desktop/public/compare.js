@@ -8,6 +8,12 @@ const allSuites = () => [...(ownTests || []).map(test => ({ ...test, group: "You
   ? { text: "Which model predicts it best.", meta: `${test.count.toLocaleString()} characters · ${test.source}` }
   : { text: `Graded by ${gradeName(test.grade).toLowerCase()}.`, meta: `${test.count.toLocaleString()} questions · ${test.source}` }) })),
   ...(evalSuites || [])];
+// The bundled tests and your own, read once, so any screen can name a test by its id.
+const loadSuiteNames = () => Promise.all([
+  evalSuites ? evalSuites : invoke("eval_suites").then(found => { evalSuites = found; }).catch(() => { evalSuites = []; }),
+  ownTests ? ownTests : loadOwnTests().catch(() => { ownTests = []; }),
+]);
+const suiteNamesKnown = () => Boolean(evalSuites && ownTests);
 const isText = id => allSuites().find(suite => suite.id === id)?.grade === "text";
 // How much of a text each choice of size reads, as Quick, Careful and Thorough ask more questions.
 const TEXT_TOKENS = { 8: "2,000", 25: "8,000", 100: "32,000" };
