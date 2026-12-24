@@ -241,6 +241,8 @@ Teach it with offers **In your Library**, **From Hugging Face** and **Write exam
 - **Your own text:** how well a model predicts it (perplexity), to compare models on your domain.
 - **Speed alongside quality:** tokens per second, time to first token and memory for every model in the table.
 
+**Bundled suites done (2026-12-24).** Evaluation lists all 17 bundled suites by subject (maths, science, code, tools, security, documents), each with its size and source, and a search across names, descriptions and sources. Making them real found that most code suites had never run: the sandbox kept Homebrew's Node from loading its libraries, the JavaScript runner declared `assert` twice, Rust went through rustup's and xcrun's shims, and Java and TypeScript had no runner at all, so every answer failed. All four now run (TypeScript through Node's type stripping, Java with a small `org.javatuples.Pair`), and tool use runs downloaded models. C# (needs a runner for .NET) and React (needs React and a JSX compiler) say why they are unavailable. Contextual probes need their own result view and are left for later.
+
 **Other models.** Evaluation reads a model's kind from its Blueprint and offers tests that fit, on the part of its dataset it never trained on, or on a new folder or file:
 - Classifiers of images, audio, video, text or sequences: accuracy, accuracy per class, a confusion grid, and the examples it got wrong, shown as pictures or with a play button.
 - Time series and other number predictions: average error, the worst cases, and the prediction drawn over the real values.
