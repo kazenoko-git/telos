@@ -2270,3 +2270,21 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .spread-chart { width: 100%; height: auto; display: block; }
 .spread-real { fill: color-mix(in srgb, var(--ink) 18%, transparent); }
 .spread-made { fill: none; stroke: var(--accent); stroke-width: 2; }
+.spot { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.spot > button.primary { justify-self: start; }
+.spot-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 168px)); gap: 14px; justify-content: center; }
+.spot-choice { display: grid; gap: 6px; padding: 6px; border-radius: var(--radius-md); border: 2px solid var(--line); background: var(--surface); justify-items: center; }
+.spot-choice:not(:disabled):hover { border-color: var(--accent); }
+.spot-choice .generated-look { width: 100%; }
+.spot-choice span { font-size: 12.5px; }
+.spot-choice.is-real { border-color: var(--pass-ink); }
+.spot-choice.is-made.is-picked { border-color: var(--danger); }
+.spot-choice:disabled { opacity: 1; cursor: default; }
+.spot-next { display: flex; align-items: center; gap: 10px; }
+.spot-next p { margin: 0 auto 0 0; }
+.spot-tally { display: grid; gap: 8px; }
+.spot-row { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: 4px 10px; align-items: center; font-size: 13px; }
+.spot-verdict { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+.spot-bar { position: relative; }
+.spot-half { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink); opacity: .4; }
+.compare-spotted { display: block; }

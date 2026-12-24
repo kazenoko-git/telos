@@ -458,6 +458,8 @@ function comparisonBlocks(found, state) {
         const best = makerQuality(score) > 0 && leads(suite, score);
         cell.append(element("strong", `${Math.round(100 * score.looks_real)}% look real`, best ? "badge pass" : ""),
           element("span", ` · variety ${Math.round(100 * (score.variety ?? 0))}%`, "picker-meta"), meterBar(makerQuality(score)));
+        const spotted = found.spotted?.[suite.id]?.[name];
+        if (spotted?.total) cell.append(element("span", `You spotted the real one ${spotted.right} of ${spotted.total} times`, "picker-meta compare-spotted"));
         cell.title = makerWords(score);
         continue;
       }
@@ -1003,6 +1005,7 @@ function makerBlocks(found, state, models) {
   const blocks = readerSwitch(state, read);
   const result = entries[state.compareReader];
   blocks.push(element("p", `${GENERATOR_SEEN[result.seen] || ""} ${makerWords(result)}`, result.seen === "trained on" ? "score-note compare-warning" : "score-note"));
+  blocks.push(...spotBlocks(found, state, read));
   if (result.made_samples) {
     const grid = samples => {
       const box = element("div", "", "generated-grid");
@@ -1050,4 +1053,103 @@ function spreadChart(histogram) {
   legend.append(element("span", "Real", "forecast-key is-real"), element("span", "It made", "forecast-key is-guess"));
   figure.append(svg, legend);
   return figure;
+}
+
+// Spot the real one: a real picture and a made one, unlabelled, in random order. Picking the real one only
+// about half the time means the model's pictures pass for real. Every pick is saved with the comparison.
+const SPOT_LEAST = 10, SPOT_ENOUGH = 20;
+
+// How likely k or more right out of n would be by guessing alone.
+function guessingChance(k, n) {
+  let total = 0;
+  const logChoose = i => { let sum = 0; for (let j = 1; j <= i; j++) sum += Math.log(n - i + j) - Math.log(j); return sum; };
+  for (let i = k; i <= n; i++) total += Math.exp(logChoose(i) - n * Math.LN2);
+  return Math.min(1, total);
+}
+
+function spotVerdict(tally) {
+  const { right = 0, total = 0 } = tally || {};
+  if (total < SPOT_LEAST) return `Pick ${SPOT_LEAST - total} more before it says anything.`;
+  if (guessingChance(right, total) < 0.05) return "You can tell its pictures from real ones.";
+  if (guessingChance(total - right, total) < 0.05) return "You take its pictures for the real ones more often than not.";
+  if (total >= SPOT_ENOUGH) return "You cannot tell its pictures from real ones: they pass for real.";
+  return "Not clear yet. Keep picking.";
+}
+
+function spotBlocks(found, state, models) {
+  const suite = state.compareSuite, path = state.scores?.path;
+  const entries = found.made[suite];
+  const players = models.filter(name => entries[name]?.spot?.made?.length && entries[name].spot.real.length);
+  if (!players.length || !path) return [];
+  const tallies = found.spotted?.[suite] || {};
+  const random = list => list[Math.floor(Math.random() * list.length)];
+  const deal = () => {
+    // The model with the fewest picks goes next, so every model gets its share.
+    const fewest = Math.min(...players.map(name => tallies[name]?.total || 0));
+    const model = random(players.filter(name => (tallies[name]?.total || 0) === fewest));
+    const pool = entries[model].spot;
+    state.spot = { path, suite, model, made: random(pool.made), real: random(pool.real), realFirst: Math.random() < 0.5, picked: null };
+    taskResult(state);
+  };
+  const section = element("section", "", "spot");
+  section.append(element("strong", "Spot the real one", "compare-heading"),
+    element("p", "One picture is real and one was made by a model. Pick the real one. If you can only guess, "
+      + "right about half the time, the model's pictures pass for real.", "score-note"));
+  const round = state.spot?.path === path && state.spot.suite === suite ? state.spot : null;
+  if (!round) {
+    const start = button(Object.keys(tallies).length ? "Keep picking" : "Start", deal, "primary");
+    start.prepend(uiIcon("play"));
+    section.append(start);
+  } else {
+    const pair = element("div", "", "spot-pair");
+    const sides = round.realFirst ? ["real", "made"] : ["made", "real"];
+    for (const side of sides) {
+      const choice = button("", async () => {
+        if (round.picked) return;
+        round.picked = side;
+        taskResult(state);
+        try {
+          const tally = await invoke("spot_pick", { request: { path, suite, model: round.model, right: side === "real" } });
+          ((found.spotted ??= {})[suite] ??= {})[round.model] = tally;
+        } catch (error) {
+          round.error = String(error);
+        }
+        taskResult(state);
+      }, "spot-choice");
+      choice.setAttribute("aria-label", side === sides[0] ? "The first picture is real" : "The second picture is real");
+      choice.append(lookView(round[side], ""));
+      if (round.picked) {
+        choice.disabled = true;
+        choice.classList.add(side === "real" ? "is-real" : "is-made", ...(round.picked === side ? ["is-picked"] : []));
+        choice.append(withIcon(element("span", side === "real" ? "Real" : `Made by ${round.model}`), side === "real" ? "check" : "x"));
+      }
+      pair.append(choice);
+    }
+    section.append(pair);
+    if (round.picked) {
+      const said = element("p", round.error ? `The pick could not be saved: ${round.error}` : round.picked === "real" ? "You spotted it." : "That one was made.",
+        round.error ? "score-note compare-warning" : "flow-summary");
+      const next = button("Next pair", deal, "primary");
+      const stop = button("Stop", () => { state.spot = null; taskResult(state); }, "small");
+      const row = element("div", "", "spot-next");
+      row.append(said, stop, next);
+      section.append(row);
+      queueMicrotask(() => next.focus());
+    }
+  }
+  const list = element("div", "", "spot-tally");
+  for (const name of players) {
+    const tally = tallies[name] || { right: 0, total: 0 };
+    const row = element("div", "", "spot-row");
+    const bar = element("span", "", "compare-bar spot-bar");
+    const fill = element("span", "", "score-fill");
+    fill.style.width = (tally.total ? 100 * tally.right / tally.total : 0) + "%";
+    bar.append(fill, element("span", "", "spot-half"));
+    row.append(element("strong", name), bar,
+      element("span", tally.total ? `Spotted ${tally.right} of ${tally.total}` : "No picks yet", "picker-meta"),
+      element("span", spotVerdict(tally), "spot-verdict"));
+    list.append(row);
+  }
+  section.append(list);
+  return [section];
 }
