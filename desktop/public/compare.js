@@ -1,6 +1,11 @@
 // Evaluation as a comparison: pick who answers (Library models, Hugging Face models, addresses),
 // pick what they are asked, and read a table of scores with every answer beside the others.
 let evalSuites;
+let ownTests;  // your own tests in the workspace, as Evaluation lists them
+const loadOwnTests = () => invoke("own_tests", { action: "list", request: {} }).then(found => { ownTests = found; return found; });
+// Bundled suites and your own tests, in one list for choosing and naming.
+const allSuites = () => [...(ownTests || []).map(test => ({ ...test, group: "Your tests",
+  text: `Graded by ${gradeName(test.grade).toLowerCase()}.`, meta: `${test.count.toLocaleString()} questions · ${test.source}` })), ...(evalSuites || [])];
 
 const contenderKey = item => item.kind === "local" ? "local:" + item.path : item.kind === "hub" ? "hub:" + item.id : "endpoint:" + item.url + "#" + item.model;
 const contenderName = item => item.kind === "local" ? playgroundName(item.path) : item.kind === "hub" ? item.id : `${item.model} · ${item.url.replace(/^https?:\/\//, "")}`;
@@ -74,8 +79,12 @@ function renderEvalFields(tool, state) {
   // Downloaded models run here like your own; a typed name or an address is asked as it is.
   const finder = hubModelFinder(path => add({ kind: "local", path }));
   const typed = element("p", "Or name any Hugging Face model, or a server that answers like OpenAI:", "training-hint");
-  const none = !libraryItems.some(item => item.kind === "checkpoint" && promptable(item));
-  const elsewhere = buildOptionalSection("From Hugging Face or an address", [finder, typed, hubRow, urlRow, addNote], none);
+  const elsewhere = buildOptionalSection("From Hugging Face or an address", [finder, typed, hubRow, urlRow, addNote]);
+  elsewhere.classList.add("contender-elsewhere");
+  // Open by itself only when the Library, once read, has no model that can answer.
+  void loadLibrary().then(() => {
+    if (!libraryItems.some(item => item.kind === "checkpoint" && promptable(item)) && !readContenders(state).length) elsewhere.open = true;
+  }).catch(() => {});
 
   // 2. What they are asked: every bundled test, by subject, and searchable.
   const suiteSearch = element("input");
@@ -89,6 +98,37 @@ function renderEvalFields(tool, state) {
   suiteSearch.addEventListener("input", () => paintSuites());
   const suitePicked = element("div", "", "suite-picked");
   const suiteCards = element("div", "", "suite-groups");
+  // Making a test opens here, between the search and the list.
+  const testSlot = element("div", "", "own-test-slot");
+  const judges = () => {
+    const seen = new Set(), found = [];
+    for (const item of readContenders(state)) { seen.add(contenderKey(item)); found.push({ label: contenderName(item), contender: item }); }
+    for (const item of libraryItems.filter(item => item.kind === "checkpoint" && promptable(item))) {
+      const contender = { kind: "local", path: item.path };
+      if (!seen.has(contenderKey(contender))) found.push({ label: item.name, contender });
+    }
+    return found;
+  };
+  const openTest = () => {
+    if (testSlot.firstChild) return;
+    makeTest.hidden = true;
+    testSlot.append(ownTestPanel({
+      judges,
+      onClose: () => { makeTest.hidden = false; },
+      onSaved: made => {
+        makeTest.hidden = false;
+        void loadOwnTests().then(() => {
+          const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
+          picked.add("test:" + relativeTestPath(made.path));
+          set("suites", allSuites().map(entry => entry.id).filter(id => picked.has(id)).join(","));
+          paint();
+          refreshReady();
+        });
+      },
+    }));
+  };
+  const makeTest = button("Make a test", openTest, "flow-link");
+  makeTest.prepend(uiIcon("plus"));
   suiteCards.setAttribute("role", "group");
   suiteCards.setAttribute("aria-label", "Tests");
   // 3. How many questions.
@@ -135,11 +175,11 @@ function renderEvalFields(tool, state) {
   function paintSuites() {
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
     const choose = ids => {
-      set("suites", (evalSuites || []).map(entry => entry.id).filter(id => ids.has(id)).join(","));
+      set("suites", allSuites().map(entry => entry.id).filter(id => ids.has(id)).join(","));
       paint();
       refreshReady();
     };
-    const chosen = (evalSuites || []).filter(suite => picked.has(suite.id));
+    const chosen = allSuites().filter(suite => picked.has(suite.id));
     suitePicked.replaceChildren();
     if (chosen.length) {
       suitePicked.append(element("span", `${chosen.length} chosen: ${chosen.map(suite => suite.title).join(", ")}`));
@@ -149,9 +189,10 @@ function renderEvalFields(tool, state) {
     if (!evalSuites) { suiteCards.replaceChildren(element("p", "Reading the tests…", "training-hint")); return; }
     const words = suiteSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const matches = suite => words.every(word => [suite.title, suite.text, suite.source, suite.group].join(" ").toLowerCase().includes(word));
-    const groups = [...new Set(evalSuites.map(suite => suite.group))];
+    const everything = allSuites();
+    const groups = [...new Set(everything.map(suite => suite.group))];
     suiteCards.replaceChildren(...groups.map(group => {
-      const members = evalSuites.filter(suite => suite.group === group && matches(suite));
+      const members = everything.filter(suite => suite.group === group && matches(suite));
       if (!members.length) return null;
       const section = element("section", "", "suite-group");
       const head = element("div", "", "suite-group-head");
@@ -165,7 +206,7 @@ function renderEvalFields(tool, state) {
         }, "method-card suite-card");
         card.setAttribute("aria-pressed", String(picked.has(suite.id)));
         card.disabled = Boolean(suite.unavailable) && !picked.has(suite.id);
-        const meta = suite.unavailable || `${suite.count.toLocaleString()} questions · ${suite.source}`;
+        const meta = suite.unavailable || suite.meta || `${suite.count.toLocaleString()} questions · ${suite.source}`;
         card.append(element("strong", suite.title), element("span", suite.text), element("span", meta, suite.unavailable ? "picker-meta suite-unavailable" : "picker-meta"));
         if (suite.unavailable) card.title = suite.unavailable;
         return card;
@@ -175,13 +216,14 @@ function renderEvalFields(tool, state) {
     }).filter(Boolean));
     if (!suiteCards.children.length) suiteCards.append(element("p", `No test matches “${suiteSearch.value.trim()}”.`, "empty-result"));
   }
+  if (!ownTests) void loadOwnTests().then(paint).catch(() => { ownTests = []; });
   if (!evalSuites) invoke("eval_suites").then(found => { evalSuites = found; paint(); }).catch(() => { evalSuites = []; paint(); });
   void loadLibrary().then(paint).catch(() => {});
   paint();
   const more = buildOptionalSection("More", [rows.output], Boolean(state.fields.output));
   return [
     flowStep(1, "Who answers", "", chosen, library, elsewhere, rows.contenders),
-    flowStep(2, "What they are asked", "Pick one or more tests. Every model gets the same questions.", suiteSearch, suitePicked, suiteCards, rows.suites),
+    flowStep(2, "What they are asked", "Pick bundled tests or your own. Every model gets the same questions.", suiteSearch, makeTest, testSlot, suitePicked, suiteCards, rows.suites),
     flowStep(3, "How many questions", "", count, countHint, total, rows["max-tasks"]),
     more,
   ];
@@ -220,7 +262,9 @@ function comparisonProgress(lines) {
   return blocks;
 }
 
-const suiteTitle = id => evalSuites?.find(suite => suite.id === id)?.title || id;
+const suiteTitle = id => allSuites().find(suite => suite.id === id)?.title || id.replace(/^test:tests\//, "").replace(/\.json$/, "");
+// The workspace-relative path a test is named by, so its id has no spaces of the folder above it.
+const relativeTestPath = path => { const at = path.lastIndexOf("/tests/"); return at >= 0 ? path.slice(at + 1) : path; };
 
 // After it ran: the score table, then each question with every model's answer.
 function comparisonBlocks(found, state) {
@@ -292,7 +336,7 @@ function comparisonBlocks(found, state) {
   const list = element("div", "", "compare-cases");
   for (const row of shown.slice(0, 40)) {
     const card = element("article", "", "compare-case");
-    card.append(element("p", questionOf(row.prompt), "comparison-prompt"));
+    card.append(element("p", row.question || questionOf(row.prompt), row.question ? "comparison-prompt compare-question" : "comparison-prompt"));
     if (row.expected) card.append(element("p", `Wanted: ${row.expected}`, "comparison-wanted"));
     const answers = element("div", "", "compare-answers");
     answers.style.setProperty("--models", String(models.length));
@@ -301,7 +345,9 @@ function comparisonBlocks(found, state) {
       const side = element("div", "", "comparison-side");
       const label = element("div", "", "compare-answer-head");
       label.append(element("span", name), element("span", !answer ? "No answer" : answer.correct ? "Right" : "Not right", answer?.correct ? "badge pass" : "badge"));
-      side.append(label, element("pre", (answer?.text || "").trim() || "(no answer)"));
+      side.append(label);
+      if (answer && !answer.correct && answer.why) side.append(element("p", answer.why, "compare-why"));
+      side.append(element("pre", (answer?.text || "").trim() || "(no answer)"));
       answers.append(side);
     }
     card.append(answers);
