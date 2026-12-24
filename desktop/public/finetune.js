@@ -171,10 +171,8 @@ function renderPosttrainFields(tool, state) {
     const past = savedRuns.find(run => run.kind === "posttrain" && run.status === "Complete"
       && (run.details || []).some(([label, value]) => label === "Model" && absolutePath(value) === path)
       && (run.summary || []).some(([label]) => label === "Run time"));
-    const said = label => (past?.summary || []).find(([key]) => key === label)?.[1];
-    const seconds = parseFloat(said("Run time")), done = parseInt(said("Last step"), 10);
-    const time = past && seconds && done && steps
-      ? `About ${formatDuration(seconds / done * steps)}, going by its last run (${done} steps in ${formatDuration(seconds)})`
+    const made = trainingEstimate("posttrain", run => run === past, steps);
+    const time = past && made && steps ? estimateWords(made, steps) + (made.rough ? "" : ", going by its last run")
       : "Its first run shows how long a step takes";
     const fit = await invoke("examples", { action: "fits", request: { path } }).catch(() => null);
     if (ticket !== fitting) return;

@@ -176,7 +176,17 @@ function toolRunOutcome(task, run) {
   if (task.name === "posttrain" && !outputs.checkpoint && output_) outputs.checkpoint = output_;
   if (task.name === "pretrain" && !outputs.checkpoint) outputs.checkpoint = fields["checkpoint-dir"] || savedTo(output, "model");
   delete task.record.fields;
-  return { status: run.status, metrics, summary, outputs, tail: output.slice(-4000) };
+  // How long starting took and how long a step takes, kept apart, so the next estimate counts startup once.
+  const { firstStepAt, startedAt, finishedAt } = task.state;
+  const span = metrics.length ? metrics.at(-1).step - metrics[0].step : 0;
+  const timing = firstStepAt && Number.isFinite(finishedAt) ? {
+    startup: (firstStepAt - startedAt) / 1000,
+    perStep: span > 0 ? (finishedAt - firstStepAt) / 1000 / span : null,
+  } : undefined;
+  // The most memory the trainer reported using, in GB.
+  const peaks = [...output.matchAll(/Peak: ([\d.]+)GB/g)].map(match => Number(match[1]));
+  const memory = peaks.length ? Math.max(...peaks) : undefined;
+  return { status: run.status, metrics, summary, outputs, timing, memory, tail: output.slice(-4000) };
 }
 
 function finishToolRun(task, run) {
@@ -230,6 +240,45 @@ function formatDuration(seconds) {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return minutes + " min " + Math.round(seconds % 60) + " s";
   return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min";
+}
+
+// "23 s", "1 min 53 s", "2 h 5 min" back to seconds.
+function parseDuration(text) {
+  if (!text) return NaN;
+  const part = unit => Number(String(text).match(new RegExp("([\\d.]+) " + unit + "\\b"))?.[1] || 0);
+  const seconds = part("h") * 3600 + part("min") * 60 + part("s");
+  return seconds > 0 ? seconds : NaN;
+}
+
+// How long a run of this many steps should take, from finished runs that match. A run that kept its timing
+// gives startup and a step's time apart; two older runs of different lengths give them by difference;
+// one older run gives only its average step, startup included.
+function trainingEstimate(kind, matches, steps) {
+  const past = savedRuns.filter(run => run.kind === kind && runStatus(run) === "Complete" && matches(run));
+  const said = (run, label) => (run.summary || []).find(([key]) => key === label)?.[1];
+  const memory = past.find(run => run.memory)?.memory;
+  const timed = past.find(run => run.timing?.perStep > 0);
+  if (timed) return { seconds: timed.timing.startup + steps * timed.timing.perStep, ...timed.timing, memory };
+  const points = past.map(run => [parseInt(String(said(run, "Last step") || "").replace(/,/g, ""), 10), parseDuration(said(run, "Run time"))])
+    .filter(([done, seconds]) => done > 0 && seconds > 0);
+  const other = points.find(([done]) => points[0] && done !== points[0][0]);
+  if (points[0] && other) {
+    const [[s1, t1], [s2, t2]] = [points[0], other];
+    const perStep = (t2 - t1) / (s2 - s1), startup = t1 - s1 * perStep;
+    if (perStep > 0 && startup >= 0) return { seconds: startup + steps * perStep, startup, perStep, memory };
+  }
+  if (points[0]) return { seconds: points[0][1] / points[0][0] * steps, rough: points[0], memory };
+  return null;
+}
+
+// The estimate in words.
+function estimateWords(estimate, steps) {
+  if (!estimate || !steps) return "";
+  if (estimate.rough) {
+    const [done, seconds] = estimate.rough;
+    return `About ${formatDuration(estimate.seconds)}, going by its last run (${done.toLocaleString()} steps in ${formatDuration(seconds)})`;
+  }
+  return `About ${formatDuration(estimate.seconds)}: ${formatDuration(estimate.startup)} to start, then ${formatDuration(estimate.perStep)} a step`;
 }
 
 function runStatus(record) {
