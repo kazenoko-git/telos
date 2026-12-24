@@ -31,25 +31,50 @@ function heading(text) {
   return element("h3", text);
 }
 
+// Training loss over the logged steps, with its range on the left, its steps underneath, and the value
+// under the pointer. It is loss on the training text, so the note under it says where a real test is.
 function chart(rows) {
   const wrapper = element("div", undefined, "metric-chart");
   const values = rows.map(row => row.loss);
-  const low = Math.min(...values), range = Math.max(...values) - low || 1;
-  const canvas = element("canvas");
-  canvas.width = 640;
-  canvas.height = 110;
-  canvas.setAttribute("aria-label", `Loss over ${rows.length} reported updates`);
-  const plot = canvas.getContext("2d");
-  plot.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#994e32";
-  plot.lineWidth = 2;
-  plot.beginPath();
-  values.forEach((y, i) => {
-    const x = 8 + i / Math.max(1, values.length - 1) * 624;
-    const height = 100 - (y - low) / range * 90;
-    if (i === 0) plot.moveTo(x, height); else plot.lineTo(x, height);
+  const low = Math.min(...values), high = Math.max(...values), range = high - low || 1;
+  const [W, H, left, right, top, bottom] = [640, 150, 52, 12, 10, 24];
+  const x = i => left + i / Math.max(1, rows.length - 1) * (W - left - right);
+  const y = v => top + (high - v) / range * (H - top - bottom);
+  const svg = (tag, attrs = {}) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  const plot = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", class: "loss-chart",
+    "aria-label": `Training loss from ${values[0]} at step ${rows[0].step} to ${values.at(-1)} at step ${rows.at(-1).step}` });
+  const fmt = v => Math.abs(v) < 0.001 && v !== 0 ? v.toExponential(2) : v.toFixed(Math.abs(v) >= 100 ? 0 : 3);
+  for (const v of [high, (high + low) / 2, low]) {
+    plot.append(svg("line", { x1: left, x2: W - right, y1: y(v), y2: y(v), class: "loss-grid" }));
+    const label = svg("text", { x: left - 6, y: y(v) + 4, "text-anchor": "end", class: "loss-axis" });
+    label.textContent = fmt(v);
+    plot.append(label);
+  }
+  for (const [i, anchor] of [[0, "start"], [rows.length - 1, "end"]]) {
+    const label = svg("text", { x: x(i), y: H - 6, "text-anchor": anchor, class: "loss-axis" });
+    label.textContent = "step " + rows[i].step.toLocaleString();
+    plot.append(label);
+  }
+  plot.append(svg("polyline", { points: values.map((v, i) => `${x(i)},${y(v)}`).join(" "), class: "loss-line" }));
+  const dot = svg("circle", { r: 4, class: "loss-dot", visibility: "hidden" });
+  plot.append(dot);
+  const readout = element("small", "", "loss-readout");
+  const said = `Across ${rows.length} logged steps. Hover to read a step.`;
+  readout.textContent = said;
+  plot.addEventListener("pointermove", event => {
+    const box = plot.getBoundingClientRect();
+    const at = (event.clientX - box.left) / box.width * W;
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((at - left) / (W - left - right) * (rows.length - 1))));
+    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(values[i])); dot.setAttribute("visibility", "visible");
+    readout.textContent = `Step ${rows[i].step.toLocaleString()}: loss ${fmt(values[i])}`;
   });
-  plot.stroke();
-  wrapper.append(heading("Loss"), canvas, element("small", `Across ${rows.length} logged updates`));
+  plot.addEventListener("pointerleave", () => { dot.setAttribute("visibility", "hidden"); readout.textContent = said; });
+  wrapper.append(heading("Training loss"), plot, readout,
+    element("p", "Lower means it fits the text it trains on. A score on text it never saw comes from Evaluation.", "training-hint"));
   return wrapper;
 }
 
@@ -361,6 +386,17 @@ function taskResult(state) {
     status.setAttribute("role", "status");
     return status;
   });
+  // A model that just finished training opens in the Playground, or in Evaluation for a score it earns
+  // on examples it never saw.
+  if (["pretrain", "posttrain"].includes(activeTool) && run?.status === "Complete") {
+    const made = checkpointFrom(run.output) || (activeTool === "posttrain" ? savedTo(run.output) : savedTo(run.output, "model"));
+    if (made) {
+      const actions = element("div", "", "hub-actions");
+      actions.append(withIcon(button("Try in Playground", () => openPlayground(made), "primary-action"), "external", true),
+        withIcon(button("Evaluate", () => openInTool("Evaluation", "eval", { model: made })), "external", true));
+      blocks.push(actions);
+    }
+  }
   if (activeTool === "dataprep" && run?.status === "Complete" && (state.tokenOutput || savedTo(run.output))) {
     const path = state.tokenOutput || savedTo(run.output);
     blocks.push(withIcon(button("Train with these tokens", () => openPreparedTokens(path)), "external", true));

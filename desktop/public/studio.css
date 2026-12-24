@@ -2327,3 +2327,12 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .playground-add .model-row .picker-text { flex: 1 1 180px; }
 .playground-add .model-row .picker-text > * { white-space: normal; overflow-wrap: anywhere; }
 .playground-add .model-action { margin-left: 40px; }
+
+/* Training loss: axes in the app's quiet ink, the line in its accent. */
+.loss-chart { width: 100%; height: auto; display: block; touch-action: none; }
+.loss-grid { stroke: var(--line); stroke-width: 1; }
+.loss-axis { fill: var(--muted); font: 11px var(--sans, system-ui); }
+.loss-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.loss-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.loss-readout { display: block; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.playground-again { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
