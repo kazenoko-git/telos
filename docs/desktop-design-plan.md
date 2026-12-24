@@ -342,6 +342,8 @@ Most of Phase 14 held up in Skydive's retest: the toy-model warning, "Ask it thi
 - Opened from Finder or the Dock, the app finds its Python without `TELOS_PYTHON`, or says plainly that it cannot and where to set it, instead of "Unknown Blueprint action".
 - Check: quit and reopen the app the way a user does, with a saved Blueprint, Training and Playground open.
 
+**Done (2026-12-24).** Tabs saved only their kind and name. Now each Blueprints tab also saves its model, run settings and view, and every tab what its forms were filled with (tokens, step limit and the rest), shortly after each edit, since a quit may give the page no last moment. Undo history, results and scroll positions start fresh. Skydive's "Unknown Blueprint action" came from opening the app in Finder: with no TELOS_PYTHON it used the runtime in `~/Library/Application Support/Telos Desktop/runtime`, installed on 15 December with an older copy of Télos. A development build does not look for its checkout's `.venv` instead, since a Finder launch must not read Documents (macOS would ask for access). So when a Python answers "Unknown … action", the error now starts by naming that Python and saying it runs an older Télos, to update or to replace with TELOS_PYTHON. Checked in the app: a Blueprint with a block removed and Training with 777 steps both came back after Quit and reopen. Not checked: a Finder launch, which this session cannot do without changing the installed runtime.
+
 ### Order and why (Phase 15)
 
 1 first: nobody should start a long run they cannot stop, and leftover processes hold memory and files. 2 is one rule applied in the Blueprint editor and fine-tuning. 3 and 4 are small fixes on screens that otherwise work.
