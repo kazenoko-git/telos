@@ -78,3 +78,30 @@ def test_your_own_test_runs_beside_the_bundled_ones(tmp_path, monkeypatch):
     answer = found["cases"]["test:tests/capitals.json"][0]["answers"]["bad"]
     assert answer == {"text": "Lyon", "correct": False, "why": "Not the same answer", "seconds": 0.2, "per_second": 30.0}
     assert lines[0] == "Testing good on Capitals (1 of 4)"
+
+
+def test_a_text_is_measured_in_bits_per_byte_beside_the_question_tests(tmp_path, monkeypatch):
+    import json as _json
+    from telos import desktop_eval, desktop_perplexity
+    monkeypatch.chdir(tmp_path)
+    made = desktop_perplexity.make("Our emails", text="Dear team. The build is green.\n\nThanks for the patience.")
+    suite = "test:tests/our-emails.json"
+    from telos import desktop_owntest
+    assert [t["grade"] for t in desktop_owntest.listing()] == ["text"]
+
+    def measure(contender, path, max_tasks):
+        assert path == "tests/our-emails.json"
+        return {"bits_per_byte": 1.5 if contender["path"] == "a" else 2.0, "perplexity": 9.0, "tokens": 12, "bytes": 52,
+                "seconds": 0.1, "passages": [{"start": 0, "end": 30, "bits_per_byte": 1.2}], "map": [[0, 4, 3.1]]}
+    monkeypatch.setattr(desktop_perplexity, "run", measure)
+    out = tmp_path / "c.json"
+    said = []
+    desktop_eval.run([{"kind": "local", "path": "a"}, {"kind": "local", "path": "b"}], [suite], 8, str(out),
+                     say=lambda line, **_: said.append(line))
+    result = _json.loads(out.read_text())
+    assert result["suites"] == [{"id": suite, "title": "Our emails"}]
+    assert result["scores"]["a"][suite]["bits_per_byte"] == 1.5 and "correct" not in result["scores"]["a"][suite]
+    assert result["texts"][suite]["text"].startswith("Dear team.")
+    assert result["texts"][suite]["models"]["b"]["passages"] == [[0, 30, 1.2]]
+    assert suite not in result["cases"] and "Score: a · " + suite + " · 1.5 bits per byte" in said
+    assert made["characters"] == 56

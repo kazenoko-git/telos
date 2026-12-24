@@ -285,6 +285,13 @@ def listing():
         try:
             test = load(path)
         except (OSError, ValueError):
+            try:  # a text to measure lives here too
+                from telos.desktop_perplexity import load as load_text
+                text = load_text(path)
+            except (OSError, ValueError):
+                continue
+            found.append({"id": "test:" + path, "path": os.path.abspath(path), "title": text["title"], "source": text.get("source", ""),
+                          "grade": "text", "count": len(text["text"]), "created_at": text.get("created_at", 0)})
             continue
         found.append({"id": "test:" + path, "path": os.path.abspath(path), "title": test["title"], "source": test.get("source", ""),
                       "grade": test["grade"]["how"], "count": len(test["cases"]), "created_at": test.get("created_at", 0)})

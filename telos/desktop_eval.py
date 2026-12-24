@@ -111,7 +111,22 @@ def _cases(report, suite):
 OWN = "test:"  # a suite id that is one of your own tests: "test:tests/capitals.json"
 
 
+def is_text(suite):
+    """Whether an own test is a text to measure, not questions to ask."""
+    if not suite.startswith(OWN):
+        return False
+    try:
+        with open(suite[len(OWN):], encoding="utf-8") as stream:
+            from telos.desktop_perplexity import SCHEMA
+            return json.load(stream).get("schema") == SCHEMA
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def suite_title(suite):
+    if is_text(suite):
+        from telos.desktop_perplexity import load as load_text
+        return load_text(suite[len(OWN):]).get("title") or Path(suite).stem
     if suite.startswith(OWN):
         from telos.desktop_owntest import load
         return load(suite[len(OWN):]).get("title") or Path(suite).stem
@@ -119,6 +134,9 @@ def suite_title(suite):
 
 
 def evaluate_pair(contender, suite, max_tasks, evaluate=None):
+    if is_text(suite):
+        from telos.desktop_perplexity import run as measure
+        return measure(contender, suite[len(OWN):], max_tasks)
     if suite.startswith(OWN):
         from telos.desktop_owntest import run as run_own
         return run_own(contender, suite[len(OWN):], max_tasks)
@@ -135,6 +153,21 @@ def evaluate_pair(contender, suite, max_tasks, evaluate=None):
             report = evaluate(checkpoint=model, suite=suite, mode="functional", benchmark_type=SUITES[suite][4],
                               max_tasks=max_tasks, prompt_mode="base", output_path=report_path, **options)
     return _cases(report, suite)
+
+
+def _keep_text(result, suite, name, found):
+    """The text as far as any model read it, and for each model how it fared on each passage and early token."""
+    from telos.desktop_perplexity import MAP_CHARACTERS, load as load_text
+    texts = result.setdefault("texts", {})
+    entry = texts.setdefault(suite, {"text": "", "models": {}})
+    reach = max([MAP_CHARACTERS] + [p["end"] for p in found["passages"]])
+    if len(entry["text"]) < min(reach, TEXT_SHOWN):
+        entry["text"] = load_text(suite[len(OWN):])["text"][:min(reach, TEXT_SHOWN)]
+    entry["models"][name] = {"passages": [[p["start"], p["end"], p["bits_per_byte"]] for p in found["passages"] if p["start"] < TEXT_SHOWN],
+                             "map": found["map"]}
+
+
+TEXT_SHOWN = 20000  # characters of a measured text a comparison keeps to show its passages
 
 
 def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
@@ -166,6 +199,12 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
                 result["scores"].setdefault(name, {})[suite] = {"error": message}
                 say(f"Error: {name} on {suite}: {message}", flush=True)
                 continue
+            if isinstance(cases, dict):  # a text measured: how surprised the model was, and where
+                keep = ("bits_per_byte", "blind_bits_per_byte", "perplexity", "tokens", "bytes", "seconds")
+                result["scores"].setdefault(name, {})[suite] = {key: cases[key] for key in keep if key in cases}
+                _keep_text(result, suite, name, cases)
+                say(f"Score: {name} · {suite} · {cases['bits_per_byte']} bits per byte", flush=True)
+                continue
             correct = sum(case["correct"] for case in cases)
             result["scores"].setdefault(name, {})[suite] = {"correct": correct, "total": len(cases)}
             say(f"Score: {name} · {suite} · {correct}/{len(cases)}", flush=True)
@@ -177,7 +216,7 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
                 answer = {"text": _clip(case["answer"]), "correct": case["correct"]}
                 answer.update({key: case[key] for key in ("why", "seconds", "per_second") if case.get(key) not in (None, "")})
                 row["answers"][name] = answer
-    result["cases"] = {suite: list(rows.values()) for suite, rows in result["cases"].items()}
+    result["cases"] = {suite: list(rows.values()) for suite, rows in result["cases"].items() if rows or not is_text(suite)}
     result["finished_at"] = time.time()
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
     with open(output, "x", encoding="utf-8") as stream:
