@@ -95,6 +95,9 @@ def unseen(adapter, inputs, saved, count, dataset=None):
         truth = torch.tensor([label for _, _, label in graphs])
         return graphs, truth, "fresh", [{"text": f"{nodes.shape[0]} nodes"} for nodes, _, _ in graphs]
     if adapter == "tabular":
+        if not dataset and "dataset" not in saved:
+            raise ValueError("This model trained before Télos noted what it trained on, so it cannot tell which rows are new. "
+                             "Test it on a table of yours, or train it again.")
         path = dataset or saved.get("dataset")
         feat_dim = int(shape[-1])
         if not path:

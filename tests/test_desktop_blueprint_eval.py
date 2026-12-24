@@ -62,3 +62,14 @@ def test_a_model_that_is_not_a_classifier_says_so(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="only classifiers"):
         be.evaluate(folder)
     assert not be.listing()[0]["classifier"]
+
+
+def test_an_old_table_model_asks_for_a_table_instead_of_guessing_what_it_trained_on(tmp_path, monkeypatch):
+    import torch
+    monkeypatch.chdir(tmp_path)
+    folder = train(examples()["residual"], 2)
+    saved = torch.load(Path(folder) / "weights.pt", weights_only=False)
+    del saved["dataset"], saved["held_out"]
+    torch.save(saved, Path(folder) / "weights.pt")
+    with pytest.raises(ValueError, match="before Télos noted"):
+        be.evaluate(folder)
