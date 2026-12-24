@@ -222,7 +222,9 @@ def forecast(model, inputs, graph, saved, count, dataset=None):
     name = next(iter(inputs))
     length = int(inputs[name]["shape"][1])
     key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {})), "prediction")
+    from telos.blueprint_runner import scale_series, unscale_series
     found, how, columns = _series(inputs, saved, count, dataset)
+    scale = saved.get("scale") if how != "fresh" else None  # the units it learned in, undone in what it says
     lines, errors, naive, worst = [], [], [], []
     per_line = max(1, count // len(found))
     for index, (title, values, start) in enumerate(found):
@@ -232,7 +234,8 @@ def forecast(model, inputs, graph, saved, count, dataset=None):
             continue
         windows = torch.stack([values[row - length:row] for row in rows])
         with torch.inference_mode():
-            guess = torch.cat([model(**{name: chunk})[key][:, -1] for chunk in windows.split(64)])
+            guess = torch.cat([model(**{name: scale_series(chunk, scale)})[key][:, -1] for chunk in windows.split(64)])
+        guess = unscale_series(guess, scale)
         real, last = values[rows], windows[:, -1]
         error, plain = (guess - real).abs(), (last - real).abs()
         errors.append(error.mean(dim=1))

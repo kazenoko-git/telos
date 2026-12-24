@@ -111,3 +111,20 @@ def test_a_forecaster_without_a_file_is_tested_on_new_waves(tmp_path, monkeypatc
     found = be.evaluate(folder)
     assert found["seen"] == "fresh" and found["total"] == 100 and len(found["lines"]) == 4
     assert found["lines"][0]["title"] == "Wave 1" and len(found["lines"][0]["guess"][0]) == 25
+
+
+def test_a_series_in_large_units_is_scaled_from_its_training_rows_and_predicted_in_its_own_units(tmp_path, monkeypatch):
+    import math
+    import torch
+    torch.manual_seed(0)
+    monkeypatch.chdir(tmp_path)
+    # Around 1000, with the last fifth higher still, so a scale that peeked at it would show.
+    rows = [f"{1000 + 50 * math.sin(i / 6) + (200 if i >= 80 else 0):.3f},{20 + 5 * math.cos(i / 9):.3f}" for i in range(100)]
+    (tmp_path / "plant.csv").write_text("\n".join(rows))
+    folder = train(_forecaster(2), 200, tmp_path / "plant.csv")
+    scale = torch.load(Path(folder) / "weights.pt", weights_only=False)["scale"]
+    first_80 = torch.tensor([[float(v) for v in row.split(",")] for row in rows[:80]])
+    assert scale["mean"] == pytest.approx(first_80.mean(dim=0).tolist(), rel=1e-5)
+    found = be.evaluate(folder)
+    guesses = found["lines"][0]["guess"][0]
+    assert min(guesses) > 800  # in the series' own units, not around 0

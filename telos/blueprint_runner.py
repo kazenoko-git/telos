@@ -239,6 +239,21 @@ def series_cutoff(rows, length):
     return cutoff if rows // 5 and cutoff > length else None
 
 
+def series_scale(rows):
+    """Each column's middle and spread, so a model sees every column around 0 whatever its units.
+    Worked out from the rows it trains on only; saved with it, and undone in what it predicts."""
+    mean, spread = rows.mean(dim=0), rows.std(dim=0, unbiased=False).clamp_min(1e-6)
+    return {"mean": [float(v) for v in mean], "std": [float(v) for v in spread]}
+
+
+def scale_series(values, scale):
+    return values if not scale else (values - torch.tensor(scale["mean"])) / torch.tensor(scale["std"])
+
+
+def unscale_series(values, scale):
+    return values if not scale else values * torch.tensor(scale["std"]) + torch.tensor(scale["mean"])
+
+
 def held_out_split(count):
     """The rows a model trains on and the ones kept back to test it: one in five, shuffled the same
     way every time, so a file sorted by class still tests every class."""
@@ -416,6 +431,7 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
 
     metrics = {}
     held_out = None
+    scale = None
     param_ownership = {}
     routing_utilization = None
     sample_count = 0
@@ -543,6 +559,8 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             if cutoff:
                 xs, ys = xs[:cutoff - seq_len], ys[:cutoff - seq_len]
                 held_out = HELD_OUT_SERIES
+            scale = series_scale(torch.cat([xs[:, 0], ys[-1]]))  # every row it trains on, once
+            xs, ys = scale_series(xs, scale), scale_series(ys, scale)
         else:
             xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
         sample_count = len(xs)
@@ -652,6 +670,7 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             "steps": steps,
             "dataset": request.get("dataset") or None,
             "held_out": held_out,
+            "scale": scale,
             "weights": model.state_dict(),
         },
         checkpoint,
@@ -811,15 +830,16 @@ def _sample(request, model, inputs, graph, fingerprint):
             if request.get("dataset"):
                 from telos.blueprint_media import series
                 test_len = inputs[in_name]["shape"][1]
-                xs = series(request["dataset"], test_len, feat_dim)[1][-1:]
+                xs = scale_series(series(request["dataset"], test_len, feat_dim)[1][-1:], saved.get("scale"))
             else:
                 xs, _, _ = _make_sequences(1, test_len, feat_dim, seed=99)
             out = model(**{in_name: xs})
             out_key = inf_cfg.get("output") or "prediction"
+            following = unscale_series(out[out_key][0, -1], saved.get("scale") if request.get("dataset") else None)
             return {
                 "kind": "numeric",
                 "tested_length": test_len,
-                "values": [round(float(v), 4) for v in out[out_key][0, -1].tolist()],
+                "values": [round(float(v), 4) for v in following.tolist()],
                 "tensors": describe(out),
             }
 
