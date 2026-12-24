@@ -159,6 +159,31 @@ function renderPosttrainFields(tool, state) {
   input("data").addEventListener("change", checkExamples);
 
   rows["max-steps"].querySelector("label").textContent = "How long (steps)";
+  // How long it should take, from this model's own last run, and whether it fits in memory.
+  const estimate = element("p", "", "flow-summary flow-estimate");
+  let fitting = 0;
+  async function paintEstimate() {
+    const model = input("checkpoint").value.trim(), steps = Number(input("max-steps").value) || 0;
+    if (!model) { estimate.replaceChildren(); return; }
+    const ticket = ++fitting;
+    await loadRuns().catch(() => {});
+    const path = absolutePath(model);
+    const past = savedRuns.find(run => run.kind === "posttrain" && run.status === "Complete"
+      && (run.details || []).some(([label, value]) => label === "Model" && absolutePath(value) === path)
+      && (run.summary || []).some(([label]) => label === "Run time"));
+    const said = label => (past?.summary || []).find(([key]) => key === label)?.[1];
+    const seconds = parseFloat(said("Run time")), done = parseInt(said("Last step"), 10);
+    const time = past && seconds && done && steps
+      ? `About ${formatDuration(seconds / done * steps)}, going by its last run (${done} steps in ${formatDuration(seconds)})`
+      : "Its first run shows how long a step takes";
+    const fit = await invoke("examples", { action: "fits", request: { path } }).catch(() => null);
+    if (ticket !== fitting) return;
+    const memory = element("span", fit?.words || "", "model-fit " + ({ qlora: "maybe" }[fit?.fits] || fit?.fits || ""));
+    estimate.replaceChildren(element("span", time), ...(fit ? [memory] : []));
+  }
+  for (const key of ["checkpoint", "max-steps"]) input(key).addEventListener("change", paintEstimate);
+  input("max-steps").addEventListener("input", paintEstimate);
+  void paintEstimate();
   const more = buildOptionalSection("More", [rows.finetune, rows.hardware, rows.output],
     Boolean(state.fields.output || state.fields.finetune));
   paintMethods();
@@ -167,7 +192,7 @@ function renderPosttrainFields(tool, state) {
     flowStep(1, "Start from", "A model you trained or downloaded. It stays as it is; the changes are saved separately.", rows.checkpoint),
     flowStep(2, "Teach it with", "Examples from your Library, a Hugging Face dataset, or written here.", rows.data, summary, sources, editor, hubBox),
     flowStep(3, "How it learns", "", cards, rows.method),
-    flowStep(4, "How long", "", rows["max-steps"]),
+    flowStep(4, "How long", "", rows["max-steps"], estimate),
     more,
   ];
 }
