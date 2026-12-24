@@ -146,11 +146,12 @@ def case_of(row, mapping):
     return case
 
 
-def preview(path):
+def preview(path, mapping=None):
     rows = read_rows(path)
     if not rows:
         raise ValueError("This file has no rows.")
-    mapping = propose(rows)
+    mapping = {**propose(rows), **{k: v for k, v in (mapping or {}).items() if v is not None}}
+    mapping = {k: v for k, v in mapping.items() if v}
     cases = [case for case in (case_of(row, mapping) for row in rows[:200]) if case]
     return {"path": os.path.abspath(path), "rows": len(rows), "columns": list(dict.fromkeys(n for r in rows[:200] for n in r)),
             "mapping": mapping, "grade": guess_grade(cases), "cases": cases[:3]}
@@ -199,7 +200,8 @@ def hub_preview(dataset, config=None, split=None, mapping=None):
     dataset, config, split, configs, splits, total, rows, licence = _hub_rows(dataset, config, split, 20)
     if not rows:
         raise ValueError("This part of the dataset has no rows.")
-    mapping = {**propose(rows), **{k: v for k, v in (mapping or {}).items() if v}}
+    mapping = {**propose(rows), **{k: v for k, v in (mapping or {}).items() if v is not None}}
+    mapping = {k: v for k, v in mapping.items() if v}
     cases = [case for case in (case_of(row, mapping) for row in rows) if case]
     return {"dataset": dataset, "config": config, "split": split, "configs": configs, "splits": splits, "rows": total,
             "columns": list(dict.fromkeys(n for r in rows for n in r)), "mapping": mapping, "grade": guess_grade(cases),
@@ -453,7 +455,9 @@ def run(contender, path, max_tasks, asker=None, judge=None):
         reply, seconds, speed = asker.ask(question_for(case, how), REPLY_TOKENS[how])
         ok, why = grade(case, reply, how, rule, judge)
         expected = case.get("answer") or (f"Matches {rule['pattern']}" if how == "pattern" else "Passes its tests")
-        cases.append({"id": str(number), "prompt": question_for(case, how), "expected": expected, "answer": reply,
+        # What a person reads: the question and its choices, without the instruction added for the model.
+        shown = case["prompt"] + ("\n" + "\n".join(f"{LETTERS[i]}. {c}" for i, c in enumerate(case["choices"])) if case.get("choices") else "")
+        cases.append({"id": str(number), "prompt": question_for(case, how), "question": shown, "expected": expected, "answer": reply,
                       "correct": ok, "why": why, "seconds": round(seconds, 2), "per_second": round(speed, 1) if speed else None})
     return cases
 
@@ -463,7 +467,7 @@ def main():
     try:
         request = json.loads(sys.stdin.read() or "{}")
         if action == "read":
-            print(json.dumps(preview(str(request.get("path") or ""))))
+            print(json.dumps(preview(str(request.get("path") or ""), request.get("mapping"))))
         elif action == "hub_read":
             print(json.dumps(hub_preview(request.get("dataset"), request.get("config"), request.get("split"), request.get("mapping"))))
         elif action == "hub_make":

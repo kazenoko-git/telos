@@ -172,6 +172,8 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
             for case in cases:
                 row = table.setdefault(case["id"], {"id": case["id"], "prompt": _clip(case["prompt"]),
                                                     "expected": _clip(case["expected"]), "answers": {}})
+                if case.get("question"):
+                    row["question"] = _clip(case["question"])
                 answer = {"text": _clip(case["answer"]), "correct": case["correct"]}
                 answer.update({key: case[key] for key in ("why", "seconds", "per_second") if case.get(key) not in (None, "")})
                 row["answers"][name] = answer
