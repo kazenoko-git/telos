@@ -44,10 +44,23 @@ fn run_python(args: &[&str], input: Option<&str>) -> Result<Value, String> {
         .wait_with_output()
         .map_err(|error| error.to_string())?;
     if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+        return Err(older_python(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
     }
     serde_json::from_slice(&output.stdout)
         .map_err(|error| format!("Invalid response from Télos Python: {error}"))
+}
+
+/// A Python that answers "Unknown … action" runs an older copy of Télos than this app, such as
+/// the runtime installed beside an older app. Say that, and which Python it was, before the traceback.
+fn older_python(error: String) -> String {
+    if !error.contains("Unknown") || !error.contains("action") {
+        return error;
+    }
+    let python = env::var_os("TELOS_PYTHON").map_or_else(|| "python3".into(), |p| p.to_string_lossy().into_owned());
+    format!(
+        "The Python this app found runs an older copy of Télos that does not know this step: {python}. \
+         Update that runtime, or open the app with TELOS_PYTHON set to the Python you develop with.\n\n{error}"
+    )
 }
 
 #[derive(Default)]
