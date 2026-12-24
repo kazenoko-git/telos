@@ -18,6 +18,7 @@ KINDS = {"points": "Point cloud cleaner", "volume": "3D cleaner", "audio": "Soun
          "rebuilder": "Picture rebuilder", "image": "Picture maker", "adversarial": "Number maker"}
 SHOWN = 6  # cleaned examples shown: the best and the worst
 MADE_SHOWN, REAL_SHOWN = 16, 8
+WAVE_SHOWN = 160  # samples of a sound drawn
 NEIGHBOURS = 3  # how far around each example counts as near it
 MAKES_FOR = {8: 48, 25: 128, 100: 256}  # Quick, Careful and Thorough
 
@@ -44,9 +45,8 @@ def _look(adapter, tensor):
     """How one example looks, for the app: a picture, a line or points."""
     tensor = tensor.detach().float().cpu()
     if adapter == "audio":
-        values = tensor.reshape(-1)
-        step = max(1, len(values) // 200)
-        return {"values": [round(float(v), 4) for v in values[::step]]}
+        # A short stretch at full detail: skipping samples to fit a longer one draws noise that is not there.
+        return {"values": [round(float(v), 4) for v in tensor.reshape(-1)[:WAVE_SHOWN]]}
     if adapter == "video":  # the middle frame, from 0…1
         return _picture(tensor[:, tensor.shape[1] // 2].clamp(0, 1) * 2 - 1)
     if adapter == "volume":  # the middle slice, from 0…1
