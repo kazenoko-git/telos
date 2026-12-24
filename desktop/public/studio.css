@@ -1941,7 +1941,10 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .picker-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-text strong { font-size: 13px; font-weight: 600; }
 .picker-meta { color: var(--muted); font-size: 12px; }
-.picker-preview { color: var(--ink); font-size: 12px; font-family: var(--mono, ui-monospace, monospace); opacity: .8; }
+.picker-preview { color: var(--ink); font-size: 12px; opacity: .8; }
+.picker-hidden { margin: 4px 0 0; border-top: 1px solid var(--line); }
+.picker-hidden summary { padding: 8px 12px; font-size: 12px; color: var(--muted); cursor: pointer; list-style-position: inside; }
+.picker-hidden summary:hover { color: var(--ink); }
 .picker-chevron { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
 .picker-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 340px; overflow: auto;
   padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .14); }

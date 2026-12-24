@@ -193,7 +193,7 @@ function libraryPreview(item) {
   if (item.kind === "tokens" && item.total_tokens) {
     return `${item.total_tokens.toLocaleString()} tokens` + (item.vocab_size ? ` · ${item.vocab_size.toLocaleString()} word pieces` : "");
   }
-  return item.preview ? `“${item.preview}”` : "";
+  return item.example ? item.preview : item.preview ? `“${item.preview}”` : "";
 }
 
 // A Hugging Face model family as people write it: qwen3 → Qwen3, phi3 → Phi-3.
@@ -351,9 +351,20 @@ function libraryPicks(tool, spec, input, state) {
     menu.replaceChildren(
       ...[sources].filter(Boolean),
       ...(usable.length ? usable.map(item => row(item, "")) : [element("p", "Nothing usable here yet. Train or prepare one, get one from Hugging Face, or browse for a file.", "picker-empty")]),
-      ...(refused.length ? [element("p", "Can’t be used here", "picker-heading"), ...refused.slice(0, 4).map(item => row(item, pickRefusal(tool, spec.key, item)))] : []),
+      ...(refused.length ? [hiddenLine(refused)] : []),
       other,
     );
+  }
+  // What cannot be used here takes one line, and opens to say why each one is left out.
+  function hiddenLine(refused) {
+    const practice = refused.filter(item => item.practice).length;
+    const words = practice === refused.length
+      ? `${refused.length} practice ${refused.length === 1 ? "run" : "runs"} hidden: they cannot read text`
+      : `${refused.length} hidden that cannot be used here`;
+    const line = element("details", "", "picker-hidden");
+    line.append(element("summary", words));
+    line.append(...refused.map(item => row(item, pickRefusal(tool, spec.key, item))));
+    return line;
   }
   function close() {
     menu.hidden = true;
