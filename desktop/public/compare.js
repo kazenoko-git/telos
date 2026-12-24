@@ -408,17 +408,54 @@ const suiteTitle = id => id === UNSEEN ? "Examples it never saw" : id.startsWith
 const relativeTestPath = path => { const at = path.lastIndexOf("/tests/"); return at >= 0 ? path.slice(at + 1) : path; };
 
 // After it ran: the score table, then each question with every model's answer.
-function comparisonBlocks(found, state) {
+// The models of a comparison from best to worst, and how each score is weighed.
+function rankComparison(found) {
   const models = found.models.map(model => model.name);
   const suites = found.suites;
-  const table = element("table", "", "compare-table");
-  const head = table.createTHead().insertRow();
   // Measured, not asked: a text's surprise, or a series' error. Lower is better for both.
   // A maker has no error: the more of it that looks real and the more varied it is, the better.
   const lower = score => score?.bits_per_byte ?? score?.mean_error ?? (score?.looks_real != null ? -makerQuality(score) : undefined);
   const measured = suite => found.texts?.[suite.id] || found.forecasts?.[suite.id] || found.cleaned?.[suite.id] || found.made?.[suite.id]
     || models.some(name => lower(found.scores[name]?.[suite.id]) != null);
   const asked = suites.filter(suite => !measured(suite));
+  const overall = name => {
+    const cells = Object.values(found.scores[name] || {}).filter(cell => !cell.error && cell.total != null);
+    const right = cells.reduce((sum, cell) => sum + cell.correct, 0), of = cells.reduce((sum, cell) => sum + cell.total, 0);
+    return of ? right / of : -1;
+  };
+  const firstText = suites.find(measured);
+  const order = asked.length ? (a, b) => overall(b) - overall(a)
+    : (a, b) => (lower(found.scores[a]?.[firstText.id]) ?? Infinity) - (lower(found.scores[b]?.[firstText.id]) ?? Infinity);
+  return { models, suites, lower, measured, asked, overall, firstText, ranked: [...models].sort(order) };
+}
+
+// One line for a past comparison: who came first, and by how much.
+function comparisonHeadline(found) {
+  const { models, asked, overall, lower, firstText, ranked } = rankComparison(found);
+  const leader = ranked[0];
+  if (!leader) return "";
+  // First only when ahead of the next one, and for a maker only when some of it looks real.
+  const mark = name => asked.length ? overall(name) : -(lower(found.scores[name]?.[firstText.id]) ?? Infinity);
+  const ahead = models.length > 1 && mark(leader) > mark(ranked[1])
+    && !(found.scores[leader]?.[firstText?.id]?.looks_real != null && makerQuality(found.scores[leader][firstText.id]) <= 0);
+  let said = "";
+  if (asked.length) {
+    const share = overall(leader);
+    said = share < 0 ? "" : `${Math.round(100 * share)}% right`;
+  } else {
+    const score = found.scores[leader]?.[firstText.id] || {};
+    said = score.looks_real != null ? `${Math.round(100 * score.looks_real)}% look real`
+      : score.mean_error != null ? `${amount(score.mean_error)} ${score.baseline ? "error" : "off"}`
+      : score.bits_per_byte != null ? `${bits(score.bits_per_byte)} bits per byte` : "";
+  }
+  if (models.length > 1 && !ahead) return `No clear winner${said ? ` · ${leader}: ${said}` : ""}`;
+  return [models.length > 1 ? `Best: ${leader}` : leader, said].filter(Boolean).join(" · ");
+}
+
+function comparisonBlocks(found, state) {
+  const { models, suites, lower, measured, asked, overall, firstText, ranked } = rankComparison(found);
+  const table = element("table", "", "compare-table");
+  const head = table.createTHead().insertRow();
   const timed = found.speed && Object.values(found.speed).some(speed => !speed.error);
   head.append(element("th", "Model"), ...suites.map(suite => element("th", suite.title)), ...(asked.length ? [element("th", "Overall")] : []),
     ...(timed ? [element("th", "Speed")] : []));
@@ -430,16 +467,7 @@ function comparisonBlocks(found, state) {
   // Marked best only when it is ahead of every other model, not level with one.
   const leads = (suite, score) => models.length > 1 && lower(score) === leastSurprised[suite.id]
     && models.filter(name => lower(found.scores[name]?.[suite.id]) === leastSurprised[suite.id]).length === 1;
-  const overall = name => {
-    const cells = Object.values(found.scores[name] || {}).filter(cell => !cell.error && cell.total != null);
-    const right = cells.reduce((sum, cell) => sum + cell.correct, 0), of = cells.reduce((sum, cell) => sum + cell.total, 0);
-    return of ? right / of : -1;
-  };
   const best = Math.max(...models.map(overall));
-  const firstText = suites.find(measured);
-  const order = asked.length ? (a, b) => overall(b) - overall(a)
-    : (a, b) => (lower(found.scores[a]?.[firstText.id]) ?? Infinity) - (lower(found.scores[b]?.[firstText.id]) ?? Infinity);
-  const ranked = [...models].sort(order);
   for (const name of ranked) {
     const row = body.insertRow();
     const who = element("th", name);
