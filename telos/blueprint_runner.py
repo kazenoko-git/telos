@@ -229,6 +229,16 @@ class _MemoryMeter:
 HELD_OUT = "one-in-five"  # how a classifier's own file is split; recorded in its checkpoint
 
 
+HELD_OUT_SERIES = "last-fifth"  # how a forecaster's own series is split: its final stretch is never trained on
+
+
+def series_cutoff(rows, length):
+    """The first row of a series that training never sees: the final fifth, as long as at least one
+    window is left to train on. None when the series is too short to spare any."""
+    cutoff = rows - rows // 5
+    return cutoff if rows // 5 and cutoff > length else None
+
+
 def held_out_split(count):
     """The rows a model trains on and the ones kept back to test it: one in five, shuffled the same
     way every time, so a file sorted by class still tests every class."""
@@ -527,6 +537,12 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
         if request.get("dataset"):
             from telos.blueprint_media import series
             xs, ys = series(request["dataset"], seq_len, feat_dim)
+            # Your own series: its final fifth is kept back, so Evaluation can test on steps it never saw.
+            # Window i predicts rows i+1 … i+seq_len, so it trains only if all of them come before the cutoff.
+            cutoff = series_cutoff(len(xs) + seq_len, seq_len)
+            if cutoff:
+                xs, ys = xs[:cutoff - seq_len], ys[:cutoff - seq_len]
+                held_out = HELD_OUT_SERIES
         else:
             xs, ys, labels = _make_sequences(48, seq_len, feat_dim)
         sample_count = len(xs)
