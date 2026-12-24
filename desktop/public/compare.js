@@ -19,8 +19,16 @@ const isText = id => allSuites().find(suite => suite.id === id)?.grade === "text
 const TEXT_TOKENS = { 8: "2,000", 25: "8,000", 100: "32,000" };
 const bits = value => value.toFixed(value < 10 ? 2 : 1);
 
-const contenderKey = item => item.kind === "local" ? "local:" + item.path : item.kind === "hub" ? "hub:" + item.id : "endpoint:" + item.url + "#" + item.model;
-const contenderName = item => item.kind === "local" ? playgroundName(item.path) : item.kind === "hub" ? item.id : `${item.model} · ${item.url.replace(/^https?:\/\//, "")}`;
+const contenderKey = item => item.kind === "local" ? "local:" + item.path : item.kind === "blueprint" ? "blueprint:" + item.path
+  : item.kind === "hub" ? "hub:" + item.id : "endpoint:" + item.url + "#" + item.model;
+const contenderName = item => item.kind === "local" ? playgroundName(item.path) : item.kind === "blueprint" ? item.name
+  : item.kind === "hub" ? item.id : `${item.model} · ${item.url.replace(/^https?:\/\//, "")}`;
+// Blueprint models in the workspace; classifiers are compared with classifiers, on examples they never saw.
+let blueprintModels;
+const loadBlueprintModels = () => invoke("blueprint_models").then(found => { blueprintModels = found; return found; });
+const UNSEEN = "unseen";
+const isUnseen = id => id === UNSEEN || id.startsWith(UNSEEN + ":");
+const EXAMPLE_COUNTS = { 8: 100, 25: 400, 100: 1000 };
 const QUESTION_COUNTS = [["8", "Quick", "8 questions each"], ["25", "Careful", "25 questions each"], ["100", "Thorough", "100 questions each"]];
 
 function readContenders(state) {
@@ -65,7 +73,17 @@ function renderEvalFields(tool, state) {
   nameBox.setAttribute("aria-label", "Model name the address serves");
   for (const box of [hubBox, urlBox, nameBox]) { box.type = "text"; box.spellcheck = false; box.autocomplete = "off"; box.setAttribute("autocorrect", "off"); }
   const addNote = element("p", "", "flow-summary");
-  const save = list => { set("contenders", JSON.stringify(list)); paint(); refreshReady(); };
+  const save = list => {
+    set("contenders", JSON.stringify(list));
+    // Tests follow the family: classifiers get examples they never saw, language models questions and texts.
+    const classifying = list.some(item => item.kind === "blueprint");
+    const ids = (input("suites").value || "").split(",").filter(Boolean);
+    const kept = ids.filter(id => isUnseen(id) === classifying);
+    if (classifying && !kept.length) kept.push(UNSEEN);
+    if (kept.join(",") !== ids.join(",")) set("suites", kept.join(","));
+    paint();
+    refreshReady();
+  };
   const add = item => {
     const list = readContenders(state);
     if (list.some(entry => contenderKey(entry) === contenderKey(item))) return false;
@@ -154,7 +172,7 @@ function renderEvalFields(tool, state) {
     const list = readContenders(state);
     chosen.replaceChildren(...list.map(item => {
       const chip = element("span", "", "contender-chip");
-      const icon = uiIcon(item.kind === "local" ? "layers" : item.kind === "hub" ? "cloud" : "globe");
+      const icon = uiIcon(item.kind === "local" || item.kind === "blueprint" ? "layers" : item.kind === "hub" ? "cloud" : "globe");
       chip.append(icon, element("span", contenderName(item)));
       const remove = button("", () => save(list.filter(entry => contenderKey(entry) !== contenderKey(item))), "contender-remove");
       remove.setAttribute("aria-label", "Remove " + contenderName(item));
@@ -164,15 +182,38 @@ function renderEvalFields(tool, state) {
     }));
     if (!list.length) chosen.append(element("p", "Choose one or more models. Each one gets the same questions.", "training-hint"));
     const keys = new Set(list.map(contenderKey));
-    const usable = libraryItems.filter(item => item.kind === "checkpoint" && promptable(item) && !keys.has("local:" + item.path));
+    const classifying = list.some(item => item.kind === "blueprint"), talking = list.some(item => item.kind !== "blueprint");
+    const usable = classifying ? [] : libraryItems.filter(item => item.kind === "checkpoint" && promptable(item) && !keys.has("local:" + item.path));
+    const classifiers = talking ? [] : (blueprintModels || []).filter(item => item.classifier && !keys.has("blueprint:" + item.path));
     library.replaceChildren(...usable.slice(0, 6).map(item => {
       const pick = button("", () => add({ kind: "local", path: item.path }), "contender-choice");
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
       return pick;
+    }), ...classifiers.slice(0, 6).map(item => {
+      const pick = button("", () => add({ kind: "blueprint", path: item.path, name: item.name }), "contender-choice");
+      pick.append(uiIcon("plus"), element("strong", item.name), element("span", `${item.kind} · ${item.steps} updates`, "picker-meta"));
+      return pick;
     }));
+    const other = classifying ? libraryItems.some(item => item.kind === "checkpoint" && promptable(item))
+      : talking && (blueprintModels || []).some(item => item.classifier);
+    if (other) library.append(element("p", classifying ? "Classifiers are compared with classifiers. Remove them to compare language models."
+      : "Language models are compared with language models. Remove them to compare Blueprint classifiers.", "training-hint contender-family"));
+    elsewhere.hidden = classifying;
     paintSuites();
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
     const questions = input("max-tasks").value || "8";
+    if (classifying) {
+      const examples = EXAMPLE_COUNTS[questions] || 100;
+      count.replaceChildren(...QUESTION_COUNTS.map(([value, label]) => {
+        const option = button(label, () => { set("max-tasks", value); paint(); });
+        option.setAttribute("aria-pressed", String(questions === value));
+        option.title = `${EXAMPLE_COUNTS[value]} examples each`;
+        return option;
+      }));
+      countHint.textContent = `Up to ${examples.toLocaleString()} examples each. A table only has the rows that were kept back.`;
+      total.textContent = list.length && picked.size ? `${list.length} classifier${list.length === 1 ? "" : "s"} × ${picked.size} test${picked.size === 1 ? "" : "s"}` : "";
+      return;
+    }
     count.replaceChildren(...QUESTION_COUNTS.map(([value, label, hint]) => {
       const option = button(label, () => { set("max-tasks", value); paint(); });
       option.setAttribute("aria-pressed", String(questions === value));
@@ -191,6 +232,10 @@ function renderEvalFields(tool, state) {
   }
   function paintSuites() {
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
+    const classifying = readContenders(state).some(item => item.kind === "blueprint");
+    suiteSearch.hidden = classifying;
+    makeTest.hidden = classifying || Boolean(testSlot.firstChild);
+    if (classifying) { paintUnseen(picked); return; }
     const choose = ids => {
       set("suites", allSuites().map(entry => entry.id).filter(id => ids.has(id)).join(","));
       paint();
@@ -233,17 +278,58 @@ function renderEvalFields(tool, state) {
     }).filter(Boolean));
     if (!suiteCards.children.length) suiteCards.append(element("p", `No test matches “${suiteSearch.value.trim()}”.`, "empty-result"));
   }
+  // A classifier's tests: examples it never saw, and any table of yours.
+  function paintUnseen(picked) {
+    suitePicked.replaceChildren();
+    const toggle = id => {
+      picked.has(id) ? picked.delete(id) : picked.add(id);
+      set("suites", [...picked].join(","));
+      paint();
+      refreshReady();
+    };
+    const card = (id, title, text, meta) => {
+      const pick = button("", () => toggle(id), "method-card suite-card");
+      pick.setAttribute("aria-pressed", String(picked.has(id)));
+      pick.append(element("strong", title), element("span", text), element("span", meta, "picker-meta"));
+      return pick;
+    };
+    const cards = element("div", "", "suite-cards");
+    cards.append(card(UNSEEN, "Examples it never saw", "New examples Télos makes of the same classes, or the rows kept back from its own table.", "Made for each model"));
+    for (const id of picked) if (id.startsWith(UNSEEN + ":")) {
+      const path = id.slice(UNSEEN.length + 1);
+      cards.append(card(id, path.split(/[\\/]/).pop(), "Your table: numbers in each row, the class last.", "Every row is a test"));
+    }
+    const browse = button("Test on a table of yours…", async () => {
+      const path = await invoke("pick_tool_path", { folder: false }).catch(() => null);
+      if (path) { picked.add(UNSEEN + ":" + path); set("suites", [...picked].join(",")); paint(); refreshReady(); }
+    }, "flow-link");
+    browse.prepend(uiIcon("plus"));
+    const section = element("section", "", "suite-group");
+    const head = element("div", "", "suite-group-head");
+    head.append(element("strong", "For classifiers"));
+    section.append(head, cards, browse);
+    suiteCards.replaceChildren(section);
+  }
+  if (!blueprintModels) void loadBlueprintModels().then(paint).catch(() => { blueprintModels = []; });
   if (!ownTests) void loadOwnTests().then(paint).catch(() => { ownTests = []; });
   if (!evalSuites) invoke("eval_suites").then(found => { evalSuites = found; paint(); }).catch(() => { evalSuites = []; paint(); });
   void loadLibrary().then(paint).catch(() => {});
   paint();
   const more = buildOptionalSection("More", [rows.output], Boolean(state.fields.output));
-  return [
-    flowStep(1, "Who answers", "", chosen, library, elsewhere, rows.contenders),
-    flowStep(2, "What they are asked", "Pick bundled tests or your own. Every model gets the same questions.", suiteSearch, makeTest, testSlot, suitePicked, suiteCards, rows.suites),
-    flowStep(3, "How many questions", "", count, countHint, total, rows["max-tasks"]),
-    more,
-  ];
+  const asked = flowStep(2, "What they are asked", "Pick bundled tests or your own. Every model gets the same questions.", suiteSearch, makeTest, testSlot, suitePicked, suiteCards, rows.suites);
+  const howMany = flowStep(3, "How many questions", "", count, countHint, total, rows["max-tasks"]);
+  // Classifiers are shown examples, not asked questions; the steps say so.
+  const wording = () => {
+    const classifying = readContenders(state).some(item => item.kind === "blueprint");
+    asked.querySelector(".flow-head strong").textContent = classifying ? "What they are shown" : "What they are asked";
+    asked.querySelector(":scope > .training-hint").textContent = classifying
+      ? "Every classifier is shown the same kind of examples, ones it never trained on." : "Pick bundled tests or your own. Every model gets the same questions.";
+    howMany.querySelector(".flow-head strong").textContent = classifying ? "How many examples" : "How many questions";
+  };
+  wording();
+  chosen.addEventListener("click", () => queueMicrotask(wording));
+  library.addEventListener("click", () => queueMicrotask(wording));
+  return [flowStep(1, "Who answers", "", chosen, library, elsewhere, rows.contenders), asked, howMany, more];
 }
 
 // While it runs: which pair is being tested, and the scores so far.
@@ -284,7 +370,8 @@ function comparisonProgress(lines) {
   return blocks;
 }
 
-const suiteTitle = id => allSuites().find(suite => suite.id === id)?.title || id.replace(/^test:tests\//, "").replace(/\.json$/, "");
+const suiteTitle = id => id === UNSEEN ? "Examples it never saw" : id.startsWith(UNSEEN + ":") ? id.split(/[\\/]/).pop()
+  : allSuites().find(suite => suite.id === id)?.title || id.replace(/^test:tests\//, "").replace(/\.json$/, "");
 // The workspace-relative path a test is named by, so its id has no spaces of the folder above it.
 const relativeTestPath = path => { const at = path.lastIndexOf("/tests/"); return at >= 0 ? path.slice(at + 1) : path; };
 
@@ -374,6 +461,10 @@ function comparisonBlocks(found, state) {
     const tab = button(suite.title, () => { state.compareSuite = suite.id; taskResult(state); });
     tab.setAttribute("aria-pressed", String(state.compareSuite === suite.id));
     tabs.append(tab);
+  }
+  if (found.classified?.[state.compareSuite]) {
+    blocks.push(element("strong", "What it got right", "compare-heading"), tabs, ...classifierBlocks(found, state, models));
+    return blocks;
   }
   if (found.texts?.[state.compareSuite]) {
     blocks.push(element("strong", "The text", "compare-heading"), tabs, ...textBlocks(found, state, models));
@@ -518,4 +609,109 @@ function weighSpeed(found, ranked, overall) {
   if (quick === best) return `${best} ${right}, and it is also the fastest.`;
   const own = found.speed?.[best]?.words_per_second;
   return `${best} ${right}. ${quick} is ${own ? times(quickest / own) : "faster than"} ${best}${overall && overall(quick) >= 0 ? `, at ${Math.round(100 * overall(quick))}% right` : ""}.`;
+}
+
+// A classifier on examples it never saw: how it was tested, each class, what it mixes up, and its mistakes.
+const SEEN_WORDS = {
+  fresh: "Tested on new examples Télos made, of the same classes it learned.",
+  "held out": "Tested on the rows of its table that training kept back.",
+  "new file": "Tested on every row of this table.",
+  "trained on": "Tested on the table it trained on: it trained before Télos kept rows back, so this score can be too high. Train it again to test it fairly.",
+};
+
+function classifierBlocks(found, state, models) {
+  const entries = found.classified[state.compareSuite];
+  const read = models.filter(name => entries[name]);
+  if (!read.length) return [element("p", "No classifier could be tested on this.", "empty-result")];
+  state.compareReader = read.includes(state.compareReader) ? state.compareReader : read[0];
+  const blocks = [];
+  if (read.length > 1) {
+    const pick = element("div", "", "device-options compare-filter");
+    pick.setAttribute("role", "group");
+    pick.setAttribute("aria-label", "Which classifier to read");
+    for (const name of read) {
+      const option = button(name, () => { state.compareReader = name; taskResult(state); });
+      option.setAttribute("aria-pressed", String(state.compareReader === name));
+      pick.append(option);
+    }
+    blocks.push(pick);
+  }
+  const result = entries[state.compareReader];
+  const share = value => `${Math.round(100 * value)}%`;
+  blocks.push(element("p", `${SEEN_WORDS[result.seen] || ""} Always guessing “${result.common.name}” would be right ${share(result.common.accuracy)} of the time.`,
+    result.seen === "trained on" ? "score-note compare-warning" : "score-note"));
+
+  // Each class: how often it is named right.
+  const classes = element("div", "", "class-bars");
+  for (const item of result.per_class.filter(entry => entry.total)) {
+    const row = element("div", "", "class-bar");
+    const bar = element("span", "", "compare-bar");
+    const fill = element("span", "", "score-fill");
+    fill.style.width = (100 * item.correct / item.total) + "%";
+    bar.append(fill);
+    row.append(element("span", item.name), bar, element("span", `${item.correct}/${item.total}`, "picker-meta"));
+    classes.append(row);
+  }
+  blocks.push(element("strong", "Each class", "compare-heading"), classes);
+
+  // What it mixes up: the right class down the side, its guess along the top.
+  const used = result.classes.map((_, index) => index).filter(index => result.confusion[index].some(Boolean) || result.confusion.some(row => row[index]));
+  if (used.length > 1) {
+    const grid = element("table", "", "confusion");
+    const head = grid.createTHead().insertRow();
+    head.append(element("th", "It was ↓ · it said →"), ...used.map(index => element("th", result.classes[index])));
+    const body = grid.createTBody();
+    // Right answers are tinted against the largest right count, mistakes against the largest mistake.
+    const most = Math.max(1, ...used.map(index => result.confusion[index][index]));
+    const worst = Math.max(1, ...used.flatMap(row => used.filter(column => column !== row).map(column => result.confusion[row][column])));
+    for (const row of used) {
+      const line = body.insertRow();
+      const label = element("th", result.classes[row]);
+      label.scope = "row";
+      line.append(label);
+      for (const column of used) {
+        const value = result.confusion[row][column];
+        const cell = line.insertCell();
+        cell.textContent = value || "";
+        cell.className = row === column ? "is-right" : value ? "is-wrong" : "";
+        cell.style.setProperty("--amount", String(value / (row === column ? most : worst)));
+        cell.title = `${value} ${result.classes[row]} called ${result.classes[column]}`;
+      }
+    }
+    blocks.push(element("strong", "What it mixes up", "compare-heading"), grid);
+  }
+
+  // The mistakes it was surest of first: they say the most about what it learned.
+  if (result.wrong.length) {
+    const grid = element("div", "", "predictions-grid compare-wrong");
+    for (const item of result.wrong) grid.append(item.picture || item.color ? predictionCard(item) : valuesCard(item));
+    blocks.push(element("strong", `Its mistakes${result.wrong_count > result.wrong.length ? `, the ${result.wrong.length} it was surest of` : ""}`, "compare-heading"), grid);
+  } else {
+    blocks.push(element("p", "It got every example right.", "empty-result"));
+  }
+  return blocks;
+}
+
+// A sequence or a table row as a small line, with what it guessed under it.
+function valuesCard(item) {
+  const card = element("figure", "", "prediction is-wrong");
+  if (item.values) {
+    const values = item.values, low = Math.min(...values), high = Math.max(...values);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 100 40");
+    svg.setAttribute("class", "prediction-line");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", values.map((value, index) => `${(100 * index / Math.max(1, values.length - 1)).toFixed(1)},${(38 - 36 * (value - low) / Math.max(1e-9, high - low)).toFixed(1)}`).join(" "));
+    svg.append(line);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "A " + item.truth);
+    card.append(svg);
+  } else {
+    card.append(element("span", item.text || "", "prediction-text"));
+  }
+  const caption = element("figcaption");
+  caption.append(withIcon(element("span", item.guess), "x"), element("small", "it was " + item.truth));
+  caption.title = `Guessed ${item.guess}, ${Math.round(item.confidence * 100)}% sure`;
+  card.append(caption);
+  return card;
 }

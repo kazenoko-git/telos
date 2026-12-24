@@ -2231,3 +2231,15 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .compare-start { display: block; font-size: 12px; color: var(--muted); }
 .compare-verdict { margin: 4px 0 0; font-weight: 500; }
 .compare-table td.compare-speed { white-space: nowrap; }
+.contender-family { margin: 4px 0 0; grid-column: 1 / -1; }
+.compare-warning { color: var(--warn-ink); background: var(--warn-bg); padding: 8px 10px; border-radius: var(--radius-md); }
+.class-bars { display: grid; gap: 6px; }
+.class-bar { display: grid; grid-template-columns: minmax(80px, 1fr) 3fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.confusion { border-collapse: collapse; font-size: 12.5px; }
+.confusion th, .confusion td { padding: 6px 9px; text-align: center; border: 1px solid var(--line); }
+.confusion thead th:first-child { font-weight: 500; color: var(--muted); }
+.confusion td.is-right { background: color-mix(in srgb, var(--pass-ink) calc(var(--amount) * 30%), transparent); }
+.confusion td.is-wrong { background: color-mix(in srgb, var(--danger) calc(12% + var(--amount) * 28%), transparent); }
+.compare-wrong { margin-top: 4px; }
+.prediction-line { width: 100%; height: 48px; }
+.prediction-line polyline { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
