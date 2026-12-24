@@ -226,7 +226,18 @@ class _MemoryMeter:
         return result
 
 
-def _load_tabular(folder, feat_dim, num_classes=4):
+HELD_OUT = "one-in-five"  # how a classifier's own file is split; recorded in its checkpoint
+
+
+def held_out_split(count):
+    """The rows a model trains on and the ones kept back to test it: one in five, shuffled the same
+    way every time, so a file sorted by class still tests every class."""
+    order = torch.randperm(count, generator=torch.Generator().manual_seed(1234)).tolist()
+    kept = set(order[:count // 5]) if count >= 5 else set()
+    return [i for i in range(count) if i not in kept], sorted(kept)
+
+
+def _load_tabular(folder, feat_dim, num_classes=4, fresh_seed=None):
     if folder:
         if not Path(folder).is_file():
             raise ValueError("Select a CSV file for tabular training.")
@@ -249,6 +260,8 @@ def _load_tabular(folder, feat_dim, num_classes=4):
         return torch.tensor(rows, dtype=torch.float32), torch.tensor(labels, dtype=torch.long)
     gen = torch.Generator().manual_seed(7)
     centers = torch.randn((num_classes, feat_dim), generator=gen) * 1.8
+    if fresh_seed is not None:  # the same classes, new examples of them
+        gen = torch.Generator().manual_seed(fresh_seed)
     xs, ys = [], []
     for i in range(96):
         cls = i % num_classes
@@ -281,8 +294,8 @@ def _make_sequences(count, seq_len, feat_dim, seed=11):
     return torch.stack(xs), torch.stack(ys), torch.tensor(labels, dtype=torch.long)
 
 
-def _make_graphs(feat_dim, num_classes=3):
-    gen = torch.Generator().manual_seed(13)
+def _make_graphs(feat_dim, num_classes=3, seed=13):
+    gen = torch.Generator().manual_seed(seed)
     graphs = []
     node_counts = [5, 6, 8, 10]
     for i in range(36):
@@ -392,6 +405,7 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             pending.clear()
 
     metrics = {}
+    held_out = None
     param_ownership = {}
     routing_utilization = None
     sample_count = 0
@@ -463,6 +477,12 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             xs, ys = named_colors(2000, seed=0)
         else:
             xs, ys = _load_tabular(request.get("dataset"), feat_dim, num_classes=4)
+            if request.get("dataset"):
+                # Your own file: one row in five is kept back, so Evaluation can test on rows it never saw.
+                trained, kept = held_out_split(len(xs))
+                if kept:
+                    xs, ys = xs[trained], ys[trained]
+                    held_out = HELD_OUT
         sample_count = len(xs)
         optimizer = _build_optimizer(model.parameters(), opt_name, lr)
         for _ in range(steps * accum):
@@ -614,6 +634,8 @@ def _train(request, model, inputs, graph, fingerprint, *, managed=False, meter=N
             "blueprint_name": graph.get("name", "Blueprint"),
             "adapter": adapter,
             "steps": steps,
+            "dataset": request.get("dataset") or None,
+            "held_out": held_out,
             "weights": model.state_dict(),
         },
         checkpoint,
