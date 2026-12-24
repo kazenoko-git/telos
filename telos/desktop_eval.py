@@ -108,7 +108,20 @@ def _cases(report, suite):
              "answer": t.get("answer", ""), "correct": t.get("outcome") == "PASSED"} for t in section.get("tasks", [])]
 
 
+OWN = "test:"  # a suite id that is one of your own tests: "test:tests/capitals.json"
+
+
+def suite_title(suite):
+    if suite.startswith(OWN):
+        from telos.desktop_owntest import load
+        return load(suite[len(OWN):]).get("title") or Path(suite).stem
+    return SUITES[suite][1]
+
+
 def evaluate_pair(contender, suite, max_tasks, evaluate=None):
+    if suite.startswith(OWN):
+        from telos.desktop_owntest import run as run_own
+        return run_own(contender, suite[len(OWN):], max_tasks)
     if evaluate is None:
         from telos.eval.runner import evaluate
     model, options = _engine_options(contender)
@@ -127,9 +140,10 @@ def evaluate_pair(contender, suite, max_tasks, evaluate=None):
 def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
     if not contenders:
         raise ValueError("Choose at least one model.")
-    unknown = [suite for suite in suite_ids if suite not in SUITES or suite in NOT_YET]
+    unknown = [suite for suite in suite_ids if not suite.startswith(OWN) and (suite not in SUITES or suite in NOT_YET)]
     if unknown or not suite_ids:
         raise ValueError("Choose at least one test from the list.")
+    titles = {suite: suite_title(suite) for suite in suite_ids}
     names = []
     for contender in contenders:
         name = name_of(contender)
@@ -138,13 +152,13 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
         names.append(name)
     result = {"schema": "telos.desktop.comparison.v1", "started_at": time.time(), "max_tasks": max_tasks,
               "models": [{"name": name, **contender} for name, contender in zip(names, contenders)],
-              "suites": [{"id": suite, "title": SUITES[suite][1]} for suite in suite_ids], "scores": {}, "cases": {}}
+              "suites": [{"id": suite, "title": titles[suite]} for suite in suite_ids], "scores": {}, "cases": {}}
     total, done = len(contenders) * len(suite_ids), 0
     for suite in suite_ids:
         table = result["cases"].setdefault(suite, {})
         for name, contender in zip(names, contenders):
             done += 1
-            say(f"Testing {name} on {SUITES[suite][1].lower()} ({done} of {total})", flush=True)
+            say(f"Testing {name} on {titles[suite][:1].lower() + titles[suite][1:] if suite in SUITES else titles[suite]} ({done} of {total})", flush=True)
             try:
                 cases = evaluate_pair(contender, suite, max_tasks, evaluate)
             except Exception as error:  # one model failing leaves the others' scores standing
@@ -158,7 +172,9 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
             for case in cases:
                 row = table.setdefault(case["id"], {"id": case["id"], "prompt": _clip(case["prompt"]),
                                                     "expected": _clip(case["expected"]), "answers": {}})
-                row["answers"][name] = {"text": _clip(case["answer"]), "correct": case["correct"]}
+                answer = {"text": _clip(case["answer"]), "correct": case["correct"]}
+                answer.update({key: case[key] for key in ("why", "seconds", "per_second") if case.get(key) not in (None, "")})
+                row["answers"][name] = answer
     result["cases"] = {suite: list(rows.values()) for suite, rows in result["cases"].items()}
     result["finished_at"] = time.time()
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)

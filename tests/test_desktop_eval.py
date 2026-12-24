@@ -59,3 +59,22 @@ def test_every_bundled_suite_is_grouped_sourced_and_honest_about_what_it_needs(m
     assert de.suites()[[s["id"] for s in de.suites()].index("humaneval_java")]["unavailable"] == "Needs a Java JDK, which is not installed."
     with pytest.raises(ValueError, match="test"):
         de.run([{"kind": "local", "path": "/p"}], ["react"], 1, "x.json")
+
+
+def test_your_own_test_runs_beside_the_bundled_ones(tmp_path, monkeypatch):
+    from telos import desktop_owntest as ot
+    monkeypatch.chdir(tmp_path)
+    ot.make("Capitals", {"how": "exact"}, cases=[{"prompt": "France?", "answer": "Paris"}])
+
+    class Fake:
+        def __init__(self, contender): self.right = contender["path"] == "/m/good"
+        def ask(self, prompt, tokens): return ("Paris" if self.right else "Lyon"), 0.2, 30.0
+    monkeypatch.setattr(ot, "Asker", Fake)
+    lines = []
+    found = de.run([{"kind": "local", "path": "/m/good"}, {"kind": "local", "path": "/m/bad"}], ["test:tests/capitals.json", "gsm8k"],
+                   5, str(tmp_path / "r.json"), evaluate=fake_evaluate, say=lambda text, **_: lines.append(text))
+    assert found["suites"][0] == {"id": "test:tests/capitals.json", "title": "Capitals"}
+    assert found["scores"]["good"]["test:tests/capitals.json"] == {"correct": 1, "total": 1}
+    answer = found["cases"]["test:tests/capitals.json"][0]["answers"]["bad"]
+    assert answer == {"text": "Lyon", "correct": False, "why": "Not the same answer", "seconds": 0.2, "per_second": 30.0}
+    assert lines[0] == "Testing good on Capitals (1 of 4)"
