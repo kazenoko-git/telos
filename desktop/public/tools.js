@@ -391,8 +391,9 @@ function trainingStage(tool, output = "") {
   return null;
 }
 
-// The warmup the trainer picks when none is set (telos/configs/builder.py): 2% of the steps, 50 to 2,000.
-const autoWarmup = steps => Math.max(50, Math.min(2000, Math.floor(0.02 * steps)));
+// The warmup the trainer picks when none is set (telos/configs/builder.py): 2% of the steps, 50 to 2,000,
+// and never more than a tenth of the run. Only a warmup someone sets can outlast a run now.
+const autoWarmup = steps => Math.min(Math.max(50, Math.min(2000, Math.floor(0.02 * steps))), Math.max(1, Math.floor(steps / 10)));
 
 const optionLabels = {
   tokens: "My tokens", synthetic: "Practice with random tokens", yaml: "Import YAML",
