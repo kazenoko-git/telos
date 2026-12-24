@@ -91,12 +91,41 @@ fn describe_file(path: &Path, kind: &str, found: &mut Value) {
         }
     } else if kind == "text" || kind == "jsonl" {
         use std::io::Read;
-        let mut head = [0u8; 240];
+        let mut head = vec![0u8; if kind == "jsonl" { 8192 } else { 240 }];
         let read = fs::File::open(path).and_then(|mut file| file.read(&mut head)).unwrap_or(0);
         let text = String::from_utf8_lossy(&head[..read]);
         if let Some(line) = text.lines().map(str::trim).find(|line| !line.is_empty()) {
-            found["preview"] = json!(line.chars().take(90).collect::<String>());
+            let example = (kind == "jsonl").then(|| serde_json::from_str::<Value>(line).ok()).flatten()
+                .and_then(|row| example_preview(&row));
+            found["example"] = json!(example.is_some());
+            found["preview"] = json!(example.unwrap_or_else(|| line.chars().take(90).collect()));
         }
+    }
+}
+
+// A training example as a person reads it: "Q: What colour is the sky? → Blue".
+fn example_preview(row: &Value) -> Option<String> {
+    let said = |value: &Value| value.as_str().map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "));
+    let field = |keys: &[&str]| keys.iter().find_map(|key| said(&row[*key]).filter(|text| !text.is_empty()));
+    // A prompt already written as "Q: … A:" loses those labels, so they are not said twice.
+    let bare = |text: String| {
+        let text = text.trim();
+        let text = ["Q:", "Question:"].iter().find_map(|label| text.strip_prefix(label)).unwrap_or(text).trim();
+        ["A:", "Answer:"].iter().find_map(|label| text.strip_suffix(label)).unwrap_or(text).trim().to_string()
+    };
+    let (asked, answer) = if let Some(turns) = row["messages"].as_array() {
+        let by = |role: &str| turns.iter().find(|turn| turn["role"] == role).and_then(|turn| said(&turn["content"]));
+        (by("user"), by("assistant"))
+    } else {
+        (field(&["prompt", "instruction", "question", "input"]), field(&["response", "completion", "chosen", "answer", "output"]))
+    };
+    let clip = |text: String, most: usize| if text.chars().count() > most {
+        format!("{}…", text.chars().take(most - 1).collect::<String>().trim_end())
+    } else { text };
+    match (asked.map(bare).filter(|text| !text.is_empty()), answer) {
+        (Some(asked), Some(answer)) => Some(format!("Q: {} → {}", clip(asked, 60), clip(answer, 40))),
+        (Some(asked), None) => Some(format!("Q: {}", clip(asked, 90))),
+        _ => field(&["text"]).map(|text| clip(text, 90)),
     }
 }
 
@@ -263,7 +292,7 @@ mod tests {
         fs::write(root.join("data.bin"), b"tokens").unwrap();
         fs::write(root.join("data.bin.json"), br#"{"total_tokens":3,"vocab_size":256}"#).unwrap();
         fs::write(root.join("story.txt"), b"\n  Once upon a time\nthe end").unwrap();
-        fs::write(root.join("sft.jsonl"), b"{}").unwrap();
+        fs::write(root.join("sft.jsonl"), b"{\"prompt\": \"What colour is the\\nsky?\", \"response\": \"Blue.\"}\n{}").unwrap();
         fs::write(root.join("evaluation.json"), b"{}").unwrap();
         fs::write(root.join("notes.json"), b"{}").unwrap();
         fs::write(root.join("blueprint-x/weights.pt"), b"w").unwrap();
@@ -278,6 +307,10 @@ mod tests {
         assert_eq!((by_name("run")["layers"].as_u64(), by_name("run")["width"].as_u64()), (Some(2), Some(64)));
         assert_eq!(by_name("data.bin")["total_tokens"].as_u64(), Some(3));
         assert_eq!(by_name("story.txt")["preview"].as_str(), Some("Once upon a time"));
+        assert_eq!(by_name("sft.jsonl")["preview"].as_str(), Some("Q: What colour is the sky? → Blue."));
+        let chat = json!({"messages": [{"role": "system", "content": "Be kind"}, {"role": "user", "content": "Hi"}, {"role": "assistant", "content": "x".repeat(80)}]});
+        assert_eq!(example_preview(&chat).unwrap(), format!("Q: Hi → {}…", "x".repeat(39)));
+        assert_eq!(example_preview(&json!({"prompt": "Q: Sky colour?\nA:", "response": "Blue"})).unwrap(), "Q: Sky colour? → Blue");
         let run = index(&root).into_iter().find(|item| item["kind"] == "checkpoint").unwrap();
         assert_eq!((run["paradigm"].as_str(), run["practice"].as_bool()), (Some("ar"), Some(true)));
         let kinds: Vec<_> = ["checkpoints/run", "data.bin", "checkpoints", "nothing.bin"].iter().map(|p| path_kind(&root, p)).collect();
