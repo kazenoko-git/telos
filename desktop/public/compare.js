@@ -77,8 +77,18 @@ function renderEvalFields(tool, state) {
   const none = !libraryItems.some(item => item.kind === "checkpoint" && promptable(item));
   const elsewhere = buildOptionalSection("From Hugging Face or an address", [finder, typed, hubRow, urlRow, addNote], none);
 
-  // 2. What they are asked.
-  const suiteCards = element("div", "", "suite-cards");
+  // 2. What they are asked: every bundled test, by subject, and searchable.
+  const suiteSearch = element("input");
+  suiteSearch.type = "search";
+  suiteSearch.placeholder = "Search tests, like Rust, physics or tools";
+  suiteSearch.setAttribute("aria-label", "Search tests");
+  suiteSearch.spellcheck = false;
+  suiteSearch.autocomplete = "off";
+  suiteSearch.setAttribute("autocapitalize", "off");
+  suiteSearch.setAttribute("autocorrect", "off");
+  suiteSearch.addEventListener("input", () => paintSuites());
+  const suitePicked = element("div", "", "suite-picked");
+  const suiteCards = element("div", "", "suite-groups");
   suiteCards.setAttribute("role", "group");
   suiteCards.setAttribute("aria-label", "Tests");
   // 3. How many questions.
@@ -108,19 +118,8 @@ function renderEvalFields(tool, state) {
       pick.append(uiIcon("plus"), element("strong", item.name), element("span", libraryMeta(item), "picker-meta"));
       return pick;
     }));
+    paintSuites();
     const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
-    suiteCards.replaceChildren(...(evalSuites || []).map(suite => {
-      const card = button("", () => {
-        picked.has(suite.id) ? picked.delete(suite.id) : picked.add(suite.id);
-        set("suites", (evalSuites || []).map(entry => entry.id).filter(id => picked.has(id)).join(","));
-        paint();
-        refreshReady();
-      }, "method-card suite-card");
-      card.setAttribute("aria-pressed", String(picked.has(suite.id)));
-      card.append(element("strong", suite.title), element("span", suite.text), element("span", `${suite.count.toLocaleString()} questions`, "picker-meta"));
-      return card;
-    }));
-    if (!evalSuites) suiteCards.append(element("p", "Reading the tests…", "training-hint"));
     const questions = input("max-tasks").value || "8";
     count.replaceChildren(...QUESTION_COUNTS.map(([value, label, hint]) => {
       const option = button(label, () => { set("max-tasks", value); paint(); });
@@ -133,13 +132,56 @@ function renderEvalFields(tool, state) {
     const answers = list.length * picked.size * Number(questions);
     total.textContent = answers ? `${list.length} model${list.length === 1 ? "" : "s"} × ${picked.size} test${picked.size === 1 ? "" : "s"} × ${questions} questions = ${answers.toLocaleString()} answers` : "";
   }
+  function paintSuites() {
+    const picked = new Set((input("suites").value || "").split(",").filter(Boolean));
+    const choose = ids => {
+      set("suites", (evalSuites || []).map(entry => entry.id).filter(id => ids.has(id)).join(","));
+      paint();
+      refreshReady();
+    };
+    const chosen = (evalSuites || []).filter(suite => picked.has(suite.id));
+    suitePicked.replaceChildren();
+    if (chosen.length) {
+      suitePicked.append(element("span", `${chosen.length} chosen: ${chosen.map(suite => suite.title).join(", ")}`));
+      const clear = button("Clear", () => choose(new Set()), "small");
+      suitePicked.append(clear);
+    }
+    if (!evalSuites) { suiteCards.replaceChildren(element("p", "Reading the tests…", "training-hint")); return; }
+    const words = suiteSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = suite => words.every(word => [suite.title, suite.text, suite.source, suite.group].join(" ").toLowerCase().includes(word));
+    const groups = [...new Set(evalSuites.map(suite => suite.group))];
+    suiteCards.replaceChildren(...groups.map(group => {
+      const members = evalSuites.filter(suite => suite.group === group && matches(suite));
+      if (!members.length) return null;
+      const section = element("section", "", "suite-group");
+      const head = element("div", "", "suite-group-head");
+      const count = members.filter(suite => picked.has(suite.id)).length;
+      head.append(element("strong", group), element("span", count ? `${count} of ${members.length} chosen` : "", "picker-meta"));
+      const cards = element("div", "", "suite-cards");
+      cards.append(...members.map(suite => {
+        const card = button("", () => {
+          picked.has(suite.id) ? picked.delete(suite.id) : picked.add(suite.id);
+          choose(picked);
+        }, "method-card suite-card");
+        card.setAttribute("aria-pressed", String(picked.has(suite.id)));
+        card.disabled = Boolean(suite.unavailable) && !picked.has(suite.id);
+        const meta = suite.unavailable || `${suite.count.toLocaleString()} questions · ${suite.source}`;
+        card.append(element("strong", suite.title), element("span", suite.text), element("span", meta, suite.unavailable ? "picker-meta suite-unavailable" : "picker-meta"));
+        if (suite.unavailable) card.title = suite.unavailable;
+        return card;
+      }));
+      section.append(head, cards);
+      return section;
+    }).filter(Boolean));
+    if (!suiteCards.children.length) suiteCards.append(element("p", `No test matches “${suiteSearch.value.trim()}”.`, "empty-result"));
+  }
   if (!evalSuites) invoke("eval_suites").then(found => { evalSuites = found; paint(); }).catch(() => { evalSuites = []; paint(); });
   void loadLibrary().then(paint).catch(() => {});
   paint();
   const more = buildOptionalSection("More", [rows.output], Boolean(state.fields.output));
   return [
     flowStep(1, "Who answers", "", chosen, library, elsewhere, rows.contenders),
-    flowStep(2, "What they are asked", "Pick one or more tests. Every model gets the same questions.", suiteCards, rows.suites),
+    flowStep(2, "What they are asked", "Pick one or more tests. Every model gets the same questions.", suiteSearch, suitePicked, suiteCards, rows.suites),
     flowStep(3, "How many questions", "", count, countHint, total, rows["max-tasks"]),
     more,
   ];

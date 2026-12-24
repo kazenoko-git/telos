@@ -2197,3 +2197,11 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .examples-hub .example-actions { align-items: flex-end; }
 .examples-hub .example-actions .examples-hub-part { margin-right: auto; }
 .examples-hub.busy > * { opacity: .5; pointer-events: none; transition: opacity .15s; }
+.suite-groups { display: grid; gap: 14px; margin-top: 10px; }
+.suite-group { display: grid; gap: 6px; }
+.suite-group-head { display: flex; align-items: baseline; gap: 8px; }
+.suite-group-head strong { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.suite-picked { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.suite-picked:empty { display: none; }
+.suite-picked > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suite-card .suite-unavailable { color: var(--muted); font-style: italic; }
