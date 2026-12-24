@@ -335,6 +335,8 @@ Most of Phase 14 held up in Skydive's retest: the toy-model warning, "Ask it thi
 - Picking or clearing a test in Evaluation keeps the page where it is.
 - Evaluation warns when a test file's text also appears in the model's training data, since its score then measures recall, not held-out text.
 
+**Done (2026-12-24).** Serve's port is checked as it is typed: outside 1–65535 it needs "a port from 1 to 65535", and when another program already answers on it, "a free port (another program already answers on 8000)". Télos connects to see this; binding would not show it, because a server on every address still lets another bind 127.0.0.1. While another tab's task runs, a form that is otherwise ready says "Ready once Verification finishes: one task runs at a time" instead of a greyed-out Start alone. Picking or clearing a test in Evaluation keeps every scrolled area where it was and the card focused. A text test now checks the model's own tokens file for eight 24-token runs of the text, word for word; when a quarter or more are there, the score says "Trained on this text" and a note says it shows what the model remembers. Skydive's Shakespeare sample is 62% in `ar-12m-3`'s training data. Checked in the app: the port line for 8000 and for an out-of-range port, Clear and picking a test without a jump, and the warning on `ar-12m-3`. Not checked in the app: the "Ready once…" line.
+
 **4. Reopen where you left off**
 - A Blueprints tab comes back with the Blueprint it had, not the default. Training comes back with its tokens and step limit.
 - Opened from Finder or the Dock, the app finds its Python without `TELOS_PYTHON`, or says plainly that it cannot and where to set it, instead of "Unknown Blueprint action".
