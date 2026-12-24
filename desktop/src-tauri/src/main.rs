@@ -166,6 +166,14 @@ async fn eval_suites() -> Result<Value, String> {
         .map_err(|error| error.to_string())?
 }
 
+// The Blueprint models in the workspace, with the kind each one is, for Evaluation.
+#[tauri::command]
+async fn blueprint_models() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(|| run_python(&["telos.desktop_blueprint_eval", "list"], None))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 async fn examples(action: String, request: Value) -> Result<Value, String> {
     if !["check", "save", "hub_match", "hub_save", "hub_suggested"].contains(&action.as_str()) {
@@ -376,6 +384,7 @@ fn main() {
             own_tests,
             own_texts,
             eval_suites,
+            blueprint_models,
             tool_options,
             playground::playground_listen,
             playground::playground_send,

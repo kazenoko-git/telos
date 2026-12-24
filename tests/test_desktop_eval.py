@@ -127,3 +127,25 @@ def test_every_model_that_ran_is_timed_the_same_way_and_a_failed_timing_keeps_th
                                "slow": {"error": "Connection refused"}}
     assert result["scores"]["slow"]["gsm8k"] == {"correct": 1, "total": 1}
     assert "Speed: fast · 120.5 words a second" in said and "Timing broken" not in said
+
+
+def test_blueprint_classifiers_are_compared_on_examples_they_never_saw(tmp_path, monkeypatch):
+    import json as _json
+    from telos import desktop_eval, desktop_blueprint_eval
+    seen = []
+
+    def fake(path, max_tasks, dataset=None):
+        seen.append((path, max_tasks, dataset))
+        return {"kind": "classifier", "correct": 83, "total": 100, "seen": "fresh", "common": {"name": "circle", "accuracy": 0.25},
+                "classes": ["circle"], "confusion": [[83]], "per_class": [], "wrong": [], "wrong_count": 17}
+    monkeypatch.setattr(desktop_blueprint_eval, "evaluate", fake)
+    out = tmp_path / "c.json"
+    desktop_eval.run([{"kind": "blueprint", "path": "checkpoints/blueprint-a", "name": "Shape spotter"},
+                      {"kind": "local", "path": "ar"}], ["unseen", "unseen:/data/t.csv"], 8, str(out), time_model=lambda c: 1 / 0)
+    result = _json.loads(out.read_text())
+    assert result["suites"][0]["title"] == "Examples it never saw" and result["suites"][1]["title"] == "t.csv"
+    assert result["scores"]["Shape spotter"]["unseen"] == {"correct": 83, "total": 100, "seen": "fresh", "common": {"name": "circle", "accuracy": 0.25}}
+    assert result["classified"]["unseen"]["Shape spotter"]["wrong_count"] == 17
+    assert seen == [("checkpoints/blueprint-a", 8, None), ("checkpoints/blueprint-a", 8, "/data/t.csv")]
+    assert "Examples it never saw are for Blueprint" in result["scores"]["ar"]["unseen"]["error"]
+    assert "speed" not in result  # classifiers are not timed, and ar ran nothing

@@ -68,6 +68,8 @@ def suites():
 
 
 def name_of(contender):
+    if contender.get("kind") == "blueprint":
+        return str(contender.get("name") or Path(str(contender.get("path", ""))).name)
     if contender.get("kind") == "endpoint":
         return str(contender.get("model") or contender.get("url"))
     if contender.get("kind") == "hub":
@@ -109,6 +111,7 @@ def _cases(report, suite):
 
 
 OWN = "test:"  # a suite id that is one of your own tests: "test:tests/capitals.json"
+UNSEEN = "unseen"  # a Blueprint classifier on examples it never saw; "unseen:<table>" tests it on a table you choose
 
 
 def is_text(suite):
@@ -124,6 +127,10 @@ def is_text(suite):
 
 
 def suite_title(suite):
+    if suite == UNSEEN:
+        return "Examples it never saw"
+    if suite.startswith(UNSEEN + ":"):
+        return Path(suite[len(UNSEEN) + 1:]).name
     if is_text(suite):
         from telos.desktop_perplexity import load as load_text
         return load_text(suite[len(OWN):]).get("title") or Path(suite).stem
@@ -134,6 +141,13 @@ def suite_title(suite):
 
 
 def evaluate_pair(contender, suite, max_tasks, evaluate=None):
+    blueprint = contender.get("kind") == "blueprint"
+    if blueprint != (suite == UNSEEN or suite.startswith(UNSEEN + ":")):
+        raise ValueError("A Blueprint model is tested on examples it never saw, and a language model on questions or texts."
+                         if blueprint else "Examples it never saw are for Blueprint classifiers.")
+    if blueprint:
+        from telos.desktop_blueprint_eval import evaluate as test_classifier
+        return test_classifier(contender["path"], max_tasks, dataset=suite[len(UNSEEN) + 1:] or None)
     if is_text(suite):
         from telos.desktop_perplexity import run as measure
         return measure(contender, suite[len(OWN):], max_tasks)
@@ -173,7 +187,7 @@ TEXT_SHOWN = 20000  # characters of a measured text a comparison keeps to show i
 def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time_model=None):
     if not contenders:
         raise ValueError("Choose at least one model.")
-    unknown = [suite for suite in suite_ids if not suite.startswith(OWN) and (suite not in SUITES or suite in NOT_YET)]
+    unknown = [suite for suite in suite_ids if not suite.startswith((OWN, UNSEEN)) and (suite not in SUITES or suite in NOT_YET)]
     if unknown or not suite_ids:
         raise ValueError("Choose at least one test from the list.")
     titles = {suite: suite_title(suite) for suite in suite_ids}
@@ -199,6 +213,12 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time
                 result["scores"].setdefault(name, {})[suite] = {"error": message}
                 say(f"Error: {name} on {suite}: {message}", flush=True)
                 continue
+            if isinstance(cases, dict) and cases.get("kind") == "classifier":  # examples it never saw
+                result["scores"].setdefault(name, {})[suite] = {"correct": cases["correct"], "total": cases["total"],
+                                                                "seen": cases["seen"], "common": cases["common"]}
+                result.setdefault("classified", {}).setdefault(suite, {})[name] = cases
+                say(f"Score: {name} · {suite} · {cases['correct']}/{cases['total']}", flush=True)
+                continue
             if isinstance(cases, dict):  # a text measured: how surprised the model was, and where
                 keep = ("bits_per_byte", "blind_bits_per_byte", "perplexity", "tokens", "bytes", "seconds")
                 result["scores"].setdefault(name, {})[suite] = {key: cases[key] for key in keep if key in cases}
@@ -220,8 +240,8 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time
     if time_model is None:
         from telos.desktop_speed import measure as time_model
     for name, contender in zip(names, contenders):
-        if not any("error" not in score for score in result["scores"].get(name, {}).values()):
-            continue
+        if contender.get("kind") == "blueprint" or not any("error" not in score for score in result["scores"].get(name, {}).values()):
+            continue  # speed is timed for language models; a classifier answers in a blink
         say(f"Timing {name}", flush=True)
         try:
             found = time_model(contender)
