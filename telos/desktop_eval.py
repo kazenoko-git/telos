@@ -170,7 +170,7 @@ def _keep_text(result, suite, name, found):
 TEXT_SHOWN = 20000  # characters of a measured text a comparison keeps to show its passages
 
 
-def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
+def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time_model=None):
     if not contenders:
         raise ValueError("Choose at least one model.")
     unknown = [suite for suite in suite_ids if not suite.startswith(OWN) and (suite not in SUITES or suite in NOT_YET)]
@@ -216,6 +216,21 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print):
                 answer = {"text": _clip(case["answer"]), "correct": case["correct"]}
                 answer.update({key: case[key] for key in ("why", "seconds", "per_second") if case.get(key) not in (None, "")})
                 row["answers"][name] = answer
+    # Speed: every model that ran at all gets the same timed request, so speeds compare.
+    if time_model is None:
+        from telos.desktop_speed import measure as time_model
+    for name, contender in zip(names, contenders):
+        if not any("error" not in score for score in result["scores"].get(name, {}).values()):
+            continue
+        say(f"Timing {name}", flush=True)
+        try:
+            found = time_model(contender)
+        except Exception as error:  # a slow or broken timing leaves the scores standing
+            message = str(error).strip().splitlines()[-1] if str(error).strip() else type(error).__name__
+            result.setdefault("speed", {})[name] = {"error": message}
+            continue
+        result.setdefault("speed", {})[name] = found
+        say(f"Speed: {name} · {found['words_per_second']} words a second", flush=True)
     result["cases"] = {suite: list(rows.values()) for suite, rows in result["cases"].items() if rows or not is_text(suite)}
     result["finished_at"] = time.time()
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)

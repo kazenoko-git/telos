@@ -105,3 +105,25 @@ def test_a_text_is_measured_in_bits_per_byte_beside_the_question_tests(tmp_path,
     assert result["texts"][suite]["models"]["b"]["passages"] == [[0, 30, 1.2]]
     assert suite not in result["cases"] and "Score: a · " + suite + " · 1.5 bits per byte" in said
     assert made["characters"] == 56
+
+
+def test_every_model_that_ran_is_timed_the_same_way_and_a_failed_timing_keeps_the_scores(tmp_path, monkeypatch):
+    import json as _json
+    from telos import desktop_eval
+    monkeypatch.setattr(desktop_eval, "evaluate_pair", lambda contender, suite, max_tasks, evaluate=None:
+                        [{"id": "1", "prompt": "q", "expected": "a", "answer": "a", "correct": True}]
+                        if contender["path"] != "broken" else (_ for _ in ()).throw(ValueError("cannot load")))
+
+    def timer(contender):
+        if contender["path"] == "slow":
+            raise RuntimeError("Network error\nConnection refused")
+        return {"words_per_second": 120.5, "first_seconds": 0.2, "seconds": 0.6}
+    said = []
+    out = tmp_path / "c.json"
+    desktop_eval.run([{"kind": "local", "path": "fast"}, {"kind": "local", "path": "slow"}, {"kind": "local", "path": "broken"}],
+                     ["gsm8k"], 1, str(out), say=lambda line, **_: said.append(line), time_model=timer)
+    result = _json.loads(out.read_text())
+    assert result["speed"] == {"fast": {"words_per_second": 120.5, "first_seconds": 0.2, "seconds": 0.6},
+                               "slow": {"error": "Connection refused"}}
+    assert result["scores"]["slow"]["gsm8k"] == {"correct": 1, "total": 1}
+    assert "Speed: fast · 120.5 words a second" in said and "Timing broken" not in said
