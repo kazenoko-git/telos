@@ -181,18 +181,27 @@ function renderDataprepFields(tool, state) {
 
   async function showPreview(id, again = false) {
     state.hubNeedsAccess = false;
-    if (!id) { preview.replaceChildren(); return; }
-    preview.replaceChildren(element("p", "Reading " + id + " from Hugging Face…", "picker-empty"));
+    state.hubUnreadable = null;
+    if (!id) { state.hubReading = null; preview.replaceChildren(); refreshReady(); return; }
+    preview.replaceChildren(element("p", "Reading " + id + " from Hugging Face…", "picker-empty hub-reading"));
+    state.hubReading = id;
+    refreshReady();
     if (again || !hubPreviews.has(id)) hubPreviews.set(id, invoke("hub", { request: { action: "preview", dataset: id } }));
     let found;
     try { found = await hubPreviews.get(id); }
     catch (error) {
       hubPreviews.delete(id);
-      if (input("dataset").value === id) preview.replaceChildren(element("p", String(error), "field-error"));
+      if (input("dataset").value !== id) return;
+      state.hubReading = null;
+      state.hubUnreadable = id;
+      preview.replaceChildren(element("p", explainFailure(String(error)), "field-error"));
+      refreshReady();
       return;
     }
     if (input("dataset").value !== id) return;
     state.hubNeedsAccess = false;
+    state.hubReading = null;
+    if (found.unreadable) state.hubUnreadable = id;
     refreshReady();
     const card = element("article", "", "hub-card");
     const head = element("div", "", "hub-card-head");

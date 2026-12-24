@@ -637,6 +637,9 @@ async function readiness(tool, state) {
     if (!value(key)) needs.push({ key, text: needWord(tool, key) });
     else if (key === "dataset" && !/^[\w.-]+\/[\w.-]+$/.test(value(key))) needs.push({ key, text: "a dataset name like org/name" });
     else if (key === "dataset" && state.hubNeedsAccess) needs.push({ key, text: "access to this dataset" });
+    // Until its preview is read, the dataset is not known to be one Télos can prepare.
+    else if (key === "dataset" && state.hubReading === value(key)) needs.push({ key, text: "the dataset to finish reading" });
+    else if (key === "dataset" && state.hubUnreadable === value(key)) needs.push({ key, text: "a dataset with text to read" });
   }
   // Paths the user filled: something must be there, of the right kind.
   const paths = specs.filter(spec => (spec.kind === "path" || spec.key === "model") && !["checkpoint-dir"].includes(spec.key))
