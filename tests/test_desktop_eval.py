@@ -62,14 +62,14 @@ def test_every_bundled_suite_is_grouped_sourced_and_honest_about_what_it_needs(m
 
 
 def test_your_own_test_runs_beside_the_bundled_ones(tmp_path, monkeypatch):
-    from telos import desktop_owntest as ot
+    from telos import desktop_owntest as owntest
     monkeypatch.chdir(tmp_path)
-    ot.make("Capitals", {"how": "exact"}, cases=[{"prompt": "France?", "answer": "Paris"}])
+    owntest.make("Capitals", {"how": "exact"}, cases=[{"prompt": "France?", "answer": "Paris"}])
 
     class Fake:
         def __init__(self, contender): self.right = contender["path"] == "/m/good"
         def ask(self, prompt, tokens): return ("Paris" if self.right else "Lyon"), 0.2, 30.0
-    monkeypatch.setattr(ot, "Asker", Fake)
+    monkeypatch.setattr(owntest, "Asker", Fake)
     lines = []
     found = de.run([{"kind": "local", "path": "/m/good"}, {"kind": "local", "path": "/m/bad"}], ["test:tests/capitals.json", "gsm8k"],
                    5, str(tmp_path / "r.json"), evaluate=fake_evaluate, say=lambda text, **_: lines.append(text))
