@@ -11,6 +11,7 @@ function playgroundState() {
 }
 
 const playgroundUsable = item => item.kind === "checkpoint" && causal(item);
+const libraryLoaded = () => libraryScanned > 0;
 const playgroundItem = path => libraryItems.find(item => item.path === absolutePath(path));
 const playgroundName = path => libraryItems.find(item => item.path === absolutePath(path))?.name
   || path.split(/[\\/]/).filter(Boolean).pop() || path;
@@ -291,7 +292,8 @@ function playgroundAdder(state) {
   const sources = element("div", "", "device-options picker-sources");
   sources.setAttribute("role", "group");
   sources.setAttribute("aria-label", "Where the model comes from");
-  state.source ??= choices.length ? "library" : "hub";
+  // Until the Library has loaded, an empty list does not mean there is nothing in it.
+  if (!state.source && libraryLoaded()) state.source = choices.length ? "library" : "hub";
   for (const [key, label] of [["library", "In your Library"], ["hub", "From Hugging Face"]]) {
     const option = button(label, () => { state.source = key; showPlayground(); });
     option.setAttribute("aria-pressed", String(state.source === key));
