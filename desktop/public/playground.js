@@ -61,6 +61,7 @@ function playgroundEvent(event) {
 }
 
 function addPlaygroundModel(path) {
+  playgroundState().adding = false;
   const state = playgroundState();
   path = path && absolutePath(checkpointFolder(path));
   if (!path || state.columns.some(column => column.path === path) || state.columns.length >= PLAYGROUND_MODELS) return;
@@ -158,10 +159,33 @@ function paintPlaygroundColumn(column) {
     if (turn.status) answer.append(element("p", turn.status, "playground-note"));
     if (turn.stats) answer.append(element("p", playgroundStats(turn.stats), "playground-note"));
     return continuing ? [answer] : [asked, answer];
-  }) : [element("p", columnMode(column) === "continue"
-    ? "This model carries on text. Start a sentence and it writes what comes next."
-    : "Send a message to start.", "playground-empty")]));
+  }) : [playgroundStarter(column)]));
   if (atBottom) node.scrollTop = node.scrollHeight;
+}
+
+// Something to try in an empty conversation: one click puts it in the message box.
+const PLAYGROUND_STARTERS = {
+  chat: ["Tell me a short story about a robot.", "What is the capital of France?", "Explain rain to a child.", "Write a haiku about coffee."],
+  continue: ["Once upon a time", "The best way to learn is", "def add(a, b):", "Dear diary, today"],
+};
+function playgroundStarter(column) {
+  const mode = columnMode(column);
+  const empty = element("div", "", "playground-empty");
+  empty.append(element("p", mode === "continue"
+    ? "This model carries on text. Start a sentence and it writes what comes next."
+    : "Send a message to start, or try one of these."));
+  const list = element("div", "", "playground-starters");
+  for (const text of PLAYGROUND_STARTERS[mode]) {
+    const pick = button(text, () => {
+      const input = $("playground-input");
+      input.value = text;
+      input.focus();
+    }, "playground-starter");
+    pick.type = "button";
+    list.append(pick);
+  }
+  empty.append(list);
+  return empty;
 }
 
 function playgroundColumn(column) {
@@ -203,7 +227,16 @@ function playgroundAdder(state) {
   const choices = libraryItems.filter(item => playgroundUsable(item) && !used.has(item.path));
   const card = element("section", "", "playground-column playground-add");
   const first = !state.columns.length;
-  card.append(element("strong", first ? "Choose a model to talk to" : "Compare with another model"));
+  const head = element("div", "", "playground-add-head");
+  head.append(element("strong", first ? "Choose a model to talk to" : "Compare with another model"));
+  if (!first) {
+    const close = button("", () => { state.adding = false; showPlayground(); }, "playground-remove");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.append(uiIcon("x"));
+    head.append(close);
+  }
+  card.append(head);
   card.append(element("p", first ? "Any model you trained, fine-tuned or downloaded." : "It gets the same messages, and answers beside the others.", "training-hint"));
   // Library or Hugging Face, as in every model picker.
   const sources = element("div", "", "device-options picker-sources");
@@ -285,13 +318,19 @@ function showPlayground() {
 function paintPlayground(state) {
   if (activeView !== "Playground") return;
   const columns = state.columns.map(playgroundColumn);
-  const used = new Set(state.columns.map(column => column.path));
-  const more = libraryItems.some(item => playgroundUsable(item) && !used.has(item.path));
-  // A column for adding shows while there is something to add; Browse in the header covers the rest.
-  if (state.columns.length < PLAYGROUND_MODELS && (more || !state.columns.length)) columns.push(playgroundAdder(state));
-  $("playground-browse").hidden = !state.columns.length || state.columns.length >= PLAYGROUND_MODELS;
+  // One model gets the whole width. Compare opens a narrow column for choosing another.
+  const room = state.columns.length < PLAYGROUND_MODELS;
+  const adding = room && (!state.columns.length || state.adding);
+  if (adding) columns.push(playgroundAdder(state));
+  const compare = $("playground-browse");
+  compare.hidden = !state.columns.length || !room || state.adding;
+  compare.disabled = playgroundBusy();
   $("playground-columns").replaceChildren(...columns);
-  $("playground-columns").dataset.count = String(columns.length);
+  $("playground-columns").dataset.count = String(state.columns.length || 1);
+  // While choosing another, the conversations share the room and the chooser is a narrow column.
+  $("playground-view").classList.toggle("solo", state.columns.length === 1 && !adding);
+  $("playground-columns").style.gridTemplateColumns = state.columns.length && adding
+    ? `repeat(${state.columns.length}, minmax(0, 1fr)) 320px` : "";
   state.columns.forEach(paintPlaygroundColumn);
   $("playground-settings").replaceChildren(...playgroundSettings(state));
   syncPlaygroundComposer();
@@ -309,9 +348,9 @@ $("playground-input").addEventListener("keydown", event => {
   }
 });
 $("playground-stop").addEventListener("click", stopPlayground);
-$("playground-browse").addEventListener("click", async () => {
-  const path = await invoke("pick_tool_path", { folder: true }).catch(() => null);
-  if (path) addPlaygroundModel(path);
+$("playground-browse").addEventListener("click", () => {
+  playgroundState().adding = true;
+  showPlayground();
 });
 $("playground-clear").addEventListener("click", () => {
   for (const column of playgroundState().columns) column.turns = [];

@@ -2038,7 +2038,7 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .playground-setting select { width: auto; min-height: 28px; padding: 2px 8px; }
 .playground-value { min-width: 9ch; color: var(--ink); }
 .playground-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; min-height: 0; }
-.playground-columns[data-count="1"] { grid-auto-columns: minmax(0, 760px); justify-content: center; }
+.playground-columns[data-count="1"] { grid-auto-columns: minmax(0, 860px); justify-content: center; }
 @container (max-width: 760px) { .playground-columns { grid-auto-flow: row; overflow: auto; } }
 .playground-column { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .playground-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
@@ -2058,12 +2058,18 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 @media (prefers-reduced-motion: reduce) { .playground-caret { animation: none; } }
 .playground-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
 .playground-error { margin: 0; color: var(--danger, #b42318); }
-.playground-empty { margin: auto; color: var(--muted); text-align: center; max-width: 34ch; }
+.playground-empty { margin: auto; color: var(--muted); text-align: center; max-width: 52ch; }
+.playground-empty p { margin: 0 0 12px; }
+.playground-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.playground-starter { border-radius: 999px; padding: 6px 13px; color: var(--ink); font-size: 13px; }
+.playground-add-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .playground-add { grid-template-rows: auto; align-content: start; gap: 8px; padding: 16px; border-style: dashed; background: transparent; overflow: auto; }
 .playground-add p { margin: 0; }
 .playground-add > button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 .playground-choices { display: grid; gap: 6px; }
 .playground-choices .picker-item { width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+.playground-choices .picker-text > * { white-space: normal; overflow-wrap: anywhere; }
+.playground-view.solo .playground-composer { width: min(100%, 860px); justify-self: center; }
 .playground-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .playground-composer textarea { resize: none; min-height: 44px; max-height: 160px; font: inherit; }
 .playground-composer button { min-height: 44px; }
@@ -2288,3 +2294,8 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .spot-bar { position: relative; }
 .spot-half { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink); opacity: .4; }
 .compare-spotted { display: block; }
+/* In the Playground's narrow chooser a Hub result stacks: its name gets the width, the button sits below. */
+.playground-add .model-row { flex-wrap: wrap; gap: 6px 10px; }
+.playground-add .model-row .picker-text { flex: 1 1 180px; }
+.playground-add .model-row .picker-text > * { white-space: normal; overflow-wrap: anywhere; }
+.playground-add .model-action { margin-left: 40px; }
