@@ -56,12 +56,12 @@ def test_shapes_are_tested_on_fresh_shapes_with_their_names_and_pictures(tmp_pat
     assert be.listing()[0]["kind"] == "Image classifier"
 
 
-def test_a_model_that_is_not_a_classifier_says_so(tmp_path, monkeypatch):
+def test_a_model_of_another_kind_says_so(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    folder = train(examples()["lstm"], 2)
-    with pytest.raises(ValueError, match="only classifiers"):
+    folder = train(examples()["points"], 2)
+    with pytest.raises(ValueError, match="only classifiers and forecasters"):
         be.evaluate(folder)
-    assert not be.listing()[0]["classifier"]
+    assert not be.listing()[0]["classifier"] and be.listing()[0]["family"] is None
 
 
 def test_an_old_table_model_asks_for_a_table_instead_of_guessing_what_it_trained_on(tmp_path, monkeypatch):
@@ -73,3 +73,41 @@ def test_an_old_table_model_asks_for_a_table_instead_of_guessing_what_it_trained
     torch.save(saved, Path(folder) / "weights.pt")
     with pytest.raises(ValueError, match="before Télos noted"):
         be.evaluate(folder)
+
+
+def _forecaster(columns):
+    import copy
+    graph = copy.deepcopy(examples()["lstm"])
+    graph["inputs"]["sequence"]["shape"] = [2, 12, columns]
+    graph["nodes"][0]["params"]["input_size"] = columns
+    graph["nodes"][1]["params"]["out_features"] = columns
+    return graph
+
+
+def test_a_forecaster_never_trains_on_the_final_fifth_of_its_series(tmp_path, monkeypatch):
+    import math
+    import torch
+    from telos.blueprint_runner import HELD_OUT_SERIES, series_cutoff
+    assert series_cutoff(100, 12) == 80 and series_cutoff(14, 12) is None and series_cutoff(4, 2) is None
+    monkeypatch.chdir(tmp_path)
+    lines = ["temp,wind"] + [f"{math.sin(i / 7):.4f},{math.cos(i / 11):.4f}" for i in range(100)]
+    (tmp_path / "weather.csv").write_text("\n".join(lines))
+    folder = train(_forecaster(2), 120, tmp_path / "weather.csv")
+    assert torch.load(Path(folder) / "weights.pt", weights_only=False)["held_out"] == HELD_OUT_SERIES
+    found = be.evaluate(folder)
+    assert found["kind"] == "forecaster" and found["seen"] == "held out" and found["total"] == 20
+    assert found["columns"] == ["temp", "wind"]
+    assert found["naive_error"] > 0 and found["skill"] == pytest.approx(1 - found["mean_error"] / found["naive_error"], abs=1e-3)
+    line = found["lines"][0]
+    assert line["start"] == 80 and line["first"] == 68 and len(line["real"][0]) == 32 and len(line["guess"][0]) == 20
+    errors = [item["error"] for item in found["worst"]]
+    assert errors == sorted(errors, reverse=True) and all(80 <= item["row"] < 100 for item in found["worst"])
+    assert be.listing()[0]["family"] == "forecaster"
+
+
+def test_a_forecaster_without_a_file_is_tested_on_new_waves(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = train(examples()["gru"], 20)
+    found = be.evaluate(folder)
+    assert found["seen"] == "fresh" and found["total"] == 100 and len(found["lines"]) == 4
+    assert found["lines"][0]["title"] == "Wave 1" and len(found["lines"][0]["guess"][0]) == 25

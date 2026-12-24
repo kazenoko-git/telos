@@ -20,7 +20,12 @@ FRESH_SEED = 2027  # training uses seeds 0, 7, 11 and 13; the Blueprint preview 
 CLASSIFIERS = {"image_classifier", "tabular", "colors", "color_names", "sequence_classifier", "graph"}
 KINDS = {"image_classifier": "Image classifier", "tabular": "Table classifier", "colors": "Colour classifier",
          "color_names": "Colour namer", "sequence_classifier": "Sequence classifier", "graph": "Graph classifier"}
+FORECASTERS = {"sequence"}  # number predictors: each step of a series from the steps before it
+KINDS["sequence"] = "Forecaster"
 EXAMPLES_FOR = {8: 100, 25: 400, 100: 1000}  # Quick, Careful and Thorough
+LINE_POINTS = 400  # the most steps drawn on one line
+LINES_SHOWN = 4
+WORST_SHOWN = 8
 WRONG_SHOWN = 24
 
 
@@ -45,6 +50,7 @@ def listing():
         adapter = saved.get("adapter")
         found.append({"path": str(folder), "name": saved.get("blueprint_name") or folder.name, "adapter": adapter,
                       "kind": KINDS.get(adapter, "Other model"), "classifier": adapter in CLASSIFIERS,
+                      "family": "classifier" if adapter in CLASSIFIERS else "forecaster" if adapter in FORECASTERS else None,
                       "steps": saved.get("steps"), "dataset": saved.get("dataset"),
                       "modified": weights.stat().st_mtime})
     return sorted(found, key=lambda item: -item["modified"])
@@ -141,8 +147,10 @@ def _guesses(adapter, model, inputs, graph, examples):
 def evaluate(folder, max_tasks=8, dataset=None):
     model, inputs, graph, saved = load(folder)
     adapter = saved.get("adapter")
+    if adapter in FORECASTERS:
+        return forecast(model, inputs, graph, saved, EXAMPLES_FOR.get(max_tasks, max(50, max_tasks * 10)), dataset)
     if adapter not in CLASSIFIERS:
-        raise ValueError(f"This is a {KINDS.get(adapter, 'model of another kind').lower()}; only classifiers can be tested here so far.")
+        raise ValueError(f"This is a {KINDS.get(adapter, 'model of another kind').lower()}; only classifiers and forecasters can be tested here so far.")
     examples, truth, how, looks = unseen(adapter, inputs, saved, EXAMPLES_FOR.get(max_tasks, max(50, max_tasks * 10)), dataset)
     if not len(truth):
         raise ValueError("There are no examples to test it on. A table needs at least five rows to keep some back.")
@@ -164,6 +172,90 @@ def evaluate(folder, max_tasks=8, dataset=None):
             "per_class": [{"name": names[c], "correct": confusion[c][c], "total": sum(confusion[c])} for c in range(count)],
             "common": {"name": names[common], "accuracy": round(int((truth == common).sum()) / len(truth), 4)},
             "wrong": wrong[:WRONG_SHOWN], "wrong_count": len(wrong)}
+
+
+def _column_names(path, count):
+    import csv
+    with open(path, encoding="utf-8-sig") as stream:
+        first = next(csv.reader(stream), [])
+    try:
+        [float(cell) for cell in first]
+    except ValueError:
+        if len(first) == count:
+            return [cell.strip() or f"Column {i + 1}" for i, cell in enumerate(first)]
+    return [f"Column {i + 1}" for i in range(count)]
+
+
+def _series(inputs, saved, count, dataset):
+    """Whole series to test on, and where in each the steps it never trained on begin:
+    ([(title, values [rows, columns], first unseen row)], how they were chosen, column names)."""
+    from telos import blueprint_runner as runner
+    shape = inputs[next(iter(inputs))]["shape"]
+    length, columns = int(shape[1]), int(shape[2])
+    if not dataset and "dataset" not in saved:
+        raise ValueError("This model trained before Télos noted what it trained on, so it cannot tell which steps are new. "
+                         "Test it on a series of yours, or train it again.")
+    path = dataset or saved.get("dataset")
+    if not path:  # new waves of the four speeds it learned
+        steps = max(1, count // 4)
+        xs, ys, _ = runner._make_sequences(4, length + steps - 1, columns, seed=FRESH_SEED)
+        waves = torch.cat([xs, ys[:, -1:]], dim=1)
+        names = [f"Column {i + 1}" for i in range(columns)]
+        return [(f"Wave {i + 1}", wave, length) for i, wave in enumerate(waves)], "fresh", names
+    if not os.path.isfile(path):
+        raise ValueError(f"The series it trained on, {os.path.basename(path)}, is not there any more. Choose a series to test it on.")
+    from telos.blueprint_media import series
+    xs, ys = series(path, length, columns)
+    values = torch.cat([xs[:, 0], ys[-1]])  # every row once: each window's first, then the last window's targets
+    names = _column_names(path, columns)
+    if dataset and dataset != saved.get("dataset"):
+        return [(os.path.basename(path), values, length)], "new file", names
+    cutoff = runner.series_cutoff(len(values), length) if saved.get("held_out") == runner.HELD_OUT_SERIES else None
+    if cutoff is None:
+        return [(os.path.basename(path), values, length)], "trained on", names
+    return [(os.path.basename(path), values, cutoff)], "held out", names
+
+
+def forecast(model, inputs, graph, saved, count, dataset=None):
+    """A forecaster on steps it never trained on: each one predicted from the real steps just before it,
+    beside the plain guess that the next step is the same as the last one."""
+    name = next(iter(inputs))
+    length = int(inputs[name]["shape"][1])
+    key = (graph.get("inference") or {}).get("output") or next(iter(graph.get("outputs", {})), "prediction")
+    found, how, columns = _series(inputs, saved, count, dataset)
+    lines, errors, naive, worst = [], [], [], []
+    per_line = max(1, count // len(found))
+    for index, (title, values, start) in enumerate(found):
+        start = max(start, len(values) - per_line)  # the latest steps, when there are more than asked for
+        rows = list(range(start, len(values)))
+        if not rows:
+            continue
+        windows = torch.stack([values[row - length:row] for row in rows])
+        with torch.inference_mode():
+            guess = torch.cat([model(**{name: chunk})[key][:, -1] for chunk in windows.split(64)])
+        real, last = values[rows], windows[:, -1]
+        error, plain = (guess - real).abs(), (last - real).abs()
+        errors.append(error.mean(dim=1))
+        naive.append(plain.mean(dim=1))
+        for k, row in enumerate(rows):
+            column = int(error[k].argmax())
+            worst.append({"line": index, "row": row, "column": columns[column], "real": round(float(real[k, column]), 4),
+                          "guess": round(float(guess[k, column]), 4), "error": round(float(error[k].mean()), 4)})
+        if len(lines) < LINES_SHOWN:
+            shown = max(start - length, len(values) - LINE_POINTS)  # some steps before, for what came first
+            lines.append({"title": title, "first": shown, "start": start,
+                          "real": [[round(float(v), 4) for v in values[shown:, c]] for c in range(values.shape[1])][:LINES_SHOWN],
+                          "guess": [[round(float(v), 4) for v in guess[max(0, shown - start):, c]] for c in range(values.shape[1])][:LINES_SHOWN]})
+    if not errors:
+        raise ValueError("There are no steps to test it on. A series needs more rows than the model reads at once.")
+    errors, naive = torch.cat(errors), torch.cat(naive)
+    mean, plain = float(errors.mean()), float(naive.mean())
+    worst.sort(key=lambda item: -item["error"])
+    return {"kind": "forecaster", "adapter": saved.get("adapter"), "seen": how, "total": len(errors),
+            "mean_error": round(mean, 4), "naive_error": round(plain, 4),
+            "skill": round(1 - mean / plain, 4) if plain > 0 else None,
+            "better": int((errors < naive).sum()), "columns": columns[:LINES_SHOWN],
+            "lines": lines, "worst": worst[:WORST_SHOWN]}
 
 
 def main():
