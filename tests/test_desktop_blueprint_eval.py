@@ -58,8 +58,8 @@ def test_shapes_are_tested_on_fresh_shapes_with_their_names_and_pictures(tmp_pat
 
 def test_a_model_of_another_kind_says_so(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    folder = train(examples()["points"], 2)
-    with pytest.raises(ValueError, match="only classifiers and forecasters"):
+    folder = train(examples()["multimodal"], 2)
+    with pytest.raises(ValueError, match="only classifiers, forecasters, cleaners and makers"):
         be.evaluate(folder)
     assert not be.listing()[0]["classifier"] and be.listing()[0]["family"] is None
 

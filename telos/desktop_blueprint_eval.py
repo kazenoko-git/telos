@@ -16,6 +16,9 @@ from pathlib import Path
 
 import torch
 
+from telos import desktop_generator_eval as generators
+from telos.desktop_generator_eval import family as generator_family
+
 FRESH_SEED = 2027  # training uses seeds 0, 7, 11 and 13; the Blueprint preview uses 2026
 CLASSIFIERS = {"image_classifier", "tabular", "colors", "color_names", "sequence_classifier", "graph"}
 KINDS = {"image_classifier": "Image classifier", "tabular": "Table classifier", "colors": "Colour classifier",
@@ -48,9 +51,13 @@ def listing():
         except (OSError, ValueError, RuntimeError, EOFError):
             continue
         adapter = saved.get("adapter")
+        try:
+            makes, made_kind = generator_family(adapter, json.loads(source.read_text(encoding="utf-8")))
+        except ValueError:
+            makes, made_kind = None, None
         found.append({"path": str(folder), "name": saved.get("blueprint_name") or folder.name, "adapter": adapter,
-                      "kind": KINDS.get(adapter, "Other model"), "classifier": adapter in CLASSIFIERS,
-                      "family": "classifier" if adapter in CLASSIFIERS else "forecaster" if adapter in FORECASTERS else None,
+                      "kind": KINDS.get(adapter) or made_kind or "Other model", "classifier": adapter in CLASSIFIERS,
+                      "family": "classifier" if adapter in CLASSIFIERS else "forecaster" if adapter in FORECASTERS else makes,
                       "steps": saved.get("steps"), "dataset": saved.get("dataset"),
                       "modified": weights.stat().st_mtime})
     return sorted(found, key=lambda item: -item["modified"])
@@ -149,8 +156,13 @@ def evaluate(folder, max_tasks=8, dataset=None):
     adapter = saved.get("adapter")
     if adapter in FORECASTERS:
         return forecast(model, inputs, graph, saved, EXAMPLES_FOR.get(max_tasks, max(50, max_tasks * 10)), dataset)
+    makes, _ = generator_family(adapter, graph)
+    if makes == "cleaner":
+        return generators.clean(adapter, model, inputs, graph, saved, EXAMPLES_FOR.get(max_tasks, 100), dataset)
+    if makes == "maker":
+        return generators.make(adapter, model, inputs, graph, saved, generators.MAKES_FOR.get(max_tasks, 48), dataset)
     if adapter not in CLASSIFIERS:
-        raise ValueError(f"This is a {KINDS.get(adapter, 'model of another kind').lower()}; only classifiers and forecasters can be tested here so far.")
+        raise ValueError(f"This is a {KINDS.get(adapter, 'model of another kind').lower()}; only classifiers, forecasters, cleaners and makers can be tested here so far.")
     examples, truth, how, looks = unseen(adapter, inputs, saved, EXAMPLES_FOR.get(max_tasks, max(50, max_tasks * 10)), dataset)
     if not len(truth):
         raise ValueError("There are no examples to test it on. A table needs at least five rows to keep some back.")
