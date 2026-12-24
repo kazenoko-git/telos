@@ -38,6 +38,18 @@ function playgroundEvent(event) {
   const reply = playgroundReplies.get(event.id);
   if (!reply) return;
   const { column, turn } = reply;
+  if (reply.describe) {
+    // Reading a model just added: until it answers, the column shows neither a mode nor first messages,
+    // since both depend on whether the model chats.
+    if (event.event === "loading") column.reading = "Loading the model…";
+    else if (event.event === "ready" || event.event === "error") {
+      playgroundReplies.delete(event.id);
+      if (column.chat === undefined) column.chat = event.event === "ready" ? event.chat : null;
+      if (event.event === "error") column.readError = event.message;
+    }
+    if (activeView === "Playground") paintPlayground(playgroundState());
+    return;
+  }
   if (event.event === "loading") turn.status = "Loading the model…";
   else if (event.event === "ready") {
     turn.status = turn.text ? "" : "Thinking…";
@@ -70,7 +82,7 @@ function addPlaygroundModel(path) {
   const column = { path, turns: asked, chat: undefined, mode: "auto" };
   state.columns.push(column);
   const id = "describe-" + crypto.randomUUID();
-  playgroundReplies.set(id, { column, turn: { text: "", status: "" } });
+  playgroundReplies.set(id, { column, turn: { text: "", status: "" }, describe: true });
   void sendToPlayground({ action: "describe", id, model: column.path });
   showPlayground();
 }
@@ -80,6 +92,9 @@ function openPlayground(path) {
   addPlaygroundModel(path);
   showPlayground();
 }
+
+// Whether the model has said if it chats. Until then the column cannot offer the right mode.
+const playgroundKnown = column => column.chat !== undefined || column.mode !== "auto";
 
 function columnMode(column) {
   return column.mode === "auto" ? (column.chat === false ? "continue" : "chat") : column.mode;
@@ -94,7 +109,7 @@ function messagesFor(column, latest) {
 
 function sendPlaygroundMessage(text) {
   const state = playgroundState();
-  if (!text.trim() || !state.columns.length || playgroundBusy()) return;
+  if (!text.trim() || !state.columns.length || playgroundBusy() || !state.columns.every(playgroundKnown)) return;
   for (const column of state.columns) {
     const turn = { user: text, text: "", status: "Sending…", done: false };
     const id = crypto.randomUUID();
@@ -121,10 +136,11 @@ function stopPlayground() {
 function syncPlaygroundComposer() {
   if (activeView !== "Playground") return;
   const state = playgroundState(), busy = playgroundBusy();
+  const reading = state.columns.some(column => !playgroundKnown(column));
   $("playground-send").hidden = busy;
   $("playground-stop").hidden = !busy;
-  $("playground-send").disabled = !state.columns.length;
-  $("playground-input").placeholder = state.columns.length
+  $("playground-send").disabled = !state.columns.length || reading;
+  $("playground-input").placeholder = reading ? "Reading the model…" : state.columns.length
     ? (state.columns.every(column => columnMode(column) === "continue") ? "Start some text for the model to carry on…" : "Write a message…")
     : "Add a model to start";
   $("playground-clear").disabled = busy || !state.columns.some(column => column.turns.length);
@@ -169,8 +185,13 @@ const PLAYGROUND_STARTERS = {
   continue: ["Once upon a time", "The best way to learn is", "def add(a, b):", "Dear diary, today"],
 };
 function playgroundStarter(column) {
-  const mode = columnMode(column);
   const empty = element("div", "", "playground-empty");
+  if (!playgroundKnown(column)) {
+    empty.append(element("p", column.reading || "Reading this model…", "playground-reading"));
+    return empty;
+  }
+  const mode = columnMode(column);
+  if (column.readError) empty.append(element("p", explainFailure(column.readError), "playground-error"));
   empty.append(element("p", mode === "continue"
     ? "This model carries on text. Start a sentence and it writes what comes next."
     : "Send a message to start, or try one of these."));
@@ -208,6 +229,7 @@ function playgroundColumn(column) {
     option.disabled = playgroundBusy();
     mode.append(option);
   }
+  mode.hidden = !playgroundKnown(column);
   const remove = button("", () => {
     stopPlayground();
     state.columns.splice(state.columns.indexOf(column), 1);
