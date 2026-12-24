@@ -181,6 +181,45 @@ def score(generator, text, max_tokens):
             "tokens": len(scored), "bytes": size, "characters_read": read_to, "passages": per_passage, "map": pieces}
 
 
+SEEN_SPAN = 24      # tokens in a row that count as the text having been trained on
+SEEN_SAMPLES = 8    # places in the text checked
+
+
+def seen_in_training(checkpoint, ids):
+    """How much of the text the model trained on, from its own tokens file: the share of sampled
+    24-token runs of the text found there word for word, or None when that cannot be told.
+
+    A low score on text the model learned from measures recall, not how it does on new text.
+    """
+    try:
+        with open(os.path.join(checkpoint, "config.json"), encoding="utf-8") as stream:
+            train = (json.load(stream).get("data") or {}).get("train_path")
+        if not train or not str(train).endswith(".bin") or not os.path.isfile(train):
+            return None
+        import numpy as np
+        dtype = "uint16"
+        if os.path.isfile(train + ".json"):
+            with open(train + ".json", encoding="utf-8") as stream:
+                dtype = json.load(stream).get("dtype", dtype)
+        if dtype not in ("uint16", "uint32") or len(ids) < SEEN_SPAN:
+            return None
+        width = np.dtype(dtype).itemsize
+        corpus = np.memmap(train, dtype=dtype, mode="r").tobytes()
+        last = len(ids) - SEEN_SPAN
+        starts = sorted({round(last * index / max(1, SEEN_SAMPLES - 1)) for index in range(SEEN_SAMPLES)})
+        found = 0
+        for start in starts:
+            needle = np.asarray(ids[start:start + SEEN_SPAN], dtype=dtype).tobytes()
+            at = corpus.find(needle)
+            # A match must start on a token boundary, not halfway through one.
+            while at != -1 and at % width:
+                at = corpus.find(needle, at + 1)
+            found += at != -1
+        return round(found / len(starts), 2)
+    except (OSError, ValueError, OverflowError):
+        return None
+
+
 # Quick, careful and thorough read more of the text, as they ask more questions elsewhere.
 TOKENS_FOR = {8: 2048, 25: 8192, 100: 32768}
 
@@ -200,6 +239,11 @@ def run(contender, path, max_tasks, generator=None):
     started = time.perf_counter()
     found = score(generator, test["text"], budget)
     found["seconds"] = round(time.perf_counter() - started, 2)
+    if contender.get("path"):
+        ids = list(generator.tokenizer.encode(test["text"], add_special_tokens=False).ids)
+        seen = seen_in_training(str(contender["path"]), ids)
+        if seen is not None:
+            found["seen_in_training"] = seen
     return found
 
 

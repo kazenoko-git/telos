@@ -233,7 +233,7 @@ def run(contenders, suite_ids, max_tasks, output, evaluate=None, say=print, time
                 say(f"Score: {name} · {suite} · {cases['mean_error']:g} off on average", flush=True)
                 continue
             if isinstance(cases, dict):  # a text measured: how surprised the model was, and where
-                keep = ("bits_per_byte", "blind_bits_per_byte", "perplexity", "tokens", "bytes", "seconds")
+                keep = ("bits_per_byte", "blind_bits_per_byte", "perplexity", "tokens", "bytes", "seconds", "seen_in_training")
                 result["scores"].setdefault(name, {})[suite] = {key: cases[key] for key in keep if key in cases}
                 _keep_text(result, suite, name, cases)
                 say(f"Score: {name} · {suite} · {cases['bits_per_byte']} bits per byte", flush=True)

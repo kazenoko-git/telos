@@ -2336,3 +2336,7 @@ button:has(> .inline-icon) { display: inline-flex; align-items: center; justify-
 .loss-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .loss-readout { display: block; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .playground-again { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Evaluation: a score on text the model was trained on. */
+.seen-in-training { display: block; color: var(--accent-dark); }
+.score-warning { color: var(--accent-dark); }

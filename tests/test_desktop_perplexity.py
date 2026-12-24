@@ -85,3 +85,22 @@ def test_models_that_only_send_text_are_explained_not_crashed(tmp_path, monkeypa
         dp.run({"kind": "endpoint", "url": "http://x/v1", "model": "m"}, made["path"], 8)
     with pytest.raises(ValueError, match="Download"):
         dp.run({"kind": "hub", "id": "org/model"}, made["path"], 8)
+
+
+def test_seen_in_training_finds_text_in_the_tokens_file(tmp_path):
+    import json
+    import numpy as np
+    from telos.desktop_perplexity import seen_in_training
+    corpus = np.arange(1000, dtype="uint16")
+    (tmp_path / "train.bin").write_bytes(corpus.tobytes())
+    (tmp_path / "train.bin.json").write_text(json.dumps({"dtype": "uint16"}))
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "config.json").write_text(json.dumps({"data": {"train_path": str(tmp_path / "train.bin")}}))
+    assert seen_in_training(str(model), list(range(100, 300))) == 1.0
+    assert seen_in_training(str(model), [5000 + i for i in range(200)]) == 0.0
+    # Half the text from training, half new.
+    assert 0 < seen_in_training(str(model), list(range(100, 200)) + [5000 + i for i in range(100)]) < 1
+    # No tokens file named, or too short to tell.
+    (model / "config.json").write_text(json.dumps({}))
+    assert seen_in_training(str(model), list(range(100, 300))) is None
